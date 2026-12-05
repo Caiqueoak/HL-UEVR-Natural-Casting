@@ -92,6 +92,12 @@ The HUD widgets can be placed on your hands instead of the HUD for better immers
 ## Notes:
 - Transition screen blinking is ok. In the past, the game may have crashed instead. It clears itself eventually
 - In the final Fastido challenge, the game itself flips the left controller stick directions on purpose. This is not a bug (although it is annoying).
+- If your installation of Hogwarts Legacy is from the Epic Games Store, then motion controls or some buttons might not work at first.
+
+  To fix this, remove the file
+  "C:\Program Files\Epic Games\Hogwarts Legacy\Phoenix\Binaries\Win64\EOSSDK-Win64-Shipping.dll"
+  Either rename it or move it to another folder.<BR>
+  ⚠ WARNING: without this file, you may experience issues connecting to your WB Games account and installing official mods.
   
 ## Contributors
 Thanks to LukasBlaster for finding a fix for world based widget environmental lighting issues.<BR>
