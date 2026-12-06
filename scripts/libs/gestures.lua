@@ -2029,6 +2029,13 @@ local function isVrControllerIdentityPose(hand)
 	return (x * x + y * y + z * z) < 1e-8, flickPoseQuat
 end
 
+function M.isControllerTracked(hand)
+    local vr = uevr and uevr.params and uevr.params.vr
+    if vr == nil or vr.get_pose == nil or uevrUtils.getControllerIndex(hand) == nil then return false end
+    local missing, rotation = isVrControllerIdentityPose(hand)
+    return not missing and rotation ~= nil
+end
+
 local function rawPoseToForward(quat)
 	if quat == nil then return nil end
 	local x, y, z, w = quat.X, quat.Y, quat.Z, quat.W

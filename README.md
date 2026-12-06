@@ -1,11 +1,18 @@
-# HL_UEVR
-A mod for UEVR when playing Hogwarts Legacy
+# HL_UEVR Natural Casting
+
+An experimental Hogwarts Legacy VR profile based on JBusfield's HL_UEVR v2.1.1.
+
+- [Download experimental builds](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases)
+- [Gesture mapping](docs/gesture-mapping.md)
+- [Installation and rollback](docs/installation.md)
+- [Build, tests and headset acceptance](docs/testing.md)
+- [Upstream sources and licensing](docs/upstream.md)
 
 ## Features include:
 - Full first person 6DOF motion controls
 - Optional IK arms or visible hands
 - Full body support
-- Optional gesture based Spell casting (using Glyph System)
+- Natural spellcasting with wand and offhand motion
 - Optional built in low latency voice casting
 - Smooth Cutscene transitions
 - Physically controlled mounts
@@ -37,14 +44,10 @@ See this video for a demonstration
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/m4a_sXA0ZbU/maxresdefault.jpg)](https://www.youtube.com/watch?v=m4a_sXA0ZbU)
 
-### Spells
-Spells can optionally be cast by drawing glyphs or speaking the spell. Spells can be cast this way at any time (as long as you have already learned the spell) They do not need to be assigned to one of the 4 active spell slots
-#### Glyph Gesture Casting
-The mod features a gesture based glyph drawing system that will recognize the glyphs you draw with your wand. See this video for a demo on the gestures that can be drawn
-<BR><BR>
-[![Watch Video](https://img.youtube.com/vi/cQr5az_GCbA/maxresdefault.jpg)](https://www.youtube.com/watch?v=cQr5az_GCbA)
-<BR><BR>
-To draw a glyph, hold down the left trigger and start drawing. When you are finished drawing, release the left trigger. If the glyph is recognized, the spell will be cast and the symbol of the glyph will appear on the back of your right hand. A symbol on the back of your right hand tells you that spell can be cast again just by flicking your wrist down. For spells like Lumos (or Accio when pulling something), flicking your wrist up instead of down will deactivate the spell
+### Natural Spellcasting
+
+Open Hogwarts Legacy Config to enable natural casting, adjust Gesture Effort, or turn on the diagnostic log. The [gesture mapping](docs/gesture-mapping.md) shows every action.
+
 #### Voice Casting
 You can also cast spells by speaking the spell word. While most spell words correspond to the name of the spell in the Spells screen, there are some spells that do not have spell words in the original game. Here is a list of the spells that did not have spell words and the spell words you can use to cast them
 
@@ -59,7 +62,7 @@ You can also cast spells by speaking the spell word. While most spell words corr
 - Ancient Magic Throw - Oppugno
 - Ancient Magic - Tormentum
 
-The spell words can also be found in the Spell screen in the game. Hover over a spell in the Spell Screen and in addition to the Glyph, underneath you will see the spell word that can be spoken.
+The spell words can also be found in the Spell screen in the game. Hover over a spell in the Spell Screen to see its spoken word.
 
 ### Mounts
 In addition to the normal way to summon mounts, you can also summon mounts by voice command (if it is enabled). Here are the commands you can say to summon your mounts
@@ -77,8 +80,7 @@ Have you ever been down at the boathouse or the docks and said "Why can't I ride
 [![Watch Video](https://img.youtube.com/vi/T0xsgd-tblQ/hqdefault.jpg)](https://www.youtube.com/watch?v=T0xsgd-tblQ)
 
 ### Custom Gestures
-- Cast Protego - Block with your left hand (hold your left hand up in front of you with palm away from you). Hold longer for Stupefy
-- Heal - Left grip near mouth
+- [Protego and quick Wiggenweld](docs/gesture-mapping.md)
 - Open Inventory - Left grip near your ear
 - Jump - Right Stick forward
 - Dodge - Right stick back + Left Stick direction

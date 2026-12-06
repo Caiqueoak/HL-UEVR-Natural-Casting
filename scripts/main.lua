@@ -26,7 +26,7 @@ local particles = require('libs/particles')
 local widgetcomponent = require('libs/widgetcomponent')
 local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
-local gestureTrainer = require('libs/config/gesture_trainer')
+local naturalCasting = require('helpers/natural_casting')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
 local mounts = require('helpers/mounts')
@@ -68,7 +68,6 @@ t:showOnce()               -- or t:show()
 --     uevrUtils.profiler:report("alpha")
 -- end)
 
-gestureTrainer.init()
 ui.init()
 ui.setRequireWidgetVisibility(true)
 montage.init()
@@ -107,7 +106,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1"
+local versionTxt = "v2.1.1 Natural Casting alpha.1"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -213,23 +212,8 @@ local configDefinition = {
 				},
 				{
 					widgetType = "checkbox",
-					id = "enable_flick_casting",
-					label = "Enable Flick Casting",
-					initialValue = true
-				},
-				{ widgetType = "begin_group", id = "flick_gesture_group", isHidden = true },
-					{ widgetType = "indent", width = 20 }, 
-					expandArray(gestures.getConfigurationWidgets, {
-						select = {
-							{ id = "uevr_gesture_config_flick_minThresholdAngleSpeed", label = "Flick Effort Required", range = {100, 1000} },
-						},
-					}),
-					{ widgetType = "unindent", width = 20 },
-				{ widgetType = "end_group" },
-				{
-					widgetType = "checkbox",
 					id = "respect_spell_cooldowns",
-					label = "Voice/Gesture Spells Respect Cooldowns",
+					label = "Voice Spells Respect Cooldowns",
 					initialValue = false
 				},
 				{
@@ -429,36 +413,23 @@ local configDefinition = {
 			{ widgetType = "new_line" },
 			{ widgetType = "end_group", },
 
-			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Spell Gesture Detection" }, { widgetType = "begin_rect", },
-				{
-					widgetType = "checkbox",
-					id = "use_gesture_detection",
-					label = "Enable",
-					initialValue = true,
-				},
-				{ widgetType = "begin_group", id = "use_gesture_detection_group" },{ widgetType = "indent", width = 20 },
-					{
-						widgetType = "checkbox",
-						id = "mute_spell_voice",
-						label = "Mute Game Spell Voice",
-						initialValue = false,
-					},
-					{
-						widgetType = "slider_float",
-						id = "gesture_min_confidence",
-						label = "Minimum Confidence",
-						initialValue = .60,
-						speed = 0.01,
-						range = {0, 1},
-					},
-					{
-						widgetType = "slider_float",
-						id = "gesture_cast_delay",
-						label = "Gesture Cast Delay (secs)",
-						initialValue = .30,
-						speed = 0.01,
-						range = {0, 1},
-					},
+			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
+                { widgetType = "checkbox", id = "natural_casting_enabled", label = "Enable", initialValue = true },
+                { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
+                    initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
+                { widgetType = "checkbox", id = "natural_casting_log", label = "Log Recognized Gestures", initialValue = false },
+                { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },
+                    expandArray(function()
+                        local widgets = {}
+                        for _, instruction in ipairs(naturalCasting.reference) do
+                            widgets[#widgets+1] = {widgetType = "text", wrapped = true, label = instruction}
+                        end
+                        return widgets
+                    end),
+                { widgetType = "tree_pop" },
+                { widgetType = "begin_group" }, { widgetType = "indent", width = 20 },
+                    { widgetType = "checkbox", id = "mute_spell_voice",
+                        label = "Mute Game Spell Voice", initialValue = false },
 					{
 						widgetType = "drag_float3",
 						id = "hand_spell_icon_position",
@@ -594,12 +565,6 @@ local HandsType = {
 	Forearms = 1,
 	IKArms = 2,
 }
-
-
-gestureTrainer.registerGetMeshCallback(function()
-	return spells.getWandTrailMesh(), "MuzzleSocket"
-end)
-
 
 
 -- Hogwarts Legacy keeps live auto-exposure on its RenderSettingsSingleton
@@ -743,24 +708,44 @@ local function setMicLevelStatus(active, peak)
 	end
 end
 
+local function naturalEnabled()
+    return configui.getValue("natural_casting_enabled") ~= false
+end
+
+local naturalSession = naturalCasting.install({
+    hooks = uevrUtils,
+    grip = grip,
+    gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
+    enabled = naturalEnabled,
+    scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
+    diagnostics = function() return configui.getValue("natural_casting_log") == true end,
+    wandHand = uevrUtils.getHandedness,
+    pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
+    context = function()
+        if uevrUtils.isInCutscene() or uevrUtils.isGamePaused() or ui.isRemapDisabled()
+            or ui.isInputDisabled() or t:isOpen() or not mounts.isWalking()
+            or palette.isWheelOpen() or palette.getActiveMesh()
+            or ladder.getCurrentLadder() or holster.isWandStowed()
+            or grip.isHandBusy(Handed.Left) or grip.isHandBusy(Handed.Right)
+            or interactions.isHoldingItem(Handed.Left) or interactions.isHoldingItem(Handed.Right) then return end
+        if uevrUtils.getValid(pawn) ~= nil and spells.isWandDrawn(pawn) then return pawn end
+    end,
+    allowBlock = function(caster)
+        return configui.getValue("left_arm_block") and
+            (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
+    end,
+    quickPotion = function() return not palette.getActiveMesh() end,
+    basic = function(caster) spells.castPewPew(caster, true) end,
+    spell = spells.castNaturalSpell,
+})
+
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
-    if eventName == "GestureRecognize" then
-        print("GestureRecognize ", eventName, tostring(eventData))
-		local data = json.load_string(eventData)
-		if data ~= nil and data.confidence ~= nil then
-			if data.confidence >= configui.getValue("gesture_min_confidence") then
-				local spellName = data.spell --spellMap[data.spell]
-				delay(configui.getValue("gesture_cast_delay") * 1000, function()
-					onSpellRecognize(pawn, spellName)
-				end)
-			end
-		end
-    end
 	if eventName == "VoiceRecognize" then
 		print("VoiceRecognize ", eventName, tostring(eventData))
 		local data = json.load_string(eventData)
 		if data ~= nil then
 			local spellName = data.word
+			naturalSession.voice()
 			onSpellRecognize(pawn, spellName, true)
 		end
     end
@@ -808,21 +793,6 @@ local function dispatchVoiceSettings()
 	}
 	uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
 end
-
-gestures.registerFlickCallback(function(strength, hand)
-	-- the camera snap on cutscene exit reads as a flick
-	--if uevrUtils.isInCutscene() or os.clock() - (status.cutsceneEndTime or 0) < 1.0 then return end
-	--debounce so the spell goes to the intended wand location instead of where the wand is when the gesture is released
-	delay(200, function()
-		spells.castCurrentFlickSpell(getSpellPawn())
-	end)
-end, uevrUtils.getHandedness() == Handed.Right, uevrUtils.getHandedness() == Handed.Left) -- rightHand, leftHand
-
-gestures.registerFlickUpCallback(function(strength, hand)
-	--if uevrUtils.isInCutscene() then return end
-	spells.cancelContinuousActiveSpells(pawn)
-end, uevrUtils.getHandedness() == Handed.Right, uevrUtils.getHandedness() == Handed.Left)
-
 
 local function regenerateHands(value)
 	accessories.attachHandToTargetAccessory(Handed.Right, nil)
@@ -1061,7 +1031,7 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		end
 	end
 
-	if configui.getValue("left_arm_block") and status.isBlocking and (not configui.getValue("left_arm_block_combat_only") or (pawn and pawn.bInCombatMode)) then
+	if not naturalEnabled() and configui.getValue("left_arm_block") and status.isBlocking and (not configui.getValue("left_arm_block_combat_only") or (pawn and pawn.bInCombatMode)) then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
 	end
 
@@ -1443,7 +1413,7 @@ on_level_change = function(level, levelName)
 	spells.activateAutoTargetSense(configui.getValue("use_auto_targeting"))
 	fixFlicker()
 
-	uevr.api:dispatch_custom_event(configui.getValue("use_gesture_detection") and "GestureStart" or "GestureStop", "")
+	naturalSession.reset()
 	uevr.api:dispatch_custom_event(configui.getValue("use_voice_detection") and "VoiceStart" or "VoiceStop", "")
 end
 
@@ -1537,19 +1507,6 @@ configui.onCreateOrUpdate("enable_ladder_climbing", function(value)
 	ladder.setEnabled(value)
 end)
 
-configui.onCreateOrUpdate("enable_flick_casting", function(value)
-	configui.setHidden("flick_gesture_group", not value)
-	local enabled = value == true
-	local rightHand = enabled and uevrUtils.getHandedness() == Handed.Right
-	local leftHand = enabled and uevrUtils.getHandedness() == Handed.Left
-	gestures.autoDetectGesture(gestures.Gesture.FLICK, rightHand, Handed.Right)
-	gestures.autoDetectGesture(gestures.Gesture.FLICK, leftHand, Handed.Left)
-	gestures.autoDetectGesture(gestures.Gesture.FLICK_UP, rightHand, Handed.Right)
-	gestures.autoDetectGesture(gestures.Gesture.FLICK_UP, leftHand, Handed.Left)
-end)
-
-
-
 configui.onCreateOrUpdate("use_voice_detection", function(value)
 	--TODO if value is false then send VoiceStop but if true should check that we're in
 	--a place where spells can be cast
@@ -1557,11 +1514,6 @@ configui.onCreateOrUpdate("use_voice_detection", function(value)
 	configui.setHidden("use_voice_detection_group", not value)
 
 	dispatchVoiceSettings()
-end)
-
-configui.onCreateOrUpdate("use_gesture_detection", function(value)
-	uevr.api:dispatch_custom_event(value and "GestureStart" or "GestureStop", "")
-	configui.setHidden("use_gesture_detection_group", not value)
 end)
 
 configui.onCreateOrUpdate("no_flight_restrictions", function(value)

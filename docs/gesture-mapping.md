@@ -1,0 +1,27 @@
+# Gesture mapping
+
+Directions use your view. The default wand hand is right. The motion controls follow the configured wand hand. The physical potion wheel keeps its upstream left-hand binding.
+
+| Action | Motion | Dispatch |
+| --- | --- | --- |
+| Basic Cast | Lower the wand with a quick wrist flick | HL_UEVR basic cast |
+| Slot 1 | Swipe right with the wand hand | RT + X |
+| Slot 2 | Hold wand trigger. Push forward and down, palm forward | RT + Y |
+| Slot 3 | Hold wand trigger. Thrust straight forward | RT + B |
+| Slot 4 | Hold wand trigger. Pull inward and up, palm up | RT + A |
+| Sets 1–4 | Hold both triggers. Swipe the offhand up, right, down or left | RT + direction on D-pad |
+| Revelio | Hold wand trigger. Draw a level circle, wand pointed skyward | D-pad left |
+| Magic compass | Hold wand trigger. Draw a level circle, wand pointed down | D-pad up |
+| Lumos | Hold wand trigger and raise the wand overhead. Repeat to switch off | Named spell |
+| Protego | Hold offhand in front of forehead. Maintain for Stupefy when available | Native Y |
+| Ancient Magic Throw | Hold wand grip and flick upward, palm up | Native RB |
+| Ancient Magic | Hold wand grip and smash downward from overhead | Native LB + RB |
+| Crucio | Hold both grips and shake both hands with palms facing in | Named spell |
+| Imperio | Hold both grips and retract both hands | Named spell |
+| Avada Kedavra | Hold both grips. Retract offhand and thrust wand | Named spell |
+| Quick Wiggenweld | Press the wand grip beside your mouth | D-pad down |
+| Physical potion | Use 3D Potion Wheel and enable **Left Grip Creates Selected Gadget in Hand**. Retrieve a potion with left grip. Keep holding it as you bring it to your mouth | Upstream 3D palette |
+
+Press both triggers together or start with the wand trigger. A solo left-trigger tap still opens the 3D wheel. The All-in-One profile maps up/right/down/left to keys 5/6/7/8 when both triggers are held. Its manual uses the offhand for slots 1, 2 and 4 and for the Ancient Magic gestures. This profile uses the requested wand-hand motions and both-hand retraction for Imperio. Curses use named spell tools and leave equipped sets as chosen.
+
+Slot numbering follows the clockwise order from the left tip of the diamond. RT + face button and RT + D-pad are documented. The keyboard number equivalence and native inputs still need headset confirmation. [Native control reference](https://eip.gg/hogwarts-legacy/db/basic-controls/)
