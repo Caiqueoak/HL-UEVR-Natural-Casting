@@ -1,0 +1,182 @@
+"""Install or roll back the experimental profile on a Windows UEVR Deluxe installation."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from zipfile import ZipFile
+
+from build_profile import digest, excluded, validate_names
+
+BASELINE_DIGEST = "d2fb2b74db85dc2bab039063b367016a4a30fe5dfd509bb3480da0a0cde87efb"
+PROFILE = "HogwartsLegacy"
+BUILD = "NaturalCastingBuild.json"
+META = "ProfileMeta.json"
+DEVICE_FILES = ("config.txt", "cameras.txt", "cvars_standard.txt", "imgui.ini")
+OBSOLETE_KEYS = {"use_gesture_detection", "gesture_min_confidence", "gesture_cast_delay",
+                 "enable_flick_casting", "uevr_gesture_config_flick_minThresholdAngleSpeed"}
+MISSING = object()
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def merge_settings(base, user, current):
+    if user == base:
+        return current
+    if not all(isinstance(value, dict) for value in (base, user, current)):
+        return user
+    merged = current.copy()
+    for key, value in user.items():
+        if key in OBSOLETE_KEYS or key.startswith("uevr_gesture_trainer_"):
+            continue
+        old = base.get(key, MISSING)
+        new = current.get(key, MISSING)
+        if new is MISSING:
+            if old is MISSING:
+                merged[key] = value
+        else:
+            merged[key] = merge_settings(old, value, new)
+    return merged
+
+
+def restore_user_settings(active, stage, baseline):
+    for name in DEVICE_FILES:
+        old = active / name
+        if old.is_file():
+            shutil.copyfile(old, stage / name)
+
+    baseline_names = set(baseline.namelist())
+    preserved = []
+    for path in sorted((stage / "data").rglob("*.json")):
+        name = path.relative_to(stage).as_posix()
+        old = active / name
+        if name not in baseline_names or not old.is_file():
+            continue
+        try:
+            reference = json.loads(baseline.read(name))
+            current = read_json(path)
+            user = read_json(old)
+        except (ValueError, UnicodeError) as error:
+            raise ValueError(f"Cannot migrate {name}: {error}") from error
+        if user != reference:
+            merged = merge_settings(reference, user, current)
+            if merged != current:
+                write_json(path, merged)
+                preserved.append(name)
+
+    if (active / META).is_file():
+        meta = read_json(active / META)
+        metadata = read_json(stage / BUILD)
+        meta["remarks"] = f"Natural Casting {metadata['version']} (HL_UEVR {metadata['upstream_tag']})"
+        write_json(stage / META, meta)
+    print("Migrated local settings in: " + (", ".join(preserved) or "device files only"))
+
+
+def ensure_closed():
+    command = (
+        "Get-Process | Where-Object ProcessName -Match "
+        "'HogwartsLegacy|UEVR|Unreal.?VR.?Easy.?Injector|VR.?Easy.?Injector' "
+        "| Select-Object -ExpandProperty ProcessName"
+    )
+    result = subprocess.check_output(["powershell", "-NoProfile", "-Command", command], text=True).strip()
+    if result:
+        raise RuntimeError("Close the game and UEVR first: " + result.replace("\n", ", "))
+
+
+def manifest(root):
+    result = {}
+    for path in root.rglob("*"):
+        if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
+            raise ValueError(f"Unexpected link in profile tree: {path}")
+        if path.is_file():
+            result[path.relative_to(root).as_posix()] = digest(path)
+    if "scripts/main.lua" not in result:
+        raise ValueError(f"Profile missing scripts/main.lua: {root}")
+    return result
+
+
+def extract(archive_path, stage):
+    with ZipFile(archive_path) as archive:
+        files = [info.filename for info in archive.infolist() if not info.is_dir()]
+        validate_names(files)
+        metadata = json.loads(archive.read(BUILD))
+        if set(metadata["files"]) != set(files) - {BUILD} or any(excluded(name) for name in files):
+            raise ValueError("Unexpected files in the candidate ZIP")
+        for name, checksum in metadata["files"].items():
+            if hashlib.sha256(archive.read(name)).hexdigest() != checksum:
+                raise ValueError(f"Checksum mismatch: {name}")
+        archive.extractall(stage)
+
+
+def swap(active, replacement, backup_root):
+    before, after = manifest(active), manifest(replacement)
+    ensure_closed()
+    backup_root.mkdir(parents=True, exist_ok=True)
+    suffix = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    backup = backup_root / f"{PROFILE}-{suffix}"
+    active.rename(backup)
+    try:
+        replacement.rename(active)
+        if manifest(backup) != before or manifest(active) != after:
+            raise RuntimeError("Profile hashes changed during swap")
+    except BaseException:
+        if active.exists():
+            active.rename(replacement)
+        backup.rename(active)
+        raise
+    print(f"Verified displaced profile at {backup}")
+    return backup
+
+
+def install(active, archive, baseline, backup_root):
+    ensure_closed()
+    if (active / BUILD).exists() or 'versionTxt = "v2.1.0"' not in (active / "scripts/main.lua").read_text(encoding="utf-8"):
+        raise ValueError("This migration expects an active HL_UEVR v2.1.0 profile")
+    if digest(baseline) != BASELINE_DIGEST:
+        raise ValueError("Baseline v2.1.0 ZIP does not match GitHub's SHA-256")
+    stage = Path(tempfile.mkdtemp(prefix="HL-Natural-Staging-",dir=backup_root.parent))
+    try:
+        extract(archive, stage)
+        with ZipFile(baseline) as base:
+            restore_user_settings(active, stage, base)
+        return swap(active, stage, backup_root)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    operations = parser.add_subparsers(dest="operation", required=True)
+    add = operations.add_parser("install")
+    add.add_argument("archive", type=Path)
+    add.add_argument("--baseline", type=Path, required=True)
+    rollback = operations.add_parser("rollback")
+    rollback.add_argument("backup", type=Path)
+    args = parser.parse_args()
+
+    root = Path(os.environ["APPDATA"]).resolve()
+    active = root / "UnrealVRMod" / PROFILE
+    backups = root / "HL-UEVR-Natural-Casting-Backups"
+    if active.resolve() != active or backups.resolve() != backups:
+        raise ValueError("Unexpected redirect from the UEVR profile or backup path")
+    if args.operation == "install":
+        install(active, args.archive, args.baseline, backups)
+    else:
+        source = args.backup.resolve(strict=True)
+        if args.backup.is_symlink() or source.parent != backups or not source.name.startswith(PROFILE + "-"):
+            raise ValueError("Choose a verified backup from the profile backup folder")
+        swap(active, source, backups)
+
+
+if __name__ == "__main__":
+    main()

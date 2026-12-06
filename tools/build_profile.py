@@ -1,0 +1,128 @@
+"""Build an importable profile from the pinned official release."""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import subprocess
+import tempfile
+from urllib.request import urlretrieve
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+UPSTREAM_TAG = "v2.1.1"
+UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
+UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
+UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
+VERSION = "0.1.0-alpha.1"
+URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
+DOCS = ("gesture-mapping", "installation", "testing", "upstream")
+REQUIRED = {
+    "scripts/main.lua", "scripts/helpers/natural_casting.lua", "scripts/helpers/natural_motion.lua",
+    "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
+    "plugins/voice/vosk/libvosk.dll",
+    "data/tutorial/4.png", "data/tutorial/5.png", "data/tutorial/10.png",
+}
+TUTORIAL = {"data/tutorial/2.png": "data/tutorial/4.png", "data/tutorial/3.png": "data/tutorial/5.png"}
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT).decode().strip()
+
+
+def excluded(name):
+    return any(token in name.lower() for token in ("glyph", "gesture_trainer", "gesture_recognizer",
+                                                    "plugins/gesture/"))
+
+
+def validate_names(names):
+    seen = set()
+    for name in names:
+        path = PurePosixPath(name)
+        if path.is_absolute() or ".." in path.parts or "\\" in name or ":" in name:
+            raise ValueError(f"Invalid profile path {name!r}")
+        key = name.casefold()
+        if key in seen:
+            raise ValueError(f"Duplicate profile path {name!r}")
+        seen.add(key)
+
+
+def build(source, output):
+    if digest(source) != UPSTREAM_DIGEST:
+        raise ValueError("The official release ZIP does not match its pinned SHA-256")
+    head = git("rev-parse", "HEAD")
+    if git("status", "--porcelain"):
+        raise ValueError("Commit the source tree before building so metadata identifies the build exactly")
+    runtime = ("scripts", "plugins", "data", "cache", "config.txt", "cameras.txt", "cvars_data.txt", "imgui.ini")
+    changes = git("diff", "--name-status", "--no-renames", UPSTREAM_SOURCE, head, "--", *runtime)
+    with ZipFile(source) as upstream:
+        original = {item.filename: item for item in upstream.infolist() if not item.is_dir()}
+        validate_names(original)
+        overlays = {}
+        for change in changes.splitlines():
+            operation, name = change.split("\t", 1)
+            if operation == "D":
+                original.pop(name, None)
+            elif operation in {"A", "M"}:
+                overlays[TUTORIAL.get(name, name)] = ROOT / name
+            else:
+                raise ValueError(f"Unexpected Git status {operation} for {name}")
+
+        names = (set(original) | set(overlays)) - {n for n in original if excluded(n)}
+        if not REQUIRED <= names or any(excluded(n) for n in names):
+            raise ValueError(f"Unexpected packaging inventory. Missing {sorted(REQUIRED - names)}")
+
+        output.parent.mkdir(parents=True, exist_ok=True)
+        target = output.with_suffix(".tmp")
+        try:
+            files = {}
+            with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=6) as archive:
+                def write(name, content):
+                    info = ZipInfo(name, (2020, 1, 1, 0, 0, 0))
+                    info.create_system = 3
+                    info.external_attr = 0o100644 << 16
+                    archive.writestr(info, content, compress_type=ZIP_DEFLATED, compresslevel=6)
+                    files[name] = hashlib.sha256(content).hexdigest()
+
+                for name in sorted(names):
+                    data = overlays[name].read_bytes() if name in overlays else upstream.read(name)
+                    if name.endswith((".lua", ".json")):
+                        data = data.replace(b"\r\n", b"\n")
+                    write(name, data)
+                write("LICENSE", (ROOT / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
+                for doc in DOCS:
+                    source_doc = ROOT / "docs" / f"{doc}.md"
+                    write(f"docs/{doc}.md", source_doc.read_bytes().replace(b"\r\n", b"\n"))
+                metadata = {"version": VERSION, "commit": head, "upstream_tag": UPSTREAM_TAG,
+                            "upstream_tag_commit": UPSTREAM_TAG_COMMIT, "upstream_source": UPSTREAM_SOURCE,
+                            "upstream_sha256": UPSTREAM_DIGEST, "files": files.copy()}
+                write("NaturalCastingBuild.json", (json.dumps(metadata, indent=2, sort_keys=True)+"\n").encode())
+            with ZipFile(target) as archive:
+                if archive.testzip() is not None:
+                    raise ValueError("ZIP CRC validation failed")
+            target.replace(output)
+        finally:
+            target.unlink(missing_ok=True)
+    print(f"{digest(output)}  {output.name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, help="Already downloaded official HogwartsLegacy.zip")
+    parser.add_argument("--output", type=Path, default=Path("dist/HogwartsLegacy.zip"))
+    args = parser.parse_args()
+    if args.source:
+        build(args.source, args.output)
+    else:
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "HogwartsLegacy.zip"
+            urlretrieve(URL, source)
+            build(source, args.output)
+
+
+if __name__ == "__main__":
+    main()

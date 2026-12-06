@@ -1,0 +1,8 @@
+# Upstream and licensing
+
+- HL_UEVR v2.1.1 SHA-256 is `0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d`. Its tag resolves to `5ff230d062289376b776b7f96a31a892b5905299`. The official ZIP's Lua files match implementation commit `053da65e4c68b3b6c0a021cdb921c4f57fd52dff` for the inspected entry points. That commit is the overlay base. The fork retains upstream history, JBusfield attribution and the MIT notice. [Release](https://github.com/jbusfield/HL_UEVR/releases/tag/v2.1.1)
+- All-in-One reference commit `dd43378513bda546d11f79b7b850b2b351e9a0fe` includes the manual, Hogwarts 4.0 profile, distributed tracker and companion script. No explicit repository license was found. The new detector independently implements the documented gestures. No All-in-One files ship. [Reference](https://github.com/CharlotteLiu-VR/Hogwarts-Legacy-All-in-One-VR-Mod)
+- Deluxe source reviewed at `56d02f49caff866bc8835c8d3654d63dedd0cdcd`. It reads local profiles from `%APPDATA%\UnrealVRMod\<exe name>`. A catalog install can overwrite the local profile. [Local profile loader](https://github.com/oduis/UEVRDeluxe/blob/56d02f49caff866bc8835c8d3654d63dedd0cdcd/UEVRDeluxe/Code/LocalProfile.cs)
+- The local v2.1.0 log names backend revision `4ee5c6b6162dee2291fc75f9dfc57667f6d45a2d`. HL_UEVR v2.1.1 recommends JoeyHodge's tested backend and permits UEVR nightly. This release uses the current local injector and backend. [Nightly](https://github.com/praydog/UEVR-nightly/releases) [JoeyHodge build](https://github.com/joeyhodge/UEVR/releases/tag/100526UE58_6RefreshUpdate)
+
+The ZIP preserves the official voice assets, ONNX Runtime and Vosk dependencies and notices supplied by upstream.

@@ -2,3 +2,6 @@ plugins/uevr_mcp.dll
 plugins/uevr_mcp.pdb
 .tools
 dev
+
+__pycache__/
+/dist/

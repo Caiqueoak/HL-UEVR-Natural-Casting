@@ -1,0 +1,26 @@
+# Installation and rollback
+
+Close Hogwarts Legacy and UEVR before changing the profile. Compare `Get-FileHash .\HogwartsLegacy.zip -Algorithm SHA256` against the checksum from the same prerelease.
+
+## Upgrade from the verified v2.1.0 profile
+
+From this repository:
+
+```powershell
+gh release download v2.1.0 -R jbusfield/HL_UEVR -p HogwartsLegacy.zip -O old-HogwartsLegacy.zip
+python -B tools/install_profile.py install .\HogwartsLegacy.zip --baseline .\old-HogwartsLegacy.zip
+```
+
+The tool verifies the candidate content manifest, compares local JSON settings against official v2.1.0 defaults, and migrates user overrides. It retains device and camera configs, current CVar overrides, ImGui settings, and Deluxe's backend selection metadata. It keeps the previous tree in `%APPDATA%\HL-UEVR-Natural-Casting-Backups`.
+
+Use the existing **Local Profile** for Hogwarts Legacy in Deluxe. Installing a catalog entry replaces that local profile. Use your existing launcher and backend. For other profile versions, retain a complete verified backup, then import the ZIP using standard UEVR's **Import Config** or extract it into the closed injector's verified local profile directory.
+
+## Rollback
+
+Close the game and injector. Use the full backup directory printed by the install command.
+
+```powershell
+python -B tools/install_profile.py rollback "$env:APPDATA\HL-UEVR-Natural-Casting-Backups\HogwartsLegacy-<backup timestamp>"
+```
+
+The command verifies both trees and retains the displaced profile under a new timestamp.

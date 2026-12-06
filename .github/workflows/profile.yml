@@ -1,0 +1,43 @@
+name: Validate and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Lua 5.4 test runner
+        run: python -m pip install 'lupa==2.8'
+      - name: Download official release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v2.1.1 -R jbusfield/HL_UEVR -p HogwartsLegacy.zip -O "$RUNNER_TEMP/upstream.zip"
+      - name: Build and verify deterministic output
+        run: |
+          python tools/build_profile.py --source "$RUNNER_TEMP/upstream.zip" --output "$RUNNER_TEMP/first.zip"
+          python tools/build_profile.py --source "$RUNNER_TEMP/upstream.zip" --output "$RUNNER_TEMP/HogwartsLegacy.zip"
+          cmp "$RUNNER_TEMP/first.zip" "$RUNNER_TEMP/HogwartsLegacy.zip"
+          cd "$RUNNER_TEMP"
+          sha256sum HogwartsLegacy.zip > HogwartsLegacy.sha256
+      - name: Validate packaged Lua and integration
+        run: python tools/test_profile.py --archive "$RUNNER_TEMP/HogwartsLegacy.zip"
+      - name: Validate settings migration
+        run: python -B -m unittest discover -s tools -p test_install_profile.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HogwartsLegacy
+          path: |
+            ${{ runner.temp }}/HogwartsLegacy.zip
+            ${{ runner.temp }}/HogwartsLegacy.sha256
+          if-no-files-found: error
