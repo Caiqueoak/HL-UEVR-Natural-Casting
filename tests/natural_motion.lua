@@ -21,6 +21,7 @@ end
 
 for _, hz in ipairs({30, 72, 120}) do
     run(hz,"idle",function(t) return hand(36,24,-25-9*t,-39*t) end,"basic")
+    run(hz,"idle",function(t) return hand(36,24,-25+9*t,39*t) end,"cancel")
     run(hz,"idle",function(t) return hand(36,10+35*t,-26) end,"slot1")
     run(hz,"trigger",function(t) return hand(28+32*t,22,-18-25*t,0,"forward") end,"slot2")
     run(hz,"trigger",function(t) return hand(24+38*t,22,-28) end,"slot3")

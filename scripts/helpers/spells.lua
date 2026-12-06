@@ -373,9 +373,10 @@ end
 local function cancelContinuousActiveSpells(pawn)
 	local wand = getWand(pawn)
 	if wand ~= nil then
-		local currentActiveSpell = wand:GetActiveSpellTool()
-		if currentActiveSpell ~= nil then
-			local spellName = currentActiveSpell:GetSpellToolRecord().LookupName:to_string()
+		local currentActiveSpell = uevrUtils.getValid(wand:GetActiveSpellTool())
+		local record = currentActiveSpell and currentActiveSpell:GetSpellToolRecord()
+		if record ~= nil then
+			local spellName = record.LookupName:to_string()
 			if spellName == "Spell_Lumos" or spellName == "Spell_Accio" or spellName == "Spell_Wingardium" then
 				wand:CancelCurrentSpell()
 			end

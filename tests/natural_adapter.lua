@@ -43,6 +43,7 @@ local session = casting.install({
     context=function() return valid and player or nil end,
     allowBlock=function() return true end,
     quickPotion=function() return true end,
+    cancel=function() end,
     basic=function(pawn) assert(pawn==player); basic=basic+1 end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
 })
@@ -82,6 +83,24 @@ leftToRight()
 assert(played[#played][1]==XINPUT_GAMEPAD_X and played[#played][2]==255,"slot1 uses RT + X")
 local first=played[#played]
 assert(frame().bRightTrigger==0, "Synthetic RT releases")
+for _, slot in ipairs({
+    {30,-24,1,0,XINPUT_GAMEPAD_Y}, {36,0,0,0,XINPUT_GAMEPAD_B},
+    {-30,25,0,1,XINPUT_GAMEPAD_A},
+}) do
+    wand.x,wand.y,wand.z=36,24,-24
+    wand.px,wand.pz=slot[3],slot[4]
+    frames(18)
+    assert(frame(255).bRightTrigger==0)
+    for i=1,32 do
+        wand.x=36+slot[1]*i/32
+        wand.z=-24+slot[2]*i/32
+        frame(255)
+    end
+    frames(52,255)
+    assert(played[#played][1]==slot[5] and played[#played][2]==255,"Wrong native slot input")
+    frame()
+    frames(28)
+end
 for _, direction in ipairs({
     {0,1,XINPUT_GAMEPAD_DPAD_UP}, {1,0,XINPUT_GAMEPAD_DPAD_RIGHT},
     {0,-1,XINPUT_GAMEPAD_DPAD_DOWN}, {-1,0,XINPUT_GAMEPAD_DPAD_LEFT},
@@ -100,6 +119,20 @@ for _, direction in ipairs({
     assert(played[#played][1]==direction[3] and played[#played][2]==255,"Wrong native set input")
 end
 
+wand.x,wand.y,wand.z=52,23,-26
+off.x,off.y,off.z=52,-23,-26
+frames(21)
+presses[Handed.Right],presses[Handed.Left]=true,true
+owners[Handed.Right],owners[Handed.Left]="natural_chord","natural_chord"
+for i=1,35 do
+    wand.x=52-0.8*i
+    off.x=52-0.8*i
+    frame()
+end
+frames(32)
+assert(#actions==1 and actions[1]=="Spell_Imperio","Both-grip action dispatches the native spell once")
+presses,owners={},{}
+frames(26)
 off.y,off.z,off.x=-14,2,20
 frames(30)
 assert(frame().wButtons & XINPUT_GAMEPAD_Y ~= 0,"Forehead pose holds Protego")
@@ -137,6 +170,12 @@ for i=1,18 do wand.y=23+i*1.5; frame() end
 session.reset()
 frames(40)
 assert(#played==last,"Level reset discards unfinished stroke")
+frames(20)
+wand.y=11
+frames(18)
+for i=1,29 do wand.y=11+i*1.2; frame() end
 session.voice()
+frames(22)
+assert(#played==last,"Voice interrupts a motion before the input pulse")
 assert(first[1]==XINPUT_GAMEPAD_X)
 print("Natural adapter integration checks passed")

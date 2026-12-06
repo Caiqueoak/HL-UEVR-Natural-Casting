@@ -91,6 +91,7 @@ local function classify(stroke, scale)
     if mode == "chord" then
         local wandShake,offShake = shakeTime(w,scale),shakeTime(o,scale)
         if w.facingOther and o.facingOther and wandShake and offShake
+            and w.maxX-w.minX < 18*scale and o.maxX-o.minX < 18*scale
             and math.abs(wandShake-offShake) <= 0.16 then
             return "crucio"
         end
@@ -101,7 +102,7 @@ local function classify(stroke, scale)
             if wx <= -18*scale then return "imperio" end
             if wx >= 22*scale and b.fx >= 0.48 then return "avada" end
         end
-    elseif mode == "sets" and straight(o,0.8) then
+    elseif mode == "sets" and straight(o,0.8) and math.abs(o.last.fz) < 0.65 then
         if math.abs(oy) >= 24*scale and math.abs(oy) > 1.4*math.max(math.abs(ox),math.abs(oz)) then
             return oy > 0 and "set2" or "set4"
         end
@@ -131,9 +132,12 @@ local function classify(stroke, scale)
     elseif mode == "idle" then
         if wy >= 24*scale and wy >= 1.6*math.max(math.abs(wx),math.abs(wz))
             and straight(w,0.8) then return "slot1" end
-        if b.fx > 0.55 and wz < -3 and math.abs(wx) < 14 and math.abs(wy) < 17
-            and b.fz-a.fz <= -0.34*scale and stroke.peakAngular >= 1.1*scale
-            and stroke.elapsed < 0.68 then return "basic" end
+        if b.fx > 0.55 and math.abs(wx) < 14 and math.abs(wy) < 17
+            and stroke.peakAngular >= 1.1*scale and stroke.elapsed < 0.68 then
+            local lift = b.fz-a.fz
+            if wz < -3 and lift <= -0.34*scale then return "basic" end
+            if wz > 3 and lift >= 0.34*scale then return "cancel" end
+        end
     end
 end
 
@@ -178,7 +182,9 @@ function Detector:update(dt, mode, wand, off, scale, heading)
         return nil,false
     end
 
-    local forehead = mode == "idle" and off.x >= 10 and off.x < 28 and math.abs(off.y) < 19
+    local adjustingHeadset = wand.x < 22 and wand.z > -17
+    local forehead = mode == "idle" and not adjustingHeadset and off.x >= 10 and off.x < 28
+        and math.abs(off.y) < 19
         and off.z >= -5 and off.z < 16 and oSpeed < 45
     self.blockTime = forehead and (self.blockTime or 0)+dt or 0
     if self.blockTime >= 0.12 then self.stroke=nil; return nil,true end

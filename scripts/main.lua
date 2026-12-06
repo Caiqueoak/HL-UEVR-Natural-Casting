@@ -737,7 +737,25 @@ local naturalSession = naturalCasting.install({
     quickPotion = function() return not palette.getActiveMesh() end,
     basic = function(caster) spells.castPewPew(caster, true) end,
     spell = spells.castNaturalSpell,
+    cancel = spells.cancelContinuousActiveSpells,
 })
+
+local function updateVoiceCancelGesture()
+    local hand = uevrUtils.getHandedness()
+    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP, not naturalEnabled() and hand == Handed.Right, Handed.Right)
+    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP, not naturalEnabled() and hand == Handed.Left, Handed.Left)
+end
+
+gestures.registerFlickUpCallback(function(_, hand)
+    if not naturalEnabled() and hand == uevrUtils.getHandedness() and not uevrUtils.isInCutscene()
+        and not ui.isRemapDisabled() and uevrUtils.getValid(pawn) ~= nil then
+        spells.cancelContinuousActiveSpells(getSpellPawn())
+    end
+end, false, false)
+configui.onCreateOrUpdate("natural_casting_enabled", function()
+    naturalSession.reset()
+    updateVoiceCancelGesture()
+end)
 
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 	if eventName == "VoiceRecognize" then

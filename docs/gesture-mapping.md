@@ -5,6 +5,7 @@ Directions use your view. The default wand hand is right. The motion controls fo
 | Action | Motion | Dispatch |
 | --- | --- | --- |
 | Basic Cast | Lower the wand with a quick wrist flick | HL_UEVR basic cast |
+| End a continuous spell | Flick the wand upward without a modifier | HL_UEVR cancels Lumos, Accio or Wingardium |
 | Slot 1 | Swipe right with the wand hand | RT + X |
 | Slot 2 | Hold wand trigger. Push forward and down, palm forward | RT + Y |
 | Slot 3 | Hold wand trigger. Thrust straight forward | RT + B |
@@ -25,3 +26,5 @@ Directions use your view. The default wand hand is right. The motion controls fo
 Press both triggers together or start with the wand trigger. A solo left-trigger tap still opens the 3D wheel. The All-in-One profile maps up/right/down/left to keys 5/6/7/8 when both triggers are held. Its manual uses the offhand for slots 1, 2 and 4 and for the Ancient Magic gestures. This profile uses the requested wand-hand motions and both-hand retraction for Imperio. Curses use named spell tools and leave equipped sets as chosen.
 
 Slot numbering follows the clockwise order from the left tip of the diamond. RT + face button and RT + D-pad are documented. The keyboard number equivalence and native inputs still need headset confirmation. [Native control reference](https://eip.gg/hogwarts-legacy/db/basic-controls/)
+
+The bundled FreePIE recognizer checks speed, headset-relative axis purity, controller tilt, analog modifier thresholds and enter/exit state. Its circle zones use horizontal motion while pointing vertically. This build also checks arc closure to distinguish a circle from a swipe. The forehead hold has a short dwell and rejects a two-hand headset adjustment pose.

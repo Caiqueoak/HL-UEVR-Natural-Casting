@@ -12,7 +12,7 @@ local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_I
     avada="Spell_Avadakedavra"}
 
 M.reference = {
-    "Wand flick: Basic Cast. Right swipe: slot 1.",
+    "Wand flick down: Basic Cast. Flick up to end a continuous spell. Right swipe: slot 1.",
     "Wand trigger: push forward and down (palm forward) for slot 2, thrust forward for slot 3, or pull in and up (palm up) for slot 4.",
     "Both triggers and an offhand swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
     "Wand trigger and horizontal circle: point up for Revelio or down for compass. Raise the wand overhead for Lumos.",
@@ -81,6 +81,8 @@ function M.install(deps)
         if deps.diagnostics() then print("[Natural Casting] " .. action) end
         if action == "basic" then
             deps.basic(context)
+        elseif action == "cancel" then
+            deps.cancel(context)
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
