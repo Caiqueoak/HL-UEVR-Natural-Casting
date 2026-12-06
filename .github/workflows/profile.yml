@@ -11,10 +11,10 @@ jobs:
   profile:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Install Lua 5.4 test runner
@@ -34,7 +34,7 @@ jobs:
         run: python tools/test_profile.py --archive "$RUNNER_TEMP/HogwartsLegacy.zip"
       - name: Validate settings migration
         run: python -B -m unittest discover -s tools -p test_install_profile.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: HogwartsLegacy
           path: |
