@@ -4,7 +4,9 @@
 | --- | --- | --- |
 | W001. Verify upstream | Complete | GitHub v2.1.1 release checksum verified. Local v2.1.0 profile and backend revision identified. |
 | W002. Natural casting | Implemented | New detector, adapter, configuration and tutorial replace the glyph system. |
-| W003. Package and validate | Validated locally; see Actions for CI | Lua 5.4 compilation, synthetic traces, adapter integration, settings migration and ZIP validation. A real Deluxe profile swap and rollback restored all 233 original files by hash. |
+| W003. Package and validate | Released and installed | [0.1.0-alpha.1 prerelease](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases/tag/v0.1.0-alpha.1). [Release CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/47711615730) passed Lua 5.4 syntax for 82 scripts, synthetic motion, adapter integration, migration tests and the deterministic double build. |
 | W004. Headset acceptance | Pending | Use the [ordered checklist](docs/testing.md) and record results with the build identifier. |
+
+The installed Deluxe profile matches the published build. The rollback rehearsal restored all 233 original files by hash. The final install retained another verified v2.1.0 directory under the backup root documented in [installation](docs/installation.md). Resume with a connected headset and the ordered checks.
 
 See the [handoff](docs/handoff.md) to resume.
