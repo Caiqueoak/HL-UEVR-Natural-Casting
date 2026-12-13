@@ -22,15 +22,32 @@ REQUIRED = {
     "plugins/voice/vosk/libvosk.dll",
 }
 TUTORIAL_ROOT = "data/tutorial/"
-TUTORIAL_PAGES = 11
-TUTORIAL_FILES = (
-    {f"{TUTORIAL_ROOT}{page}.png" for page in range(1, TUTORIAL_PAGES + 1)}
-    | {f"{TUTORIAL_ROOT}intro.png"}
-    | {f"{TUTORIAL_ROOT}buttons/{name}.png" for name in (
+TUTORIAL_PAGE_NAMES = (
+    "00-capa.png",
+    "01-controles-e-menus.png",
+    "02-varinha-e-defesa.png",
+    "03-feiticos-equipados.png",
+    "04-circulos-e-conjuntos.png",
+    "05-pocoes-e-roda-3d.png",
+    "06-exploracao-e-interacoes.png",
+    "07-montarias-e-barco.png",
+    "08-magia-antiga.png",
+    "09-maldicoes-imperdoaveis.png",
+    "10-feiticos-por-voz.png",
+    "11-ajustes-e-diagnostico.png",
+)
+# Source filenames are descriptive; the existing image loader expects numbered PNGs.
+TUTORIAL_FILES = {
+    f"{TUTORIAL_ROOT}{name}": f"{TUTORIAL_ROOT}" + ("intro.png" if page == 0 else f"{page}.png")
+    for page, name in enumerate(TUTORIAL_PAGE_NAMES)
+}
+TUTORIAL_FILES.update({
+    f"{TUTORIAL_ROOT}buttons/{name}.png": f"{TUTORIAL_ROOT}buttons/{name}.png"
+    for name in (
         "btn_A", "btn_B", "btn_LB", "btn_LT", "btn_RB", "btn_RT", "btn_X", "btn_Y",
         "status_failure", "status_success",
-    )}
-)
+    )
+})
 
 
 def digest(path):
@@ -73,9 +90,9 @@ def build(source, output):
         # This directory is wholly owned by the profile, including release-only upstream pages.
         original = {name: item for name, item in original.items() if not name.startswith(TUTORIAL_ROOT)}
         tutorial = set(git("ls-tree", "-r", "--name-only", head, "--", TUTORIAL_ROOT).splitlines())
-        if tutorial != TUTORIAL_FILES:
-            raise ValueError(f"Unexpected tutorial inventory: {sorted(tutorial ^ TUTORIAL_FILES)}")
-        overlays = {name: ROOT / name for name in tutorial}
+        if tutorial != TUTORIAL_FILES.keys():
+            raise ValueError(f"Unexpected tutorial inventory: {sorted(tutorial ^ TUTORIAL_FILES.keys())}")
+        overlays = {TUTORIAL_FILES[name]: ROOT / name for name in tutorial}
         for change in changes.splitlines():
             operation, name = change.split("\t", 1)
             if name.startswith(TUTORIAL_ROOT):

@@ -5,6 +5,8 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 from math import atan2, cos, sin, pi, hypot
 
+from build_profile import TUTORIAL_PAGE_NAMES
+
 ROOT = Path(__file__).resolve().parents[1] / "data/tutorial"
 WIDTH, HEIGHT = 1440, 960
 BG, PANEL, INSET = "#101926", "#1a2838", "#152231"
@@ -442,7 +444,7 @@ def save_page(number, page):
         if len(items)==2:
             y=287
         card(draw,(x,y,right,y+350),item)
-    image.save(ROOT/f"{number}.png",optimize=True)
+    image.save(ROOT/TUTORIAL_PAGE_NAMES[number],optimize=True)
 
 
 def save_intro():
@@ -468,7 +470,7 @@ def save_intro():
         assert wrap(draw,(x+115,y+67),desc,519,25) <= 2
     write(draw,(56,826),"Grip direito avança  •  Grip esquerdo volta  •  B fecha",28,TEXT,True)
     write(draw,(56,878),"Para reabrir, pressione F4 ou use o gatilho esquerdo com o controle perto dos olhos.",26,MUTED)
-    image.save(ROOT/"intro.png",optimize=True)
+    image.save(ROOT/TUTORIAL_PAGE_NAMES[0],optimize=True)
 
 
 def save_buttons():
