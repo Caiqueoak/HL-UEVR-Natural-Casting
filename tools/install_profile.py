@@ -16,7 +16,7 @@ BASELINE_DIGEST = "d2fb2b74db85dc2bab039063b367016a4a30fe5dfd509bb3480da0a0cde87
 PROFILE = "HogwartsLegacy"
 BUILD = "NaturalCastingBuild.json"
 META = "ProfileMeta.json"
-DEVICE_FILES = ("config.txt", "cameras.txt", "cvars_standard.txt", "imgui.ini")
+DEVICE_FILES = ("config.txt", "cameras.txt", "cvars_standard.txt", "imgui.ini", "data/tutorial_state.json")
 OBSOLETE_KEYS = {"use_gesture_detection", "gesture_min_confidence", "gesture_cast_delay",
                  "enable_flick_casting", "uevr_gesture_config_flick_minThresholdAngleSpeed"}
 MISSING = object()
@@ -105,17 +105,16 @@ def manifest(root):
     return result
 
 
-def extract(archive_path, stage):
-    with ZipFile(archive_path) as archive:
-        files = [info.filename for info in archive.infolist() if not info.is_dir()]
-        validate_names(files)
-        metadata = json.loads(archive.read(BUILD))
-        if set(metadata["files"]) != set(files) - {BUILD} or any(excluded(name) for name in files):
-            raise ValueError("Unexpected files in the candidate ZIP")
-        for name, checksum in metadata["files"].items():
-            if hashlib.sha256(archive.read(name)).hexdigest() != checksum:
-                raise ValueError(f"Checksum mismatch: {name}")
-        archive.extractall(stage)
+def verified_metadata(archive):
+    files = [info.filename for info in archive.infolist() if not info.is_dir()]
+    validate_names(files)
+    metadata = json.loads(archive.read(BUILD))
+    if set(metadata["files"]) != set(files) - {BUILD} or any(excluded(name) for name in files):
+        raise ValueError("Unexpected files in the profile ZIP")
+    for name, checksum in metadata["files"].items():
+        if hashlib.sha256(archive.read(name)).hexdigest() != checksum:
+            raise ValueError(f"Checksum mismatch: {name}")
+    return metadata
 
 
 def swap(active, replacement, backup_root):
@@ -138,17 +137,31 @@ def swap(active, replacement, backup_root):
     return backup
 
 
-def install(active, archive, baseline, backup_root):
+def install(active, archive, baseline, backup_root, diagnostics=False):
     ensure_closed()
-    if (active / BUILD).exists() or 'versionTxt = "v2.1.0"' not in (active / "scripts/main.lua").read_text(encoding="utf-8"):
-        raise ValueError("This migration expects an active HL_UEVR v2.1.0 profile")
-    if digest(baseline) != BASELINE_DIGEST:
-        raise ValueError("Baseline v2.1.0 ZIP does not match GitHub's SHA-256")
-    stage = Path(tempfile.mkdtemp(prefix="HL-Natural-Staging-",dir=backup_root.parent))
+    installed_metadata = active / BUILD
+    if not installed_metadata.is_file():
+        if 'versionTxt = "v2.1.0"' not in (active / "scripts/main.lua").read_text(encoding="utf-8"):
+            raise ValueError("The active profile must be HL_UEVR v2.1.0 or a Natural Casting release")
+        if digest(baseline) != BASELINE_DIGEST:
+            raise ValueError("Baseline v2.1.0 ZIP does not match GitHub's SHA-256")
+
+    stage = Path(tempfile.mkdtemp(prefix="HL-Natural-Staging-", dir=backup_root.parent))
     try:
-        extract(archive, stage)
-        with ZipFile(baseline) as base:
+        with ZipFile(archive) as candidate, ZipFile(baseline) as base:
+            candidate_metadata = verified_metadata(candidate)
+            if installed_metadata.is_file():
+                if verified_metadata(base) != read_json(installed_metadata):
+                    raise ValueError("Use the ZIP of the version currently installed as --baseline")
+                if candidate_metadata["upstream_sha256"] != read_json(installed_metadata)["upstream_sha256"]:
+                    raise ValueError("The profile versions use different upstream bases")
+            candidate.extractall(stage)
             restore_user_settings(active, stage, base)
+        if diagnostics:
+            settings = stage / "data/hogwarts_legacy_config.json"
+            values = read_json(settings)
+            values["natural_casting_log"] = True
+            write_json(settings, values)
         return swap(active, stage, backup_root)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
@@ -160,6 +173,7 @@ def main():
     add = operations.add_parser("install")
     add.add_argument("archive", type=Path)
     add.add_argument("--baseline", type=Path, required=True)
+    add.add_argument("--diagnostics", action="store_true", help="Enable local gesture logging")
     rollback = operations.add_parser("rollback")
     rollback.add_argument("backup", type=Path)
     args = parser.parse_args()
@@ -170,7 +184,7 @@ def main():
     if active.resolve() != active or backups.resolve() != backups:
         raise ValueError("Unexpected redirect from the UEVR profile or backup path")
     if args.operation == "install":
-        install(active, args.archive, args.baseline, backups)
+        install(active, args.archive, args.baseline, backups, args.diagnostics)
     else:
         source = args.backup.resolve(strict=True)
         if args.backup.is_symlink() or source.parent != backups or not source.name.startswith(PROFILE + "-"):

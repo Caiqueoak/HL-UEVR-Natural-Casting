@@ -15,6 +15,10 @@ The tool verifies the candidate content manifest, compares local JSON settings a
 
 Use the existing **Local Profile** for Hogwarts Legacy in Deluxe. Installing a catalog entry replaces that local profile. Use your existing launcher and backend. For other profile versions, retain a complete verified backup, then import the ZIP using standard UEVR's **Import Config** or extract it into the closed injector's verified local profile directory.
 
+## Upgrade an existing Natural Casting installation
+
+Pass the unmodified ZIP of the installed release as `--baseline` and the new release ZIP as the positional argument. The tool verifies the installed release manifest before migrating your overrides. Add `--diagnostics` to log recognized gestures and unmatched strokes to UEVR's `log.txt`.
+
 ## Rollback
 
 Close the game and injector. Use the full backup directory printed by the install command.

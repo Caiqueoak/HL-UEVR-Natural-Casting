@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Recognizes strokes before the hand returns and gives the game time to recognize the held spell diamond.
+- Uses the normal cast animation for named gestures and retains source-specific voice suppression for microphone commands.
+- Logs recognition and native button delivery separately when gesture diagnostics are enabled.
+- Supports verified upgrades from the installed Natural Casting release.
+
 ## 0.1.0-alpha.1
 
 - Added natural wand and offhand casting, native spell slots and sets, and quick Wiggenweld.
