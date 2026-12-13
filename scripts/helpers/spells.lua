@@ -280,25 +280,40 @@ local function getGameSettings()
 	return status.gameSettings
 end
 
--- Mutes only the player's own Wwise emitters so NPC dialogue keeps playing.
-local function beginSpellVoiceSuppress(pawn, seconds)
-	status.suppressSpellVoice = true
-	status.spellVoiceSuppressId = (status.spellVoiceSuppressId or 0) + 1
-	local id = status.spellVoiceSuppressId
-	local comps = {}
-	for _, comp in ipairs(uevrUtils.find_all_of("Class /Script/AkAudio.AkComponent", false) or {}) do
-		if comp:GetOwner() == pawn then
-			comp:SetOutputBusVolume(0)
-			table.insert(comps, comp)
-		end
-	end
-	delay(seconds or 2000, function()
-		if status.spellVoiceSuppressId ~= id then return end
-		status.suppressSpellVoice = false
-		for _, comp in ipairs(comps) do
-			if UEVR_UObjectHook.exists(comp) then comp:SetOutputBusVolume(1) end
-		end
-	end)
+-- Keep one mute window per player. A later voice cast extends it without
+-- losing the emitters from the first cast.
+local mutedPlayer, mutedEmitters
+local muteGeneration = 0
+local function endSpellVoiceSuppress()
+    muteGeneration = muteGeneration + 1
+    status.suppressSpellVoice = false
+    for _, component in ipairs(mutedEmitters or {}) do
+        if UEVR_UObjectHook.exists(component) then component:SetOutputBusVolume(1) end
+    end
+    mutedPlayer, mutedEmitters = nil, nil
+end
+
+local function beginSpellVoiceSuppress(pawn, milliseconds)
+    if mutedPlayer ~= pawn or mutedEmitters == nil then
+        endSpellVoiceSuppress()
+        mutedPlayer, mutedEmitters = pawn, {}
+        for _, component in ipairs(uevrUtils.find_all_of("Class /Script/AkAudio.AkComponent", false) or {}) do
+            if component.GetOwner and component:GetOwner() == pawn and component.SetOutputBusVolume then
+                component:SetOutputBusVolume(0)
+                mutedEmitters[#mutedEmitters + 1] = component
+            end
+        end
+    end
+    status.suppressSpellVoice = true
+    muteGeneration = muteGeneration + 1
+    local generation = muteGeneration
+    delay(milliseconds, function()
+        if generation == muteGeneration then endSpellVoiceSuppress() end
+    end)
+end
+
+function M.allowNaturalSpellVoice()
+    endSpellVoiceSuppress()
 end
 
 function M.setRespectCooldowns(val)
@@ -324,15 +339,16 @@ hook_function("Class /Script/Phoenix.AvaAudioGameplayStatics", "PostEventPlayerV
 hook_function("Class /Script/Phoenix.AvaAudioGameplayStatics", "PostDialogueEvent", true,
 	function(fn, obj, locals, result)
 		if not shouldMuteSpellVoice() or locals == nil then return end
-		pcall(function()
+		local ok, isSpell = pcall(function()
 			local name = locals.DialogueEventName
-			if name ~= nil and string.find(tostring(name), "VO_Spell", 1, true) then return false end
+			if name ~= nil and string.find((type(name) == "userdata" and name.to_string and name:to_string() or tostring(name)):lower(), "vo_spell", 1, true) then return true end
 			local ev = locals.DialogueEvent
 			if ev ~= nil then
 				local full = ev.get_full_name and ev:get_full_name()
-				if full ~= nil and string.find(full, "VO_Spell", 1, true) then return false end
+				if full ~= nil and string.find(full:lower(), "vo_spell", 1, true) then return true end
 			end
 		end)
+		if ok and isSpell then return false end
 	end,
 	nil
 )
@@ -733,7 +749,7 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 --Item_CreaturePettingBrush - Placato, sideways figure 8
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
-local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown)
+local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, animate)
 	if holster.isWandStowed() and not castWhileStowed[spellName] then return end
 	local wand = getWand(pawn)
 	if spellName ~= nil and spellName ~= "" and wand ~= nil then
@@ -741,10 +757,12 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown)
 		local mute = muteVoice
 		if mute == nil then mute = status.muteSpellVoice end
 		mute = mute == true
-		if spellName == "Spell_Alohomora" then
-			if mute then
-				beginSpellVoiceSuppress(pawn, 2000)
-			end
+		if mute and (spellName == "Spell_Alohomora" or spellName == "Spell_Petrificus"
+            or spellName == "Spell_Viaspecto" or spellName == "Spell_Tormentum"
+            or spellName == "Spell_Oppugno" or spellName == "Spell_PewPew") then
+            beginSpellVoiceSuppress(pawn, 2000)
+        end
+        if spellName == "Spell_Alohomora" then
 			castAlohomora(pawn)
 			return
 		elseif spellName == "Spell_Petrificus" then
@@ -807,7 +825,7 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown)
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
-									if not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
+									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
 										wand:CastActiveSpell()
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
 									end
@@ -915,6 +933,10 @@ function M.castSpell(pawn, spellName, muteVoice)
 end
 
 
+function M.castNaturalBasic(pawn)
+    castPewPew(pawn, false)
+end
+
 function M.castNaturalSpell(pawn, spellName)
     if spellName == "Spell_Lumos" then
         local wand = getWand(pawn)
@@ -925,7 +947,7 @@ function M.castNaturalSpell(pawn, spellName)
             return
         end
     end
-    castSpellByName(pawn, spellName, nil, true)
+    castSpellByName(pawn, spellName, false, true, true)
 end
 
 function M.getWandTrailMesh()
@@ -1458,6 +1480,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function(engine, deltaTime)
 end)
 
 M.reset = function()
+	endSpellVoiceSuppress()
 	status = {}
 end
 uevr.params.sdk.callbacks.on_script_reset(function()

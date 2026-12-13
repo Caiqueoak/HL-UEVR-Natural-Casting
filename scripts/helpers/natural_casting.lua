@@ -62,7 +62,7 @@ function M.install(deps)
     local ready, quickWasOwned, chordWasOwned = false,false,false
     local quickQueued, tapQueued, setChord = false,false,false
     local triggerStartPose
-    local settling = 0.3
+    local settling, lastMiss = 0.3, -2
     local claim = "natural_wand"
     local chord = "natural_chord"
     local quick = "natural_potion"
@@ -73,12 +73,16 @@ function M.install(deps)
         mode,block,pulse = nil,false,nil
         settling = 0.25
     end
+    local function log(message)
+        if deps.diagnostics() then deps.log("[Natural Casting] " .. message) end
+    end
     local function valid()
         return context ~= nil and ready and deps.enabled() and now-inputAt <= 0.17
     end
     local function emit(action)
         if not action or not valid() or now-voiceAt < 0.24 or pulse ~= nil then return end
-        if deps.diagnostics() then print("[Natural Casting] " .. action) end
+        log("recognized " .. action)
+        deps.allowVoice()
         if action == "basic" then
             deps.basic(context)
         elseif action == "cancel" then
@@ -88,7 +92,7 @@ function M.install(deps)
         else
             local button = slotButtons[action] or setButtons[action] or nativeButtons[action]
             if button then
-                pulse = {button=button,modified=slotButtons[action] ~= nil or setButtons[action] ~= nil}
+                pulse = {button=button,action=action,modified=slotButtons[action] ~= nil or setButtons[action] ~= nil}
             end
         end
     end
@@ -196,11 +200,20 @@ function M.install(deps)
             pulse.started = pulse.started or now
             local age = now-pulse.started
             if pulse.modified then
-                if age >= 0.56 then pulse = nil; return end
+                if age >= 0.66 then pulse = nil; return end
                 pad.bRightTrigger = 255
-                if age >= 0.11 and age < 0.23 then pad.wButtons = pad.wButtons | pulse.button end
+                -- The game distinguishes quick RT taps from a held spell diamond.
+                if age >= 0.39 and age < 0.58 then
+                    if not pulse.sent then log("sent native input for " .. pulse.action) end
+                    pad.wButtons = pad.wButtons | pulse.button
+                    pulse.sent = true
+                end
             elseif age < 0.11 then
-                if pad.bRightTrigger == 0 then pad.wButtons = pad.wButtons | pulse.button end
+                if pad.bRightTrigger == 0 then
+                    if not pulse.sent then log("sent native input for " .. pulse.action) end
+                    pad.wButtons = pad.wButtons | pulse.button
+                    pulse.sent = true
+                end
             else
                 pulse = nil
             end
@@ -234,13 +247,22 @@ function M.install(deps)
         if not ready and settling == 0 and not rtStarted and not ltStarted
             and not grip.isPressed(Handed.Left) and not grip.isPressed(Handed.Right) then ready = true end
         if not ready then return end
-        local detected,forehead = detector:update(dt,mode,wand,off,deps.scale(),heading)
+        local detected,forehead,miss = detector:update(dt,mode,wand,off,deps.scale(),heading)
+        if miss and now-lastMiss > 1.25 and deps.diagnostics() then
+            local trace = miss.mode == "sets" and miss.off or miss.wand
+            if trace.path >= 12 then
+                local first,last = trace.first,trace.last
+                log(("unmatched %s: forward %.0f, right %.0f, up %.0f cm, palm forward %.2f, palm up %.2f")
+                    :format(miss.mode,last.x-first.x,last.y-first.y,last.z-first.z,last.px,last.pz))
+                lastMiss = now
+            end
+        end
         block = forehead and deps.allowBlock(context) and now-voiceAt >= 0.24
         if quickQueued and deps.quickPotion() then emit("potion")
         elseif detected then emit(detected)
         elseif tapQueued then emit("basic") end
         quickQueued,tapQueued = false,false
-        if pulse and pulse.started and now-pulse.started > 0.65 then pulse = nil end
+        if pulse and pulse.started and now-pulse.started > 0.80 then pulse = nil end
     end)
 
     return {

@@ -48,4 +48,13 @@ for _, hz in ipairs({30, 72, 120}) do
     end,"crucio")
     run(hz,"idle",function(t) return hand(36,24+8*t,-28+3*t,7*t) end,"")
 end
+-- The hand immediately returns. Waiting for a quiet endpoint would lose this swipe.
+for _, hz in ipairs({30,72,120}) do
+    run(hz,"idle",function(t)
+        return hand(35,12+31*(1-math.abs(2*t-1)),-25)
+    end,"slot1")
+    run(hz,"idle",function(t)
+        return hand(35,20,-24,-42*(1-math.abs(2*t-1)))
+    end,"basic")
+end
 print("Natural motion traces passed")

@@ -43,17 +43,19 @@ local session = casting.install({
     context=function() return valid and player or nil end,
     allowBlock=function() return true end,
     quickPotion=function() return true end,
+    allowVoice=function() end,
     cancel=function() end,
     basic=function(pawn) assert(pawn==player); basic=basic+1 end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
 })
-local previous=0
+local previous, triggerHold=0,0
 local function frame(rt,lt,buttons,user,stick)
     local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbRX=0,sThumbRY=stick or 0}}
     pre(0,user or 0,state); post(0,user or 0,state); tick(nil,1/72)
     local pad=state.Gamepad
     local rising = pad.wButtons & ~previous
-    if rising ~= 0 and (user or 0)==0 then played[#played+1]={rising,pad.bRightTrigger} end
+    triggerHold = pad.bRightTrigger > 128 and triggerHold + 1/72 or 0
+    if rising ~= 0 and (user or 0)==0 then played[#played+1]={rising,pad.bRightTrigger,triggerHold} end
     previous=pad.wButtons
     return pad
 end
@@ -97,7 +99,8 @@ for _, slot in ipairs({
         frame(255)
     end
     frames(52,255)
-    assert(played[#played][1]==slot[5] and played[#played][2]==255,"Wrong native slot input")
+    assert(played[#played][1]==slot[5] and played[#played][2]==255
+        and played[#played][3]>=0.39,"Spell diamond must be held before the slot button")
     frame()
     frames(28)
 end

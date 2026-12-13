@@ -106,7 +106,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.1"
+local versionTxt = "v2.1.1 Natural Casting alpha.2"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -719,6 +719,7 @@ local naturalSession = naturalCasting.install({
     enabled = naturalEnabled,
     scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
+    log = uevrUtils.log_info,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
     context = function()
@@ -735,7 +736,8 @@ local naturalSession = naturalCasting.install({
             (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
     end,
     quickPotion = function() return not palette.getActiveMesh() end,
-    basic = function(caster) spells.castPewPew(caster, true) end,
+    allowVoice = spells.allowNaturalSpellVoice,
+    basic = spells.castNaturalBasic,
     spell = spells.castNaturalSpell,
     cancel = spells.cancelContinuousActiveSpells,
 })

@@ -6,3 +6,5 @@
 - The local v2.1.0 log names backend revision `4ee5c6b6162dee2291fc75f9dfc57667f6d45a2d`. HL_UEVR v2.1.1 recommends JoeyHodge's tested backend and permits UEVR nightly. This release uses the current local injector and backend. [Nightly](https://github.com/praydog/UEVR-nightly/releases) [JoeyHodge build](https://github.com/joeyhodge/UEVR/releases/tag/100526UE58_6RefreshUpdate)
 
 The ZIP preserves the official voice assets, ONNX Runtime and Vosk dependencies and notices supplied by upstream.
+
+The Nexus Files listing identifies All-in-One 2.1. The downloadable public GitHub source is tagged 1.0, and direct access to the Nexus archive was unavailable. The second alpha takes its early gesture recognition and single-fire rearm behavior from the observable FreePIE 1.0 design. [Nexus file listing](https://www.nexusmods.com/hogwartslegacy/mods/2423?tab=files)

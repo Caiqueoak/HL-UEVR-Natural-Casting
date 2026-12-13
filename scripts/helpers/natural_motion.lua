@@ -125,17 +125,18 @@ local function classify(stroke, scale)
         end
         if b.z >= 12 and wz >= 29*scale and b.fz >= 0.42 then return "lumos" end
         if straight(w,0.78) and math.abs(wy) <= 0.48*math.max(math.abs(wx),math.abs(wz)) then
-            if wx >= 17*scale and wz <= -13*scale and b.px >= 0.43 then return "slot2" end
-            if wx >= 24*scale and math.abs(wz) <= 0.35*wx and b.fx >= 0.55 then return "slot3" end
-            if wx <= -16*scale and wz >= 13*scale and b.pz >= 0.45 then return "slot4" end
+            if wx >= 15*scale and wz <= -11*scale and b.px >= 0.28 then return "slot2" end
+            if wx >= 20*scale and math.abs(wz) <= 0.30*wx and b.fx >= 0.55
+                and math.abs(b.fz) < 0.50 then return "slot3" end
+            if wx <= -15*scale and wz >= 11*scale and b.pz >= 0.28 then return "slot4" end
         end
     elseif mode == "idle" then
-        if wy >= 24*scale and wy >= 1.6*math.max(math.abs(wx),math.abs(wz))
+        if wy >= 21*scale and wy >= 1.5*math.max(math.abs(wx),math.abs(wz))
             and straight(w,0.8) then return "slot1" end
         if b.fx > 0.55 and math.abs(wx) < 14 and math.abs(wy) < 17
             and stroke.peakAngular >= 1.1*scale and stroke.elapsed < 0.68 then
             local lift = b.fz-a.fz
-            if wz < -3 and lift <= -0.34*scale then return "basic" end
+            if wz < 3 and lift <= -0.30*scale then return "basic" end
             if wz > 3 and lift >= 0.34*scale then return "cancel" end
         end
     end
@@ -147,7 +148,7 @@ end
 
 function Detector:reset()
     self.stroke,self.wand,self.off,self.mode,self.used,self.overhead = nil,nil,nil,nil,nil,nil
-    self.heading,self.blockTime = nil,nil
+    self.heading,self.blockTime,self.rearm = nil,nil,nil
 end
 
 function Detector:update(dt, mode, wand, off, scale, heading)
@@ -169,7 +170,7 @@ function Detector:update(dt, mode, wand, off, scale, heading)
     if self.mode ~= mode then
         local old = self.stroke
         self.mode,self.stroke,self.used,self.overhead = mode,nil,false,0
-        self.blockTime = 0
+        self.blockTime,self.rearm = 0,0
         if old and (mode == "idle" or mode == "drain") then return finish(old), false end
         return nil,false
     end
@@ -192,8 +193,12 @@ function Detector:update(dt, mode, wand, off, scale, heading)
     local speed = mode == "sets" and oSpeed or wSpeed
     if mode == "chord" then speed = math.max(wSpeed,oSpeed) end
     local moving = speed >= 19*scale or (mode == "idle" and angular >= 0.85*scale)
-    if mode == "idle" and not moving and not self.stroke then self.used=false end
-    if self.used then return nil,false end
+    if self.used then
+        -- Settle after a recognized stroke before accepting an unmodified gesture again.
+        self.rearm = not moving and (self.rearm or 0)+dt or 0
+        if mode ~= "idle" or self.rearm < 0.095 or self.cooldown > 0 then return nil,false end
+        self.used,self.rearm = false,0
+    end
 
     if mode == "trigger" and wand.z >= 12 and wand.x > 8 and wand.fz >= 0.42 and speed < 19 then
         self.overhead = self.overhead+dt
@@ -220,9 +225,19 @@ function Detector:update(dt, mode, wand, off, scale, heading)
     trace(stroke.off,off,stroke.elapsed)
     if math.cos(heading-stroke.heading) < 0.91 or stroke.elapsed > 1.25 then
         self.stroke,self.used = nil,true
-    elseif stroke.quiet >= 0.095 then
+    elseif self.cooldown == 0 and moving then
+        -- Like the FreePIE reference, fire once the held gesture enters its
+        -- recognition zone. A return stroke should not erase a valid motion.
+        local action = classify(stroke,scale)
+        if action and (action ~= "slot3" or stroke.elapsed >= 0.17) then
+            self.stroke = nil
+            self.cooldown,self.used = 0.26,true
+            return action,false
+        end
+    elseif stroke.quiet >= 0.065 then
         self.stroke = nil
-        return finish(stroke),false
+        local action = finish(stroke)
+        return action,false,not action and stroke or nil
     end
     return nil,false
 end
