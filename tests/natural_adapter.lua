@@ -1,4 +1,4 @@
-Handed = {Left=0,Right=1}
+Handed={Left=0,Right=1}
 XINPUT_GAMEPAD_DPAD_UP=1
 XINPUT_GAMEPAD_DPAD_DOWN=2
 XINPUT_GAMEPAD_DPAD_LEFT=4
@@ -10,16 +10,20 @@ XINPUT_GAMEPAD_B=0x2000
 XINPUT_GAMEPAD_X=0x4000
 XINPUT_GAMEPAD_Y=0x8000
 
-local casting = require("helpers/natural_casting")
+local casting=require("helpers/natural_casting")
 local tick,pre,post
-local actions,basic = {},0
-local claims,owners,presses = {},{},{}
-local wand={x=37,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
-local off={x=37,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
-local played = {}
-local valid,enabled,tracked = true,true,true
-local player = {}
-local session = casting.install({
+local actions,plays,claims,owners,presses={},{},{},{},{}
+local applied,basics=0,0
+local valid,enabled,tracked=true,true,true
+local player={}
+local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
+local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
+local function copy(x)
+    local y={}
+    for k,v in pairs(x) do y[k]=v end
+    return y
+end
+local session=casting.install({
     hooks={
         registerOnPreInputGetStateCallback=function(f,p) assert(p==15); pre=f end,
         registerOnPostInputGetStateCallback=function(f,p) assert(p==-160); post=f end,
@@ -36,149 +40,137 @@ local session = casting.install({
     scale=function() return 1 end,
     diagnostics=function() return false end,
     wandHand=function() return Handed.Right end,
-    pose=function() if tracked then
-        local function copy(x) local y={}; for k,v in pairs(x) do y[k]=v end; return y end
-        return copy(wand),copy(off),0
-    end end,
+    pose=function() if tracked then return copy(wand),copy(off),0 end end,
     context=function() return valid and player or nil end,
     allowBlock=function() return true end,
-    quickPotion=function() return true end,
-    allowVoice=function() end,
-    cancel=function() end,
-    basic=function(pawn) assert(pawn==player); basic=basic+1 end,
+    allowVoice=function() applied=applied+1 end,
+    basic=function(pawn) assert(pawn==player); basics=basics+1 end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
 })
-local previous, triggerHold=0,0
-local function frame(rt,lt,buttons,user,stick)
-    local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbRX=0,sThumbRY=stick or 0}}
-    pre(0,user or 0,state); post(0,user or 0,state); tick(nil,1/72)
+
+local previous,triggerHold=0,0
+local function frame(rt,lt,buttons,user)
+    local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbRX=0,sThumbRY=0}}
+    pre(0,user or 0,state)
+    post(0,user or 0,state)
+    tick(nil,1/72)
     local pad=state.Gamepad
-    local rising = pad.wButtons & ~previous
-    triggerHold = pad.bRightTrigger > 128 and triggerHold + 1/72 or 0
-    if rising ~= 0 and (user or 0)==0 then played[#played+1]={rising,pad.bRightTrigger,triggerHold} end
+    triggerHold=pad.bRightTrigger > 128 and triggerHold+1/72 or 0
+    local rising=pad.wButtons & ~previous
+    if rising~=0 and (user or 0)==0 then plays[#plays+1]={rising,pad.bRightTrigger,triggerHold} end
     previous=pad.wButtons
     return pad
 end
+
 local function frames(n,rt,lt)
     for _=1,n do frame(rt,lt) end
 end
-frames(25)
+
+frames(28)
 assert(frame(0,255).bLeftTrigger==0)
-assert(frame().bLeftTrigger==255, "Solo LT tap reaches palette once")
+assert(frame().bLeftTrigger==255,"Solo LT tap reaches the palette once")
 assert(frame().bLeftTrigger==0)
 assert(frame(255).bRightTrigger==0)
 frame()
-assert(basic==1,"Short quiet trigger pull keeps basic cast")
+assert(basics==1,"A short, still native RT tap keeps its basic cast")
+assert(frame(255,0,0,1).bRightTrigger==255,"Other gamepads pass through")
+assert(frame(255,0,XINPUT_GAMEPAD_B).bRightTrigger==255,"Native RT + face button passes through")
+frames(52)
 
-frames(25)
-assert(frame(255,0,0,1).bRightTrigger==255, "Ignore other gamepads")
-assert(frame(255,0,XINPUT_GAMEPAD_B).bRightTrigger==255, "Face + native hold passes through")
-frames(50)
-
-local function leftToRight()
-    wand.y=12
-    frames(13)
-    for i=1,29 do wand.y=12+i*1.2; frame() end
-    frames(63)
+local function pose(x,y,z,pitch,palm)
+    wand.x,wand.y,wand.z,wand.px=x,y,z,palm or 0
+    wand.fx,wand.fz=math.cos(math.rad(pitch or 0)),math.sin(math.rad(pitch or 0))
 end
-leftToRight()
-assert(played[#played][1]==XINPUT_GAMEPAD_X and played[#played][2]==255,"slot1 uses RT + X")
-local first=played[#played]
-assert(frame().bRightTrigger==0, "Synthetic RT releases")
-for _, slot in ipairs({
-    {30,-24,1,0,XINPUT_GAMEPAD_Y}, {36,0,0,0,XINPUT_GAMEPAD_B},
-    {-30,25,0,1,XINPUT_GAMEPAD_A},
-}) do
-    wand.x,wand.y,wand.z=36,24,-24
-    wand.px,wand.pz=slot[3],slot[4]
-    frames(18)
-    assert(frame(255).bRightTrigger==0)
-    for i=1,32 do
-        wand.x=36+slot[1]*i/32
-        wand.z=-24+slot[2]*i/32
+local slots={
+    {{34,17,-28,0,0},{0,3.4,0},XINPUT_GAMEPAD_X},
+    {{33,24,-15,39,0.56},{1.6,0,-2.4},XINPUT_GAMEPAD_Y},
+    {{18,24,-28,0,0},{5.1,0,0},XINPUT_GAMEPAD_B},
+    {{60,25,-30,43,-0.56},{-2.9,0,0.6},XINPUT_GAMEPAD_A},
+}
+for _, case in ipairs(slots) do
+    local neutral,stroke,button=case[1],case[2],case[3]
+    pose(table.unpack(neutral))
+    frames(25)
+    frame(255)
+    for i=1,8 do
+        pose(neutral[1]+stroke[1]*i,neutral[2]+stroke[2]*i,neutral[3]+stroke[3]*i,neutral[4],neutral[5])
         frame(255)
     end
-    frames(52,255)
-    assert(played[#played][1]==slot[5] and played[#played][2]==255
-        and played[#played][3]>=0.39,"Spell diamond must be held before the slot button")
+    frames(45,255)
+    assert(plays[#plays][1]==button and plays[#plays][2]==255 and plays[#plays][3]>=0.39,"Native spell slot")
     frame()
-    frames(28)
+    frames(50)
 end
 for _, direction in ipairs({
-    {0,1,XINPUT_GAMEPAD_DPAD_UP}, {1,0,XINPUT_GAMEPAD_DPAD_RIGHT},
-    {0,-1,XINPUT_GAMEPAD_DPAD_DOWN}, {-1,0,XINPUT_GAMEPAD_DPAD_LEFT},
+    {0,1,XINPUT_GAMEPAD_DPAD_UP},{1,0,XINPUT_GAMEPAD_DPAD_RIGHT},
+    {0,-1,XINPUT_GAMEPAD_DPAD_DOWN},{-1,0,XINPUT_GAMEPAD_DPAD_LEFT},
 }) do
-    off.y,off.z=-30,-31
-    frames(20)
-    for i=1,34 do
-        off.y=-30+direction[1]*i
-        off.z=-31+direction[2]*i
-        local pad=frame(255,255)
-        assert(pad.bLeftTrigger==0,"Set modifier is hidden from gadget wheel")
+    pose(36,24,-27)
+    off.x,off.y,off.z=36,-28,-28
+    frames(44)
+    frame(0,255)
+    for i=1,12 do
+        off.y,off.z=-28+2*i*direction[1],-28+2*i*direction[2]
+        assert(frame(0,255).bLeftTrigger==0,"LT is held by set selection")
     end
-    frames(12,255,255)
-    frames(55,255,0)
-    frame()
-    assert(played[#played][1]==direction[3] and played[#played][2]==255,"Wrong native set input")
+    frames(45,0,255)
+    assert(plays[#plays][1]==direction[3] and plays[#plays][2]==255,"Native set input from LT alone")
+    assert(frame().bLeftTrigger==0,"Set LT release does not open the palette")
 end
 
-wand.x,wand.y,wand.z=52,23,-26
-off.x,off.y,off.z=52,-23,-26
-frames(21)
-presses[Handed.Right],presses[Handed.Left]=true,true
-owners[Handed.Right],owners[Handed.Left]="natural_chord","natural_chord"
-for i=1,35 do
-    wand.x=52-0.8*i
-    off.x=52-0.8*i
-    frame()
-end
-frames(32)
-assert(#actions==1 and actions[1]=="Spell_Imperio","Both-grip action dispatches the native spell once")
-presses,owners={},{}
-frames(26)
-off.y,off.z,off.x=-14,2,20
+pose(36,23,-32)
+off.x,off.y,off.z=16,-11,-41
+frames(45)
+local neutral={Gamepad={bRightTrigger=0,bLeftTrigger=0}}
+assert(session.chestGrab()=="heal" and not claims.natural_offhand(Handed.Left,neutral))
+off.y=12
+frames(20)
+assert(session.chestGrab()=="selected")
+off.x,off.y,off.z=54,-23,-26
+pose(37,23,-26)
 frames(30)
+assert(claims.natural_offhand(Handed.Left,neutral)==40)
+presses[Handed.Left],owners[Handed.Left]=true,"natural_offhand"
+for i=1,6 do off.x=54-5*i; frame() end
+presses[Handed.Left],owners[Handed.Left]=nil,nil
+frames(22)
+pose(58,23,-26)
+frames(3)
+presses[Handed.Right],owners[Handed.Right]=true,"natural_wand"
+for i=1,6 do pose(58-5*i,23,-26); frame() end
+frames(8)
+assert(#actions==1 and actions[1]=="Spell_Imperio","Independent grip votes result in one Imperio")
+presses[Handed.Right],owners[Handed.Right]=nil,nil
+assert(applied > 1,"Gestures release voice suppression")
+
+off.x,off.y,off.z=19,-13,5
+frames(22)
 assert(frame().wButtons & XINPUT_GAMEPAD_Y ~= 0,"Forehead pose holds Protego")
 tracked=false
 frame()
 assert(frame().wButtons==0,"Tracking loss clears Protego")
 tracked=true
-off.x,off.y,off.z=37,-24,-30
-frames(26)
-wand.x,wand.y,wand.z=15,17,-18
-frames(22)
-local empty={Gamepad={bRightTrigger=0,bLeftTrigger=0}}
-assert(claims.natural_potion(Handed.Right,empty)==40)
-presses[Handed.Right],owners[Handed.Right]=true,"natural_potion"
-frames(22)
-assert(played[#played][1]==XINPUT_GAMEPAD_DPAD_DOWN and played[#played][2]==0,"Wiggenweld uses native heal once")
-presses[Handed.Right],owners[Handed.Right]=nil,nil
-local last=#played
-frames(30)
-assert(#played==last)
-
+off.x,off.y,off.z=38,-24,-30
+frames(32)
+local final=#plays
 valid=false
-leftToRight()
-assert(#played==last, "No cast in menus, cutscenes, mounts or on ladder")
+pose(36,10,-29)
+frames(19)
+for i=1,12 do wand.y=10+i*4; frame(255) end
+frames(55,255)
+assert(#plays==final,"No gesture casts in invalid contexts")
 valid=true
-frames(26)
+frame()
 enabled=false
-leftToRight()
-assert(#played==last and frame(255).bRightTrigger==255,"Disabled leaves native controls alone")
-enabled=true
 frames(33)
-wand.x,wand.y,wand.z=36,23,-34
-frames(8)
-for i=1,18 do wand.y=23+i*1.5; frame() end
+assert(frame(255).bRightTrigger==255,"Disabled leaves native controls alone")
 session.reset()
-frames(40)
-assert(#played==last,"Level reset discards unfinished stroke")
-frames(20)
-wand.y=11
-frames(18)
-for i=1,29 do wand.y=11+i*1.2; frame() end
+enabled=true
+frames(42)
 session.voice()
-frames(22)
-assert(#played==last,"Voice interrupts a motion before the input pulse")
-assert(first[1]==XINPUT_GAMEPAD_X)
-print("Natural adapter integration checks passed")
+pose(35,14,-27)
+frame(255)
+for i=1,7 do pose(35,14+i*3.6,-27); frame(255) end
+frames(52,255)
+assert(#plays==final,"Voice wins over an overlapping fresh gesture")
+print("All-in-One 2.1 adapter integration checks passed")

@@ -822,6 +822,12 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 								if lookupName == "Spell_Conjuration" or lookupName == "Spell_Transformation" or lookupName == "Spell_Vanishment" then
 									M.slotEditSpell(string.sub(lookupName, 7))
 								end
+                                if animate then
+                                    local helper = getSpellHelper()
+                                    if helper and helper.PreloadSpell then
+                                        pcall(function() helper:PreloadSpell(spellToolRecord) end)
+                                    end
+                                end
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then

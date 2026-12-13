@@ -113,7 +113,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.4"
+local versionTxt = "v2.1.1 Natural Casting alpha.5"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -742,12 +742,23 @@ local naturalSession = naturalCasting.install({
         return configui.getValue("left_arm_block") and
             (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
     end,
-    quickPotion = function() return not palette.getActiveMesh() end,
     allowVoice = spells.allowNaturalSpellVoice,
     basic = spells.castNaturalBasic,
     spell = spells.castNaturalSpell,
-    cancel = spells.cancelContinuousActiveSpells,
 })
+
+holster.setHipGesture(function()
+    if not naturalEnabled() then return nil end
+    if not mounts.isWalking() or uevrUtils.isInCutscene() or uevrUtils.isGamePaused()
+        or ui.isRemapDisabled() or ui.isInputDisabled() or t:isOpen() or ladder.getCurrentLadder()
+        or interactions.isHoldingItem(uevrUtils.getHandedness()) then return false end
+    return naturalSession.hipZone()
+end)
+
+palette.setClosedWheelGrab(function()
+    if not naturalEnabled() then return "selected" end
+    return naturalSession.chestGrab()
+end)
 
 local function updateVoiceCancelGesture()
     local hand = uevrUtils.getHandedness()

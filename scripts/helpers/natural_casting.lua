@@ -6,20 +6,20 @@ local slotButtons = {slot1=XINPUT_GAMEPAD_X, slot2=XINPUT_GAMEPAD_Y,
 local setButtons = {set1=XINPUT_GAMEPAD_DPAD_UP, set2=XINPUT_GAMEPAD_DPAD_RIGHT,
     set3=XINPUT_GAMEPAD_DPAD_DOWN, set4=XINPUT_GAMEPAD_DPAD_LEFT}
 local nativeButtons = {revelio=XINPUT_GAMEPAD_DPAD_LEFT, compass=XINPUT_GAMEPAD_DPAD_UP,
-    potion=XINPUT_GAMEPAD_DPAD_DOWN, throw=XINPUT_GAMEPAD_RIGHT_SHOULDER,
+    throw=XINPUT_GAMEPAD_RIGHT_SHOULDER,
     ancient=XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER}
 local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_Imperio",
     avada="Spell_Avadakedavra"}
 
 M.reference = {
-    "Wand flick down: Basic Cast. Flick up to end a continuous spell. Right swipe: slot 1.",
-    "Wand trigger: push forward and down (palm forward) for slot 2, thrust forward for slot 3, or pull in and up (palm up) for slot 4.",
-    "Both triggers and an offhand swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
-    "Wand trigger and horizontal circle: point up for Revelio or down for compass. Raise the wand overhead for Lumos.",
-    "Hold the offhand in front of the forehead for Protego. Hold longer for Stupefy when available.",
-    "Wand grip: palm-up flick for Ancient Magic Throw, overhead smash for Ancient Magic.",
-    "Both grips: shake with palms facing each other for Crucio, retract both hands for Imperio, or retract offhand and thrust wand for Avada Kedavra.",
-    "Wand grip beside the mouth: quick Wiggenweld. For a physical bottle, use the 3D wheel with left grip to retrieve a potion and bring it to your mouth.",
+    "Basic Cast: swing the wand without a trigger or grip.",
+    "Hold the wand trigger for slots: swipe right (1), push with palm outward (2), thrust straight ahead (3), or pull with palm inward (4). Tilt the wand up for push and pull.",
+    "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
+    "Hold the wand trigger: move horizontally with the wand pointed up (Revelio) or down (compass). Raise it above the head for Lumos.",
+    "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
+    "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",
+    "Crucio: shake both gripped hands. Imperio: pull both gripped hands. Avada Kedavra: pull the gripped offhand and thrust the gripped wand hand. Pair pulls and thrusts within one second.",
+    "With the 3D wheel and handheld gadgets enabled, grip at the left chest with the left hand to take Wiggenweld, or at the right chest to take the selected item. Lift held potions to your mouth.",
 }
 
 local function finite(v)
@@ -57,36 +57,34 @@ function M.install(deps)
     local hooks,grip = deps.hooks,deps.grip
     local detector = motion.new()
     local now,inputAt,voiceAt = 0,-1,-1
-    local context,wand,off,mode,block,pulse = nil,nil,nil,nil,false,nil
-    local rtStarted,ltStarted,ltDeferred,rtOwned,rtNative,leftClaimed = nil,nil,false,false,false,false
-    local ready, quickWasOwned, chordWasOwned = false,false,false
-    local quickQueued, tapQueued, setChord = false,false,false
-    local triggerStartPose
-    local settling, lastMiss = 0.3, -2
-    local claim = "natural_wand"
-    local chord = "natural_chord"
-    local quick = "natural_potion"
+    local context,wand,off,inputs,block,pulse
+    local rtStarted,ltStarted,rtOwned,ltOwned,rightRecognized,leftRecognized
+    local triggerStartPose, leftChest
+    local tapQueued = false
+    local ready, settling = false, 0.3
+    local wandClaim,offClaim = "natural_wand","natural_offhand"
     local stickThreshold = 18500
+
     local function clear()
         detector:reset()
-        ready = false
-        mode,block,pulse = nil,false,nil
+        ready,inputs,block,pulse = false,nil,false,nil
         settling = 0.25
     end
+
     local function log(message)
         if deps.diagnostics() then deps.log("[Natural Casting] " .. message) end
     end
+
     local function valid()
         return context ~= nil and ready and deps.enabled() and now-inputAt <= 0.17
     end
+
     local function emit(action)
         if not action or not valid() or now-voiceAt < 0.24 or pulse ~= nil then return end
         log("recognized " .. action)
         deps.allowVoice()
         if action == "basic" then
             deps.basic(context)
-        elseif action == "cancel" then
-            deps.cancel(context)
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
@@ -96,97 +94,74 @@ function M.install(deps)
             end
         end
     end
-    grip.registerClaim(quick,function(hand,state)
-        if not valid() or hand ~= deps.wandHand() or not deps.quickPotion()
-            or state.Gamepad.bRightTrigger > 30 or state.Gamepad.bLeftTrigger > 30 then return end
-        if wand.x >= 8 and wand.x <= 25 and math.abs(wand.y) >= 9 and math.abs(wand.y) <= 25
-            and wand.z >= -25 and wand.z <= -8 then return deps.gripPriority end
+
+    local function gripAvailable(state)
+        return valid() and state.Gamepad.bRightTrigger < 150 and state.Gamepad.bLeftTrigger < 150
+    end
+
+    grip.registerClaim(wandClaim,function(hand,state)
+        if hand ~= deps.wandHand() or not gripAvailable(state) then return end
+        -- A grip at the holster belongs to the existing holster behavior.
+        if (wand.x >= 23 and wand.z >= -58 and wand.fz > -0.60)
+            or (wand.x >= 10 and wand.z >= 12) then return deps.gripPriority end
     end,{hide=grip.Hide.Systems})
-    grip.registerClaim(claim,function(hand,state)
-        if not valid() or hand ~= deps.wandHand() or state.Gamepad.bRightTrigger > 30
-            or state.Gamepad.bLeftTrigger > 30 then return end
-        -- A grip started at the holster or pointed far down stays with upstream.
-        if wand.x >= 27 and wand.z >= -58 and wand.fz > -0.6
-            or wand.x >= 13 and wand.z >= 8 then return deps.gripPriority end
+
+    grip.registerClaim(offClaim,function(hand,state)
+        if hand == deps.wandHand() or not gripAvailable(state) then return end
+        if hand == Handed.Left and leftChest then return end
+        if off.x >= 21 and off.z > -56 and off.z < 25 then return deps.gripPriority end
     end,{hide=grip.Hide.Systems})
-    grip.registerClaim(chord,function(state,left,right)
-        if not valid() or math.abs(left.startTime-right.startTime) > 0.23
-            or state.Gamepad.bRightTrigger > 30 or state.Gamepad.bLeftTrigger > 30 then return end
-        if chordWasOwned or wand.x >= 19 and off.x >= 19 and wand.z < 15 and off.z < 15
-            and wand.z > -55 and off.z > -55 then return deps.gripPriority+1 end
-    end,{chord=true,hide=grip.Hide.Systems})
-    -- Runs after the head/ear gesture handlers (20), ahead of the 3D wheel (6)
-    -- and the basic-trigger buffer/remapper (0).
+
+    -- After head/ear actions (20), before the 3D wheel (6) and remapping.
     hooks.registerOnPreInputGetStateCallback(function(_,user,state)
         if user ~= 0 or not state or not state.Gamepad then return end
         inputAt = now
         local pad = state.Gamepad
-        local rt,lt = pad.bRightTrigger > (rtStarted and 35 or 128),
-            pad.bLeftTrigger > (ltStarted and 35 or 128)
-        local physicalButtons = pad.wButtons & (0xF000 | 0x000F | 0x0030) ~= 0
-        local jumpOrTurn = math.abs(pad.sThumbRY) >= stickThreshold or math.abs(pad.sThumbRX) >= stickThreshold
-        local physical = physicalButtons or jumpOrTurn
-        local rtEdge,ltEdge = rt and not rtStarted,lt and not ltStarted
-        if rtEdge then rtStarted = now end
-        if ltEdge then ltStarted = now end
+        local rt = pad.bRightTrigger > (rtStarted and 100 or 152)
+        local lt = pad.bLeftTrigger > (ltStarted and 100 or 152)
+        local physical = (pad.wButtons & (0xF000 | 0x000F | 0x0030)) ~= 0
+            or math.abs(pad.sThumbRY) >= stickThreshold or math.abs(pad.sThumbRX) >= stickThreshold
         local active = valid()
-        if rtEdge then
-            rtOwned = active and not physical
-            rtNative = not rtOwned
+        if rt and not rtStarted then
+            rtStarted,rtOwned,rightRecognized = now,active and not physical,false
             triggerStartPose = wand
         end
-        if ltEdge then ltDeferred = active and not physical; leftClaimed = false end
-        if not active then
-            ltDeferred = false
-            mode,block,pulse = nil,false,nil
+        if lt and not ltStarted then
+            ltStarted,ltOwned,leftRecognized = now,active and not physical,false
         end
-        if active and rtOwned and ltDeferred and rt and lt and not physical then
-            leftClaimed,setChord = true,true
-        end
-        if ltDeferred and not leftClaimed and (not lt or now-ltStarted > 0.14 or physical) then
-            ltDeferred = false
-            -- Replay a short solo tap once, so the palette still observes its rising edge.
-            if not lt and active then pad.bLeftTrigger = 255 end
-        end
-        if ltDeferred or leftClaimed then pad.bLeftTrigger = 0 end
-
-        if rtOwned and not leftClaimed and active and rt and physical then
-            rtOwned,rtNative = false,true
+        if physical then
+            rtOwned,ltOwned,pulse = false,false,nil
         end
         if rtOwned then pad.bRightTrigger = 0 end
-        if not rt and rtOwned and active and not setChord and not physical
-            and now-rtStarted <= 0.23 and triggerStartPose then
+        if ltOwned then pad.bLeftTrigger = 0 end
+
+        if ltOwned and not lt and active and not leftRecognized and now-ltStarted <= 0.30 then
+            -- A short solo tap still reaches the palette once. A set change
+            -- or a held modifier never opens the wheel on release.
+            pad.bLeftTrigger = 255
+        end
+        if not rt and rtOwned and active and not rightRecognized and not ltOwned and triggerStartPose then
             local old = triggerStartPose
             local displacement = (wand.x-old.x)^2+(wand.y-old.y)^2+(wand.z-old.z)^2
             local alignment = wand.fx*old.fx+wand.fy*old.fy+wand.fz*old.fz
-            tapQueued = displacement < 49 and alignment > 0.96 and wand.z < 7
-        end
-        local wandHand = deps.wandHand()
-        local offHand = wandHand == Handed.Right and Handed.Left or Handed.Right
-        local wandOwner,offOwner = grip.getOwner(wandHand),grip.getOwner(offHand)
-        local wandPressed,offPressed = grip.isPressed(wandHand),grip.isPressed(offHand)
-        local bothChord = wandOwner == chord and offOwner == chord
-        local quickOwned = wandOwner == quick
-        mode = nil
-        if active and not physical then
-            if setChord and rt and lt then mode = "sets"
-            elseif setChord and (rt or lt) then mode = "drain"
-            elseif rt and rtOwned then mode = "trigger"
-            elseif quickOwned and not offPressed then
-                if not quickWasOwned then quickQueued = true end
-            elseif bothChord then mode = "chord"
-            elseif chordWasOwned and (wandPressed or offPressed) then mode = "drain"
-            elseif wandOwner == claim and not offPressed then mode = "grip"
-            elseif not rt and not lt and not wandPressed and not offPressed and not rtNative then mode = "idle"
+            tapQueued = now-rtStarted <= 0.23 and displacement < 49 and alignment > 0.96 and wand.z < 7
+            if not tapQueued and displacement >= 100 and deps.diagnostics() then
+                log(("wand motion produced no spell: forward %.0f, right %.0f, up %.0f cm")
+                    :format(wand.x-old.x,wand.y-old.y,wand.z-old.z))
             end
         end
-        if not rt then rtStarted,rtOwned,rtNative = nil,false,false end
-        if not lt then ltStarted,ltDeferred,leftClaimed = nil,false,false end
-        if not lt and not rt then setChord = false end
-        quickWasOwned = quickOwned
-        chordWasOwned = bothChord or chordWasOwned and (wandPressed or offPressed)
-        if not mode then block = false end
-        if physical then pulse = nil end
+        if not rt then rtStarted,rtOwned = nil,false end
+        if not lt then ltStarted,ltOwned = nil,false end
+
+        local wandHand = deps.wandHand()
+        local offHand = wandHand == Handed.Right and Handed.Left or Handed.Right
+        local wandOwned = grip.getOwner(wandHand) == wandClaim
+        local offOwned = grip.getOwner(offHand) == offClaim
+        local blocked = grip.isPressed(wandHand) and not wandOwned
+            or grip.isPressed(offHand) and not offOwned
+        inputs = active and not physical and not blocked and (not rt or rtOwned) and (not lt or ltOwned)
+            and {wandTrigger=rt,offTrigger=lt,wandGrip=wandOwned,offGrip=offOwned} or nil
+        if not inputs then block = false end
     end,15)
 
     -- Emit after grip hiding and remapping, so the game sees one unmodified action
@@ -228,44 +203,43 @@ function M.install(deps)
             return
         end
         now = now+dt
-        local nextContext = deps.enabled() and deps.context() or nil
-        if nextContext ~= context or not nextContext or now-inputAt > 0.17 then
-            context,ready = nextContext,false
-            clear()
-            quickQueued,tapQueued = false,false
-            return
-        end
         local heading
-        wand,off,heading = deps.pose()
-        if not wand or not off then
-            ready = false
+        if deps.enabled() then wand,off,heading = deps.pose() else wand,off = nil,nil end
+        leftChest = nil
+        if wand and off then
+            leftChest = motion.chestGrab(deps.wandHand() == Handed.Right and off or wand)
+        end
+        local nextContext = deps.enabled() and deps.context() or nil
+        if nextContext ~= context or not nextContext or now-inputAt > 0.17 or not wand or not off then
+            context = nextContext
             clear()
-            quickQueued,tapQueued = false,false
+            tapQueued = false
             return
         end
         settling = math.max(0,settling-dt)
         if not ready and settling == 0 and not rtStarted and not ltStarted
             and not grip.isPressed(Handed.Left) and not grip.isPressed(Handed.Right) then ready = true end
         if not ready then return end
-        local detected,forehead,miss = detector:update(dt,mode,wand,off,deps.scale(),heading)
-        if miss and now-lastMiss > 1.25 and deps.diagnostics() then
-            local trace = miss.mode == "sets" and miss.off or miss.wand
-            if trace.path >= 12 then
-                local first,last = trace.first,trace.last
-                log(("unmatched %s: forward %.0f, right %.0f, up %.0f cm, palm forward %.2f, palm up %.2f")
-                    :format(miss.mode,last.x-first.x,last.y-first.y,last.z-first.z,last.px,last.pz))
-                lastMiss = now
-            end
-        end
+
+        local detected,forehead = detector:update(dt,inputs,wand,off,deps.scale(),heading)
         block = forehead and deps.allowBlock(context) and now-voiceAt >= 0.24
-        if quickQueued and deps.quickPotion() then emit("potion")
-        elseif detected then emit(detected)
-        elseif tapQueued then emit("basic") end
-        quickQueued,tapQueued = false,false
+        if detected then
+            if inputs.wandTrigger then rightRecognized = true end
+            if setButtons[detected] then leftRecognized = true end
+            emit(detected)
+        elseif tapQueued then
+            emit("basic")
+        end
+        tapQueued = false
         if pulse and pulse.started and now-pulse.started > 0.80 then pulse = nil end
     end)
 
     return {
+        hipZone = function()
+            if not deps.enabled() then return nil end
+            return motion.hipZone(wand, deps.wandHand() == Handed.Right)
+        end,
+        chestGrab = function() return leftChest end,
         voice = function()
             voiceAt = now
             pulse = nil

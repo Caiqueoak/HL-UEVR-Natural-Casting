@@ -1,37 +1,35 @@
 # Gesture mapping
 
-## Illustrated in-game tutorial
+Press **F4** after injection to open the illustrated tutorial. Press **A** on the cover if it appears. The right grip advances, the left grip goes back, and **B** closes the guide.
 
-Press **F4** after injection to open the tutorial. If the intro appears, press **A** to start. Use the right grip for the next page, the left grip to go back, and **B** to close.
+The controls below describe a right-handed wand. Directions are relative to your headset. The chest and potion interactions use the physical left hand.
 
-The illustrated cards show the start pose, movement arrow, end pose, and required input. The cover is an index. Page 1 covers navigation, 2 wand and defense, 3 equipped slots, 4 circles and sets, 5 potions, 6 exploration, 7 mounts and boats, 8 Ancient Magic, 9 curses, 10 voice, and 11 settings.
+| Action | What to do |
+| --- | --- |
+| Basic Cast | Quickly swing the wand without holding its trigger or grip. Use a swing across or down rather than a straight thrust. |
+| Slot 1 | Hold the wand trigger and swipe right with the controller roughly horizontal. |
+| Slot 2 | Hold the wand trigger, tilt the controller moderately upward, and push quickly with the palm facing away. |
+| Slot 3 | Hold the wand trigger and thrust straight forward. |
+| Slot 4 | Hold the wand trigger, tilt the controller upward, and pull quickly with the palm facing in. |
+| Spell sets | Hold the offhand trigger and swipe with that hand. Up selects 1, right 2, down 3 and left 4. |
+| Revelio | Hold the wand trigger, point the controller nearly straight up, and move it horizontally as if beginning a circle. |
+| Magic compass | Hold the wand trigger, point the controller down, and move it horizontally as if beginning a circle. |
+| Lumos | Hold the wand trigger with the wand hand above your head. Repeat to turn it off. |
+| Protego | Hold the offhand in front of your forehead. Maintain the pose for a valid Stupefy counter. |
+| Ancient Magic Throw | Hold the wand grip, tilt the wand upward, and pull quickly with the palm facing in. |
+| Ancient Magic | Raise the wand hand above your head. Within two seconds, hold its grip and strike down sharply. |
+| Crucio | Grip both controllers and shake both hands together. |
+| Imperio | Grip and pull back with each hand. Pair the two pulls within about one second. |
+| Avada Kedavra | Grip and pull back with the offhand, and grip and thrust forward with the wand hand. Pair them within about one second. |
+| Take Wiggenweld | With the wheel closed, grip with the left hand near the left side of your chest. |
+| Take the selected tool | With the wheel closed, grip with the left hand near the right side of your chest. |
+| Drink a held potion | Keep holding the bottle in the left hand and bring it to your mouth. |
+| Draw or stow the wand | Bring the wand hand to the hip on that side. Press the grip to draw or release the held grip there to stow. |
 
+Enable the 3D potion wheel and **Left Grip Creates Selected Gadget in Hand** for chest retrieval. A short offhand trigger tap still opens the HL_UEVR wheel. Use a deliberate held trigger for spell sets. A double tap keeps the mount wheel available.
 
-Directions use your view. The default wand hand is right. The motion controls follow the configured wand hand. The physical potion wheel keeps its upstream left-hand binding.
+## All-in-One 2.1 behavior and integration
 
-| Action | Motion | Dispatch |
-| --- | --- | --- |
-| Basic Cast | Lower the wand with a quick wrist flick | HL_UEVR basic cast |
-| End a continuous spell | Flick the wand upward without a modifier | HL_UEVR cancels Lumos, Accio or Wingardium |
-| Slot 1 | Swipe right with the wand hand | RT + X |
-| Slot 2 | Hold wand trigger. Push forward and down, palm forward | RT + Y |
-| Slot 3 | Hold wand trigger. Thrust straight forward | RT + B |
-| Slot 4 | Hold wand trigger. Pull inward and up, palm up | RT + A |
-| Sets 1–4 | Hold both triggers. Swipe the offhand up, right, down or left | RT + direction on D-pad |
-| Revelio | Hold wand trigger. Draw a level circle, wand pointed skyward | D-pad left |
-| Magic compass | Hold wand trigger. Draw a level circle, wand pointed down | D-pad up |
-| Lumos | Hold wand trigger and raise the wand overhead. Repeat to switch off | Named spell |
-| Protego | Hold offhand in front of forehead. Maintain for Stupefy when available | Native Y |
-| Ancient Magic Throw | Hold wand grip and flick upward, palm up | Native RB |
-| Ancient Magic | Hold wand grip and smash downward from overhead | Native LB + RB |
-| Crucio | Hold both grips and shake both hands with palms facing in | Named spell |
-| Imperio | Hold both grips and retract both hands | Named spell |
-| Avada Kedavra | Hold both grips. Retract offhand and thrust wand | Named spell |
-| Quick Wiggenweld | Press the wand grip beside your mouth | D-pad down |
-| Physical potion | Use 3D Potion Wheel and enable **Left Grip Creates Selected Gadget in Hand**. Retrieve a potion with left grip. Keep holding it as you bring it to your mouth | Upstream 3D palette |
+The motion and input choices come from the Lua release archive for Nexus mod 2423, version 2.1. Its Lua binding selects slots with keyboard 1–4 and sets with 5–8. This profile selects the corresponding slots and sets through the native UEVR controller path. Its simulated controller pulse has a brief lead-in for the game’s spell diamond.
 
-Press both triggers together or start with the wand trigger. A solo left-trigger tap still opens the 3D wheel. The All-in-One profile maps up/right/down/left to keys 5/6/7/8 when both triggers are held. Its manual uses the offhand for slots 1, 2 and 4 and for the Ancient Magic gestures. This profile uses the requested wand-hand motions and both-hand retraction for Imperio. Curses use named spell tools and leave equipped sets as chosen.
-
-Slot numbering follows the clockwise order from the left tip of the diamond. RT + face button and RT + D-pad are documented. The keyboard number equivalence and native inputs still need headset confirmation. [Native control reference](https://eip.gg/hogwarts-legacy/db/basic-controls/)
-
-The bundled FreePIE recognizer checks speed, headset-relative axis purity, controller tilt, analog modifier thresholds and enter/exit state. Its circle zones use horizontal motion while pointing vertically. This build also checks arc closure to distinguish a circle from a swipe. The forehead hold has a short dwell and rejects a two-hand headset adjustment pose.
+The settings, controller UI, voice casting, spell unlocks, cooldown checks and inventory come from HL_UEVR and the game. Chest retrieval uses the existing HL_UEVR 3D palette. The source mod also has its own full-body profile, haptics, and inventory or mount animations. This release concentrates on motion controls and keeps the existing HL_UEVR systems.

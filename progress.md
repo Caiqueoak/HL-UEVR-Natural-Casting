@@ -11,4 +11,6 @@ The first headset report for alpha.1 confirmed Lumos and reported the other natu
 
 The initial Deluxe installation matched the published alpha.1 build. The rollback rehearsal restored all 233 original files by hash. The final install retained another verified v2.1.0 directory under the backup root documented in [installation](docs/installation.md). Resume with a connected headset and the ordered checks.
 
+Alpha.5 uses the supplied All-in-One 2.1 archive for the gestural input map. The software tests cover the isolated movement rules and the native-input adapter. Quest gameplay acceptance remains open.
+
 See the [handoff](docs/handoff.md) to resume.

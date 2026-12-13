@@ -248,6 +248,11 @@ local consumeGrip = {[0] = false, [1] = false}
 local leftChord, leftPressTime = false, nil -- Current left grip belongs to an LB+RB chord.
 local leftChordEnded = false -- RB left the chord first; LB stays hidden from the game until released.
 local leftCopyPending = false -- Closed-wheel left grip waiting COPY_DELAY before its copy.
+local closedWheelGrab
+
+function M.setClosedWheelGrab(callback)
+    closedWheelGrab = callback
+end
 local leftAccessory = false -- Current left grip belongs to an accessory (e.g. a broom handle).
 local pending = {}
 local grips = {
@@ -1330,14 +1335,17 @@ local function captureInput(retval, userIndex, state)
 				end
 				local copy = gestureBased and entry.hand == Handed.Left
 				if item == nil and copy and not wheelOpen then
-					leftCopyPending = true
+                    leftCopyPending = nil
+                    if closedWheelGrab then leftCopyPending = closedWheelGrab()
+                    else leftCopyPending = "selected" end
 				elseif item ~= nil or copy then
 					queue({item = item, ring = actors, copy = copy})
 				end
 			elseif entry.hand == Handed.Left and leftCopyPending and leftPressTime ~= nil
 				and os.clock() - leftPressTime >= COPY_DELAY then
+                local chestItem = leftCopyPending == "heal" and wiggenweld or nil
 				leftCopyPending = false
-				queue({ring = actors, copy = true})
+				queue({ring = actors, copy = true, chestItem = chestItem})
 			end
 		end
 		gripWasPressed[entry.hand] = pressed
@@ -1495,7 +1503,7 @@ local function processAction(action)
 			print("Palette: selected " .. action.item.name)
 		end
 		if action.copy and gestureBased then
-			local created, reason = M.createSelectedMesh()
+			local created, reason = M.createSelectedMesh(action.chestItem)
 			if not created and reason ~= nil then print("Palette: " .. tostring(reason)) end
 		end
 	end

@@ -109,7 +109,7 @@ def diagram(draw, area, kind):
             write(draw,(lx+15,by-28),"Trajeto visto de cima",21,MUTED)
         return
 
-    if kind in {"swipe","block","heal","shake","imperio","avada"}:
+    if kind in {"swipe","block","chest_heal","chest_gadget","shake","imperio","avada","hip"}:
         player(draw,dx(115,47),True)
         write(draw,(lx+15,by-30),"Vista de frente" if kind in {"block","heal","shake"} else "Eixos em relação a você",20,MUTED)
         if kind=="swipe":
@@ -119,9 +119,16 @@ def diagram(draw, area, kind):
             path(draw,dx(63,108),dx(104,34),-0.15)
             write(draw,dx(180,51),"MÃO LIVRE",24,END,True)
             write(draw,dx(180,84),"Pare à frente da testa",22,MUTED)
-        elif kind=="heal":
-            path(draw,dx(250,134),dx(145,69),-0.50)
-            write(draw,dx(260,55),"AO LADO DA BOCA",23,END,True)
+        elif kind in {"chest_heal","chest_gadget"}:
+            side = -1 if kind=="chest_heal" else 1
+            target = dx(115+side*42,107)
+            draw.ellipse((target[0]-13,target[1]-13,target[0]+13,target[1]+13),
+                         outline=MOTION,width=3)
+            path(draw,dx(195,125),target,-0.50)
+            write(draw,dx(278,65),"PEITO ESQUERDO" if side < 0 else "PEITO DIREITO",23,END,True)
+        elif kind=="hip":
+            path(draw,dx(260,79),dx(159,125),0.4)
+            write(draw,dx(278,63),"QUADRIL DA VARINHA",23,END,True)
         else:
             left, right = lx+w//2, lx+w*4//5
             write(draw,(left,ty+20),"MÃO LIVRE",21,TEXT,True,"mm")
@@ -143,36 +150,30 @@ def diagram(draw, area, kind):
     write(draw,dx(w-120,14),"FRENTE →",20,MUTED,True)
     write(draw,(lx+15,by-29),"Vista lateral",20,MUTED)
     layouts={
-        "push": ((211,46),(301,115),0.20,-0.15),
+        "push": ((211,46),(301,115),-0.60,-0.60),
         "thrust": ((165,90),(w-100,90),0.0,0.0),
-        "pull": ((313,112),(223,49),-0.3,-0.3),
-        "flick": ((w-260,66),(w-218,100),0.56,-0.10),
-        "cancel": ((w-250,104),(w-209,65),-0.55,0.08),
+        "pull": ((313,112),(223,49),-0.66,-0.55),
+        "swing": ((w-285,45),(w-215,122),0.55,-0.15),
         "lumos": ((200,121),(w-244,34),-0.85,-0.10),
-        "throw": ((w-225,122),(w-202,55),-0.65,0.05),
+        "throw": ((319,111),(227,51),-0.66,-0.55),
         "smash": ((w-236,37),(w-194,124),0.63,-0.65),
         "drink": ((w-132,136),(137,75),-0.62,-0.13),
     }
     start,end,heading,initial=layouts[kind]
-    if kind in {"flick","cancel"}:
-        center=dx(w-278,84)
-        draw.ellipse((center[0]-10,center[1]-10,center[0]+10,center[1]+10),outline=START,width=3)
-        dashed(draw,center,dx(*start))
-        write(draw,dx(w-375,95),"PULSO",21,MUTED,True)
     path(draw,dx(*start),dx(*end),heading,initial)
-    if kind in {"push","pull"}:
+    if kind in {"push","pull","throw"}:
         cx,cy=dx(w-120,95)
         # Palm orientation cue independent of the controller's aim direction.
-        rotation = 0 if kind=="push" else -pi/2
+        thumb_side = 1 if kind=="push" else -1
         def palm_point(u,v):
-            return cx+u*cos(rotation)-v*sin(rotation),cy+u*sin(rotation)+v*cos(rotation)
+            return cx+u*thumb_side,cy+v
         shape = [(u,v) for u,v in [
             (-13,17),(-17,8),(-21,-3),(-21,-9),(-17,-10),(-12,-4),
             (-12,-21),(-8,-23),(-5,-21),(-5,-31),(-1,-33),(3,-30),
             (3,-25),(7,-28),(11,-25),(11,-17),(15,-20),(19,-17),(19,6),(13,17),
         ]]
         draw.polygon([palm_point(u,v) for u,v in shape],fill=END)
-        write(draw,(cx,cy+40),"PALMA À FRENTE" if kind=="push" else "PALMA PARA CIMA",19,END,True,"mm")
+        write(draw,(cx,cy+40),"PALMA À FRENTE" if kind=="push" else "PALMA PARA VOCÊ",19,END,True,"mm")
 
 def wrap(draw, xy, value, width, fs=26):
     x,y=xy
@@ -325,37 +326,37 @@ def feature(draw, area, kind):
 GESTURE_PAGES={
  "2.png": ("Feitiços equipados","Faça o movimento com a mão da varinha. Os slots são as posições do losango de feitiços.",
            "Mais gestos nas páginas 5, 10 e 12–14.", [
-    ("Slot 1 · esquerda","SEM BOTÃO","swipe","Deslize a mão para a direita, na horizontal."),
-    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Do peito, empurre na diagonal para baixo, com a palma voltada para a frente."),
+    ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Deslize a mão para a direita, na horizontal."),
+    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Incline a ponta para cima e empurre rápido, com a palma voltada para a frente."),
     ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","thrust","Estenda a mão reto para a frente, na altura inicial."),
-    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Puxe a mão para perto do corpo e para cima, com a palma para cima."),
+    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline a ponta para cima e puxe rápido, com a palma voltada para você."),
  ]),
- "3.png": ("Varinha e defesa","Os movimentos de pulso são curtos. Para bloquear, use a mão livre.",
+ "3.png": ("Varinha e defesa","Saque a varinha para lançar. Para bloquear, use a mão livre.",
            "Mão da varinha = mão dominante. Mão livre = a outra.", [
-    ("Ataque básico","SEM BOTÃO","flick","Dê uma chicotada curta e rápida com o pulso para baixo."),
-    ("Encerrar feitiço contínuo","SEM BOTÃO","cancel","Dê uma chicotada curta com o pulso para cima."),
+    ("Ataque básico","SEM GATILHO NEM GRIP","swing","Balance a varinha rápido, como uma chicotada. Evite uma estocada reta."),
+    ("Sacar a varinha","GRIP JUNTO AO QUADRIL","hip","Aproxime a mão da varinha do quadril desse lado e aperte o grip."),
     ("Lumos","SEGURE O GATILHO DA VARINHA","lumos","Erga a varinha acima da cabeça. Repita para apagar."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
  ]),
  "10.png": ("Poções e controles","Use o grip para segurar ou apertar com o dedo médio.",
             "Inventário  •  grip esquerdo junto à orelha     Pulo  •  analógico direito para frente     Esquiva  •  direito para trás e esquerdo na direção", [
-    ("Wiggenweld rápido","APERTE O GRIP DA VARINHA","heal","Aproxime o controle do lado da boca. Aperte o grip quando precisar recuperar vida."),
-    ("Beber uma poção equipada","MANTENHA O GRIP ESQUERDO","drink","Pegue a poção na roda 3D e leve o frasco à boca sem soltar o grip."),
+    ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
+    ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
  ]),
  "12.png": ("Círculos e conjuntos","Para os círculos, mova a mão em um plano horizontal. A ponta da varinha indica o feitiço.",
             "Conjuntos adicionais precisam estar desbloqueados no jogo.", [
     ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Desenhe um círculo com a varinha apontando para cima."),
     ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Desenhe um círculo com a varinha apontando para baixo."),
-    ("Trocar o conjunto de feitiços","SEGURE OS DOIS GATILHOS","set","Deslize a mão livre para cima (1), direita (2), baixo (3) ou esquerda (4)."),
+    ("Trocar o conjunto de feitiços","SEGURE O GATILHO DA MÃO LIVRE","set","Deslize a mão livre para cima (1), direita (2), baixo (3) ou esquerda (4)."),
  ]),
  "13.png": ("Magia antiga","Use a mão da varinha e mantenha o grip durante o movimento.",
             "A ação exige um objeto disponível para arremessar ou carga de Magia Antiga, conforme o feitiço.", [
-    ("Arremesso de Magia Antiga","SEGURE O GRIP DA VARINHA","throw","Com a palma para cima, faça um movimento rápido de pulso para cima."),
-    ("Magia Antiga","SEGURE O GRIP DA VARINHA","smash","Comece acima da cabeça. Desça a mão da varinha com um golpe firme."),
+    ("Arremesso de Magia Antiga","SEGURE O GRIP DA VARINHA","throw","Com a palma voltada para você e a ponta inclinada para cima, puxe a mão rápido."),
+    ("Magia Antiga","SEGURE O GRIP DA VARINHA","smash","Erga a varinha acima da cabeça. Em até dois segundos, segure o grip e bata para baixo."),
  ]),
  "14.png": ("Maldições imperdoáveis","Use as duas mãos. As maldições precisam estar desbloqueadas.",
-            "As setas nas estocadas mostram o sentido da mão em relação ao seu corpo.", [
-    ("Crucio","SEGURE OS DOIS GRIPS","shake","Vire as palmas uma para a outra e sacuda as duas mãos ao mesmo tempo."),
+            "Combine os dois movimentos de Imperio ou Avada Kedavra em até um segundo.", [
+    ("Crucio","SEGURE OS DOIS GRIPS","shake","Sacuda as duas mãos juntas, evitando puxar ou empurrar em linha reta."),
     ("Imperio","SEGURE OS DOIS GRIPS","imperio","Puxe as duas mãos para trás juntas."),
     ("Avada Kedavra","SEGURE OS DOIS GRIPS","avada","Puxe a mão livre para trás e empurre a mão da varinha para a frente."),
  ]),
@@ -369,7 +370,7 @@ def revised(page, footer=None):
 
 potions = list(GESTURE_PAGES["10.png"][3])
 potions += [
-    ("Roda 3D de itens","TOQUE O GATILHO ESQUERDO","wheel","Estenda a mão esquerda e dê um toque. Pegue o item com grip para selecioná-lo."),
+    ("Pegar o item selecionado","GRIP ESQUERDO","chest_gadget","Aperte o grip perto do peito direito com a mão esquerda para pegar o item selecionado."),
     ("Arremessar uma planta","MÃO ESQUERDA","toss","Pegue uma planta, jogue a mão para a frente e solte o grip durante o movimento."),
 ]
 guide = {
@@ -384,12 +385,12 @@ guide = {
     3: revised("2.png","Na próxima página, veja como trocar de conjunto sem abrir o menu."),
     4: revised("12.png"),
     5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
-        "Roda nativa disponível em Potion Wheel → 2D Native.", potions),
+        "Toque o gatilho esquerdo com a mão estendida para abrir a roda 3D e escolher um item.", potions),
     6: ("Explorar e interagir","Com a opção Physical Item Grab ativa, a mão esquerda pode pegar objetos quando aparece a indicação.",
         "A coleta e a escalada dependem dos objetos, apoios e interações disponíveis.", [
         ("Pegar ou guardar","GRIP ESQUERDO","pickup","Aperte perto do item indicado. Solte para largar ou solte junto à orelha esquerda para coletar."),
         ("Escalar","GRIPS NOS DEGRAUS","ladder","Entre na escada, agarre um degrau e puxe com a mão. Alterne as mãos para subir."),
-        ("Guardar a varinha","GRIP DA VARINHA","holster","Aponte o controle para baixo, na lateral do corpo, e aperte o grip. Repita para sacar."),
+        ("Guardar a varinha","SOLTE O GRIP NO QUADRIL","hip","Leve a mão da varinha ao quadril desse lado e solte o grip ali para guardar."),
         ("Abrir mapa ou menu","CONTROLE ESQUERDO NA ORELHA","map","Puxe o gatilho junto à orelha para o mapa. Aperte o grip com a mão vazia para abrir o menu."),
     ]),
     7: ("Montarias e barco","A roda usa o gatilho esquerdo. As montarias precisam estar disponíveis no seu save.",

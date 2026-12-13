@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
+- Aligned casting motions and modifiers with the All-in-One 2.1 Lua release.
+- Added timed two-hand curse sequences, overhead preparation for Ancient Magic, chest retrieval, and hip-based wand handling.
+- Updated the illustrated guide and expanded the synthetic and input integration tests.
+
 ## 0.1.0-alpha.4
 
 - Replaced the entire in-game tutorial with a Brazilian Portuguese dark-mode guide, including the cover, eleven illustrated pages, and custom navigation icons.

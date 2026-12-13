@@ -6,6 +6,7 @@ local attachments = require('libs/attachments')
 local mounts = require('helpers/mounts')
 local locomotion = require('helpers/locomotion')
 local grip = require('libs/grip')
+local priority = require('helpers/grip_priority')
 
 local M = {}
 
@@ -111,11 +112,43 @@ function M.updateWandHidden(wand)
 	end
 end
 
-uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
-	-- Holster gesture: wand-hand grip with the controller pointing down. Toggles on the next tick, where key binds run.
-	if enabled and gestures.detectGestureWithState(gestures.Gesture.HOLSTER, state, uevrUtils.getHandedness(), false) then
-		delay(1, toggleWandStowed)
-	end
+local hipGesture
+local hipWasPressed = false
+local hipWantsStow = false
+
+function M.setHipGesture(callback)
+    hipGesture = callback
+end
+
+grip.registerClaim("wand_hip", function(hand)
+    if enabled and hand == uevrUtils.getHandedness() and hipGesture and hipGesture() == true then
+        return priority.WAND_HIP
+    end
+end, {hide=grip.Hide.Systems})
+
+uevrUtils.registerOnPreInputGetStateCallback(function(_, user, state)
+    if user ~= 0 then return end
+    if not enabled then
+        hipWasPressed,hipWantsStow = false,false
+        return
+    end
+    local hand = uevrUtils.getHandedness()
+    local inHip = hipGesture and hipGesture()
+    if inHip == nil then
+        if gestures.detectGestureWithState(gestures.Gesture.HOLSTER,state,hand,false) then
+            delay(1,toggleWandStowed)
+        end
+        return
+    end
+    local pressed = grip.isPressed(hand)
+    if pressed and not hipWasPressed and inHip and grip.isOwner(hand,"wand_hip") then
+        if wandStowed then delay(1,toggleWandStowed)
+        else hipWantsStow = true end
+    elseif not pressed and hipWasPressed then
+        if hipWantsStow and inHip then delay(1,toggleWandStowed) end
+        hipWantsStow = false
+    end
+    hipWasPressed = pressed
 end)
 
 -- A put-away wand cannot cast: hide basic cast/spell sets (RT) and Protego/Stupefy (Y) from the game.
@@ -137,6 +170,7 @@ local function reset()
 	if wand ~= nil and wand.SetActorHiddenInGame ~= nil then wand:SetActorHiddenInGame(false) end
 	status = {}
 	wandStowed = false
+    hipWasPressed,hipWantsStow = false,false
 end
 uevr.params.sdk.callbacks.on_script_reset(reset)
 uevrUtils.registerLevelChangeCallback(reset)
