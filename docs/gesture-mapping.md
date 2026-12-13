@@ -1,5 +1,12 @@
 # Gesture mapping
 
+## Illustrated in-game tutorial
+
+Press **F4** after injection to open the tutorial. If the intro appears, press **A** to start. Use the right grip for the next page, the left grip to go back, and **B** to close.
+
+The illustrated cards show the start pose, movement arrow, end pose, and required input. Find the equipped slots on page 4, wand and defense on page 5, potions on page 10, circles and spell sets on page 12, Ancient Magic on page 13, and curses on page 14.
+
+
 Directions use your view. The default wand hand is right. The motion controls follow the configured wand hand. The physical potion wheel keeps its upstream left-hand binding.
 
 | Action | Motion | Dispatch |

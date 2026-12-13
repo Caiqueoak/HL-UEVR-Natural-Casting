@@ -13,7 +13,7 @@ UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
-VERSION = "0.1.0-alpha.2"
+VERSION = "0.1.0-alpha.3"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 DOCS = ("gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
@@ -21,6 +21,7 @@ REQUIRED = {
     "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
     "plugins/voice/vosk/libvosk.dll",
     "data/tutorial/4.png", "data/tutorial/5.png", "data/tutorial/10.png",
+    "data/tutorial/12.png", "data/tutorial/13.png", "data/tutorial/14.png",
 }
 TUTORIAL = {"data/tutorial/2.png": "data/tutorial/4.png", "data/tutorial/3.png": "data/tutorial/5.png"}
 
