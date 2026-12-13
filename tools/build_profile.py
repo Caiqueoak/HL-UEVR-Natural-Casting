@@ -13,17 +13,24 @@ UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
-VERSION = "0.1.0-alpha.3"
+VERSION = "0.1.0-alpha.4"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 DOCS = ("gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
     "scripts/main.lua", "scripts/helpers/natural_casting.lua", "scripts/helpers/natural_motion.lua",
     "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
     "plugins/voice/vosk/libvosk.dll",
-    "data/tutorial/4.png", "data/tutorial/5.png", "data/tutorial/10.png",
-    "data/tutorial/12.png", "data/tutorial/13.png", "data/tutorial/14.png",
 }
-TUTORIAL = {"data/tutorial/2.png": "data/tutorial/4.png", "data/tutorial/3.png": "data/tutorial/5.png"}
+TUTORIAL_ROOT = "data/tutorial/"
+TUTORIAL_PAGES = 11
+TUTORIAL_FILES = (
+    {f"{TUTORIAL_ROOT}{page}.png" for page in range(1, TUTORIAL_PAGES + 1)}
+    | {f"{TUTORIAL_ROOT}intro.png"}
+    | {f"{TUTORIAL_ROOT}buttons/{name}.png" for name in (
+        "btn_A", "btn_B", "btn_LB", "btn_LT", "btn_RB", "btn_RT", "btn_X", "btn_Y",
+        "status_failure", "status_success",
+    )}
+)
 
 
 def digest(path):
@@ -63,13 +70,20 @@ def build(source, output):
     with ZipFile(source) as upstream:
         original = {item.filename: item for item in upstream.infolist() if not item.is_dir()}
         validate_names(original)
-        overlays = {}
+        # This directory is wholly owned by the profile, including release-only upstream pages.
+        original = {name: item for name, item in original.items() if not name.startswith(TUTORIAL_ROOT)}
+        tutorial = set(git("ls-tree", "-r", "--name-only", head, "--", TUTORIAL_ROOT).splitlines())
+        if tutorial != TUTORIAL_FILES:
+            raise ValueError(f"Unexpected tutorial inventory: {sorted(tutorial ^ TUTORIAL_FILES)}")
+        overlays = {name: ROOT / name for name in tutorial}
         for change in changes.splitlines():
             operation, name = change.split("\t", 1)
+            if name.startswith(TUTORIAL_ROOT):
+                continue
             if operation == "D":
                 original.pop(name, None)
             elif operation in {"A", "M"}:
-                overlays[TUTORIAL.get(name, name)] = ROOT / name
+                overlays[name] = ROOT / name
             else:
                 raise ValueError(f"Unexpected Git status {operation} for {name}")
 

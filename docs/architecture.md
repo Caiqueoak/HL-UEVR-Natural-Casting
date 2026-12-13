@@ -4,4 +4,4 @@
 
 The game-thread tick verifies pawn, pose and gameplay state. The input callback follows the eye and ear gestures and precedes the 3D wheel and remapper. A short solo LT tap is replayed. Grip claims yield to ladders, held items, palette, ear gestures and prompt interactions. Native button pulses run after remap and grip suppression. Native casting stays available when natural casting is disabled. The palette owns held bottle consumption. Voice activity cancels pending natural input.
 
-The ZIP builder overlays committed changes on the official release. The archive and repository disagree on tutorial numbering. Repository pages 2 and 3 replace archive pages 4 and 5, and the archive keeps its original wheel tutorial.
+The ZIP builder overlays committed changes on the official release. The build replaces the entire upstream tutorial directory with the authored Brazilian Portuguese guide and button artwork. Regenerate the PNGs on Windows with `python tools/render_tutorial.py` using Pillow and the installed Segoe UI fonts.

@@ -40,9 +40,16 @@ local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
 
 local tutorial = require('libs/tutorial')
--- defaults to data/tutorial/ and data/tutorial/buttons/
--- openKey is optional: a key that does the same as the left trigger eye scratch (nil for none)
-local t = tutorial.new({ openKey = "F4" })
+-- Use a new state ID because page numbers from the previous guide changed.
+local t = tutorial.new({
+    id = "natural_casting_pt_br",
+    openKey = "F4",
+    interactionPrompt = "Acione o gatilho esquerdo perto dos olhos ou pressione F4",
+    labels = {
+        start = "Começar", skip = "Pular", next = "Avançar", back = "Voltar",
+        close = "Fechar", done = "Concluir", hideAtStartup = "Ocultar na abertura",
+    },
+})
 t:forceInteractionAtStartup(true)
 t:showOnce()               -- or t:show()
 
@@ -106,7 +113,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.3"
+local versionTxt = "v2.1.1 Natural Casting alpha.4"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)

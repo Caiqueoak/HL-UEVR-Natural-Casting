@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Replaced the entire in-game tutorial with a Brazilian Portuguese dark-mode guide, including the cover, eleven illustrated pages, and custom navigation icons.
+- Added instructions for exploration, menus, mounts, voice casting, and settings alongside the illustrated gesture reference.
+
 ## 0.1.0-alpha.3
 
 - Added six illustrated in-game tutorial pages in Brazilian Portuguese. The diagrams mark hand position, direction, palm orientation where relevant, and the required controller input.
