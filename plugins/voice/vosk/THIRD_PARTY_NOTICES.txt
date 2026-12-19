@@ -7,7 +7,7 @@ All of them are redistributed unmodified. keywords.txt is part of this mod.
 Component                         File(s) here              License
 --------------------------------  ------------------------  ------------------------------------
 Vosk API 0.3.45                   libvosk.dll               Apache-2.0
-Vosk model small-en-us-0.15       model/                    Apache-2.0
+Vosk model small-pt-0.3       model/                    Apache-2.0
 Kaldi (alphacep fork)             inside libvosk.dll        Apache-2.0
 OpenFst (alphacep fork)           inside libvosk.dll        Apache-2.0
 OpenBLAS                          inside libvosk.dll        BSD-3-Clause
@@ -28,7 +28,7 @@ Source: https://github.com/alphacep/vosk-api (release 0.3.45)
 Licensed under the Apache License, Version 2.0 (Appendix A).
 
 ==============================================================================
-Vosk model vosk-model-small-en-us-0.15 (model/)
+Vosk model vosk-model-small-pt-0.3 (model/)
 ==============================================================================
 
 Copyright 2020 Alpha Cephei Inc.
