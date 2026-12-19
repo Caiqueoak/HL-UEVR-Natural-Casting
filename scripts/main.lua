@@ -113,7 +113,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.5"
+local versionTxt = "v2.1.1 Natural Casting alpha.6"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -221,7 +221,8 @@ local configDefinition = {
 					widgetType = "checkbox",
 					id = "respect_spell_cooldowns",
 					label = "Voice Spells Respect Cooldowns",
-					initialValue = false
+					initialValue = true,
+                    isHidden = true
 				},
 				{
 					widgetType = "checkbox",
@@ -423,7 +424,7 @@ local configDefinition = {
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
                 { widgetType = "checkbox", id = "natural_casting_enabled", label = "Enable", initialValue = true },
                 { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
-                    initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
+                    initialValue = 1.10, speed = 0.05, range = {0.75, 1.35} },
                 { widgetType = "checkbox", id = "natural_casting_log", label = "Log Recognized Gestures", initialValue = false },
                 { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },
                     expandArray(function()
@@ -480,7 +481,7 @@ local configDefinition = {
 						widgetType = "combo",
 						id = "voice_backend",
 						label = "Recognizer",
-						selections = {"WakeWord", "Vosk"},
+						selections = {"WakeWord", "Vosk PT-BR"},
 						initialValue = 2,
 						width = 150
 					},
@@ -488,7 +489,7 @@ local configDefinition = {
 						widgetType = "slider_float",
 						id = "voice_min_confidence",
 						label = "Minimum Confidence",
-						initialValue = .40,
+						initialValue = .55,
 						speed = 0.01,
 						range = {0, 1},
 					},
@@ -685,7 +686,7 @@ end
 
 local function onSpellRecognize(pawn, spellName, muteVoice)
 	if spellName == nil then return end
-	if uevrUtils.isInCutscene() then return end
+	if uevrUtils.isInCutscene() or uevrUtils.isGamePaused() or t:isOpen() or ui.isInputDisabled() then return end
 
 	createHandSpellIcon()
 	if uevrUtils.getValid(status.handSpellComponent) ~= nil and status.handSpellComponent:GetAttachParent() == nil then
@@ -719,12 +720,51 @@ local function naturalEnabled()
     return configui.getValue("natural_casting_enabled") ~= false
 end
 
+local function restrictPhysicalCasting()
+    return naturalEnabled() and mounts.isWalking() and not uevrUtils.isInCutscene()
+        and not uevrUtils.isGamePaused() and not ui.isRemapDisabled() and not ui.isInputDisabled()
+        and not t:isOpen() and not palette.isWheelOpen() and not ladder.getCurrentLadder()
+        and not status.isInAlohomora
+end
+spells.setNaturalInputFilter(restrictPhysicalCasting)
+
+local feedbackSerial = 0
+spells.setSpellFeedback(function(name, reason)
+    feedbackSerial = feedbackSerial + 1
+    local serial = feedbackSerial
+    local hand = uevrUtils.getHandedness()
+    if reason == "cooldown" then
+        uevrUtils.triggerHapticVibration(hand,0,0.07,100,0.65)
+        uevrUtils.triggerHapticVibration(hand,0.13,0.07,100,0.65)
+    elseif reason == "unavailable" then
+        uevrUtils.triggerHapticVibration(hand,0,0.22,70,0.5)
+    elseif reason ~= "ready" then
+        uevrUtils.triggerHapticVibration(hand,0,0.05,140,0.35)
+    end
+    if name then
+        createHandSpellIcon()
+        local icon = status.handSpellIcon
+        if icon then
+            local iconName = name:gsub("^Spell_", "")
+            if iconName == "Expulso" then iconName = "Bombarda" end
+            icon:setTexture(iconName .. ".png")
+            local color = (reason == "ready" and "#65E897FF") or (reason == "cast" and "#FFFFFFFF") or "#FF4545FF"
+            icon:setColor(color)
+            setTimeout(850,function()
+                if serial == feedbackSerial and status.handSpellIcon == icon then icon:setColor("#FFFFFFFF") end
+            end)
+        end
+    end
+    uevrUtils.log_info("[Natural Casting] feedback " .. tostring(name) .. " " .. reason)
+end)
+
 local naturalSession = naturalCasting.install({
     hooks = uevrUtils,
     grip = grip,
     gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
     enabled = naturalEnabled,
-    scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
+    restrict = restrictPhysicalCasting,
+    scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1.10 end,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
     log = uevrUtils.log_info,
     wandHand = uevrUtils.getHandedness,
@@ -745,7 +785,17 @@ local naturalSession = naturalCasting.install({
     allowVoice = spells.allowNaturalSpellVoice,
     basic = spells.castNaturalBasic,
     spell = spells.castNaturalSpell,
+    checkSlot = spells.checkNaturalSlot,
+    lock = spells.toggleTargetLock,
+    isLocked = spells.isTargetLocked,
+    switchLock = spells.switchTargetLock,
+    trail = spells.updateWandTrail,
 })
+
+uevrUtils.registerPostEngineTickCallback(function()
+    spells.updateTargetLock(restrictPhysicalCasting() and uevrUtils.getValid(pawn) or nil)
+    input.setStickTurnDisabled(spells.isTargetLocked(), "natural_target_lock")
+end)
 
 holster.setHipGesture(function()
     if not naturalEnabled() then return nil end
@@ -774,6 +824,7 @@ gestures.registerFlickUpCallback(function(_, hand)
 end, false, false)
 configui.onCreateOrUpdate("natural_casting_enabled", function()
     naturalSession.reset()
+    configui.setHidden("enable_stick_casting", naturalEnabled())
     updateVoiceCancelGesture()
 end)
 
@@ -829,6 +880,12 @@ local function dispatchVoiceSettings()
 		silence_voices = { "Lumos", "Depulso" },
 		show_debug = false
 	}
+    if params.backend == "vosk" then
+        -- The Portuguese grammar maps phrases to canonical IDs directly.
+        -- English wakeword score corrections should not rewrite those IDs.
+        params.override_voices = {}
+        params.defer_voices = {}
+    end
 	uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
 end
 
@@ -1047,7 +1104,7 @@ end)
 
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	--stick casting implementation
-	if configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
+	if not naturalEnabled() and configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
 		if state.Gamepad.bRightTrigger > 128 then
 			if state.Gamepad.sThumbRY > 22000 then
 				uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
@@ -1298,10 +1355,27 @@ hook_function("Class /Script/Phoenix.UIManager", "OnFadeOutComplete", true, nil,
 	end
 , true)
 
+local cutsceneDepth
+local function restoreCutsceneDepth()
+    if cutsceneDepth ~= nil then
+        uevrUtils.setUEVRParam("VR_DepthScale", cutsceneDepth)
+        cutsceneDepth = nil
+    end
+end
+uevr.params.sdk.callbacks.on_script_reset(restoreCutsceneDepth)
+
 uevrUtils.registerCutsceneChangeCallback(function(isInCutscene)
     updatePlayerVisibility()
-
-    if not isInCutscene then
+    if isInCutscene then
+        -- Virtual Desktop may present inconsistent eye images for the 2D
+        -- cinema layer at nonzero depth. Save the gameplay value and flatten.
+        if cutsceneDepth == nil then
+            cutsceneDepth = uevr.params.vr:get_mod_value("VR_DepthScale") or "1.0"
+            uevrUtils.setUEVRParam("VR_DepthScale", "0.0")
+        end
+        spells.clearTargetLock()
+    else
+        restoreCutsceneDepth()
 		status.cutsceneEndTime = os.clock()
     end
 end, 5)
@@ -1431,6 +1505,8 @@ local function updatePaletteEnabled()
 end
 
 local function cleanup()
+    restoreCutsceneDepth()
+    spells.clearTargetLock()
 	if status.transformationTargetInitialized then
 		local controller = uevrUtils.getValid(uevr.api:get_player_controller(0))
 		if controller ~= nil and controller.SetAutoTargetAlwaysTargetActor ~= nil then

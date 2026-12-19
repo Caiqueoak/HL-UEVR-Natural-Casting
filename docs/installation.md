@@ -19,6 +19,8 @@ Use the existing **Local Profile** for Hogwarts Legacy in Deluxe. Installing a c
 
 Pass the unmodified ZIP of the installed release as `--baseline` and the new release ZIP as the positional argument. The tool verifies the installed release manifest before migrating your overrides. Add `--diagnostics` to log recognized gestures and unmatched strokes to UEVR's `log.txt`.
 
+For alpha.6 the installer applies the revised casting, PT-BR voice, cooldown, hand HUD and cinematic defaults even when alpha.5 had a conflicting local setting. It reopens the updated illustrated guide. For the Quest 3S / RTX 3070 setup, run `python -B tools/tune_vr.py` while the game and injector are closed. It saves a separate hashed backup of the game and UEVR settings before applying the graphics baseline.
+
 ## Rollback
 
 Close the game and injector. Use the full backup directory printed by the install command.

@@ -88,4 +88,24 @@ assert(motion.chestGrab(hand(44,14,-41))==nil)
 assert(motion.hipZone(hand(10,32,-76),true))
 assert(motion.hipZone(hand(10,-32,-76),false))
 assert(not motion.hipZone(hand(10,32,-38),true))
+
+-- One movement can cross the pose bands of multiple gestures; after a cast,
+-- changing the wrist pose mid-stroke must not cast a second slot.
+exercise(72,{
+    {0.12,{},function(_,w,o) return hand(20,w.y,-20,0,0),o end},
+    {0.10,CAST,function(t,w,o) return hand(w.x+35*t,w.y,w.z,0,0),o end},
+    {0.10,CAST,function(t,w,o) return hand(w.x+19*t,w.y,w.z,40,.6),o end},
+    {0.14,CAST,rest},
+},"slot3")
+exercise(72,{
+    {0.12,{},rest},
+    {0.14,CAST,function(t,w,o) return hand(w.x+t*18,w.y,w.z,75),o end},
+    {0.14,CAST,function(t,w,o) return hand(w.x,w.y,w.z+t*58,75),o end},
+    {0.15,CAST,rest},
+},"revelio")
+exercise(72,{
+    {0.12,{},rest},
+    {0.014,CAST,function(_,w,o) return hand(w.x,w.y+6,w.z),o end},
+    {0.15,CAST,rest},
+},"")
 print("All-in-One 2.1 gesture traces passed")

@@ -92,3 +92,9 @@ vingar de um levi osa @Wingardium
 lu mos @Lumos
 classe cio @Glacius
 classe os @Glacius
+luz @Lumos
+disparo básico @BasicShot
+golpe básico @BasicShot
+levitar @Wingardium
+protejo @Protego
+pro te go @Protego

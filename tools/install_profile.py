@@ -82,6 +82,31 @@ def restore_user_settings(active, stage, baseline):
     print("Migrated local settings in: " + (", ".join(preserved) or "device files only"))
 
 
+def apply_casting_defaults(stage, version):
+    # These values deliberately replace alpha.5's conflicting choices on
+    # upgrade. Other personal calibration and device settings are migrated.
+    if version != "0.1.0-alpha.6":
+        return
+    settings = stage / "data/hogwarts_legacy_config.json"
+    values = read_json(settings)
+    values.update(natural_casting_enabled=True, natural_casting_effort=1.1,
+                  enable_stick_casting=False, respect_spell_cooldowns=True,
+                  use_auto_aiming=True, use_auto_targeting=True,
+                  voice_backend=2, voice_min_confidence=0.55,
+                  use_widget_hand_placement=True)
+    write_json(settings, values)
+    ui_path = stage / "data/ui_parameters.json"
+    ui_values = read_json(ui_path)
+    ui_values["cutscene"].update(screen2DWhenInGameState=2, screen2DWhenInGameStatePriority="10")
+    write_json(ui_path, ui_values)
+    # Prompt for the updated in-game guide once after upgrading.
+    tutorial_path = stage / "data/tutorial_state.json"
+    if tutorial_path.is_file():
+        tutorial = read_json(tutorial_path)
+        tutorial.pop("natural_casting_pt_br", None)
+        write_json(tutorial_path, tutorial)
+
+
 def ensure_closed():
     command = (
         "Get-Process | Where-Object ProcessName -Match "
@@ -157,6 +182,7 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
                     raise ValueError("The profile versions use different upstream bases")
             candidate.extractall(stage)
             restore_user_settings(active, stage, base)
+            apply_casting_defaults(stage, candidate_metadata["version"])
         if diagnostics:
             settings = stage / "data/hogwarts_legacy_config.json"
             values = read_json(settings)
