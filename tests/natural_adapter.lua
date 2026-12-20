@@ -18,7 +18,7 @@ local feedback,trail={},{false,false}
 local valid,enabled,tracked=true,true,true
 local player={}
 local flick, activeSpell, cancelled, flickSamples, flickResets = nil, nil, 0, 0, 0
-local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
+local wand={visible=true,x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x)
     local y={}
@@ -117,7 +117,7 @@ frames(25)
 local beforeBasic=basics
 for i=1,8 do pose(37,23,-12-5*i,-20,0); frame() end
 frames(25)
-assert(basics==beforeBasic+1,"Bare motion sends one native basic attack pulse")
+assert(basics==beforeBasic,"Bare translation alone does not attack")
 assert(frame().bRightTrigger==0,"The synthetic attack releases the game trigger")
 pose(38,24,-30)
 frames(30)
@@ -127,6 +127,18 @@ frame()
 frames(15)
 assert(basics==beforeBasic+1,"Upstream down-flick also sends a native basic attack")
 frames(20)
+wand.visible=false
+frames(10)
+beforeBasic=basics
+flick="down"
+frames(15)
+assert(basics==beforeBasic,"Out-of-view flick must not attack")
+wand.visible=true
+frames(20)
+assert(basics==beforeBasic,"An old out-of-view flick cannot be replayed")
+assert(casting.inView(40,10,-20,1,0))
+assert(not casting.inView(5,60,-20,1,0))
+assert(not casting.inView(40,0,-30,0.707,0.707))
 local slots={
     {{34,17,-28,0,0},{0,3.4,0},XINPUT_GAMEPAD_X},
     {{33,24,-15,39,0.56},{1.6,0,-2.4},XINPUT_GAMEPAD_Y},

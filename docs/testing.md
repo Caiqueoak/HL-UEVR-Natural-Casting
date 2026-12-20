@@ -21,6 +21,10 @@ The motion tests exercise the detector at 30, 72 and 120 Hz. The adapter suite r
 
 Physical controller tolerances, native action response and gameplay compatibility remain pending.
 
+## Alpha.10 headset follow-up
+
+Tests at 30/72/120 Hz cover an extended-arm sweep with initial forward acceleration, genuine thrust, Lumos held overhead with arbitrary wrist orientation, and high-aim pull before dwell. Adapter tests reject bare translations, out-of-view flicks and stale flicks on reentry. The view cone estimates headset visibility from the tracked controller and head orientation; confirm it in the headset.
+
 ## Alpha.9 gesture review and cancellation
 
 `tests/cancel_flick.lua` drives the original raw wrist detector at 30, 72 and 120 Hz for both hands, including reset of an unconfirmed stroke. The adapter tests an original upward-flick confirmation with a solo wand trigger below eye level, success-only feedback, suppression of further casts until trigger release, context loss, an offhand modifier, and voice interruption. The native cancellation helper recognizes only Lumos, Accio and Wingardium Leviosa and clears Accio beam effects. In the headset, activate each spell using both voice and motion where available. With the hand at chest height, press the wand trigger, pivot the wrist sharply up and hold for confirmation. Release and lower the wand slowly. Check normal spells, basic attack, menus and the same motion with no active continuous spell. Test aiming at targets above you with the hand at chest height.

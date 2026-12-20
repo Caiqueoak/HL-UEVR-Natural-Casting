@@ -36,11 +36,11 @@ end
 
 for _, hz in ipairs({30,72,120}) do
     gesture(rest,CAST,function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end,"slot1",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end,"basic",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y-36*t,w.z),o end,"basic",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end,"",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y-36*t,w.z),o end,"",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x+52*t,w.y,w.z),o end,"",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z+51*t,10),o end,"",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t,-30*t),o end,"basic",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t,-30*t),o end,"",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,-12,41,0.55),o end,CAST,
         function(t,w,o) return hand(w.x+15*t,w.y,w.z-22*t,38,0.55),o end,"slot2",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,-17,39,-0.61),o end,CAST,
@@ -62,24 +62,29 @@ for _, hz in ipairs({30,72,120}) do
         gesture(function(_,w,o) return hand(w.x,w.y,w.z,d[1]),o end,CAST,
             function(t,w,o) return hand(w.x+20*t,w.y,w.z,d[1]),o end,"",hz)
     end
-    -- Lumos has an intentional trigger edge and dwell in the overhead pose.
+    -- Held overhead activates Lumos without release or a specific wrist orientation.
     exercise(hz,{
-        {0.20,{},function(_,w,o) return hand(w.x,w.y,25,80),o end},
-        {0.15,{},rest},{0.40,CAST,rest},{0.60,CAST,rest},{0.12,{},rest},
+        {0.20,{},function(_,w,o) return hand(w.x,w.y,25,10,-0.6),o end},
+        {0.15,{},rest},{0.60,CAST,rest},{0.60,CAST,rest},
     },"lumos")
-    exercise(hz,{
-        {0.20,{},function(_,w,o) return hand(w.x,w.y,25,80),o end},
-        {0.15,{},rest},{0.60,CAST,rest},
-        {0.14,CAST,function(t,w,o) return hand(w.x-35*t,w.y,w.z,80,-0.6),o end},
-        {0.12,{},rest},
-    },"slot4")
     exercise(hz,{
         {0.15,{},rest},{0.15,CAST,rest},
         {0.25,CAST,function(t,w,o) return hand(w.x,w.y,w.z+55*t,80,-0.60),o end},
-        {0.40,CAST,rest},
+        {0.15,CAST,rest},
         {0.14,CAST,function(t,w,o) return hand(w.x-35*t,w.y,w.z,80,-0.60),o end},
-        {0.20,CAST,rest},
     },"slot4")
+    exercise(hz,{
+        {0.15,{},rest},{0.15,CAST,rest},
+        {0.25,CAST,function(t,w,o) return hand(w.x,w.y,w.z+55*t,20),o end},
+        {0.65,CAST,rest},
+    },"lumos")
+    -- Extended arm, initial forward acceleration followed by a lateral sweep.
+    exercise(hz,{
+        {0.15,{},function(_,w,o) return hand(60,5,-25),o end},
+        {0.035,CAST,function(t,w,o) return hand(w.x+12*t,w.y,w.z),o end},
+        {0.16,CAST,function(t,w,o) return hand(w.x-3*t,w.y+40*t,w.z),o end},
+        {0.15,CAST,rest},
+    },"slot1")
     -- Distinguish diagonal push from straight thrust and backward pull.
     gesture(function(_,w,o) return hand(w.x,w.y,w.z,40,0.6),o end,CAST,
         function(t,w,o) return hand(w.x+52*t,w.y,w.z,40,0.6),o end,"slot3",hz)

@@ -53,8 +53,8 @@ function Detector:reset()
     self.leftDepth,self.rightDepth,self.blockTime = nil,nil,0
     self.leftShakeDirection,self.rightShakeDirection = nil,nil
     self.leftShakeReversal,self.rightShakeReversal = nil,nil
-    self.wandPress,self.wandUsed,self.offUsed = false,false,false
-    self.lumosHold,self.circle = nil,nil
+    self.wandUsed,self.offUsed = false,false
+    self.lumosHold,self.circle,self.slotStroke = nil,nil,nil
     self.bareReady = false
 end
 
@@ -155,6 +155,30 @@ function Detector:circleAction(right, wand, scale, dt)
     end
 end
 
+-- Classify the whole initial stroke instead of the first fast frame. An
+-- extended arm can move forward briefly while beginning a lateral sweep.
+function Detector:slotDirection(wand, prior, move, scale, dt)
+    local stroke = self.slotStroke
+    if not stroke and move.speed >= 150*scale then
+        stroke = {start=prior, time=0, peak=0}
+        self.slotStroke = stroke
+    end
+    if not stroke then return end
+    stroke.time = stroke.time+dt
+    stroke.peak = math.max(stroke.peak,move.speed)
+    local x,y,z = wand.x-stroke.start.x,wand.y-stroke.start.y,wand.z-stroke.start.z
+    if stroke.time >= 0.10 then
+        if y >= 12*scale and dominant(y,x,z) and stroke.peak >= 200*scale and math.abs(wand.fz)<0.5 then
+            return "slot1"
+        end
+        if stroke.start.x <= 55 and x >= 18*scale and math.abs(y) <= x*0.25
+            and math.abs(z) <= x*0.35 and stroke.peak >= 316*scale and wand.fz > -0.30 then
+            return "slot3"
+        end
+    end
+    if stroke.time >= 0.28 or move.speed < 70*scale then self.slotStroke = nil end
+end
+
 function Detector:update(dt, inputs, wand, off, scale, heading)
     if not inputs or not wand or not off or not (dt > 0 and dt <= 0.1) then
         self:reset()
@@ -193,11 +217,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     if not inputs.offTrigger then self.offUsed = false end
     if inputs.wandTrigger and not wandTrigger then self.wandUsed = true end
     if inputs.offTrigger and not offTrigger then self.offUsed = true end
-    local wandPressed = wandTrigger and not self.wandPress
-    local wandReleased = not inputs.wandTrigger and self.wandPress
-    local lumosPose = wand.z >= 20 and wand.x > 4 and wand.fz >= 0.90
-        and math.abs(wand.px) < 0.48 and right.speed <= 45*scale
-    self.wandPress = inputs.wandTrigger
+    local lumosPose = overhead and right.speed <= 90*scale
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz >= 0.50 and wand.px < -0.48 and right.speed >= 174*scale
         and right.x < -0.5*math.max(math.abs(right.y),math.abs(right.z))
@@ -210,40 +230,29 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         self.leftShakeDirection,self.rightShakeDirection = nil,nil
         self.leftShakeReversal,self.rightShakeReversal = nil,nil
         if not wandTrigger or self.wandUsed then
-            self.lumosHold,self.circle = nil,nil
-        elseif wandPressed then
-            -- Raise and aim first, then hold RT steadily. Moving into the high
-            -- zone with an already-held trigger never activates Lumos.
-            self.lumosHold = lumosPose and 0 or nil
+            self.lumosHold,self.circle,self.slotStroke = nil,nil,nil
         end
         if wandTrigger and not self.wandUsed then
-            if self.lumosHold then
-                if not lumosPose then
-                    self.lumosHold = nil
-                else
-                    self.lumosHold = self.lumosHold+dt
-                end
+            if lumosPose then
+                self.lumosHold = (self.lumosHold or 0)+dt
+                if self.lumosHold >= 0.45 then action = "lumos" end
+            else
+                self.lumosHold = nil
             end
             if not action then action = self:circleAction(right,wand,scale,dt) end
             if not action then
                 local diagonalPush = right.x > 0 and right.z < -0.30*right.x
                     and math.abs(right.z) >= math.abs(right.y)
-                if swipe(right,wand,200*scale) == "right" then action = "slot1"
-                elseif diagonalPush and wand.fz >= 0.50 and wand.fz <= 0.80 and wand.px > 0.48
+                if diagonalPush and wand.fz >= 0.50 and wand.fz <= 0.80 and wand.px > 0.48
                     and right.speed >= 174*scale then action = "slot2"
-                elseif right.x > 0 and depth and right.speed >= 316*scale and wand.fz > -0.30 then action = "slot3"
-                elseif pull then action = "slot4" end
+                elseif pull then action = "slot4"
+                else action = self:slotDirection(wand,lastW,right,scale,dt) end
             end
         elseif offTrigger and not self.offUsed then
             action = SETS[swipe(left,off,100*scale)]
         end
     else
-        -- Commit Lumos only when the deliberate stationary press is released.
-        -- A subsequent pull/thrust during the same press cancels the candidate.
-        if wandReleased and bare and lumosPose and self.lumosHold and self.lumosHold >= 0.30 then
-            action = "lumos"
-        end
-        self.lumosHold,self.circle = nil,nil
+        self.lumosHold,self.circle,self.slotStroke = nil,nil,nil
         if not action then action = self:curse(inputs,right,left,wand,scale) end
         if inputs.wandGrip and not inputs.offGrip and not action then
             if self.armedUntil and self.time <= self.armedUntil and right.z <= -316*scale
@@ -253,12 +262,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
             elseif pull and not (depth and right.speed >= 316*scale) then
                 action = "throw"
             end
-        elseif not inputs.wandGrip and not inputs.offGrip and not action and not block then
-            -- Bare lateral/downward strikes are valid basic attacks. Straight
-            -- reaches and upward preparation motions are excluded.
-            local strike = right.z < -150*scale or math.abs(right.y) >= 180*scale
-            if self.bareReady and not depth and strike and right.speed >= 240*scale and wand.x >= 10
-                and wand.z < 0 and wand.z > -85 then action = "basic" end
+
         end
     end
 

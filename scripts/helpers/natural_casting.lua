@@ -12,10 +12,10 @@ local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_I
     avada="Spell_Avadakedavra"}
 
 M.reference = {
-    "Basic Cast: at chest height, flick the wrist sharply down or swing across, without a trigger or grip. Return to rest between strikes.",
-    "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), thrust straight ahead (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
+    "Basic Cast: keep the wand in your view and snap the wrist sharply down or diagonally down, without buttons. Return to rest between strikes.",
+    "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), thrust straight ahead from a bent elbow (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
-    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For Lumos, raise the hand 20 cm above the eyes, aim up with palm sideways, hold the trigger still for 0.3 seconds, then release to cast.",
+    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For Lumos, hold the wand above your head with the trigger pressed for about half a second.",
     "Cancel Lumos, Accio or Wingardium Leviosa: hold the wand trigger, keep your hand below eye level, flick your wrist upward and wait for confirmation. Release the trigger afterwards.",
     "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
     "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",
@@ -32,6 +32,15 @@ end
 
 local function project(x,y,z,forwardX,forwardY)
     return forwardX*x+forwardY*y, -forwardY*x+forwardX*y, z
+end
+
+-- Conservative gaze cone in head-relative space, including actual head pitch.
+-- This approximates visibility; it does not query rendered wand occlusion.
+function M.inView(x,y,z,headHorizontal,headVertical)
+    local distance = math.sqrt(x*x+y*y+z*z)
+    local forward = x*headHorizontal+z*headVertical
+    return x > 10 and distance > 0 and forward/distance >= 0.62
+        and math.abs(y) <= forward*1.25
 end
 
 function M.readPose(controllers, gestures, handed)
@@ -51,7 +60,9 @@ function M.readPose(controllers, gestures, handed)
         local ax,ay,az = project(d.X,d.Y,d.Z,fx,fy)
         local sign = hand == Handed.Right and -1 or 1
         local px,py,pz = project(sign*r.X,sign*r.Y,sign*r.Z,fx,fy)
-        return {x=x,y=y,z=z,fx=ax,fy=ay,fz=az,px=px,py=py,pz=pz}
+        local norm = math.sqrt(length*length+forward.Z*forward.Z)
+        return {x=x,y=y,z=z,fx=ax,fy=ay,fz=az,px=px,py=py,pz=pz,
+            visible=M.inView(x,y,z,length/norm,forward.Z/norm)}
     end
     local off = handed == Handed.Right and Handed.Left or Handed.Right
     return sample(handed),sample(off),math.atan(fy,fx)
@@ -288,7 +299,7 @@ function M.install(deps)
         if inputs and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip
             and not pulse and not block and wand.z < 0 and wand.z > -85 and wand.x >= 10
             and now-voiceAt >= 0.24 then
-            if not inputs.wandTrigger and detector.bareReady then mode = "basic"
+            if not inputs.wandTrigger and detector.bareReady and wand.visible then mode = "basic"
             elseif inputs.wandTrigger and not rightRecognized then mode = "cancel" end
         end
         if mode then

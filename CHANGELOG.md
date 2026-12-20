@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.10
+
+- Separate lateral Slot 1 and forward Slot 3 by observing the initial stroke path; require a bent-elbow start for Slot 3.
+- Restore Lumos activation during a roughly half-second overhead trigger hold.
+- Restrict basic attacks to the original downward wrist flick while within an estimated headset gaze cone.
+
 ## 0.1.0-alpha.9
 
 - Added the original HL_UEVR upward wrist flick for cancelling continuous Lumos, Accio and Wingardium spells during natural casting, using the wand trigger below eye level.

@@ -21,4 +21,6 @@ Alpha.8 extends only cutscene presentation. The four mode selector and reduced-d
 
 Alpha.9 integrates the original upward-flick cancellation recognizer while protecting the existing natural gestures, voice input and gameplay-context checks. The reference and tutorial describe hand height and aim direction. The follow-up gesture review fixes basic attack delivery through native input, separates overhead aiming from Lumos, and adds regression traces for ambiguous spell motions at 30/72/120 Hz. Headset verification of the native basic shot, cancellation and gesture distinctions remains pending.
 
+Alpha.10 addresses the headset report of Slot 1/3 overlap, Lumos timing, and basic-attack visibility. Synthetic traces test the extended-arm sweep, overhead hold, and out-of-view flick rejection. Physical confirmation remains pending.
+
 See the [handoff](docs/handoff.md) to resume.
