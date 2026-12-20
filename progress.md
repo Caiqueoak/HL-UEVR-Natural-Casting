@@ -29,3 +29,5 @@ See the [handoff](docs/handoff.md) to resume.
 
 
 Alpha.12 candidate: individual casting default, four-slot fallback, trajectory matching and separate rotational features, contextual spells, initial aim snapshot and new PT-BR articulated figures. Local Lua 5.4 tests (motion, adapter, individual, holster, cancellation, cutscene) and four installer migration tests passed. Full package CI and Quest physical acceptance pending. The installed/released version is still alpha.11 until independently verified.
+
+Alpha.12 headset acceptance failed: uploaded diagnostics captured 24 no-match and 6 invalid-trace rejections, no individual template matches, and working basic, voice, Imperio and occasional Lumos. Alpha.13 candidate switches to motion completion while holding RT, records raw relative poses and candidate gates, labels intended spells, uses the voice execution route for named casts, and adds manual GitHub synchronization. Physical validation remains pending.

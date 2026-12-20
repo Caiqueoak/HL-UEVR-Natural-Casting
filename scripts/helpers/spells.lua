@@ -392,7 +392,11 @@ local function isOnCooldown(pawn, spellRecord, enforceCooldown)
 	return (enforceCooldown or status.respectCooldowns) and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
-local spellFeedback
+local spellFeedback,spellDiagnostic
+function M.setSpellDiagnostic(callback) spellDiagnostic=callback end
+local function logDispatch(name,outcome)
+    if spellDiagnostic then pcall(spellDiagnostic,"[Natural Casting] spell dispatch "..name.." "..outcome) end
+end
 function M.setSpellFeedback(callback) spellFeedback = callback end
 local function notifySpellFeedback(name, reason)
     if not spellFeedback then return end
@@ -835,7 +839,7 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
 local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, animate)
-	if holster.isWandStowed() and not castWhileStowed[spellName] then return end
+	if holster.isWandStowed() and not castWhileStowed[spellName] then logDispatch(spellName,"wand stowed"); return end
 	local wand = getWand(pawn)
 	if spellName ~= nil and spellName ~= "" and wand ~= nil then
 
@@ -927,9 +931,14 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 									notifySpellFeedback(lookupName,"gesture")
 									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
 										wand:CastActiveSpell()
+                                        logDispatch(lookupName,"native CastActiveSpell called")
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
+                                    else
+                                        logDispatch(lookupName,"immediate route called")
 									end
 									--print("Casting spell complete","\n")
+                                else
+                                    logDispatch(lookupName,"ActivateSpellTool returned nil")
 								end
 								break
 							end
@@ -1050,7 +1059,7 @@ function M.captureNaturalAim(caster)
         destination=uevrUtils.vector(p.X+d.X*5000,p.Y+d.Y*5000,p.Z+d.Z*5000)}
 end
 
-function M.castNaturalSpell(pawn, spellName, aim)
+function M.castNaturalSpell(pawn, spellName, aim, individual)
     M.clearNaturalAim()
     if aim and aim.caster==pawn and not M.isNativeTargetLocked() then
         status.naturalAim=aim
@@ -1065,7 +1074,7 @@ function M.castNaturalSpell(pawn, spellName, aim)
             return
         end
     end
-    castSpellByName(pawn, spellName, false, true, true)
+    castSpellByName(pawn, spellName, false, true, not individual)
 end
 
 -- Context-sensitive gestures must fail closed, particularly Alohomora: its

@@ -147,7 +147,7 @@ def render(folder, page_names, write, wrap, font, colors):
         image=Image.new("RGB",(1440,960),bg)
         draw=ImageDraw.Draw(image)
         write(draw,(47,25),title,55,text,True)
-        write(draw,(48,100),"Mire primeiro. RT: faça um gesto completo e solte, salvo exceções indicadas.",27,muted)
+        write(draw,(48,100),"Mire primeiro. Segure RT, faça o gesto e pause brevemente para lançar.",27,muted)
         for i,item in enumerate(items):
             x,y=43+(i%2)*684,155+(i//2)*368
             draw.rounded_rectangle((x,y,x+670,y+352),radius=19,fill=panel,outline=line,width=2)

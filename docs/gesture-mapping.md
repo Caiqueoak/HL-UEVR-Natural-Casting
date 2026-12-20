@@ -2,9 +2,9 @@
 
 Press **F4** after injection to open the illustrated tutorial. Press **A** on the cover if it appears. The right grip advances, the left grip goes back, and **B** closes the guide.
 
-## Individual Casting (default in alpha.12)
+## Individual Casting (default in alpha.13)
 
-Aim at the target first, hold RT, perform one compact gesture, then release RT. One trigger press produces at most one spell. Lumos still activates immediately on entering the original overhead zone. Use R3 native lock when appropriate. Initial wand aim is captured briefly for named casts; the final wrist orientation need not point at the target. A missed or ambiguous trace does not cast. The four-slot mode remains available by disabling **Individual Casting** in Hogwarts Legacy Config.
+Aim at the target first, hold RT, perform one compact gesture, and briefly settle the hand to cast. Keep RT held for another gesture after settling. Lumos still activates immediately on entering the original overhead zone. Use R3 native lock when appropriate. Initial wand aim is captured briefly for named casts; the final wrist orientation need not point at the target. A missed or ambiguous trace does not cast. The four-slot mode remains available by disabling **Individual Casting** in Hogwarts Legacy Config.
 
 | Spell | Gesture and orientation |
 | --- | --- |

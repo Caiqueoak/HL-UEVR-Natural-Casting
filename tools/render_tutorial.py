@@ -427,7 +427,7 @@ guide = {
     ]),
     11: ("Ajustes e diagnóstico","No overlay do UEVR, abra a aba Hogwarts Legacy Config.",
          "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
-        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Modo individual: faça o gesto e solte RT. Desative Individual Casting para slots."),
+        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Modo individual: segure RT, faça o gesto e pause. Desative Individual Casting para slots."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
         ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Duas vibrações e ícone vermelho: em recarga. Verde: pronto."),
         ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),

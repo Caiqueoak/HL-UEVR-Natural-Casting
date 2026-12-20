@@ -50,17 +50,17 @@ local function add(name, points, condition, minTravel, maxError, useOffhand)
     templates[#templates+1]={name=name,shape=shape,condition=condition,minTravel=minTravel or 12,
         maxError=maxError or 0.105,offhand=useOffhand}
 end
-local function ordinary(f) return not f.offMoving end
+local function ordinary(f) return true end
 local function noRoll(f) return ordinary(f) and f.roll < 0.70 end
 local function enoughRoll(f) return ordinary(f) and f.roll >= 0.95 end
 local function noSelf(f) return noRoll(f) and f.last.fx > -0.35 end
 local function noPitch(f) return noRoll(f) and f.pitch < 0.80 end
 local function withContext(f,context) return ordinary(f) and f.context[context] == true end
 
-add("Spell_Accio",path{{0,0,0},{-1,0,0}},noSelf)
-add("Spell_Depulso",path{{0,0,0},{1,0,0}},noPitch)
-add("Spell_Levioso",path{{0,0,0},{0,0,1}},noRoll)
-add("Spell_Descendo",path{{0,0,0},{0,0,-1}},noRoll)
+add("Spell_Accio",path{{0,0,0},{-1,0,0}},noSelf,10,0.15)
+add("Spell_Depulso",path{{0,0,0},{1,0,0}},noPitch,10,0.15)
+add("Spell_Levioso",path{{0,0,0},{0,0,1}},noRoll,10,0.15)
+add("Spell_Descendo",path{{0,0,0},{0,0,-1}},noRoll,10,0.15)
 -- Accept natural shoulder arcs, including a little depth change with an extended arm.
 for _,direction in ipairs({-1,1}) do
     add("Spell_Diffindo",path{{0,0,0},{0,direction,0}},function(f)
@@ -183,12 +183,17 @@ local function features(samples,context,scale)
         context=context,maxDistance=maxDistance,duration=duration,still=still}
 end
 
-function M.classify(samples,context,scale)
+function M.classify(samples,context,scale,audit)
     if #samples<4 then return nil,"short" end
     local f=features(samples,context or {},scale)
+    if audit then
+        audit.features={travel=f.travel,offTravel=f.offTravel,offMoving=f.offMoving,roll=f.roll,pitch=f.pitch,
+            forwardSnap=f.forwardSnap,rollBeforeMove=f.rollBeforeMove,duration=f.duration,still=f.still,maxDistance=f.maxDistance}
+        audit.candidates={}
+    end
     if f.duration>2.25 then return nil,"timeout" end
-    if not f.offMoving and f.maxDistance<8*scale then
-        if f.roll>=0.95 and f.pitch<0.55 and f.context.cancel then return "cancel" end
+    if f.maxDistance<8*scale and not (f.context.beast and f.offMoving) then
+        if f.roll>=0.95 and f.pitch<0.55 and f.context.cancel and not f.context.lock then return "cancel" end
         if f.roll<0.55 and f.last.fz>0.82 and f.pitch>0.40 and f.still>=0.30 then
             return "Spell_ArrestoMomentum"
         end
@@ -200,8 +205,11 @@ function M.classify(samples,context,scale)
     for _,t in ipairs(templates) do
         local shape,travel=f.shape,f.travel
         if t.offhand then shape,travel=f.offShape,f.offTravel end
-        if shape and travel>=t.minTravel*scale and t.condition(f) then
-            local error=score(shape,t.shape)
+        local eligible=travel>=t.minTravel*scale and t.condition(f)
+        local error=shape and score(shape,t.shape) or nil
+        if audit then audit.candidates[#audit.candidates+1]={name=t.name,error=error,limit=t.maxError,
+            enoughTravel=travel>=t.minTravel*scale,orientationAndContext=t.condition(f)} end
+        if error and eligible then
             if error<=t.maxError and (not bestByName[t.name] or error<bestByName[t.name]) then
                 bestByName[t.name]=error
             end
@@ -217,38 +225,86 @@ function M.classify(samples,context,scale)
     return best
 end
 
-function M.new()
+-- RT arms the detector; movement, not trigger release, delimits a stroke.
+local function changed(a,b,scale)
+    return length(sub(a,b))>=1.2*scale
+        or dot(vec(a.fx,a.fy,a.fz),vec(b.fx,b.fy,b.fz))<0.997
+        or dot(vec(a.px,a.py,a.pz),vec(b.px,b.py,b.pz))<0.997
+end
+
+function M.new(onTrace)
     local capture={waiting=true}
-    function capture:reset()
+    function capture:report(result,reason,audit)
+        if self.samples and onTrace and (self.moving or result) then
+            onTrace({samples=self.samples,result=result or "",reason=reason or "recognized",
+                context=self.context,scale=self.scale,rightHand=self.rightHand,audit=audit or {}})
+        end
+    end
+    function capture:reset(reason)
+        if reason then self:report(nil,reason) end
         self.samples,self.heading,self.time,self.used=nil,nil,0,false
+        self.moving,self.anchor,self.quiet=false,nil,0
         self.waiting=true
     end
     function capture:update(dt,inputs,wand,off,heading,rightHand,scale,context)
-        if not inputs or not wand or not off or heading==nil then self:reset(); return end
+        if not inputs or not wand or not off or heading==nil then self:reset("tracking lost"); return end
         local solo=inputs.wandTrigger and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip
         if not solo then
-            if inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip then
-                self:reset(); return
-            end
-            local result,reason
-            if self.samples and not self.used then result,reason=M.classify(self.samples,context,scale) end
-            self:reset()
-            self.waiting=false
-            return result,reason
+            self:reset(inputs.wandTrigger and "competing input" or "trigger released before completion")
+            self.waiting=inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip
+            return
         end
-        if self.waiting or self.used then return end
+        if self.waiting then return end
         self.heading=self.heading or heading
-        self.samples=self.samples or {}
-        self.time=(self.time or 0)+dt
+        self.time=self.time+dt
+        self.context,self.scale,self.rightHand=context,scale,rightHand
         local mirror=rightHand and 1 or -1
         local p=framePose(wand,heading,self.heading,mirror)
         local o=framePose(off,heading,self.heading,mirror)
-        local prior=self.samples[#self.samples]
-        if self.time>2.25 or prior and (length(sub(p,prior.wand))>35 or length(sub(o,prior.off))>35) then
-            self:reset(); return nil,"invalid trace"
+        local sample={wand=p,off=o,time=self.time}
+        local prior=self.samples and self.samples[#self.samples]
+        if prior and (length(sub(p,prior.wand))>35 or (context.beast and length(sub(o,prior.off))>35)) then
+            self:reset("tracking jump"); return nil,"tracking jump"
         end
-        self.samples[#self.samples+1]={wand=p,off=o,time=self.time}
-        if p.z>=20 then self.used=true; return "lumos" end
+        if not self.anchor then self.anchor=sample end
+        local moved=changed(p,self.anchor.wand,scale) or
+            (context.beast and changed(o,self.anchor.off,scale))
+        if moved then self.anchor=sample; self.quiet=0 else self.quiet=self.quiet+dt end
+
+        if self.used then
+            -- A settled hand rearms without requiring a new trigger press.
+            if self.quiet>=0.32 and p.z<20 then
+                self.used=false
+                self.samples={sample}
+            end
+            return
+        end
+        self.samples=self.samples or {sample}
+        if p.z>=20 then
+            self:report("lumos")
+            self.used=true; self.samples=nil; self.quiet=0
+            return "lumos"
+        end
+        if not self.moving and not moved then
+            self.samples={sample}; return
+        end
+        self.moving=true
+        self.samples[#self.samples+1]=sample
+        local duration=self.time-self.samples[1].time
+        if duration>2.25 or #self.samples>500 then
+            self:report(nil,"stroke timeout")
+            self.samples=nil; self.moving=false; self.used=true; self.quiet=0
+            return nil,"stroke timeout"
+        end
+        if self.quiet>=0.20 and #self.samples>=4 then
+            local audit={}
+            local action,reason=M.classify(self.samples,context,scale,onTrace and audit or nil)
+            -- Stationary wrist poses may need a longer dwell (Arresto).
+            if not action and self.quiet<0.38 then return end
+            self:report(action,reason,audit)
+            self.samples=nil; self.moving=false; self.used=true; self.quiet=0
+            return action,reason
+        end
     end
     capture:reset()
     return capture

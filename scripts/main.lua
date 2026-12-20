@@ -114,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.12"
+local versionTxt = "v2.1.1 Natural Casting alpha.13"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -423,7 +423,7 @@ local configDefinition = {
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
                 { widgetType = "checkbox", id = "natural_casting_enabled", label = "Enable", initialValue = true },
-                { widgetType = "checkbox", id = "natural_individual_casting", label = "Individual Casting (release RT)", initialValue = true },
+                { widgetType = "checkbox", id = "natural_individual_casting", label = "Individual Casting (hold RT)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster", initialValue = true },
@@ -433,7 +433,9 @@ local configDefinition = {
                     initialValue = 0.35, speed = 0.05, range = {0.1,0.8} },
                 { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
                     initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
-                { widgetType = "checkbox", id = "natural_casting_log", label = "Log Recognized Gestures", initialValue = false },
+                { widgetType = "checkbox", id = "natural_casting_log", label = "Record Gesture Diagnostics", initialValue = false },
+                { widgetType = "combo", id = "natural_test_spell", label = "Diagnostic: Intended Spell",
+                    selections = naturalCasting.testSpells, initialValue = 1, width = 240 },
                 { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },
                     expandArray(function()
                         local widgets = {}
@@ -731,16 +733,29 @@ end
 -- Keep a small local trace even when the injector filters Lua info logs.
 -- No microphone audio or unrelated game data is recorded.
 local diagnosticEvents,diagnosticDirty = {},false
+local diagnosticTraces={}
+local diagnosticSession=os.date("!%Y%m%dT%H%M%SZ")
+local function intendedSpell()
+    return naturalCasting.testSpells[tonumber(configui.getValue("natural_test_spell")) or 1] or "Unspecified"
+end
+local function recordGestureTrace(trace)
+    if configui.getValue("natural_casting_log") ~= true then return end
+    if #diagnosticTraces >= 256 then table.remove(diagnosticTraces,1) end
+    trace.time=os.clock()
+    trace.intended=intendedSpell()
+    diagnosticTraces[#diagnosticTraces+1]=trace
+    diagnosticDirty=true
+end
 local function castingDiagnostic(message)
     if configui.getValue("natural_casting_log") ~= true then return end
-    if #diagnosticEvents >= 160 then table.remove(diagnosticEvents,1) end
-    diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message}
+    if #diagnosticEvents >= 2000 then table.remove(diagnosticEvents,1) end
+    diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message,intended=intendedSpell()}
     diagnosticDirty = true
     pcall(uevrUtils.log_info,message)
 end
 setInterval(1000,function()
     if diagnosticDirty then
-        local ok = pcall(json.dump_file,"natural_casting_diagnostics.json",{version=versionTxt,events=diagnosticEvents},4)
+        local ok = pcall(json.dump_file,"natural_casting_diagnostics_"..diagnosticSession..".json",{version=versionTxt,session=diagnosticSession,events=diagnosticEvents,traces=diagnosticTraces},0)
         if ok then diagnosticDirty = false end
     end
 end)
@@ -786,6 +801,7 @@ local function safeNaturalFeedback(name, reason)
     if not ok then castingDiagnostic("[Natural Casting] feedback error: " .. tostring(err)) end
 end
 spells.setSpellFeedback(safeNaturalFeedback)
+spells.setSpellDiagnostic(castingDiagnostic)
 
 local naturalSession = naturalCasting.install({
     hooks = uevrUtils,
@@ -799,6 +815,7 @@ local naturalSession = naturalCasting.install({
     scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
     log = castingDiagnostic,
+    trace = recordGestureTrace,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
     context = function()

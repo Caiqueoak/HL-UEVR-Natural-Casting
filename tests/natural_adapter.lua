@@ -313,9 +313,10 @@ local nativeBefore=#plays
 local basicBefore=basics
 frame(255)
 for i=1,18 do pose(38+i*1.8,24,-30); frame(255) end
-assert(#actions==namedBefore,"Individual mode waits for release")
+assert(#actions==namedBefore,"Moving stroke is not emitted prematurely")
+frames(30,255)
+assert(#actions==namedBefore+1 and actions[#actions]=="Spell_Depulso","Named spell dispatched while RT held")
 frame()
-assert(#actions==namedBefore+1 and actions[#actions]=="Spell_Depulso","Named spell dispatched on release")
 assert(aimCaptured and receivedAim==aimToken,"Cast receives the aim captured at trigger start")
 frames(45)
 assert(#plays==nativeBefore and basics==basicBefore,"No slot or basic native pulse from individual casting")

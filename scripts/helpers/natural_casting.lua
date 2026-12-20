@@ -12,8 +12,15 @@ local nativeButtons = {revelio=XINPUT_GAMEPAD_DPAD_LEFT, compass=XINPUT_GAMEPAD_
 local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_Imperio",
     avada="Spell_Avadakedavra"}
 
+M.testSpells = {"Unspecified", "Accio", "Depulso", "Descendo", "Flipendo", "Diffindo",
+    "Expelliarmus", "Confringo", "Basic Cast", "Bombarda", "Incendio", "Glacius", "Levioso",
+    "Arresto Momentum", "Transformation", "Wingardium Leviosa", "Reparo", "Lumos", "Revelio",
+    "Compass", "Disillusionment", "Alohomora", "Cancel", "Petrificus Totalus", "Conjuring",
+    "Altering", "Evanesco", "Beast Feed", "Beast Brush", "Nab-Sack", "Protego", "Stupefy",
+    "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra"}
+
 M.reference = {
-    "Individual Casting (default): hold RT, perform one complete gesture, then release to cast by spell name. See F4 tutorial. Disable Individual Casting to restore the four-slot gestures below.",
+    "Individual Casting (default): hold RT, perform one complete gesture and briefly settle the hand to cast. Keep RT held for another gesture after settling. See F4 tutorial. Disable Individual Casting to restore the four-slot gestures below.",
     "Basic Cast: keep the wand in your view and snap the wrist sharply down or diagonally down, without buttons. Return to rest between strikes.",
     "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), swipe upward from waist to chest, keeping the wand horizontal (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
@@ -73,7 +80,7 @@ end
 function M.install(deps)
     local hooks,grip = deps.hooks,deps.grip
     local detector = motion.new()
-    local individual = individualCasting.new()
+    local individual = individualCasting.new(deps.trace)
     local function individualMode() return deps.individual and deps.individual() end
     local lastTriggerRelease = -1
     local capturedAim
@@ -99,7 +106,7 @@ function M.install(deps)
     local function clear()
         stopWristFlick()
         detector:reset()
-        individual:reset()
+        individual:reset("context or input reset")
         capturedAim=nil
         if deps.clearAim then deps.clearAim() end
         ready,inputs,block,pulse = false,nil,false,nil
@@ -117,10 +124,14 @@ function M.install(deps)
     end
 
     local function emit(action,aim)
-        if not action or not valid() or now-voiceAt < 0.24 or pulse ~= nil then return end
+        if not action then return end
+        if not valid() or now-voiceAt < 0.24 or pulse ~= nil then
+            log("dispatch blocked " .. action .. " (context, voice or native pulse)")
+            return
+        end
         -- Keep the All-in-One motion classification and its original thresholds.
         -- Only suppress competing dispatches from the same short movement.
-        if now-lastSpellAt < 0.18 then return end
+        if now-lastSpellAt < 0.18 then log("dispatch debounce " .. action); return end
         lastSpellAt = now
         log("recognized " .. action)
         deps.allowVoice()
@@ -136,7 +147,8 @@ function M.install(deps)
                 if deps.feedback then deps.feedback(nil,"gesture") end
             end
         elseif action:sub(1,6) == "Spell_" then
-            deps.spell(context,action,aim)
+            local ok,err=pcall(deps.spell,context,action,aim,true)
+            if not ok then log("dispatch error "..action..": "..tostring(err)) end
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
@@ -308,14 +320,14 @@ function M.install(deps)
         local detected,forehead = detector:update(dt,inputs,wand,off,deps.scale(),heading,namedMode)
         if namedMode then
             local gestureContext={}
-            if individual.samples and inputs and not inputs.wandTrigger and deps.gestureContext then
+            if inputs and inputs.wandTrigger and deps.gestureContext then
                 local ok,value=pcall(deps.gestureContext,context)
                 if ok and value then gestureContext=value end
             end
-            local hadCapture=individual.samples~=nil
+            local hadCapture=individual.moving
             local action,reason=individual:update(dt,inputs,wand,off,heading,
                 deps.wandHand()==Handed.Right,deps.scale(),gestureContext)
-            if not hadCapture and individual.samples and deps.captureAim then
+            if not hadCapture and individual.moving and deps.captureAim then
                 local ok,value=pcall(deps.captureAim,context)
                 capturedAim=ok and value or nil
             end
@@ -324,7 +336,7 @@ function M.install(deps)
                 emit(action,capturedAim)
             elseif reason and reason~="short" then
                 log("individual gesture rejected: " .. reason)
-                if deps.feedback then deps.feedback(nil,"unavailable") end
+                -- Rejected gestures are logged silently.
             end
             if not individual.samples then capturedAim=nil end
         else
@@ -386,7 +398,7 @@ function M.install(deps)
             voiceAt = now
             pulse = nil
             detector:reset()
-            individual:reset()
+            individual:reset("voice interruption")
             capturedAim=nil
             if deps.clearAim then deps.clearAim() end
         end,

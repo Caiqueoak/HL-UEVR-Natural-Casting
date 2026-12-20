@@ -47,7 +47,7 @@ See this video for a demonstration
 
 ### Natural Spellcasting
 
-Open Hogwarts Legacy Config to enable natural casting, adjust Gesture Effort, or turn on the diagnostic log. Alpha.12 defaults to **Individual Casting**: aim, hold RT, perform the spell-specific gesture, then release. Disable Individual Casting to return to the four-slot mode. The [gesture mapping](docs/gesture-mapping.md) and F4 illustrated PT-BR tutorial show all actions. Physical headset acceptance is still pending.
+Open Hogwarts Legacy Config to enable natural casting, adjust Gesture Effort, or turn on the diagnostic log. Alpha.13 candidate defaults to **Individual Casting**: aim, hold RT, perform the spell-specific gesture, and briefly settle your hand. Disable Individual Casting to return to the four-slot mode. The [gesture mapping](docs/gesture-mapping.md) and F4 illustrated PT-BR tutorial show all actions. Physical headset acceptance is still pending. See [diagnostic testing and upload](docs/testing.md#alpha13-headset-diagnostics).
 
 #### Voice Casting
 You can also cast spells by speaking the spell word. While most spell words correspond to the name of the spell in the Spells screen, there are some spells that do not have spell words in the original game. Here is a list of the spells that did not have spell words and the spell words you can use to cast them

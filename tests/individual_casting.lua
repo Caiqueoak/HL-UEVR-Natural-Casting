@@ -68,7 +68,7 @@ for _,hz in ipairs({30,72,120}) do
     traces({{0,0,0},{4,0,0}},hz,nil,nil)
 end
 
--- No named spell is emitted before release. One overhead entry retains
+-- Named spells dispatch after motion settles while RT remains held. One overhead entry retains
 -- immediate Lumos, and invalid/competing input cannot finish a pending trace.
 for _,hz in ipairs({30,72,120}) do
     local capture=individual.new()
@@ -77,7 +77,12 @@ for _,hz in ipairs({30,72,120}) do
     for i=0,math.ceil(hz*.25) do
         assert(capture:update(1/hz,{wandTrigger=true},pose(40+i*25/math.ceil(hz*.25),20,-40),off,0,true,1,{})==nil)
     end
-    assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})=="Spell_Depulso")
+    local emitted={}
+    for i=1,math.ceil(hz*.65) do
+        local action=capture:update(1/hz,{wandTrigger=true},pose(65,20,-40),off,0,true,1,{})
+        if action then emitted[#emitted+1]=action end
+    end
+    assert(#emitted==1 and emitted[1]=="Spell_Depulso")
     assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})==nil)
     assert(capture:update(1/hz,{wandTrigger=true},pose(45,20,23),off,0,true,1,{})=="lumos")
     assert(capture:update(1/hz,{wandTrigger=true},pose(45,20,23),off,0,true,1,{})==nil)
@@ -125,5 +130,36 @@ for i=0,24 do
     local off=pose(math.cos(yaw)*40+math.sin(yaw)*20,-math.sin(yaw)*40+math.cos(yaw)*20,-30)
     capture:update(1/72,{wandTrigger=true},p,off,yaw,false,1,{})
 end
-assert(capture:update(1/72,{},pose(40,-44,-30),pose(40,20,-30),.25,false,1,{})=="Spell_Diffindo")
+local result
+for i=1,30 do
+    local yaw=.25
+    local p=pose(math.cos(yaw)*40+math.sin(yaw)*-44,-math.sin(yaw)*40+math.cos(yaw)*-44,-30)
+    p.fx,p.fy=math.cos(yaw),-math.sin(yaw)
+    p.px,p.py=math.sin(yaw),math.cos(yaw)
+    local off=pose(math.cos(yaw)*40+math.sin(yaw)*20,-math.sin(yaw)*40+math.cos(yaw)*20,-30)
+    result=capture:update(1/72,{wandTrigger=true},p,off,yaw,false,1,{}) or result
+end
+assert(result=="Spell_Diffindo")
 print("Contextual and mirrored heading traces passed")
+
+-- Real gameplay can move the other hand and hold RT across strokes.
+local traces={}
+local c=individual.new(function(trace) traces[#traces+1]=trace end)
+local function step(x,y,z,otherY,held)
+    return c:update(1/72,{wandTrigger=held~=false},pose(x,y,z),pose(35,otherY,-30),0,true,1,{})
+end
+step(35,20,-40,-20,false)
+for i=1,60 do assert(step(35,20,-40,-20)==nil) end -- long idle is not a timeout
+for i=1,20 do assert(step(35+i,20,-40,-20-i)==nil) end
+local first
+for i=1,50 do first=step(55,20,-40,-40) or first end
+assert(first=="Spell_Depulso" and #traces==1)
+assert(traces[1].audit.features.offMoving and #traces[1].audit.candidates>0)
+for i=1,20 do assert(step(55,20+i,-40,-40)==nil) end
+local second
+for i=1,50 do second=step(55,40,-40,-40) or second end
+assert(second=="Spell_Diffindo" and #traces==2)
+for i=1,12 do step(55,40,-40+i,-40) end
+step(55,40,-28,-40,false)
+assert(#traces==3 and traces[3].reason=="trigger released before completion")
+print("Continuous RT, independent offhand and diagnostic replay checks passed")

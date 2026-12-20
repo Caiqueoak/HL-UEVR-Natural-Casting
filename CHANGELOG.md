@@ -1,3 +1,11 @@
+# Alpha.13 diagnostic candidate
+
+- Complete gestures while RT is held; log trajectory, candidate gates, intended spell and dispatch events.
+- Relax ordinary directional stroke matching and remove the free-hand movement veto.
+- Use the existing immediate/channeling cast path for individual spells.
+- Add opt-in manual session upload to the public diagnostics branch.
+- Headset validation pending; alpha.12 failed physical acceptance.
+
 # Changelog
 
 ## 0.1.0-alpha.12 (candidate)
