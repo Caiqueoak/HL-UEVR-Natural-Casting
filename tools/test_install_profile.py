@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from install_profile import apply_extension_defaults, merge_settings, migrate_cutscene_options, read_json, write_json
-from update_profile import latest_release, version_key, verify_package
+from update_profile import close_profile_processes, latest_release, version_key, verify_package
 
 
 class MigrationTest(unittest.TestCase):
@@ -68,6 +68,16 @@ class MigrationTest(unittest.TestCase):
 
 
 class UpdaterTest(unittest.TestCase):
+    def test_update_closes_game_and_injector_before_verifying_exit(self):
+        with patch("update_profile.subprocess.run") as run, patch("update_profile.ensure_closed") as closed:
+            close_profile_processes()
+        command = run.call_args.args[0][-1]
+        self.assertIn("HogwartsLegacy|UEVR", command)
+        self.assertIn("CloseMainWindow()", command)
+        self.assertIn("Stop-Process -Force", command)
+        self.assertTrue(run.call_args.kwargs["check"])
+        closed.assert_called_once_with()
+
     def test_release_order_is_numeric_and_skips_withdrawn_builds(self):
         releases = [
             {"tagName": "v0.1.0-alpha.9", "name": "Alpha 9", "isDraft": False},

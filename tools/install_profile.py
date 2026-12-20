@@ -116,12 +116,14 @@ def migrate_cutscene_options(active, stage, version):
     write_json(config,values)
 
 
+PROFILE_PROCESSES = (
+    "Get-Process | Where-Object ProcessName -Match "
+    "'HogwartsLegacy|UEVR|Unreal.?VR.?Easy.?Injector|VR.?Easy.?Injector'"
+)
+
+
 def ensure_closed():
-    command = (
-        "Get-Process | Where-Object ProcessName -Match "
-        "'HogwartsLegacy|UEVR|Unreal.?VR.?Easy.?Injector|VR.?Easy.?Injector' "
-        "| Select-Object -ExpandProperty ProcessName"
-    )
+    command = PROFILE_PROCESSES + " | Select-Object -ExpandProperty ProcessName"
     result = subprocess.check_output(["powershell", "-NoProfile", "-Command", command], text=True).strip()
     if result:
         raise RuntimeError("Close the game and UEVR first: " + result.replace("\n", ", "))
