@@ -5,3 +5,13 @@ dev
 
 __pycache__/
 /dist/
+/sessions/
+/builds/
+/state/
+/diagnostics/
+*.log
+*.dmp
+*.sav
+HogwartsLegacy-Diagnostics-*.zip*
+natural_casting_diagnostics*.json
+tutorial_state.json
