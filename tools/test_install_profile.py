@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from install_profile import apply_extension_defaults, merge_settings, read_json, write_json
+from install_profile import apply_extension_defaults, merge_settings, migrate_cutscene_options, read_json, write_json
 
 
 class MigrationTest(unittest.TestCase):
@@ -41,6 +41,27 @@ class MigrationTest(unittest.TestCase):
             self.assertTrue(values["natural_native_target_lock"])
             self.assertFalse(values["enable_stick_casting"])
             self.assertEqual(read_json(tutorial),{"tutorial":{"page":5}})
+
+    def test_cutscene_upgrade_preserves_previous_choice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            active, stage = root / "active", root / "stage"
+            for folder in (active, stage):
+                (folder / "data").mkdir(parents=True)
+            old = active / "data/hogwarts_legacy_config.json"
+            new = stage / "data/hogwarts_legacy_config.json"
+            for before, mode in (({"natural_cinema_2d": True},1),
+                                 ({"natural_cinema_2d": False},4),
+                                 ({"natural_cutscene_mode": 3},3), ({},1)):
+                write_json(old,before)
+                write_json(new,{"natural_cutscene_mode":1,"natural_cutscene_depth":.35,
+                                "natural_casting_effort":.9,"voice_min_confidence":.4})
+                migrate_cutscene_options(active,stage,"0.1.0-alpha.8")
+                values=read_json(new)
+                self.assertEqual(values["natural_cutscene_mode"],mode)
+                self.assertEqual(values["natural_cutscene_depth"],.35)
+                self.assertEqual(values["natural_casting_effort"],.9)
+                self.assertEqual(values["voice_min_confidence"],.4)
 
 
 if __name__ == "__main__":

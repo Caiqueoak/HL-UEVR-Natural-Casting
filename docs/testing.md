@@ -32,3 +32,7 @@ The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at
 - Check menus, ladders, potions, tutorial prompts, lockpicking and mounts. Use 2D Cinema in Cutscenes on/off and test both eyes over Virtual Desktop and normal depth restoration after the scene.
 
 The diagnostic JSON is a local bounded trace of commands and outcomes; it is written while the existing gesture logging option is enabled. It avoids depending on the injector's info-level output filter. Do not treat a logged gesture as proof that the game actually cast the intended spell.
+
+## Alpha.8 cutscene modes
+
+`tests/cutscene_mode.lua` verifies all four settings, adjustments within an active scene, idempotent callbacks, invalid depth clamping, restoration on exit and script reset. During headset acceptance, compare both eyes in the same dialogue scene using each mode. Cinema 3D is experimental on Virtual Desktop because [UEVR issue #409](https://github.com/praydog/UEVR/issues/409) reports double vision for its 2D screen at nonzero depth. Try Cinema 2D first; if the 3D scene is preferable, test VR Reduced Depth around 0.35. Confirm gameplay depth and presentation return afterward. The global rendering method is unchanged; the selector does not switch the renderer during gameplay.

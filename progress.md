@@ -17,4 +17,6 @@ Alpha.6 was rejected after physical headset testing: voice recognition stopped w
 
 Alpha.7 preserves the alpha.5 detector and original Vosk plugin/model. The actual alpha.6 log identified the plugin's model-path rejection. Added pronunciation aliases on the known model, native manual targeting through the documented All-in-One pattern, original holster-frequency haptics, the upstream wand trail, native cooldown enforcement and gesture-only trigger behavior. Software tests pass, and the synthetic PT-BR corpus improved to 35/38 on the existing model. An independent bounded diagnostic JSON records recognition and feedback. Native target lock, feedback accuracy, voice and all gameplay contexts require the user's headset acceptance.
 
+Alpha.8 extends only cutscene presentation. The four mode selector and reduced-depth adjustment restore the previous VR depth at cutscene exit. Mode transition and migration tests pass. Visual headset acceptance remains pending; the casting and voice implementation is still alpha.7.
+
 See the [handoff](docs/handoff.md) to resume.

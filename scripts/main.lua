@@ -27,6 +27,7 @@ local widgetcomponent = require('libs/widgetcomponent')
 local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
 local naturalCasting = require('helpers/natural_casting')
+local cutsceneMode = require('helpers/cutscene_mode')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
 local mounts = require('helpers/mounts')
@@ -113,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.7"
+local versionTxt = "v2.1.1 Natural Casting alpha.8"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -425,7 +426,10 @@ local configDefinition = {
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster", initialValue = true },
-                { widgetType = "checkbox", id = "natural_cinema_2d", label = "2D Cinema in Cutscenes", initialValue = true },
+                { widgetType = "combo", id = "natural_cutscene_mode", label = "Cutscene Mode",
+                    selections = cutsceneMode.modes, initialValue = 1, width = 220 },
+                { widgetType = "slider_float", id = "natural_cutscene_depth", label = "Reduced Cutscene Depth",
+                    initialValue = 0.35, speed = 0.05, range = {0.1,0.8} },
                 { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
                     initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
                 { widgetType = "checkbox", id = "natural_casting_log", label = "Log Recognized Gestures", initialValue = false },
@@ -1383,18 +1387,15 @@ hook_function("Class /Script/Phoenix.UIManager", "OnFadeOutComplete", true, nil,
 
 -- Use the profile's existing UI state machinery so the normal view returns
 -- automatically when the cinematic ends. Zero depth avoids VD's doubled quad.
-local cutsceneDepth
+local cinemaSession = cutsceneMode.new({
+    getDepth = function() return uevr.params.vr:get_mod_value("VR_DepthScale") end,
+    setDepth = function(value) uevrUtils.setUEVRParam("VR_DepthScale",value) end,
+    getScreen = uevrUtils.get_2D_mode,
+    setScreenOverride = function(value) ui.setCustomState("screen2D",value,10) end,
+    restoreScreen = uevrUtils.set_2D_mode,
+})
 local function updateCinemaMode(active)
-    local enabled = active and configui.getValue("natural_cinema_2d") ~= false
-    if enabled and cutsceneDepth == nil then
-        cutsceneDepth = uevr.params.vr:get_mod_value("VR_DepthScale") or "1.000000"
-        uevrUtils.setUEVRParam("VR_DepthScale","0.0")
-        ui.setCustomState("screen2D",true,10)
-    elseif not enabled and cutsceneDepth ~= nil then
-        ui.setCustomState("screen2D",nil)
-        uevrUtils.setUEVRParam("VR_DepthScale",cutsceneDepth)
-        cutsceneDepth = nil
-    end
+    cinemaSession.update(active,configui.getValue("natural_cutscene_mode"),configui.getValue("natural_cutscene_depth"))
 end
 
 uevrUtils.registerCutsceneChangeCallback(function(isInCutscene)
@@ -1405,7 +1406,7 @@ uevrUtils.registerCutsceneChangeCallback(function(isInCutscene)
 		status.cutsceneEndTime = os.clock()
     end
 end, 5)
-uevr.params.sdk.callbacks.on_script_reset(function() updateCinemaMode(false) end)
+uevr.params.sdk.callbacks.on_script_reset(cinemaSession.reset)
 
 -- Native Mode needs to use TimeSlice 0 to fix flickering
 -- AFW doesnt have the flickering issue so use the more performant Timeslice 1
@@ -1532,7 +1533,7 @@ local function updatePaletteEnabled()
 end
 
 local function cleanup()
-    updateCinemaMode(false)
+    cinemaSession.reset()
 	if status.transformationTargetInitialized then
 		local controller = uevrUtils.getValid(uevr.api:get_player_controller(0))
 		if controller ~= nil and controller.SetAutoTargetAlwaysTargetActor ~= nil then
@@ -1741,7 +1742,12 @@ configui.onCreateOrUpdate("natural_native_target_lock", function(value)
     spells.setNativeTargetLock(value)
 end)
 
-configui.onCreateOrUpdate("natural_cinema_2d", function()
+configui.onCreateOrUpdate("natural_cutscene_mode", function(value)
+    configui.setHidden("natural_cutscene_depth",tonumber(value) ~= 3)
+    updateCinemaMode(uevrUtils.isInCutscene())
+end)
+
+configui.onCreateOrUpdate("natural_cutscene_depth", function()
     updateCinemaMode(uevrUtils.isInCutscene())
 end)
 

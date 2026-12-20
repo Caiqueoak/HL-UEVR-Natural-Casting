@@ -53,3 +53,16 @@ The alpha.5 motion classifier, native spell button pulses, voice DLL, acoustic m
 Native Target Lock uses the All-in-One manual-targeting pattern (native game targeting with automatic sensing disabled during combat). With the setting off, the existing automatic targeting behavior returns. Spell Feedback uses the original holster vibration call. One pulse means a gesture or named spell has been recognized. Two pulses and a red icon mean an identified spell is on cooldown, and green indicates readiness. Native slot input always runs through the game. Validate the slot index lookup against the equipped diamond in the headset.
 
 Voice keeps Vosk's original English acoustic model and all original keywords, with extra phonetic spell aliases for Brazilian pronunciation. `basic attack` is an additional voice command. A physical headset and microphone test is still required for individual pronunciations.
+
+## Cutscene Mode
+
+Select the scene presentation in Hogwarts Legacy Config. The choice applies only during detected cutscenes.
+
+| Mode | Presentation |
+| --- | --- |
+| Cinema 2D | Flat virtual screen, depth 0.0 |
+| Cinema 3D (Test) | Virtual screen with stereo depth 1.0 |
+| VR Reduced Depth | Immersive view with adjustable depth (0.1–0.8, default 0.35) |
+| Native VR | Original profile behavior |
+
+The previous gameplay depth and UI presentation are restored on exit. Cinema 3D may show double vision with Virtual Desktop; switch to Cinema 2D if that occurs.

@@ -100,6 +100,22 @@ def apply_extension_defaults(stage, version):
         write_json(tutorial_path,tutorial)
 
 
+def migrate_cutscene_options(active, stage, version):
+    if version != "0.1.0-alpha.8":
+        return
+    config = stage / "data/hogwarts_legacy_config.json"
+    values = read_json(config)
+    previous = read_json(active / "data/hogwarts_legacy_config.json")
+    # The old checkbox false meant native presentation. Preserve that choice
+    # instead of forcing users back into cinema mode during this upgrade.
+    if previous.get("natural_cutscene_mode") in (1,2,3,4):
+        values["natural_cutscene_mode"] = previous["natural_cutscene_mode"]
+    else:
+        values["natural_cutscene_mode"] = 4 if previous.get("natural_cinema_2d") is False else 1
+    values.pop("natural_cinema_2d",None)
+    write_json(config,values)
+
+
 def ensure_closed():
     command = (
         "Get-Process | Where-Object ProcessName -Match "
@@ -176,6 +192,7 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
             candidate.extractall(stage)
             restore_user_settings(active, stage, base)
             apply_extension_defaults(stage, candidate_metadata["version"])
+            migrate_cutscene_options(active, stage, candidate_metadata["version"])
         if diagnostics:
             settings = stage / "data/hogwarts_legacy_config.json"
             values = read_json(settings)

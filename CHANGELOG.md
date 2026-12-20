@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
+- Added four selectable cutscene presentation modes, adjustable immersive depth, and restoration when switching or leaving scenes.
+- Migrates the prior cinema checkbox while retaining existing voice, gesture and combat settings.
+- Updated the in-game illustrated guide and tested the cinema state transitions and migration.
+
 ## 0.1.0-alpha.7
 
 - Restored the exact alpha.5 motion classifier and original Vosk acoustic model/DLL. Added tested pronunciation aliases without replacing any original keywords.

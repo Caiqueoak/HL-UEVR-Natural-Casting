@@ -75,7 +75,7 @@ def path(draw,start,end,heading=0,initial=None):
 FEATURE_KINDS = {
     "menu", "status", "hands", "inject", "adjust", "report", "mute", "walk", "dodge",
     "wheel", "mountwheel", "toss", "pickup", "holster", "ladder", "flight", "boat",
-    "map", "ear", "voice", "compass_voice", "wand_voice",
+    "map", "ear", "voice", "compass_voice", "wand_voice", "cinema",
 }
 
 
@@ -220,7 +220,13 @@ def feature(draw, area, kind):
     def label(txt,x,y):
         write(draw,absolute(x,y),txt,22,MUTED,True,"mm")
 
-    if kind in {"menu","status","hands","inject","adjust","report","mute"}:
+    if kind=="cinema":
+        box(-140,-50,-8,35,8)
+        label("2D",-74,54)
+        line([(34,-35),(149,-56),(149,34),(34,50),(34,-35)],END,6)
+        line([(34,-35),(19,-47),(134,-66),(149,-56)],MUTED,4)
+        label("3D",92,61)
+    elif kind in {"menu","status","hands","inject","adjust","report","mute"}:
         box(-80,-50,80,47,10)
         line([(-80,-26),(80,-26)],END,5)
         if kind=="menu":
@@ -414,7 +420,7 @@ guide = {
         ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Segure o gatilho durante os gestos de slot. A varinha brilha enquanto você segura."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
         ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Duas vibrações e ícone vermelho: em recarga. Verde: pronto."),
-        ("Cutscenes e desempenho","TELA DE CINEMA / FPS","status","Use 2D Cinema in Cutscenes. Confira o FPS e ajuste a escala OpenXR."),
+        ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),
     ]),
 }
 
