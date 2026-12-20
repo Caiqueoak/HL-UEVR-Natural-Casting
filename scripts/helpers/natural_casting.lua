@@ -19,7 +19,10 @@ M.reference = {
     "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
     "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",
     "Crucio: shake both gripped hands. Imperio: pull both gripped hands. Avada Kedavra: pull the gripped offhand and thrust the gripped wand hand. Pair pulls and thrusts within one second.",
+    "Point the wand controller down and press its grip to draw or holster the wand using the original HL_UEVR gesture.",
     "With the 3D wheel and handheld gadgets enabled, grip at the left chest with the left hand to take Wiggenweld, or at the right chest to take the selected item. Lift held potions to your mouth.",
+    "Press R3 for the game's native lock-on in Manual Targeting mode; flick the right stick to change targets.",
+    "A short wand trigger tap does not cast. A recognized movement vibrates; two pulses mean a spell is on cooldown.",
 }
 
 local function finite(v)
@@ -60,7 +63,9 @@ function M.install(deps)
     local context,wand,off,inputs,block,pulse
     local rtStarted,ltStarted,rtOwned,ltOwned,rightRecognized,leftRecognized
     local triggerStartPose, leftChest
-    local tapQueued = false
+    local lastSpellAt = -1
+    local captureTrigger = false
+    local r3Pressed = false
     local ready, settling = false, 0.3
     local wandClaim,offClaim = "natural_wand","natural_offhand"
     local stickThreshold = 18500
@@ -69,6 +74,8 @@ function M.install(deps)
         detector:reset()
         ready,inputs,block,pulse = false,nil,false,nil
         settling = 0.25
+        captureTrigger = false
+        if deps.trail then deps.trail(false,false) end
     end
 
     local function log(message)
@@ -81,15 +88,27 @@ function M.install(deps)
 
     local function emit(action)
         if not action or not valid() or now-voiceAt < 0.24 or pulse ~= nil then return end
+        -- Keep the All-in-One motion classification and its original thresholds.
+        -- Only suppress competing dispatches from the same short movement.
+        if now-lastSpellAt < 0.18 then return end
+        lastSpellAt = now
         log("recognized " .. action)
         deps.allowVoice()
         if action == "basic" then
+            if deps.feedback then deps.feedback(nil,"gesture") end
             deps.basic(context)
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
             local button = slotButtons[action] or setButtons[action] or nativeButtons[action]
             if button then
+                if deps.feedback then
+                    local name,reason
+                    if slotButtons[action] and deps.slotFeedback then
+                        name,reason = deps.slotFeedback(context,tonumber(action:sub(5)))
+                    end
+                    deps.feedback(name,reason or "gesture")
+                end
                 pulse = {button=button,action=action,modified=slotButtons[action] ~= nil or setButtons[action] ~= nil}
             end
         end
@@ -117,11 +136,15 @@ function M.install(deps)
         if user ~= 0 or not state or not state.Gamepad then return end
         inputAt = now
         local pad = state.Gamepad
+        local r3 = (pad.wButtons & 0x0080) ~= 0
+        if r3 and not r3Pressed and (pad.wButtons & 0x0040) == 0 then log("native R3 lock input") end
+        r3Pressed = r3
         local rt = pad.bRightTrigger > (rtStarted and 100 or 152)
         local lt = pad.bLeftTrigger > (ltStarted and 100 or 152)
         local physical = (pad.wButtons & (0xF000 | 0x000F | 0x0030)) ~= 0
             or math.abs(pad.sThumbRY) >= stickThreshold or math.abs(pad.sThumbRX) >= stickThreshold
         local active = valid()
+        captureTrigger = context ~= nil and deps.enabled()
         if rt and not rtStarted then
             rtStarted,rtOwned,rightRecognized = now,active and not physical,false
             triggerStartPose = wand
@@ -132,7 +155,16 @@ function M.install(deps)
         if physical then
             rtOwned,ltOwned,pulse = false,false,nil
         end
-        if rtOwned then pad.bRightTrigger = 0 end
+        if rtOwned or captureTrigger then pad.bRightTrigger = 0 end
+        if active then
+            -- Filter only physical cast shortcuts after grip arbitration and
+            -- before voice actions or native gesture pulses are inserted.
+            pad.wButtons = pad.wButtons & ~(XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_UP)
+            if not grip.getOwner(deps.wandHand()) then
+                pad.wButtons = pad.wButtons & ~XINPUT_GAMEPAD_RIGHT_SHOULDER
+            end
+            if context.bInCombatMode then pad.wButtons = pad.wButtons & ~XINPUT_GAMEPAD_Y end
+        end
         if ltOwned then pad.bLeftTrigger = 0 end
 
         if ltOwned and not lt and active and not leftRecognized and now-ltStarted <= 0.30 then
@@ -143,9 +175,7 @@ function M.install(deps)
         if not rt and rtOwned and active and not rightRecognized and not ltOwned and triggerStartPose then
             local old = triggerStartPose
             local displacement = (wand.x-old.x)^2+(wand.y-old.y)^2+(wand.z-old.z)^2
-            local alignment = wand.fx*old.fx+wand.fy*old.fy+wand.fz*old.fz
-            tapQueued = now-rtStarted <= 0.23 and displacement < 49 and alignment > 0.96 and wand.z < 7
-            if not tapQueued and displacement >= 100 and deps.diagnostics() then
+            if displacement >= 100 and deps.diagnostics() then
                 log(("wand motion produced no spell: forward %.0f, right %.0f, up %.0f cm")
                     :format(wand.x-old.x,wand.y-old.y,wand.z-old.z))
             end
@@ -169,7 +199,7 @@ function M.install(deps)
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
         if user ~= 0 or not state or not state.Gamepad then return end
         local pad = state.Gamepad
-        if rtOwned then pad.bRightTrigger = 0 end
+        if rtOwned or captureTrigger then pad.bRightTrigger = 0 end
         if not valid() then return end
         if pulse then
             pulse.started = pulse.started or now
@@ -213,7 +243,6 @@ function M.install(deps)
         if nextContext ~= context or not nextContext or now-inputAt > 0.17 or not wand or not off then
             context = nextContext
             clear()
-            tapQueued = false
             return
         end
         settling = math.max(0,settling-dt)
@@ -221,16 +250,15 @@ function M.install(deps)
             and not grip.isPressed(Handed.Left) and not grip.isPressed(Handed.Right) then ready = true end
         if not ready then return end
 
+        if deps.trail then deps.trail(true,inputs ~= nil and inputs.wandTrigger == true) end
+
         local detected,forehead = detector:update(dt,inputs,wand,off,deps.scale(),heading)
         block = forehead and deps.allowBlock(context) and now-voiceAt >= 0.24
         if detected then
             if inputs.wandTrigger then rightRecognized = true end
             if setButtons[detected] then leftRecognized = true end
             emit(detected)
-        elseif tapQueued then
-            emit("basic")
         end
-        tapQueued = false
         if pulse and pulse.started and now-pulse.started > 0.80 then pulse = nil end
     end)
 

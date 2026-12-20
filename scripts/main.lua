@@ -113,7 +113,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.5"
+local versionTxt = "v2.1.1 Natural Casting alpha.7"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -221,7 +221,7 @@ local configDefinition = {
 					widgetType = "checkbox",
 					id = "respect_spell_cooldowns",
 					label = "Voice Spells Respect Cooldowns",
-					initialValue = false
+					initialValue = true
 				},
 				{
 					widgetType = "checkbox",
@@ -422,6 +422,10 @@ local configDefinition = {
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
                 { widgetType = "checkbox", id = "natural_casting_enabled", label = "Enable", initialValue = true },
+                { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
+                { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
+                { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster", initialValue = true },
+                { widgetType = "checkbox", id = "natural_cinema_2d", label = "2D Cinema in Cutscenes", initialValue = true },
                 { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
                     initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
                 { widgetType = "checkbox", id = "natural_casting_log", label = "Log Recognized Gestures", initialValue = false },
@@ -719,6 +723,65 @@ local function naturalEnabled()
     return configui.getValue("natural_casting_enabled") ~= false
 end
 
+-- Keep a small local trace even when the injector filters Lua info logs.
+-- No microphone audio or unrelated game data is recorded.
+local diagnosticEvents,diagnosticDirty = {},false
+local function castingDiagnostic(message)
+    if configui.getValue("natural_casting_log") ~= true then return end
+    if #diagnosticEvents >= 160 then table.remove(diagnosticEvents,1) end
+    diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message}
+    diagnosticDirty = true
+    pcall(uevrUtils.log_info,message)
+end
+setInterval(1000,function()
+    if diagnosticDirty then
+        local ok = pcall(json.dump_file,"natural_casting_diagnostics.json",{version=versionTxt,events=diagnosticEvents},4)
+        if ok then diagnosticDirty = false end
+    end
+end)
+
+local feedbackSerial = 0
+local function naturalFeedback(name, reason)
+    if configui.getValue("natural_spell_feedback") == false then return end
+    feedbackSerial = feedbackSerial + 1
+    local serial = feedbackSerial
+    local hand = uevrUtils.getHandedness()
+    -- Same OpenXR vibration call and frequency as the original working holster.
+    local function pulse()
+        if serial == feedbackSerial then pcall(uevrUtils.triggerHapticVibration,hand,0,0.05,1000,0.3) end
+    end
+    if reason == "cooldown" then
+        pulse()
+        delay(140,pulse)
+    elseif reason == "unavailable" then
+        uevrUtils.triggerHapticVibration(hand,0,0.15,1000,0.3)
+    elseif reason == "gesture" then
+        pulse()
+    end
+    if name then
+        createHandSpellIcon()
+        local icon = status.handSpellIcon
+        if icon then
+            local iconName = name:gsub("^Spell_", "")
+            if iconName == "Expulso" then iconName = "Bombarda" end
+            icon:setTexture(iconName .. ".png")
+            icon:setColor(reason == "cooldown" and "#FF4545FF" or reason == "ready" and "#65E897FF" or "#FFFFFFFF")
+            delay(850,function()
+                if serial == feedbackSerial and status.handSpellIcon == icon then pcall(function() icon:setColor("#FFFFFFFF") end) end
+            end)
+        end
+    end
+    if configui.getValue("natural_casting_log") then
+        castingDiagnostic("[Natural Casting] feedback " .. tostring(name) .. " " .. reason)
+    end
+end
+
+local function safeNaturalFeedback(name, reason)
+    local ok, err = pcall(naturalFeedback,name,reason)
+    if not ok then castingDiagnostic("[Natural Casting] feedback error: " .. tostring(err)) end
+end
+spells.setSpellFeedback(safeNaturalFeedback)
+
 local naturalSession = naturalCasting.install({
     hooks = uevrUtils,
     grip = grip,
@@ -726,7 +789,7 @@ local naturalSession = naturalCasting.install({
     enabled = naturalEnabled,
     scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
-    log = uevrUtils.log_info,
+    log = castingDiagnostic,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
     context = function()
@@ -745,13 +808,31 @@ local naturalSession = naturalCasting.install({
     allowVoice = spells.allowNaturalSpellVoice,
     basic = spells.castNaturalBasic,
     spell = spells.castNaturalSpell,
+    slotFeedback = spells.getNaturalSlotFeedback,
+    feedback = safeNaturalFeedback,
+    trail = spells.setNaturalWandTrail,
 })
+
+local lastNativeLock
+uevrUtils.registerPostEngineTickCallback(function()
+    local locked = spells.isNativeTargetLocked()
+    locomotion.setNativeTargetingActive(spells.isNativeTargetingActive())
+    input.setStickTurnDisabled(locked, "native_target_lock")
+    if locked ~= lastNativeLock then
+        if lastNativeLock ~= nil then safeNaturalFeedback(nil,"gesture") end
+        lastNativeLock = locked
+        if configui.getValue("natural_casting_log") then
+            castingDiagnostic("[Natural Casting] native lock target " .. (locked and "present" or "released"))
+        end
+    end
+end)
 
 holster.setHipGesture(function()
     if not naturalEnabled() then return nil end
     if not mounts.isWalking() or uevrUtils.isInCutscene() or uevrUtils.isGamePaused()
         or ui.isRemapDisabled() or ui.isInputDisabled() or t:isOpen() or ladder.getCurrentLadder()
         or interactions.isHoldingItem(uevrUtils.getHandedness()) then return false end
+    if configui.getValue("natural_native_holster") ~= false then return nil end
     return naturalSession.hipZone()
 end)
 
@@ -774,6 +855,7 @@ gestures.registerFlickUpCallback(function(_, hand)
 end, false, false)
 configui.onCreateOrUpdate("natural_casting_enabled", function()
     naturalSession.reset()
+    configui.setHidden("enable_stick_casting", naturalEnabled())
     updateVoiceCancelGesture()
 end)
 
@@ -783,6 +865,7 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 		local data = json.load_string(eventData)
 		if data ~= nil then
 			local spellName = data.word
+			castingDiagnostic("[Natural Casting] voice command " .. tostring(spellName))
 			naturalSession.voice()
 			onSpellRecognize(pawn, spellName, true)
 		end
@@ -1047,7 +1130,7 @@ end)
 
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	--stick casting implementation
-	if configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
+	if not naturalEnabled() and configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
 		if state.Gamepad.bRightTrigger > 128 then
 			if state.Gamepad.sThumbRY > 22000 then
 				uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
@@ -1298,13 +1381,31 @@ hook_function("Class /Script/Phoenix.UIManager", "OnFadeOutComplete", true, nil,
 	end
 , true)
 
+-- Use the profile's existing UI state machinery so the normal view returns
+-- automatically when the cinematic ends. Zero depth avoids VD's doubled quad.
+local cutsceneDepth
+local function updateCinemaMode(active)
+    local enabled = active and configui.getValue("natural_cinema_2d") ~= false
+    if enabled and cutsceneDepth == nil then
+        cutsceneDepth = uevr.params.vr:get_mod_value("VR_DepthScale") or "1.000000"
+        uevrUtils.setUEVRParam("VR_DepthScale","0.0")
+        ui.setCustomState("screen2D",true,10)
+    elseif not enabled and cutsceneDepth ~= nil then
+        ui.setCustomState("screen2D",nil)
+        uevrUtils.setUEVRParam("VR_DepthScale",cutsceneDepth)
+        cutsceneDepth = nil
+    end
+end
+
 uevrUtils.registerCutsceneChangeCallback(function(isInCutscene)
     updatePlayerVisibility()
+    updateCinemaMode(isInCutscene)
 
     if not isInCutscene then
 		status.cutsceneEndTime = os.clock()
     end
 end, 5)
+uevr.params.sdk.callbacks.on_script_reset(function() updateCinemaMode(false) end)
 
 -- Native Mode needs to use TimeSlice 0 to fix flickering
 -- AFW doesnt have the flickering issue so use the more performant Timeslice 1
@@ -1431,6 +1532,7 @@ local function updatePaletteEnabled()
 end
 
 local function cleanup()
+    updateCinemaMode(false)
 	if status.transformationTargetInitialized then
 		local controller = uevrUtils.getValid(uevr.api:get_player_controller(0))
 		if controller ~= nil and controller.SetAutoTargetAlwaysTargetActor ~= nil then
@@ -1633,6 +1735,14 @@ end)
 
 configui.onCreateOrUpdate("use_auto_aiming", function(value)
 	spells.setAutoAiming(value)
+end)
+
+configui.onCreateOrUpdate("natural_native_target_lock", function(value)
+    spells.setNativeTargetLock(value)
+end)
+
+configui.onCreateOrUpdate("natural_cinema_2d", function()
+    updateCinemaMode(uevrUtils.isInCutscene())
 end)
 
 configui.onCreateOrUpdate("use_controller_mouse", function(value)

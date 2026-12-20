@@ -14,6 +14,7 @@ local casting=require("helpers/natural_casting")
 local tick,pre,post
 local actions,plays,claims,owners,presses={},{},{},{},{}
 local applied,basics=0,0
+local feedback,trail={},{false,false}
 local valid,enabled,tracked=true,true,true
 local player={}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
@@ -46,6 +47,9 @@ local session=casting.install({
     allowVoice=function() applied=applied+1 end,
     basic=function(pawn) assert(pawn==player); basics=basics+1 end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
+    feedback=function(name,reason) feedback[#feedback+1]={name,reason} end,
+    slotFeedback=function(pawn,slot) assert(pawn==player); return "Spell_Test", slot==2 and "cooldown" or "gesture" end,
+    trail=function(owned,held) trail={owned,held} end,
 })
 
 local previous,triggerHold=0,0
@@ -71,16 +75,28 @@ assert(frame(0,255).bLeftTrigger==0)
 assert(frame().bLeftTrigger==255,"Solo LT tap reaches the palette once")
 assert(frame().bLeftTrigger==0)
 assert(frame(255).bRightTrigger==0)
+assert(trail[1] and trail[2],"Raw wand trigger lights the original trail")
 frame()
-assert(basics==1,"A short, still native RT tap keeps its basic cast")
+assert(basics==0,"A short still trigger tap never casts")
+assert(trail[1] and not trail[2],"Releasing RT stops the original effect")
 assert(frame(255,0,0,1).bRightTrigger==255,"Other gamepads pass through")
-assert(frame(255,0,XINPUT_GAMEPAD_B).bRightTrigger==255,"Native RT + face button passes through")
+local manual=frame(255,0,XINPUT_GAMEPAD_B)
+assert(manual.bRightTrigger==0 and manual.wButtons & XINPUT_GAMEPAD_B ~= 0,"RT + face spell shortcut filtered; dodge button preserved")
+assert(frame(0,0,XINPUT_GAMEPAD_DPAD_LEFT).wButtons==0,"Direct Revelio shortcut is blocked while casting")
+assert(frame(0,0,0x0080).wButtons==0x0080,"Native R3 reaches the game unchanged")
+assert(frame(0,0,0x00C0).wButtons==0x00C0,"UEVR overlay chord is preserved")
 frames(52)
 
 local function pose(x,y,z,pitch,palm)
     wand.x,wand.y,wand.z,wand.px=x,y,z,palm or 0
     wand.fx,wand.fz=math.cos(math.rad(pitch or 0)),math.sin(math.rad(pitch or 0))
 end
+pose(37,23,-12)
+frames(25)
+local beforeBasic=basics
+for i=1,8 do pose(37,23,-12-5*i,-20,0); frame() end
+frames(25)
+assert(basics==beforeBasic+1,"Bare motion still casts one basic attack")
 local slots={
     {{34,17,-28,0,0},{0,3.4,0},XINPUT_GAMEPAD_X},
     {{33,24,-15,39,0.56},{1.6,0,-2.4},XINPUT_GAMEPAD_Y},
@@ -101,6 +117,9 @@ for _, case in ipairs(slots) do
     frame()
     frames(50)
 end
+local sawCooldown=false
+for _, event in ipairs(feedback) do if event[1]=="Spell_Test" and event[2]=="cooldown" then sawCooldown=true end end
+assert(sawCooldown,"The native slot path emits cooldown feedback without suppressing its game pulse")
 for _, direction in ipairs({
     {0,1,XINPUT_GAMEPAD_DPAD_UP},{1,0,XINPUT_GAMEPAD_DPAD_RIGHT},
     {0,-1,XINPUT_GAMEPAD_DPAD_DOWN},{-1,0,XINPUT_GAMEPAD_DPAD_LEFT},

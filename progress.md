@@ -15,4 +15,6 @@ Alpha.5 uses the supplied All-in-One 2.1 archive for the gestural input map. The
 
 Alpha.6 was rejected after physical headset testing: voice recognition stopped working for the user, natural spell gesture accuracy worsened, and the new lock-on and cooldown feedback did not work. The active profile was restored from the verified pre-alpha.6 alpha.5 backup. Keep alpha.6 as historical evidence only. Further changes should start from the proven upstream HL_UEVR and All-in-One behavior and be accepted with actual headset observations before adding another release.
 
+Alpha.7 preserves the alpha.5 detector and original Vosk plugin/model. The actual alpha.6 log identified the plugin's model-path rejection. Added pronunciation aliases on the known model, native manual targeting through the documented All-in-One pattern, original holster-frequency haptics, the upstream wand trail, native cooldown enforcement and gesture-only trigger behavior. Software tests pass, and the synthetic PT-BR corpus improved to 35/38 on the existing model. An independent bounded diagnostic JSON records recognition and feedback. Native target lock, feedback accuracy, voice and all gameplay contexts require the user's headset acceptance.
+
 See the [handoff](docs/handoff.md) to resume.

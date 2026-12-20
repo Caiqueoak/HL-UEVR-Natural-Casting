@@ -24,7 +24,7 @@ The controls below describe a right-handed wand. Directions are relative to your
 | Take Wiggenweld | With the wheel closed, grip with the left hand near the left side of your chest. |
 | Take the selected tool | With the wheel closed, grip with the left hand near the right side of your chest. |
 | Drink a held potion | Keep holding the bottle in the left hand and bring it to your mouth. |
-| Draw or stow the wand | Bring the wand hand to the hip on that side. Press the grip to draw or release the held grip there to stow. |
+| Draw or stow the wand | Point the wand controller down and press the grip, using the original HL_UEVR holster. The legacy hip-zone gesture remains selectable by disabling Original Wand Holster. |
 
 Enable the 3D potion wheel and **Left Grip Creates Selected Gadget in Hand** for chest retrieval. A short offhand trigger tap still opens the HL_UEVR wheel. Use a deliberate held trigger for spell sets. A double tap keeps the mount wheel available.
 
@@ -33,3 +33,23 @@ Enable the 3D potion wheel and **Left Grip Creates Selected Gadget in Hand** for
 The motion and input choices come from the Lua release archive for Nexus mod 2423, version 2.1. Its Lua binding selects slots with keyboard 1–4 and sets with 5–8. This profile selects the corresponding slots and sets through the native UEVR controller path. Its simulated controller pulse has a brief lead-in for the game’s spell diamond.
 
 The settings, controller UI, voice casting, spell unlocks, cooldown checks and inventory come from HL_UEVR and the game. Chest retrieval uses the existing HL_UEVR 3D palette. The source mod also has its own full-body profile, haptics, and inventory or mount animations. This release concentrates on motion controls and keeps the existing HL_UEVR systems.
+
+## Combat extensions
+
+The alpha.5 motion classifier, native spell button pulses, voice DLL, acoustic model and local gesture calibration are retained in alpha.7. Tap RT alone or RT plus a face button to verify that physical spell shortcuts do not cast during a valid natural-casting session. The face buttons remain available for their unmodified interaction actions. The wand's original HL_UEVR particle trail lights while the gesture trigger is held.
+
+| Input | Action |
+| --- | --- |
+| Left stick / L3 | Move / sprint |
+| Right stick forward/back | Jump / dodge with movement direction |
+| R3 | Native manual target lock during combat |
+| Right stick left/right while locked | Change the native target |
+| L3 + R3 | UEVR menu |
+| X | Interaction |
+| LT tap / double tap | Potion wheel / mount wheel |
+| LT near eyes / ear | Tutorial / map |
+| Left grip near ear | Field Guide or collect held item |
+
+Native Target Lock uses the All-in-One manual-targeting pattern (native game targeting with automatic sensing disabled during combat). With the setting off, the existing automatic targeting behavior returns. Spell Feedback uses the original holster vibration call. One pulse means a gesture or named spell has been recognized. Two pulses and a red icon mean an identified spell is on cooldown, and green indicates readiness. Native slot input always runs through the game. Validate the slot index lookup against the equipped diamond in the headset.
+
+Voice keeps Vosk's original English acoustic model and all original keywords, with extra phonetic spell aliases for Brazilian pronunciation. `basic attack` is an additional voice command. A physical headset and microphone test is still required for individual pronunciations.

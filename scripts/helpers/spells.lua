@@ -80,9 +80,24 @@ end
 -- When auto targeting is off, the sense is still needed for creature capture and RoR transformation targeting
 local useContextAutoTargetSense = true -- false = old behavior: sense follows the config setting only
 local useAutoTargeting = false
+local nativeLockEnabled = false
+function M.isNativeTargetingActive() return status.manualTargetingActive == true end
+function M.isNativeTargetLocked() return M.isNativeTargetingActive() and uevrUtils.getValid(status.nativeTarget) ~= nil end
+
 local function updateAutoTargetSense()
 	if not useContextAutoTargetSense then return end
-	local on = useAutoTargeting or isInRoomOfRequirement() or capturableCreatureInRange()
+	-- All-in-One's Manual Targeting mode uses the native game lock (R3).
+	-- Keep automatic targeting outside combat for puzzles and creature tools.
+	local caster = uevrUtils.getValid(pawn)
+	local manual = nativeLockEnabled and caster ~= nil and caster.bInCombatMode == true and mounts.isWalking()
+		and not uevrUtils.isGamePaused() and not uevrUtils.isInCutscene() and not ui.isRemapDisabled()
+	status.manualTargetingActive = manual == true
+	if manual and status.autoTargetSenseOn == false and caster.GetBestAutoTargetActor then
+		status.nativeTarget = uevrUtils.getValid(caster:GetBestAutoTargetActor())
+	else
+		status.nativeTarget = nil
+	end
+	local on = not manual and (useAutoTargeting or isInRoomOfRequirement() or capturableCreatureInRange())
 	-- keep reasserting off: the game re-enables the sense itself (e.g. on broom dismount)
 	if on and status.autoTargetSenseOn then return end
 	local pc = uevr.api:get_player_controller(0)
@@ -92,6 +107,13 @@ local function updateAutoTargetSense()
 	end
 end
 setInterval(500, updateAutoTargetSense)
+
+function M.setNativeTargetLock(value)
+    nativeLockEnabled = value == true
+    status.autoTargetSenseOn = nil
+    status.nativeTarget = nil
+    updateAutoTargetSense()
+end
 
 function M.activateAutoTargetSense(value)
 	if not useContextAutoTargetSense then
@@ -370,6 +392,67 @@ local function isOnCooldown(pawn, spellRecord, enforceCooldown)
 	return (enforceCooldown or status.respectCooldowns) and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
+local spellFeedback
+function M.setSpellFeedback(callback) spellFeedback = callback end
+local function notifySpellFeedback(name, reason)
+    if not spellFeedback then return end
+    -- Feedback must never interrupt a cast or the recognizer's callback.
+    local ok, err = pcall(spellFeedback,name,reason)
+    if not ok then uevrUtils.log_info("[Natural Casting] feedback error: " .. tostring(err)) end
+end
+
+local function rememberCooldown(caster, record, name)
+    status.lastBlockedSpell = {caster=caster,record=record,name=name}
+end
+setInterval(300,function()
+    local blocked = status.lastBlockedSpell
+    if not blocked then return end
+    if not uevrUtils.getValid(blocked.caster) or not uevrUtils.getValid(blocked.record) then
+        status.lastBlockedSpell = nil
+        return
+    end
+    local ok, cooling = pcall(isOnCooldown,blocked.caster,blocked.record,true)
+    if not ok or not cooling then
+        status.lastBlockedSpell = nil
+        if ok and not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() then
+            notifySpellFeedback(blocked.name,"ready")
+        end
+    end
+end)
+
+-- QuickActionManager is acquired the same way as the existing 3D gadget wheel.
+-- The native slot input always runs, so an unavailable HUD lookup cannot stop it.
+function M.getNaturalSlotFeedback(caster, slot)
+    local ok, name, reason = pcall(function()
+        local wand = getWand(caster)
+        if not wand or not wand.ToolSetComponent then return end
+        local default = uevrUtils.find_default_instance("Class /Script/Phoenix.QuickActionManager")
+        local manager = default and uevrUtils.getValid(default:Get())
+        if not manager or not manager.GetItemName then return end
+        local out = {}
+        -- Game quick actions use the clockwise North/East/South/West
+        -- arrangement. Natural slots are X/West, Y/North, B/East, A/South.
+        local quickActionIndex = ({3,0,1,2})[slot]
+        if quickActionIndex == nil then return end
+        manager:GetItemName(manager:GetActiveGroupIndex(),quickActionIndex,0,out)
+        local item = out.result and out.result:to_string()
+        if not item or item == "None" then return end
+        local canonical = item:lower():gsub("^spell_", "")
+        for _, record in pairs(wand.ToolSetComponent:GetToolRecords()) do
+            local lookup = record.LookupName:to_string()
+            if lookup:lower():gsub("^spell_", "") == canonical then
+                if isOnCooldown(caster,record,true) then
+                    rememberCooldown(caster,record,lookup)
+                    return lookup,"cooldown"
+                end
+                return lookup,"gesture"
+            end
+        end
+    end)
+    if ok then return name,reason end
+    uevrUtils.log_info("[Natural Casting] slot feedback lookup failed: " .. tostring(name))
+end
+
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
 local function startCooldown(pawn, spellRecord, enforceCooldown)
 	if not (enforceCooldown or status.respectCooldowns) then return end
@@ -472,7 +555,7 @@ local function castPewPew(pawn, noAnim)
 		local aim = M.getWandAim(pawn)
 		local source = getWandTip()
 		if helper ~= nil and aim ~= nil and source ~= nil then
-			local actor = (status.autoAiming or not pawn.bInCombatMode) and pawn:GetBestAutoTargetActor() or nil
+			local actor = (status.autoAiming or M.isNativeTargetLocked() or not pawn.bInCombatMode) and pawn:GetBestAutoTargetActor() or nil
 			helper:CastSpellImmediate(actor, source, wand.SpellPewPew, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
 		end
 	else
@@ -548,7 +631,7 @@ local function castSpellNoAnim(pawn, spellTool, enforceCooldown)
 				if aim ~= nil then
 					local source = getWandTip()
 					if source ~= nil then
-						local actor = status.autoAiming and pawn:GetBestAutoTargetActor() or nil
+						local actor = (status.autoAiming or M.isNativeTargetLocked()) and pawn:GetBestAutoTargetActor() or nil
 						helper:CastSpellImmediate(actor, source, record, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
 						startCooldown(pawn, record, enforceCooldown)
 						return true
@@ -815,7 +898,15 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 							M.print("Found spell tool record for " .. lookupName .. " ")
 							local isUnlocked = isSpellAvailable(spellToolRecord) --spellManager:IsUnlocked(spellToolRecord.LookupName)
 							M.print(lookupName .. " is unlocked: " .. (isUnlocked and "true" or "false"))
-							if isUnlocked and not isOnCooldown(pawn, spellToolRecord, enforceCooldown) then
+							if isUnlocked and isOnCooldown(pawn, spellToolRecord, enforceCooldown) then
+								rememberCooldown(pawn,spellToolRecord,lookupName)
+								notifySpellFeedback(lookupName,"cooldown")
+								return
+							elseif not isUnlocked then
+								notifySpellFeedback(lookupName,"unavailable")
+								return
+							end
+							if isUnlocked then
 								if mute then
 									beginSpellVoiceSuppress(pawn, 2000)
 								end
@@ -831,6 +922,7 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
+									notifySpellFeedback(lookupName,"gesture")
 									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
 										wand:CastActiveSpell()
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
@@ -968,6 +1060,33 @@ function M.destroyWandTrail()
 	wandTrailTriggerHeld = false
 end
 
+-- The original HL_UEVR particle effect, shared with natural trigger capture.
+-- Keep its original attachment, effect and cleanup behavior.
+local function updateWandTrail(held)
+    if held == wandTrailTriggerHeld then return end
+    wandTrailTriggerHeld = held
+    if held then
+        particles.destroy("Wand Trail")
+        if wandTrailMesh ~= nil then
+            local tip = particles.create("Wand Trail")
+            if tip ~= nil then tip:attachTo(wandTrailMesh,"MuzzleSocket") end
+        end
+    else
+        local tip = particles.get("Wand Trail")
+        if tip ~= nil then
+            tip:detach(true)
+            setTimeout(700,function() if tip.destroy then tip:destroy() end end)
+        end
+    end
+end
+
+function M.setNaturalWandTrail(owned, held)
+    if not owned and not status.naturalOwnsWandTrail then return end
+    status.naturalOwnsWandTrail = owned == true
+    local ok, err = pcall(updateWandTrail,owned and held == true)
+    if not ok then uevrUtils.log_info("[Natural Casting] wand trail error: " .. tostring(err)) end
+end
+
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	if status.isAlohomoraCasting then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_X)
@@ -992,6 +1111,12 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	end
 
 	if ui.isRemapDisabled() == false then
+		if status.naturalOwnsWandTrail then
+			-- The adapter captures raw RT before this upstream callback. Keep
+			-- the native quick-attack handler out of an owned casting session.
+			status.rightTriggerStart, status.rightTriggerHoldUntil = nil,nil
+			return
+		end
 		local held = state.Gamepad.bRightTrigger > 128
 		-- Hide the trigger from the game for the first 200ms so vanilla never sees a tap. Longer holds pass through
 		-- for slotted spell casting, and are kept held until the game has seen at least 0.5s (vanilla tap cutoff is ~300-400ms).
@@ -1024,28 +1149,7 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		end
 
 		--wand effects when trigger is held
-		if held == wandTrailTriggerHeld then return end
-		wandTrailTriggerHeld = held
-		if held then
-			-- Fresh instance each press so ribbon history does not stretch from the last pose
-			particles.destroy("Wand Trail")
-			if wandTrailMesh ~= nil then
-				local tip = particles.create("Wand Trail")
-				if tip ~= nil then
-					tip:attachTo(wandTrailMesh, "MuzzleSocket")
-				end
-			end
-		else
-			local tip = particles.get("Wand Trail")
-			if tip ~= nil then
-				tip:detach(true)
-				setTimeout(700, function()
-					if tip ~= nil and tip.destroy ~= nil then
-						tip:destroy()
-					end
-				end)
-			end
-		end
+		updateWandTrail(held)
 
 	end
 
@@ -1339,7 +1443,7 @@ hook_function("Class /Script/Phoenix.CreatureFeed", "FloatToCreature", true,
 hook_function( "Class /Script/Phoenix.Biped_Character", "GetTargetDestination", true, -- native often needed so `result` is the real out buffer
   nil,
   function(fn, obj, locals, result)
-	if obj == pawn then
+	if obj == pawn and not M.isNativeTargetLocked() then
 		local aim = M.getWandAim(pawn)
 		if aim then
 			plugin.writeHookResult(fn, result, aim)
@@ -1353,7 +1457,7 @@ hook_function("Class /Script/Phoenix.Biped_Player", "GetAutoTargetFocusDirection
   function(fn, obj, locals, result)
 	--print("GetAutoTargetFocusDirection")
     local mesh = uevrUtils.getValid(getWand(pawn), {"Mesh"})
-    if mesh ~= nil then
+    if mesh ~= nil and not M.isNativeTargetLocked() then
       plugin.writeHookResult(fn, result, mesh:GetUpVector())
     end
   end

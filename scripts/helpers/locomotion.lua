@@ -8,6 +8,10 @@ local mounts = require('helpers/mounts')
 
 local M = {}
 local status = {}
+local nativeTargetingActive = false
+function M.setNativeTargetingActive(active)
+    nativeTargetingActive = active == true
+end
 local EMPTY_NAME = uevrUtils.fname_from_string("")
 -- Abilities whose motion adjust steers the body mesh to a world target. While one is active (enabled = true),
 -- the view carries the head-alignment offset instead of the mesh, so the capsule lands where the game intends,
@@ -295,7 +299,7 @@ local function configureAmbulatoryFP(currentPawn, abilityName)
 	if status.pawnHasTurnAssist then
 		currentPawn.bUseTurnAssist = false
 	end
-	if status.pawnHasLockOnMode then
+	if status.pawnHasLockOnMode and not nativeTargetingActive then
 		currentPawn.bOnlyLockOnMode = false
 	end
 

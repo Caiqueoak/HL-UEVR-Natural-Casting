@@ -82,6 +82,24 @@ def restore_user_settings(active, stage, baseline):
     print("Migrated local settings in: " + (", ".join(preserved) or "device files only"))
 
 
+def apply_extension_defaults(stage, version):
+    if version != "0.1.0-alpha.7":
+        return
+    settings = stage / "data/hogwarts_legacy_config.json"
+    values = read_json(settings)
+    # Retain the player's known gesture sensitivity, recognition backend,
+    # confidence and calibrated wand/hand positions. Enable only extensions.
+    values.update(natural_native_target_lock=True,natural_spell_feedback=True,
+                  natural_native_holster=True,natural_cinema_2d=True,
+                  respect_spell_cooldowns=True,enable_stick_casting=False)
+    write_json(settings,values)
+    tutorial_path = stage / "data/tutorial_state.json"
+    if tutorial_path.is_file():
+        tutorial = read_json(tutorial_path)
+        tutorial.pop("natural_casting_pt_br",None)
+        write_json(tutorial_path,tutorial)
+
+
 def ensure_closed():
     command = (
         "Get-Process | Where-Object ProcessName -Match "
@@ -157,6 +175,7 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
                     raise ValueError("The profile versions use different upstream bases")
             candidate.extractall(stage)
             restore_user_settings(active, stage, base)
+            apply_extension_defaults(stage, candidate_metadata["version"])
         if diagnostics:
             settings = stage / "data/hogwarts_legacy_config.json"
             values = read_json(settings)

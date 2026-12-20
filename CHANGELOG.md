@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.7
+
+- Restored the exact alpha.5 motion classifier and original Vosk acoustic model/DLL. Added tested pronunciation aliases without replacing any original keywords.
+- Added native R3 manual targeting using the original All-in-One targeting approach, original holster haptic feedback and original HL_UEVR wand trail.
+- Removed physical trigger attacks during active natural casting and enabled the existing native spell cooldown checks. Added optional cooldown, grip and cinema extensions, a local diagnostic trace and refreshed illustrated tutorial.
+- Retained player-specific calibration and documented actual headset acceptance checks for the new additions.
+
 ## 0.1.0-alpha.5
 
 - Aligned casting motions and modifiers with the All-in-One 2.1 Lua release.

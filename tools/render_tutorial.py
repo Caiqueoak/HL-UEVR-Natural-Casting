@@ -334,7 +334,7 @@ GESTURE_PAGES={
  "3.png": ("Varinha e defesa","Saque a varinha para lançar. Para bloquear, use a mão livre.",
            "Mão da varinha = mão dominante. Mão livre = a outra.", [
     ("Ataque básico","SEM GATILHO NEM GRIP","swing","Balance a varinha rápido, como uma chicotada. Evite uma estocada reta."),
-    ("Sacar a varinha","GRIP JUNTO AO QUADRIL","hip","Aproxime a mão da varinha do quadril desse lado e aperte o grip."),
+    ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
     ("Lumos","SEGURE O GATILHO DA VARINHA","lumos","Erga a varinha acima da cabeça. Repita para apagar."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
  ]),
@@ -377,7 +377,7 @@ guide = {
     1: ("Começar e navegar","Use os controles do Quest. O cursor do mod ajuda a navegar pelas telas do jogo.",
         "Abra o overlay do UEVR com Insert ou clicando os dois analógicos.", [
         ("Entrar no jogo","UEVR DELUXE","inject","Abra o jogo, espere o carregamento e use Inject into running game no Deluxe."),
-        ("Mover e olhar","ANALÓGICOS","walk","Use o esquerdo para andar, o direito para girar e o headset para olhar."),
+        ("Mover e mirar","ANALÓGICOS","walk","Ande com o esquerdo. Mire no inimigo e clique R3; mova o direito para trocar."),
         ("Pular e esquivar","ANALÓGICO DIREITO","dodge","Empurre para a frente para pular. Puxe para trás e indique a direção com o esquerdo para esquivar."),
         ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
     ]),
@@ -390,7 +390,7 @@ guide = {
         "A coleta e a escalada dependem dos objetos, apoios e interações disponíveis.", [
         ("Pegar ou guardar","GRIP ESQUERDO","pickup","Aperte perto do item indicado. Solte para largar ou solte junto à orelha esquerda para coletar."),
         ("Escalar","GRIPS NOS DEGRAUS","ladder","Entre na escada, agarre um degrau e puxe com a mão. Alterne as mãos para subir."),
-        ("Guardar a varinha","SOLTE O GRIP NO QUADRIL","hip","Leve a mão da varinha ao quadril desse lado e solte o grip ali para guardar."),
+        ("Guardar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo e aperte o grip novamente para guardar."),
         ("Abrir mapa ou menu","CONTROLE ESQUERDO NA ORELHA","map","Puxe o gatilho junto à orelha para o mapa. Aperte o grip com a mão vazia para abrir o menu."),
     ]),
     7: ("Montarias e barco","A roda usa o gatilho esquerdo. As montarias precisam estar disponíveis no seu save.",
@@ -404,17 +404,17 @@ guide = {
     9: revised("14.png"),
     10: ("Feitiços por voz","Ative a detecção de voz em Hogwarts Legacy Config e fale o nome do feitiço.",
          "Aponte para o feitiço no menu do jogo para consultar a palavra usada pelo perfil.", [
-        ("Reconhecimento de voz","MICROFONE DO QUEST","voice","Diga o nome de um feitiço aprendido. Ajuste a confiança se houver erros de reconhecimento."),
+        ("Reconhecimento de voz","VOSK ORIGINAL + PRONÚNCIAS PT-BR","voice","Pronuncie o nome do feitiço, como Revelio. Para ataque básico, diga basic attack."),
         ("Palavras especiais","ALGUNS EXEMPLOS","compass_voice","Viaspecto abre a bússola. Navigato chama o barco. Upbroom chama a vassoura."),
         ("Mais comandos","FEITIÇOS E MONTARIAS","wand_voice","Oppugno arremessa e Tormentum usa Magia Antiga. Uphippogriff e Upgraphorn chamam as montarias."),
         ("Fala do personagem","COMANDO DE VOZ OU GESTO","mute","O perfil silencia a fala do personagem ao usar a voz e permite a fala normal ao lançar por gesto."),
     ]),
     11: ("Ajustes e diagnóstico","No overlay do UEVR, abra a aba Hogwarts Legacy Config.",
          "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
-        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Ative ou desative os gestos. Reduza Gesture Effort se precisar de movimentos muito grandes."),
+        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Segure o gatilho durante os gestos de slot. A varinha brilha enquanto você segura."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
-        ("Ver o que foi reconhecido","REGISTRO DE GESTOS","report","Ative o diagnóstico. O log indica o gesto reconhecido e, quando aplicável, o comando enviado."),
-        ("Conferir o desempenho","OVERLAY DE FPS","status","Compare o FPS em áreas abertas e fechadas. Ajuste a escala OpenXR se a imagem perder fluidez."),
+        ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Duas vibrações e ícone vermelho: em recarga. Verde: pronto."),
+        ("Cutscenes e desempenho","TELA DE CINEMA / FPS","status","Use 2D Cinema in Cutscenes. Confira o FPS e ajuste a escala OpenXR."),
     ]),
 }
 

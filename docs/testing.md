@@ -20,3 +20,15 @@ The motion tests exercise the detector at 30, 72 and 120 Hz. The adapter suite r
 6. Record build ID, recognized action and timestamp, expected versus actual behavior, and game state. Retain `%APPDATA%\UnrealVRMod\HogwartsLegacy\log.txt`. Adjust **Gesture Effort** one step at a time.
 
 Physical controller tolerances, native action response and gameplay compatibility remain pending.
+
+## Alpha.7 incremental acceptance
+
+The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at .../plugins/voice/vosk/model`. Alpha.7 retains the exact model directory and voice DLL from alpha.5, and verifies the plugin's `model/am/final.mdl` layout. `tools/test_voice.py` validates the grammar with the original installed DLL. The local synthetic Portuguese sample corpus improved from 21/38 exact matches to 35/38, including Revelio. The English corpus retained its existing results (at least 29/36 exact matches). These samples are not a substitute for the user's microphone and accent.
+
+- Verify voice first on the existing Vosk backend. Check `data/natural_casting_diagnostics.json` for the canonical voice command and any errors. Use the original confidence and gesture effort.
+- Repeat each gesture from the alpha.5 guide. The classifier source is identical; verify RT tap and RT + face shortcuts do not cast while natural controls remain active. Check the actual wand trail and point-down grip holster.
+- In a duel, press R3 and send left/right stick inputs with Native Target Lock enabled. Inspect the native target indicator and the diagnostic lock state. Switch Native Target Lock off if needed to recover the original auto-targeting mode.
+- Cast a spell, then attempt it during its normal cooldown through voice and each equipped slot. A confirmed blocked spell must emit two pulses and a red icon; the green icon should return when ready. Native slot casting must still use the game's own cooldown. Record the actual equipped spell, slot and feedback result.
+- Check menus, ladders, potions, tutorial prompts, lockpicking and mounts. Use 2D Cinema in Cutscenes on/off and test both eyes over Virtual Desktop and normal depth restoration after the scene.
+
+The diagnostic JSON is a local bounded trace of commands and outcomes; it is written while the existing gesture logging option is enabled. It avoids depending on the injector's info-level output filter. Do not treat a logged gesture as proof that the game actually cast the intended spell.
