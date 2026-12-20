@@ -1,13 +1,5 @@
 # Changelog
 
-## 0.1.0-alpha.6
-
-- Preserved All-in-One gesture modifiers and removed physical attack shortcuts in normal on-foot natural-casting mode.
-- Added completed-stroke filtering, cooldown feedback, wand trail, native target pinning on R3 and sideways target search.
-- Replaced the Vosk default model with Brazilian Portuguese and tested the phonetic grammar against the packaged DLL.
-- Added zero-depth cinematic mode, adjusted VR graphics defaults, and refreshed the in-game Portuguese tutorial.
-- Included upgrade migration, a reversible Windows graphics tuning script, motion and input regression checks. Physical acceptance remains pending.
-
 ## 0.1.0-alpha.5
 
 - Aligned casting motions and modifiers with the All-in-One 2.1 Lua release.

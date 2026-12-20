@@ -44,8 +44,8 @@
         "remapWhenInGameStatePriority": "0",
         "roomscaleWhenInGameState": 3,
         "roomscaleWhenInGameStatePriority": "0",
-        "screen2DWhenInGameState": 2,
-        "screen2DWhenInGameStatePriority": "10"
+        "screen2DWhenInGameState": 1,
+        "screen2DWhenInGameStatePriority": "0"
     },
     "cutscene_options": {
         "useActiveCameraIsCine": true,

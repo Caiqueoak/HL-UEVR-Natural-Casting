@@ -51,9 +51,6 @@ function Detector:reset()
     self.leftBack,self.rightBack,self.rightForward = nil,nil,nil
     self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
     self.leftDepth,self.rightDepth,self.blockTime = nil,nil,0
-    self.candidate,self.candidateTime,self.candidateDistance = nil,0,0
-    self.strokeLocked,self.quietTime,self.overheadTime = false,0,0
-    self.lumosBlocked = false
 end
 
 local function recent(time, event)
@@ -131,32 +128,29 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     local block = self.blockTime >= 0.07 and not inputs.wandTrigger and not inputs.offTrigger
 
     local action = self:curse(inputs,right,left,wand,scale)
-    if not inputs.wandTrigger or (not overhead and (self.quietTime or 0) >= 0.09) then self.lumosBlocked = false end
-    self.overheadTime = overhead and inputs.wandTrigger and right.speed < 65*scale
-        and (self.overheadTime or 0)+dt or 0
     local rightSwipe = swipe(right,wand,200*scale)
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz >= 0.50 and wand.px < -0.48 and right.speed >= 174*scale
-    if inputs.offTrigger and not inputs.wandTrigger and not action then
+    if inputs.offTrigger and not action then
         action = SETS[swipe(left,off,100*scale)]
     end
-    if inputs.wandTrigger and not inputs.offTrigger and not action then
+    if inputs.wandTrigger and not action then
         local circle = right.horizontal >= 100*scale and right.horizontal <= 200*scale
             and right.horizontal >= math.abs(right.z)*1.5
         if circle and wand.fz >= 0.90 then action = "revelio"
         elseif circle and wand.fz <= -0.80 then action = "compass"
         elseif rightSwipe == "right" then action = "slot1"
-        elseif right.x > 0 and depth and right.speed >= 316*scale and wand.fz > -0.30 and wand.fz < 0.50 then action = "slot3"
+        elseif right.x > 0 and depth and right.speed >= 316*scale and wand.fz > -0.30 then action = "slot3"
         elseif wand.fz >= 0.50 and wand.fz <= 0.80 and wand.px > 0.48
-            and right.x > 0 and right.speed >= 174*scale then action = "slot2"
-        elseif pull and right.x < 0 then action = "slot4"
-        elseif self.overheadTime >= 0.10 and not self.lumosBlocked then action = "lumos" end
+            and right.speed >= 174*scale then action = "slot2"
+        elseif pull then action = "slot4"
+        elseif overhead then action = "lumos" end
     elseif inputs.wandGrip and not inputs.offGrip and not action then
         if self.armedUntil and self.time <= self.armedUntil and right.z <= -316*scale
             and dominant(right.z,right.x,right.y) then
             self.armedUntil = nil
             action = "ancient"
-        elseif pull and right.x < 0 and not (depth and right.speed >= 316*scale) then
+        elseif pull and not (depth and right.speed >= 316*scale) then
             action = "throw"
         end
     elseif not inputs.wandGrip and not inputs.offGrip and not inputs.wandTrigger and not inputs.offTrigger
@@ -165,23 +159,9 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
             and (math.abs(wand.fz) < 0.70 or math.abs(right.z) > 150*scale) then action = "basic" end
     end
 
-    -- One completed stroke, one action. Require actual travel over multiple
-    -- samples, then return to rest before accepting another stroke.
-    self.quietTime = math.max(right.speed,left.speed) < 65*scale and (self.quietTime or 0)+dt or 0
-    if self.quietTime >= 0.09 and not action then self.strokeLocked = false end
-    if action ~= self.candidate then
-        self.candidate,self.candidateTime,self.candidateDistance = action,0,0
-    end
-    if not action or self.strokeLocked then return nil,block end
-    self.candidateTime = self.candidateTime+dt
-    self.candidateDistance = self.candidateDistance + ((SETS.up == action or SETS.right == action
-        or SETS.down == action or SETS.left == action) and left.speed or right.speed)*dt
-    local paired = action == "imperio" or action == "avada" or action == "crucio" or action == "ancient"
-    local complete = paired or action == "lumos" or
-        (self.candidateTime >= 0.035 and self.candidateDistance >= (action == "basic" and 12 or 7)*scale)
-    if complete and self.time >= (self.cooldown[action] or 0) then
-        self.strokeLocked = true
-        if inputs.wandTrigger and action ~= "lumos" then self.lumosBlocked = true end
+    local entered = action and action ~= self.lastAction
+    self.lastAction = action
+    if entered and self.time >= (self.cooldown[action] or 0) then
         self.cooldown[action] = self.time+COOLDOWNS[action]
         return action,block
     end

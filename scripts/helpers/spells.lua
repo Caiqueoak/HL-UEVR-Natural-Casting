@@ -32,73 +32,6 @@ function M.setAutoAiming(value)
 	status.autoAiming = value == true
 end
 
-local naturalInputFilter = function() return false end
-local spellFeedback
-function M.setNaturalInputFilter(filter) naturalInputFilter = filter end
-function M.setSpellFeedback(callback) spellFeedback = callback end
-local function feedback(name, reason)
-    if spellFeedback then spellFeedback(name, reason) end
-end
-
-local lockedTarget, lockController, switchDirection, switchDeadline
-function M.isTargetLocked() return uevrUtils.getValid(lockedTarget) ~= nil end
-function M.clearTargetLock()
-    local controller = uevrUtils.getValid(lockController)
-    if controller and controller.SetAutoTargetAlwaysTargetActor then
-        controller:SetAutoTargetAlwaysTargetActor(nil)
-    end
-    lockedTarget,lockController,switchDirection,switchDeadline = nil,nil,nil,nil
-end
-
-function M.toggleTargetLock(caster)
-    if uevrUtils.getValid(lockedTarget) then
-        M.clearTargetLock()
-        uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(),0,0.06,100,0.35)
-        return
-    end
-    local controller = uevrUtils.getValid(uevr.api:get_player_controller(0))
-    local target = caster and caster.GetBestAutoTargetActor and uevrUtils.getValid(caster:GetBestAutoTargetActor())
-    if not target or not controller or not controller.SetAutoTargetAlwaysTargetActor then
-        feedback(nil,"unavailable")
-        return
-    end
-    controller:SetAutoTargetAlwaysTargetActor(target)
-    lockedTarget,lockController = target,controller
-    uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(),0,0.09,120,0.65)
-end
-
-function M.updateTargetLock(caster)
-    if lockedTarget == nil then return end
-    local target = uevrUtils.getValid(lockedTarget)
-    if not caster or not target or not caster.bInCombatMode then M.clearTargetLock(); return end
-    local ok, dead = pcall(function() return target.IsDead and target:IsDead() end)
-    if ok and dead == true then M.clearTargetLock(); return end
-    if switchDeadline and os.clock() >= switchDeadline then
-        local nextTarget = uevrUtils.getValid(caster:GetBestAutoTargetActor()) or target
-        local controller = uevrUtils.getValid(lockController)
-        if not controller then M.clearTargetLock(); return end
-        controller:SetAutoTargetAlwaysTargetActor(nextTarget)
-        lockedTarget,switchDirection,switchDeadline = nextTarget,nil,nil
-        uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(),0,0.06,120,0.4)
-    end
-end
-
-function M.switchTargetLock(direction)
-    local controller = uevrUtils.getValid(lockController)
-    if controller and M.isTargetLocked() and not switchDeadline then
-        -- Let native targeting search toward the requested side before pinning
-        -- the next valid actor. Keep the previous actor if none is found.
-        switchDirection = direction
-        switchDeadline = os.clock()+0.2
-        controller:SetAutoTargetAlwaysTargetActor(nil)
-    end
-end
-
-local function getAimTarget(caster, assisted)
-    local target = uevrUtils.getValid(lockedTarget)
-    return target or (assisted and caster:GetBestAutoTargetActor() or nil)
-end
-
 -- Advanced by this module's pre-engine tick so getWand asks the pawn for its wand once per frame.
 local wandFrame = 0
 local function getWand(pawn)
@@ -437,22 +370,6 @@ local function isOnCooldown(pawn, spellRecord, enforceCooldown)
 	return (enforceCooldown or status.respectCooldowns) and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
-local function notifyCooldown(pawn, record)
-    status.lastBlockedSpell = {pawn=pawn, record=record, name=record.LookupName:to_string()}
-    feedback(status.lastBlockedSpell.name,"cooldown")
-end
-
-setInterval(250, function()
-    local blocked = status.lastBlockedSpell
-    if not blocked then return end
-    if not uevrUtils.getValid(blocked.pawn) or not uevrUtils.getValid(blocked.record) then
-        status.lastBlockedSpell = nil
-    elseif not isOnCooldown(blocked.pawn,blocked.record,true) then
-        status.lastBlockedSpell = nil
-        if not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() then feedback(blocked.name,"ready") end
-    end
-end)
-
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
 local function startCooldown(pawn, spellRecord, enforceCooldown)
 	if not (enforceCooldown or status.respectCooldowns) then return end
@@ -555,7 +472,7 @@ local function castPewPew(pawn, noAnim)
 		local aim = M.getWandAim(pawn)
 		local source = getWandTip()
 		if helper ~= nil and aim ~= nil and source ~= nil then
-            local actor = getAimTarget(pawn, status.autoAiming or not pawn.bInCombatMode)
+			local actor = (status.autoAiming or not pawn.bInCombatMode) and pawn:GetBestAutoTargetActor() or nil
 			helper:CastSpellImmediate(actor, source, wand.SpellPewPew, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
 		end
 	else
@@ -631,7 +548,7 @@ local function castSpellNoAnim(pawn, spellTool, enforceCooldown)
 				if aim ~= nil then
 					local source = getWandTip()
 					if source ~= nil then
-                        local actor = getAimTarget(pawn, status.autoAiming)
+						local actor = status.autoAiming and pawn:GetBestAutoTargetActor() or nil
 						helper:CastSpellImmediate(actor, source, record, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
 						startCooldown(pawn, record, enforceCooldown)
 						return true
@@ -842,7 +759,7 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 		mute = mute == true
 		if mute and (spellName == "Spell_Alohomora" or spellName == "Spell_Petrificus"
             or spellName == "Spell_Viaspecto" or spellName == "Spell_Tormentum"
-            or spellName == "Spell_Oppugno" or spellName == "Spell_PewPew" or spellName == "Spell_Protego") then
+            or spellName == "Spell_Oppugno" or spellName == "Spell_PewPew") then
             beginSpellVoiceSuppress(pawn, 2000)
         end
         if spellName == "Spell_Alohomora" then
@@ -862,10 +779,6 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 			return
 		elseif spellName == "Spell_Oppugno" then
 			castOppugno(pawn)
-			return
-		elseif spellName == "Spell_Protego" then
-			status.voiceProtego = true
-			setTimeout(200,function() status.voiceProtego = nil end)
 			return
 		elseif spellName == "Spell_UpBroom" then
 			castUpBroom(pawn)
@@ -902,9 +815,7 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 							M.print("Found spell tool record for " .. lookupName .. " ")
 							local isUnlocked = isSpellAvailable(spellToolRecord) --spellManager:IsUnlocked(spellToolRecord.LookupName)
 							M.print(lookupName .. " is unlocked: " .. (isUnlocked and "true" or "false"))
-                            if not isUnlocked then feedback(lookupName,"unavailable"); return end
-                            if isOnCooldown(pawn, spellToolRecord, enforceCooldown) then notifyCooldown(pawn,spellToolRecord); return end
-                            if isUnlocked then
+							if isUnlocked and not isOnCooldown(pawn, spellToolRecord, enforceCooldown) then
 								if mute then
 									beginSpellVoiceSuppress(pawn, 2000)
 								end
@@ -921,10 +832,7 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
 									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
-                                        local cast = wand:CastActiveSpell()
-                                        feedback(lookupName, cast == false and "unavailable" or "cast")
-                                    else
-                                        feedback(lookupName,"cast")
+										wand:CastActiveSpell()
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
 									end
 									--print("Casting spell complete","\n")
@@ -1027,34 +935,12 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 end
 
 function M.castSpell(pawn, spellName, muteVoice)
-	castSpellByName(pawn, spellName, muteVoice, true, true)
+	castSpellByName(pawn, spellName, muteVoice)
 end
 
 
 function M.castNaturalBasic(pawn)
     castPewPew(pawn, false)
-end
-
--- Use the native quick-action group to inspect the selected slot. The game
--- remains the authority for the actual button pulse and cooldown enforcement.
-function M.checkNaturalSlot(pawn, slot)
-    local wand = getWand(pawn)
-    if not wand or not wand.ToolSetComponent then return true end
-    local qa = uevrUtils.getValid(status.quickActions) or uevrUtils.find_first_of("Class /Script/Phoenix.QuickActionManager", false)
-    status.quickActions = qa
-    if not qa or not qa.GetItemName then return true end
-    local out = {}
-    qa:GetItemName(qa:GetActiveGroupIndex(), slot-1, 0, out)
-    local name = out.result and out.result:to_string() or ""
-    if name == "" or name == "None" then return true end
-    name = name:lower():gsub("^spell_", "")
-    for _, record in pairs(wand.ToolSetComponent:GetToolRecords()) do
-        if record.LookupName:to_string():lower():gsub("^spell_", "") == name then
-            if isOnCooldown(pawn,record,true) then notifyCooldown(pawn,record) end
-            break
-        end
-    end
-    return true
 end
 
 function M.castNaturalSpell(pawn, spellName)
@@ -1082,28 +968,7 @@ function M.destroyWandTrail()
 	wandTrailTriggerHeld = false
 end
 
-function M.updateWandTrail(held)
-    if held == wandTrailTriggerHeld then return end
-    wandTrailTriggerHeld = held
-    if held then
-        particles.destroy("Wand Trail")
-        if wandTrailMesh then
-            local tip = particles.create("Wand Trail")
-            if tip then tip:attachTo(wandTrailMesh, "MuzzleSocket") end
-        end
-    else
-        local tip = particles.get("Wand Trail")
-        if tip then
-            tip:detach(true)
-            setTimeout(700, function() if tip.destroy then tip:destroy() end end)
-        end
-    end
-end
-
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
-	if status.voiceProtego and user_index == 0 and not ui.isInputDisabled() and not ui.isRemapDisabled() then
-		uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
-	end
 	if status.isAlohomoraCasting then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_X)
 		status.isAlohomoraCasting = false
@@ -1127,10 +992,6 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	end
 
 	if ui.isRemapDisabled() == false then
-		if naturalInputFilter() then
-			status.rightTriggerStart, status.rightTriggerHoldUntil = nil,nil
-			return
-		end
 		local held = state.Gamepad.bRightTrigger > 128
 		-- Hide the trigger from the game for the first 200ms so vanilla never sees a tap. Longer holds pass through
 		-- for slotted spell casting, and are kept held until the game has seen at least 0.5s (vanilla tap cutoff is ~300-400ms).
@@ -1163,7 +1024,28 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		end
 
 		--wand effects when trigger is held
-		M.updateWandTrail(held)
+		if held == wandTrailTriggerHeld then return end
+		wandTrailTriggerHeld = held
+		if held then
+			-- Fresh instance each press so ribbon history does not stretch from the last pose
+			particles.destroy("Wand Trail")
+			if wandTrailMesh ~= nil then
+				local tip = particles.create("Wand Trail")
+				if tip ~= nil then
+					tip:attachTo(wandTrailMesh, "MuzzleSocket")
+				end
+			end
+		else
+			local tip = particles.get("Wand Trail")
+			if tip ~= nil then
+				tip:detach(true)
+				setTimeout(700, function()
+					if tip ~= nil and tip.destroy ~= nil then
+						tip:destroy()
+					end
+				end)
+			end
+		end
 
 	end
 
@@ -1457,7 +1339,7 @@ hook_function("Class /Script/Phoenix.CreatureFeed", "FloatToCreature", true,
 hook_function( "Class /Script/Phoenix.Biped_Character", "GetTargetDestination", true, -- native often needed so `result` is the real out buffer
   nil,
   function(fn, obj, locals, result)
-	if obj == pawn and not uevrUtils.getValid(lockedTarget) then
+	if obj == pawn then
 		local aim = M.getWandAim(pawn)
 		if aim then
 			plugin.writeHookResult(fn, result, aim)
@@ -1472,13 +1354,7 @@ hook_function("Class /Script/Phoenix.Biped_Player", "GetAutoTargetFocusDirection
 	--print("GetAutoTargetFocusDirection")
     local mesh = uevrUtils.getValid(getWand(pawn), {"Mesh"})
     if mesh ~= nil then
-      local direction = mesh:GetUpVector()
-      if switchDirection then
-          local angle = math.rad(35*switchDirection)
-          direction = uevrUtils.vector(direction.X*math.cos(angle)-direction.Y*math.sin(angle),
-              direction.X*math.sin(angle)+direction.Y*math.cos(angle),direction.Z)
-      end
-      plugin.writeHookResult(fn, result, direction)
+      plugin.writeHookResult(fn, result, mesh:GetUpVector())
     end
   end
 )

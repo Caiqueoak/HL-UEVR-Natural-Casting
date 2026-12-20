@@ -13,6 +13,6 @@ The initial Deluxe installation matched the published alpha.1 build. The rollbac
 
 Alpha.5 uses the supplied All-in-One 2.1 archive for the gestural input map. The software tests cover the isolated movement rules and the native-input adapter. Quest gameplay acceptance remains open.
 
-Alpha.6 implements the revised controls, stroke separation, native cooldown and feedback paths, R3 target locking, Portuguese Vosk grammar, cinema depth handling and refreshed in-game guide. The shipped adapter and Lua syntax checks pass; 98 Portuguese phrases for 38 commands load through the shipped Vosk DLL. The synthetic PT-BR corpus matched 36/38 commands, including Revelio, and two alternate phrases matched the remaining commands. Native slot mapping, target switching, actual microphone recognition, binocular cutscenes, measured performance and campaign traversal still require headset acceptance.
+Alpha.6 was rejected after physical headset testing: voice recognition stopped working for the user, natural spell gesture accuracy worsened, and the new lock-on and cooldown feedback did not work. The active profile was restored from the verified pre-alpha.6 alpha.5 backup. Keep alpha.6 as historical evidence only. Further changes should start from the proven upstream HL_UEVR and All-in-One behavior and be accepted with actual headset observations before adding another release.
 
 See the [handoff](docs/handoff.md) to resume.

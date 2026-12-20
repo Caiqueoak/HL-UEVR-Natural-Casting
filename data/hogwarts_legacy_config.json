@@ -144,7 +144,7 @@
     "mute_spell_voice": false,
     "no_flight_restrictions": false,
     "physical_item_grab": true,
-    "respect_spell_cooldowns": true,
+    "respect_spell_cooldowns": false,
     "uevr_input_config_fixStickDrift": true,
     "uevr_input_config_pawnRotationMode": 4,
     "uevr_input_config_smoothTurnSpeed": 60,
@@ -285,7 +285,7 @@
         0.04190000146627426
     ],
     "use_agc": false,
-    "use_auto_aiming": true,
+    "use_auto_aiming": false,
     "use_auto_targeting": true,
     "use_controller_mouse": true,
     "use_graphorn_hand_controlled_movement": true,
@@ -294,9 +294,9 @@
     "use_mount_hand_controlled_movement": true,
     "use_voice_detection": true,
     "use_volumetric_fog": false,
-    "use_widget_hand_placement": true,
+    "use_widget_hand_placement": false,
     "voice_backend": 2,
-    "voice_min_confidence": 0.55,
+    "voice_min_confidence": 0.4,
     "voice_test": "Wingardium",
     "wand_position": [
         -2.200000047683716,
@@ -309,6 +309,5 @@
         8.100000381469727
     ],
     "widget_wheel_3D_gesture_based": true,
-    "widget_wheel_type": 2,
-    "natural_casting_effort": 1.1
+    "widget_wheel_type": 2
 }

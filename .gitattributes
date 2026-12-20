@@ -1,2 +1,0 @@
-# Preserve the exact bytes of the redistributed Vosk acoustic model.
-plugins/voice/vosk/model/** -text -diff

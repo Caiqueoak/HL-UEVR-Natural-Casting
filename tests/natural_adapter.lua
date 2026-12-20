@@ -14,7 +14,6 @@ local casting=require("helpers/natural_casting")
 local tick,pre,post
 local actions,plays,claims,owners,presses={},{},{},{},{}
 local applied,basics=0,0
-local locks,switches=0,{}
 local valid,enabled,tracked=true,true,true
 local player={}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
@@ -38,10 +37,6 @@ local session=casting.install({
     },
     gripPriority=40,
     enabled=function() return enabled end,
-    restrict=function() return valid end,
-    lock=function(pawn) assert(pawn==player); locks=locks+1 end,
-    isLocked=function() return locks%2 == 1 end,
-    switchLock=function(direction) switches[#switches+1]=direction end,
     scale=function() return 1 end,
     diagnostics=function() return false end,
     wandHand=function() return Handed.Right end,
@@ -54,8 +49,8 @@ local session=casting.install({
 })
 
 local previous,triggerHold=0,0
-local function frame(rt,lt,buttons,user,rx)
-    local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbRX=rx or 0,sThumbRY=0}}
+local function frame(rt,lt,buttons,user)
+    local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbRX=0,sThumbRY=0}}
     pre(0,user or 0,state)
     post(0,user or 0,state)
     tick(nil,1/72)
@@ -77,27 +72,9 @@ assert(frame().bLeftTrigger==255,"Solo LT tap reaches the palette once")
 assert(frame().bLeftTrigger==0)
 assert(frame(255).bRightTrigger==0)
 frame()
-assert(basics==0,"The trigger alone never casts")
+assert(basics==1,"A short, still native RT tap keeps its basic cast")
 assert(frame(255,0,0,1).bRightTrigger==255,"Other gamepads pass through")
-assert(frame(255,0,XINPUT_GAMEPAD_B).bRightTrigger==0,"Native RT + face shortcut is filtered")
-assert(frame(0,0,XINPUT_GAMEPAD_DPAD_LEFT).wButtons==0,"Physical Revelio shortcut is filtered")
-assert(frame(0,0,0x0080).wButtons==0,"R3 is reserved for lock-on")
-frame(0,0,0x0080)
-assert(locks==1,"A held R3 toggles only once")
-frame()
-assert(frame(0,0,0,0,26000).sThumbRX==0,"Locked horizontal flick does not rotate the view")
-frame(0,0,0,0,26000)
-assert(#switches==1 and switches[1]==1,"One switch per flick")
-frame()
-frame(0,0,0,0,-26000)
-assert(#switches==2 and switches[2]==-1,"Neutral rearms the other direction")
-frame()
-frame(0,0,0x0080)
-assert(locks==2,"R3 releases target lock")
-frame()
-assert(frame(0,0,0,0,26000).sThumbRX==26000,"Free turning resumes after unlocking")
-frame()
-assert(frame(0,0,0x00C0).wButtons==0x00C0,"UEVR L3+R3 chord stays available")
+assert(frame(255,0,XINPUT_GAMEPAD_B).bRightTrigger==255,"Native RT + face button passes through")
 frames(52)
 
 local function pose(x,y,z,pitch,palm)
