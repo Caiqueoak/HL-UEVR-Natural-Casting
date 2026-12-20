@@ -12,10 +12,11 @@ local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_I
     avada="Spell_Avadakedavra"}
 
 M.reference = {
-    "Basic Cast: swing the wand without a trigger or grip.",
-    "Hold the wand trigger for slots: swipe right (1), push with palm outward (2), thrust straight ahead (3), or pull with palm inward (4). Tilt the wand up for push and pull.",
+    "Basic Cast: swing the wand without a trigger or grip. Start at chest height; aim the tip independently of the hand height.",
+    "Hold the wand trigger at chest height for slots: swipe right (1), push with palm outward (2), thrust straight ahead (3), or pull with palm inward (4). Tilt the wand up for push and pull.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
     "Hold the wand trigger: move horizontally with the wand pointed up (Revelio) or down (compass). Raise it above the head for Lumos.",
+    "Cancel Lumos, Accio or Wingardium Leviosa: hold the wand trigger, keep your hand below eye level, flick your wrist upward and wait for confirmation. Release the trigger afterwards.",
     "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
     "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",
     "Crucio: shake both gripped hands. Imperio: pull both gripped hands. Avada Kedavra: pull the gripped offhand and thrust the gripped wand hand. Pair pulls and thrusts within one second.",
@@ -69,8 +70,17 @@ function M.install(deps)
     local ready, settling = false, 0.3
     local wandClaim,offClaim = "natural_wand","natural_offhand"
     local stickThreshold = 18500
+    local flickHand, cancelledTrigger
+
+    local function stopCancelFlick()
+        if flickHand then
+            deps.resetCancelFlick(flickHand)
+            flickHand = nil
+        end
+    end
 
     local function clear()
+        stopCancelFlick()
         detector:reset()
         ready,inputs,block,pulse = false,nil,false,nil
         settling = 0.25
@@ -180,7 +190,11 @@ function M.install(deps)
                     :format(wand.x-old.x,wand.y-old.y,wand.z-old.z))
             end
         end
-        if not rt then rtStarted,rtOwned = nil,false end
+        if not rt then
+            stopCancelFlick()
+            rtStarted,rtOwned = nil,false
+            cancelledTrigger = false
+        end
         if not lt then ltStarted,ltOwned = nil,false end
 
         local wandHand = deps.wandHand()
@@ -189,7 +203,7 @@ function M.install(deps)
         local offOwned = grip.getOwner(offHand) == offClaim
         local blocked = grip.isPressed(wandHand) and not wandOwned
             or grip.isPressed(offHand) and not offOwned
-        inputs = active and not physical and not blocked and (not rt or rtOwned) and (not lt or ltOwned)
+        inputs = active and not cancelledTrigger and not physical and not blocked and (not rt or rtOwned) and (not lt or ltOwned)
             and {wandTrigger=rt,offTrigger=lt,wandGrip=wandOwned,offGrip=offOwned} or nil
         if not inputs then block = false end
     end,15)
@@ -259,6 +273,31 @@ function M.install(deps)
             if setButtons[detected] then leftRecognized = true end
             emit(detected)
         end
+        -- Reuse HL_UEVR's raw wrist flick. Only an otherwise unused wand-trigger
+        -- press below eye level can cancel; the All-in-One gestures keep priority.
+        if inputs and inputs.wandTrigger and not inputs.offTrigger and not inputs.wandGrip
+            and not inputs.offGrip and not rightRecognized and not pulse and wand.z < 0
+            and now-voiceAt >= 0.24 then
+            local hand = deps.wandHand()
+            if flickHand ~= hand then
+                stopCancelFlick()
+                deps.resetCancelFlick(hand)
+                flickHand = hand
+            end
+            if deps.cancelFlick(dt, hand) then
+                local name = deps.cancelSpell(context)
+                if name then
+                    log("cancelled " .. name)
+                    cancelledTrigger, rightRecognized = true, true
+                    inputs, block = nil, false
+                    stopCancelFlick()
+                    detector:reset()
+                    if deps.feedback then deps.feedback(nil,"gesture") end
+                end
+            end
+        else
+            stopCancelFlick()
+        end
         if pulse and pulse.started and now-pulse.started > 0.80 then pulse = nil end
     end)
 
@@ -269,6 +308,7 @@ function M.install(deps)
         end,
         chestGrab = function() return leftChest end,
         voice = function()
+            stopCancelFlick()
             voiceAt = now
             pulse = nil
             detector:reset()

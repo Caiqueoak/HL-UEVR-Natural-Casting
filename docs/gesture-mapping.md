@@ -14,7 +14,8 @@ The controls below describe a right-handed wand. Directions are relative to your
 | Spell sets | Hold the offhand trigger and swipe with that hand. Up selects 1, right 2, down 3 and left 4. |
 | Revelio | Hold the wand trigger, point the controller nearly straight up, and move it horizontally as if beginning a circle. |
 | Magic compass | Hold the wand trigger, point the controller down, and move it horizontally as if beginning a circle. |
-| Lumos | Hold the wand trigger with the wand hand above your head. Repeat to turn it off. |
+| Lumos | Hold the wand trigger with the wand hand about 20 cm above eye level. Repeat to turn it off, or use the cancellation gesture. |
+| Cancel continuous spell | Hold the wand trigger with your hand at chest height and palm sideways. Snap the wrist upward, lift the hand slightly, hold the trigger for about half a second, then release. Cancels active Lumos, Accio or Wingardium Leviosa, regardless of casting source. |
 | Protego | Hold the offhand in front of your forehead. Maintain the pose for a valid Stupefy counter. |
 | Ancient Magic Throw | Hold the wand grip, tilt the wand upward, and pull quickly with the palm facing in. |
 | Ancient Magic | Raise the wand hand above your head. Within two seconds, hold its grip and strike down sharply. |
@@ -25,6 +26,8 @@ The controls below describe a right-handed wand. Directions are relative to your
 | Take the selected tool | With the wheel closed, grip with the left hand near the right side of your chest. |
 | Drink a held potion | Keep holding the bottle in the left hand and bring it to your mouth. |
 | Draw or stow the wand | Point the wand controller down and press the grip, using the original HL_UEVR holster. The legacy hip-zone gesture remains selectable by disabling Original Wand Holster. |
+
+For Basic Cast, slots 1–4, Revelio, the magic compass and Ancient Magic Throw, start at chest height, below eye level. Aim the wand tip toward the target independently of the hand height. For slots 2 and 4, tilt the tip upward (at least about 30°); for slot 2 use a moderate incline up to about 53°. Revelio points almost vertically up, and the compass almost vertically down. A hand above eye level is reserved for Lumos and the Ancient Magic preparation. Protego uses the offhand in front of the forehead.
 
 Enable the 3D potion wheel and **Left Grip Creates Selected Gadget in Hand** for chest retrieval. A short offhand trigger tap still opens the HL_UEVR wheel. Use a deliberate held trigger for spell sets. A double tap keeps the mount wheel available.
 

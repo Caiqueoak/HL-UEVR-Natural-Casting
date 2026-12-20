@@ -19,4 +19,6 @@ Alpha.7 preserves the alpha.5 detector and original Vosk plugin/model. The actua
 
 Alpha.8 extends only cutscene presentation. The four mode selector and reduced-depth adjustment restore the previous VR depth at cutscene exit. Mode transition and migration tests pass. Visual headset acceptance remains pending; the casting and voice implementation is still alpha.7.
 
+Alpha.9 integrates the original upward-flick cancellation recognizer while protecting the existing natural gestures, voice input and gameplay-context checks. The reference and tutorial describe hand height and aim direction. Headset verification of cancellation remains pending.
+
 See the [handoff](docs/handoff.md) to resume.

@@ -21,6 +21,10 @@ The motion tests exercise the detector at 30, 72 and 120 Hz. The adapter suite r
 
 Physical controller tolerances, native action response and gameplay compatibility remain pending.
 
+## Alpha.9 cancellation
+
+`tests/cancel_flick.lua` drives the original raw wrist detector at 30, 72 and 120 Hz for both hands, including reset of an unconfirmed stroke. The adapter tests an original upward-flick confirmation with a solo wand trigger below eye level, success-only feedback, suppression of further casts until trigger release, context loss, an offhand modifier, and voice interruption. The native cancellation helper recognizes only Lumos, Accio and Wingardium Leviosa and clears Accio beam effects. In the headset, activate each spell using both voice and motion where available. With the hand at chest height, press the wand trigger, pivot the wrist sharply up and hold for confirmation. Release and lower the wand slowly. Check normal spells, basic attack, menus and the same motion with no active continuous spell. Test aiming at targets above you with the hand at chest height.
+
 ## Alpha.7 incremental acceptance
 
 The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at .../plugins/voice/vosk/model`. Alpha.7 retains the exact model directory and voice DLL from alpha.5, and verifies the plugin's `model/am/final.mdl` layout. `tools/test_voice.py` validates the grammar with the original installed DLL. The local synthetic Portuguese sample corpus improved from 21/38 exact matches to 35/38, including Revelio. The English corpus retained its existing results (at least 29/36 exact matches). These samples are not a substitute for the user's microphone and accent.

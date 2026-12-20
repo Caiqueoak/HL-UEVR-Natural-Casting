@@ -114,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.8"
+local versionTxt = "v2.1.1 Natural Casting alpha.9"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -815,6 +815,12 @@ local naturalSession = naturalCasting.install({
     slotFeedback = spells.getNaturalSlotFeedback,
     feedback = safeNaturalFeedback,
     trail = spells.setNaturalWandTrail,
+    cancelFlick = function(dt, hand)
+        local _, up = gestures.getFlickGestures(dt, hand)
+        return up
+    end,
+    resetCancelFlick = gestures.resetFlickGesture,
+    cancelSpell = spells.cancelContinuousActiveSpells,
 })
 
 local lastNativeLock

@@ -478,16 +478,17 @@ local function cancelContinuousActiveSpells(pawn)
 			local spellName = record.LookupName:to_string()
 			if spellName == "Spell_Lumos" or spellName == "Spell_Accio" or spellName == "Spell_Wingardium" then
 				wand:CancelCurrentSpell()
-			end
-			if spellName == "Spell_Accio" then
-				M.clearAccioFX()
+				if spellName == "Spell_Accio" then
+					M.clearAccioFX()
+				end
+				return spellName
 			end
 		end
 	end
 end
 
 function M.cancelContinuousActiveSpells(pawn)
-	cancelContinuousActiveSpells(pawn)
+	return cancelContinuousActiveSpells(pawn)
 end
 
 -- Accio channel FX can stick after the spell is no longer active (e.g. VFX_NS_Accio_ReelInBeam).

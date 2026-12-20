@@ -155,12 +155,16 @@ def diagram(draw, area, kind):
         "pull": ((313,112),(223,49),-0.66,-0.55),
         "swing": ((w-285,45),(w-215,122),0.55,-0.15),
         "lumos": ((200,121),(w-244,34),-0.85,-0.10),
+        "cancel": ((275,113),(287,74),-0.95,0.0),
         "throw": ((319,111),(227,51),-0.66,-0.55),
         "smash": ((w-236,37),(w-194,124),0.63,-0.65),
         "drink": ((w-132,136),(137,75),-0.62,-0.13),
     }
     start,end,heading,initial=layouts[kind]
     path(draw,dx(*start),dx(*end),heading,initial)
+    if kind == "cancel":
+        write(draw,dx(334,75),"PULSO PARA CIMA",21,MOTION,True)
+        write(draw,dx(334,103),"PALMA DE LADO",19,END,True)
     if kind in {"push","pull","throw"}:
         cx,cy=dx(w-120,95)
         # Palm orientation cue independent of the controller's aim direction.
@@ -330,18 +334,18 @@ def feature(draw, area, kind):
 
 
 GESTURE_PAGES={
- "2.png": ("Feitiços equipados","Faça o movimento com a mão da varinha. Os slots são as posições do losango de feitiços.",
+ "2.png": ("Feitiços equipados","Mantenha a mão na altura do peito, abaixo dos olhos. Incline a ponta conforme o feitiço.",
            "Mais gestos nas páginas 5, 10 e 12–14.", [
     ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Deslize a mão para a direita, na horizontal."),
     ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Incline a ponta para cima e empurre rápido, com a palma voltada para a frente."),
     ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","thrust","Estenda a mão reto para a frente, na altura inicial."),
     ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline a ponta para cima e puxe rápido, com a palma voltada para você."),
  ]),
- "3.png": ("Varinha e defesa","Saque a varinha para lançar. Para bloquear, use a mão livre.",
+ "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
            "Mão da varinha = mão dominante. Mão livre = a outra.", [
     ("Ataque básico","SEM GATILHO NEM GRIP","swing","Balance a varinha rápido, como uma chicotada. Evite uma estocada reta."),
     ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
-    ("Lumos","SEGURE O GATILHO DA VARINHA","lumos","Erga a varinha acima da cabeça. Repita para apagar."),
+    ("Lumos","SEGURE O GATILHO DA VARINHA","lumos","Erga a mão cerca de 20 cm acima dos olhos. Para apagar, veja o gesto da página 4."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
  ]),
  "10.png": ("Poções e controles","Use o grip para segurar ou apertar com o dedo médio.",
@@ -349,18 +353,19 @@ GESTURE_PAGES={
     ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
     ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
  ]),
- "12.png": ("Círculos e conjuntos","Para os círculos, mova a mão em um plano horizontal. A ponta da varinha indica o feitiço.",
+ "12.png": ("Círculos e cancelamento","Faça os círculos e a troca de conjuntos na altura do peito. A ponta indica o feitiço.",
             "Conjuntos adicionais precisam estar desbloqueados no jogo.", [
     ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Desenhe um círculo com a varinha apontando para cima."),
     ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Desenhe um círculo com a varinha apontando para baixo."),
     ("Trocar o conjunto de feitiços","SEGURE O GATILHO DA MÃO LIVRE","set","Deslize a mão livre para cima (1), direita (2), baixo (3) ou esquerda (4)."),
+    ("Cancelar feitiço contínuo","SEGURE O GATILHO DA VARINHA","cancel","Mão no peito. Vire o pulso rápido para cima, espere meio segundo e solte o gatilho."),
  ]),
- "13.png": ("Magia antiga","Use a mão da varinha e mantenha o grip durante o movimento.",
+ "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",
             "A ação exige um objeto disponível para arremessar ou carga de Magia Antiga, conforme o feitiço.", [
     ("Arremesso de Magia Antiga","SEGURE O GRIP DA VARINHA","throw","Com a palma voltada para você e a ponta inclinada para cima, puxe a mão rápido."),
     ("Magia Antiga","SEGURE O GRIP DA VARINHA","smash","Erga a varinha acima da cabeça. Em até dois segundos, segure o grip e bata para baixo."),
  ]),
- "14.png": ("Maldições imperdoáveis","Use as duas mãos. As maldições precisam estar desbloqueadas.",
+ "14.png": ("Maldições imperdoáveis","Use as duas mãos na altura do peito. As maldições precisam estar desbloqueadas.",
             "Combine os dois movimentos de Imperio ou Avada Kedavra em até um segundo.", [
     ("Crucio","SEGURE OS DOIS GRIPS","shake","Sacuda as duas mãos juntas, evitando puxar ou empurrar em linha reta."),
     ("Imperio","SEGURE OS DOIS GRIPS","imperio","Puxe as duas mãos para trás juntas."),
@@ -388,7 +393,7 @@ guide = {
         ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
     ]),
     2: revised("3.png"),
-    3: revised("2.png","Na próxima página, veja como trocar de conjunto sem abrir o menu."),
+    3: revised("2.png","A altura da mão é diferente da direção da ponta. Você pode apontar para cima com a mão no peito."),
     4: revised("12.png"),
     5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
         "Toque o gatilho esquerdo com a mão estendida para abrir a roda 3D e escolher um item.", potions),

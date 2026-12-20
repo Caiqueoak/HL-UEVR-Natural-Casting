@@ -17,6 +17,7 @@ local applied,basics=0,0
 local feedback,trail={},{false,false}
 local valid,enabled,tracked=true,true,true
 local player={}
+local flick, activeSpell, cancelled, flickSamples, flickResets = false, nil, 0, 0, 0
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x)
@@ -50,6 +51,26 @@ local session=casting.install({
     feedback=function(name,reason) feedback[#feedback+1]={name,reason} end,
     slotFeedback=function(pawn,slot) assert(pawn==player); return "Spell_Test", slot==2 and "cooldown" or "gesture" end,
     trail=function(owned,held) trail={owned,held} end,
+    cancelFlick=function(_,hand)
+        assert(hand==Handed.Right)
+        flickSamples=flickSamples+1
+        local up=flick
+        flick=false
+        return up
+    end,
+    resetCancelFlick=function(hand)
+        assert(hand==Handed.Right)
+        flickResets=flickResets+1
+        flick=false
+    end,
+    cancelSpell=function(pawn)
+        assert(pawn==player)
+        if not activeSpell then return end
+        local name=activeSpell
+        cancelled=cancelled+1
+        activeSpell=nil
+        return name
+    end,
 })
 
 local previous,triggerHold=0,0
@@ -192,4 +213,60 @@ frame(255)
 for i=1,7 do pose(35,14+i*3.6,-27); frame(255) end
 frames(52,255)
 assert(#plays==final,"Voice wins over an overlapping fresh gesture")
+-- Simulate the original flick recognizer's confirmed UP event at the adapter boundary.
+frame()
+pose(38,24,-30)
+frames(45)
+activeSpell="Spell_Lumos"
+local samples=flickSamples
+frames(5)
+assert(flickSamples==samples,"Bare motion does not sample cancellation")
+frame(255)
+assert(flickSamples>samples,"A solo owned wand-trigger can sample a flick below eye level")
+flick=true
+local before=#actions
+local feedbackBefore=#feedback
+frame(255)
+assert(cancelled==1 and activeSpell==nil and #actions==before,"Cancel the continuous spell without another cast")
+assert(#feedback==feedbackBefore+1 and feedback[#feedback][2]=="gesture","Success-only vibration")
+-- Holding the same trigger after cancellation cannot start a new spell.
+pose(38,24,25)
+frames(10,255)
+assert(#actions==before,"Cancellation consumes the remaining trigger press")
+frame()
+pose(38,24,-30)
+frames(30)
+frame(255)
+flick=true
+feedbackBefore=#feedback
+frame(255)
+assert(cancelled==1 and #feedback==feedbackBefore,"An up flick with no continuous spell is a no-op")
+local resets=flickResets
+frame()
+assert(flickResets>resets,"Release discards pending flick recognition")
+activeSpell="Spell_Accio"
+frame(255)
+flick=true
+valid=false
+frame(255)
+assert(cancelled==1,"Cannot cancel outside gameplay")
+valid=true
+frame()
+frames(40)
+samples=flickSamples
+frame(255,255)
+assert(flickSamples==samples,"Offhand modifiers cannot activate cancellation")
+frame()
+frames(40)
+frame(255)
+flick=true
+session.voice()
+frames(2,255)
+assert(cancelled==1,"Voice clears the pending flick")
+frame()
+frames(40)
+frame(255)
+flick=true
+frame(255)
+assert(cancelled==2,"A fresh gesture cancels Accio too")
 print("All-in-One 2.1 adapter integration checks passed")

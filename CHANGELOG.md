@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.9
+
+- Added the original HL_UEVR upward wrist flick for cancelling continuous Lumos, Accio and Wingardium spells during natural casting, using the wand trigger below eye level.
+- Updated the gesture reference and illustrated guide with recommended hand height, aim direction and cancellation steps.
+- Added adapter regression coverage for trigger ownership, interruption and success-only feedback.
+
 ## 0.1.0-alpha.8
 
 - Added four selectable cutscene presentation modes, adjustable immersive depth, and restoration when switching or leaving scenes.
