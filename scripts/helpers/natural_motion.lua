@@ -51,6 +51,11 @@ function Detector:reset()
     self.leftBack,self.rightBack,self.rightForward = nil,nil,nil
     self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
     self.leftDepth,self.rightDepth,self.blockTime = nil,nil,0
+    self.leftShakeDirection,self.rightShakeDirection = nil,nil
+    self.leftShakeReversal,self.rightShakeReversal = nil,nil
+    self.wandPress,self.wandUsed,self.offUsed = false,false,false
+    self.lumosHold,self.circle = nil,nil
+    self.bareReady = false
 end
 
 local function recent(time, event)
@@ -95,10 +100,59 @@ function Detector:curse(inputs, right, left, wand, scale)
     end
     self.leftShake = inputs.offGrip and shaking(left,self.leftDepth,self.leftShake)
     self.rightShake = inputs.wandGrip and shaking(right,self.rightDepth,self.rightShake)
-    local together = self.leftShake and self.rightShake
+    -- A shake must change direction. Two hands moving once in the same
+    -- direction (for example adjusting their position) cannot cast Crucio.
+    local function reversal(move, active, previous, at)
+        if not active then return previous,at end
+        local length = math.sqrt(move.y^2+move.z^2)
+        if length == 0 then return previous,at end
+        local direction = {y=move.y/length,z=move.z/length,time=time}
+        if previous and time-previous.time < 0.35
+            and direction.y*previous.y+direction.z*previous.z < -0.4 then at = time end
+        return direction,at
+    end
+    if not inputs.offGrip or self.leftDepth and time-self.leftDepth <= 0.5 then
+        self.leftShakeDirection,self.leftShakeReversal = nil,nil
+    else
+        self.leftShakeDirection,self.leftShakeReversal = reversal(left,self.leftShake,self.leftShakeDirection,self.leftShakeReversal)
+    end
+    if not inputs.wandGrip or self.rightDepth and time-self.rightDepth <= 0.5 then
+        self.rightShakeDirection,self.rightShakeReversal = nil,nil
+    else
+        self.rightShakeDirection,self.rightShakeReversal = reversal(right,self.rightShake,self.rightShakeDirection,self.rightShakeReversal)
+    end
+    local together = self.leftShake and self.rightShake and self.leftShakeReversal and self.rightShakeReversal
+        and time-self.leftShakeReversal < 0.45 and time-self.rightShakeReversal < 0.45
     local entered = together and not self.lastShake
     self.lastShake = together
     if entered then return "crucio" end
+end
+
+function Detector:circleAction(right, wand, scale, dt)
+    local kind = wand.fz >= 0.90 and "revelio" or wand.fz <= -0.80 and "compass" or nil
+    if not kind or math.abs(wand.px) >= 0.48 or right.horizontal < 100*scale
+        or right.horizontal > 200*scale or right.horizontal < 1.5*math.abs(right.z) then
+        self.circle = nil
+        return
+    end
+    local angle = math.atan(right.y,right.x)
+    local state = self.circle
+    if not state or state.kind ~= kind then
+        self.circle = {kind=kind,angle=angle,turn=0,distance=0,time=0,steps=0}
+        return
+    end
+    local change = math.atan(math.sin(angle-state.angle),math.cos(angle-state.angle))
+    if math.abs(change) > math.rad(60) then self.circle = nil; return end
+    state.angle = angle
+    state.turn = state.turn+change
+    if math.abs(change) >= math.rad(3) then state.steps = state.steps+1 end
+    state.distance = state.distance+right.horizontal*dt
+    state.time = state.time+dt
+    if state.time > 0.8 then self.circle = nil; return end
+    if state.steps >= 2 and math.abs(state.turn) >= math.rad(55) and state.distance >= 10*scale then
+        self.circle = nil
+        return kind
+    end
 end
 
 function Detector:update(dt, inputs, wand, off, scale, heading)
@@ -111,7 +165,8 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     local lastW,lastO,lastHeading = self.priorWand,self.priorOff,self.heading
     self.priorWand,self.priorOff,self.heading = wand,off,heading
     local overhead = wand.z >= (self.above and 10 or 20) and wand.x > 4
-    if overhead and not self.above then self.armedUntil = self.time+2 end
+    if overhead and not self.above and not inputs.wandGrip and not inputs.wandTrigger
+        and not inputs.offGrip and not inputs.offTrigger then self.armedUntil = self.time+2 end
     self.above = overhead
     if not lastW then return nil,false end
 
@@ -126,43 +181,94 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         and not (wand.x < 22 and wand.z > -17)
     self.blockTime = forehead and (self.blockTime or 0)+dt or 0
     local block = self.blockTime >= 0.07 and not inputs.wandTrigger and not inputs.offTrigger
+        and not inputs.wandGrip and not inputs.offGrip
 
-    local action = self:curse(inputs,right,left,wand,scale)
-    local rightSwipe = swipe(right,wand,200*scale)
+    local bare = not inputs.wandTrigger and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip and not block
+    if not bare then self.bareReady = false
+    elseif right.speed < 90*scale then self.bareReady = true end
+    local action
+    local wandTrigger = inputs.wandTrigger and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip
+    local offTrigger = inputs.offTrigger and not inputs.wandTrigger and not inputs.wandGrip and not inputs.offGrip
+    if not inputs.wandTrigger then self.wandUsed = false end
+    if not inputs.offTrigger then self.offUsed = false end
+    if inputs.wandTrigger and not wandTrigger then self.wandUsed = true end
+    if inputs.offTrigger and not offTrigger then self.offUsed = true end
+    local wandPressed = wandTrigger and not self.wandPress
+    local wandReleased = not inputs.wandTrigger and self.wandPress
+    local lumosPose = wand.z >= 20 and wand.x > 4 and wand.fz >= 0.90
+        and math.abs(wand.px) < 0.48 and right.speed <= 45*scale
+    self.wandPress = inputs.wandTrigger
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz >= 0.50 and wand.px < -0.48 and right.speed >= 174*scale
-    if inputs.offTrigger and not action then
-        action = SETS[swipe(left,off,100*scale)]
-    end
-    if inputs.wandTrigger and not action then
-        local circle = right.horizontal >= 100*scale and right.horizontal <= 200*scale
-            and right.horizontal >= math.abs(right.z)*1.5
-        if circle and wand.fz >= 0.90 then action = "revelio"
-        elseif circle and wand.fz <= -0.80 then action = "compass"
-        elseif rightSwipe == "right" then action = "slot1"
-        elseif right.x > 0 and depth and right.speed >= 316*scale and wand.fz > -0.30 then action = "slot3"
-        elseif wand.fz >= 0.50 and wand.fz <= 0.80 and wand.px > 0.48
-            and right.speed >= 174*scale then action = "slot2"
-        elseif pull then action = "slot4"
-        elseif overhead then action = "lumos" end
-    elseif inputs.wandGrip and not inputs.offGrip and not action then
-        if self.armedUntil and self.time <= self.armedUntil and right.z <= -316*scale
-            and dominant(right.z,right.x,right.y) then
-            self.armedUntil = nil
-            action = "ancient"
-        elseif pull and not (depth and right.speed >= 316*scale) then
-            action = "throw"
+        and right.x < -0.5*math.max(math.abs(right.y),math.abs(right.z))
+
+    if inputs.wandTrigger or inputs.offTrigger then
+        -- Trigger families cannot complete a previously armed two-hand curse.
+        self.pending = {}
+        self.leftBack,self.rightBack,self.rightForward = false,false,false
+        self.leftShake,self.rightShake,self.lastShake = false,false,false
+        self.leftShakeDirection,self.rightShakeDirection = nil,nil
+        self.leftShakeReversal,self.rightShakeReversal = nil,nil
+        if not wandTrigger or self.wandUsed then
+            self.lumosHold,self.circle = nil,nil
+        elseif wandPressed then
+            -- Raise and aim first, then hold RT steadily. Moving into the high
+            -- zone with an already-held trigger never activates Lumos.
+            self.lumosHold = lumosPose and 0 or nil
         end
-    elseif not inputs.wandGrip and not inputs.offGrip and not inputs.wandTrigger and not inputs.offTrigger
-        and not action and not block then
-        if not depth and rightSwipe ~= "right" and rightSwipe ~= "left" and right.speed >= 316*scale
-            and (math.abs(wand.fz) < 0.70 or math.abs(right.z) > 150*scale) then action = "basic" end
+        if wandTrigger and not self.wandUsed then
+            if self.lumosHold then
+                if not lumosPose then
+                    self.lumosHold = nil
+                else
+                    self.lumosHold = self.lumosHold+dt
+                end
+            end
+            if not action then action = self:circleAction(right,wand,scale,dt) end
+            if not action then
+                local diagonalPush = right.x > 0 and right.z < -0.30*right.x
+                    and math.abs(right.z) >= math.abs(right.y)
+                if swipe(right,wand,200*scale) == "right" then action = "slot1"
+                elseif diagonalPush and wand.fz >= 0.50 and wand.fz <= 0.80 and wand.px > 0.48
+                    and right.speed >= 174*scale then action = "slot2"
+                elseif right.x > 0 and depth and right.speed >= 316*scale and wand.fz > -0.30 then action = "slot3"
+                elseif pull then action = "slot4" end
+            end
+        elseif offTrigger and not self.offUsed then
+            action = SETS[swipe(left,off,100*scale)]
+        end
+    else
+        -- Commit Lumos only when the deliberate stationary press is released.
+        -- A subsequent pull/thrust during the same press cancels the candidate.
+        if wandReleased and bare and lumosPose and self.lumosHold and self.lumosHold >= 0.30 then
+            action = "lumos"
+        end
+        self.lumosHold,self.circle = nil,nil
+        if not action then action = self:curse(inputs,right,left,wand,scale) end
+        if inputs.wandGrip and not inputs.offGrip and not action then
+            if self.armedUntil and self.time <= self.armedUntil and right.z <= -316*scale
+                and dominant(right.z,right.x,right.y) then
+                self.armedUntil = nil
+                action = "ancient"
+            elseif pull and not (depth and right.speed >= 316*scale) then
+                action = "throw"
+            end
+        elseif not inputs.wandGrip and not inputs.offGrip and not action and not block then
+            -- Bare lateral/downward strikes are valid basic attacks. Straight
+            -- reaches and upward preparation motions are excluded.
+            local strike = right.z < -150*scale or math.abs(right.y) >= 180*scale
+            if self.bareReady and not depth and strike and right.speed >= 240*scale and wand.x >= 10
+                and wand.z < 0 and wand.z > -85 then action = "basic" end
+        end
     end
 
     local entered = action and action ~= self.lastAction
     self.lastAction = action
     if entered and self.time >= (self.cooldown[action] or 0) then
         self.cooldown[action] = self.time+COOLDOWNS[action]
+        if wandTrigger then self.wandUsed = true end
+        if offTrigger then self.offUsed = true end
+        if action == "basic" then self.bareReady = false end
         return action,block
     end
     return nil,block

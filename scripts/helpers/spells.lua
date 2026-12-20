@@ -1032,10 +1032,6 @@ function M.castSpell(pawn, spellName, muteVoice)
 end
 
 
-function M.castNaturalBasic(pawn)
-    castPewPew(pawn, false)
-end
-
 function M.castNaturalSpell(pawn, spellName)
     if spellName == "Spell_Lumos" then
         local wand = getWand(pawn)

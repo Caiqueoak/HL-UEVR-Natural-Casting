@@ -45,6 +45,19 @@ for _,hz in ipairs({30,72,120}) do
         stroke()
         gestures.resetFlickGesture(hand)
         for _=1,math.ceil(hz*0.7) do assert(not sample(),"Reset prevents a stale up flick") end
+
+        gestures.resetFlickGesture(hand)
+        pose.height,pose.angle=1.2,0
+        for _=1,math.ceil(0.1*hz) do sample() end
+        local downCount=0
+        for i=1,math.ceil(0.07*hz) do
+            pose.height=1.2-i*dt*0.3
+            pose.angle=-math.rad(i*dt*800)
+            local down,up=gestures.getFlickGestures(dt,hand)
+            assert(not up)
+            if down then downCount=downCount+1 end
+        end
+        assert(downCount==1,"One immediate down-flick at "..hz.." Hz")
     end
 end
 print("Original raw wrist flick and reset checks passed at 30/72/120 Hz")

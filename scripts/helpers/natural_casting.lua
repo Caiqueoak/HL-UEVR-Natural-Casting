@@ -12,14 +12,14 @@ local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_I
     avada="Spell_Avadakedavra"}
 
 M.reference = {
-    "Basic Cast: swing the wand without a trigger or grip. Start at chest height; aim the tip independently of the hand height.",
-    "Hold the wand trigger at chest height for slots: swipe right (1), push with palm outward (2), thrust straight ahead (3), or pull with palm inward (4). Tilt the wand up for push and pull.",
+    "Basic Cast: at chest height, flick the wrist sharply down or swing across, without a trigger or grip. Return to rest between strikes.",
+    "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), thrust straight ahead (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
-    "Hold the wand trigger: move horizontally with the wand pointed up (Revelio) or down (compass). Raise it above the head for Lumos.",
+    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For Lumos, raise the hand 20 cm above the eyes, aim up with palm sideways, hold the trigger still for 0.3 seconds, then release to cast.",
     "Cancel Lumos, Accio or Wingardium Leviosa: hold the wand trigger, keep your hand below eye level, flick your wrist upward and wait for confirmation. Release the trigger afterwards.",
     "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
     "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",
-    "Crucio: shake both gripped hands. Imperio: pull both gripped hands. Avada Kedavra: pull the gripped offhand and thrust the gripped wand hand. Pair pulls and thrusts within one second.",
+    "Crucio: shake both gripped hands back and forth. Imperio: pull both gripped hands. Avada Kedavra: pull the gripped offhand and thrust the gripped wand hand. Pair pulls and thrusts within one second.",
     "Point the wand controller down and press its grip to draw or holster the wand using the original HL_UEVR gesture.",
     "With the 3D wheel and handheld gadgets enabled, grip at the left chest with the left hand to take Wiggenweld, or at the right chest to take the selected item. Lift held potions to your mouth.",
     "Press R3 for the game's native lock-on in Manual Targeting mode; flick the right stick to change targets.",
@@ -70,17 +70,17 @@ function M.install(deps)
     local ready, settling = false, 0.3
     local wandClaim,offClaim = "natural_wand","natural_offhand"
     local stickThreshold = 18500
-    local flickHand, cancelledTrigger
+    local flickHand, flickMode, cancelledTrigger
 
-    local function stopCancelFlick()
+    local function stopWristFlick()
         if flickHand then
-            deps.resetCancelFlick(flickHand)
-            flickHand = nil
+            deps.resetWristFlick(flickHand)
+            flickHand, flickMode = nil, nil
         end
     end
 
     local function clear()
-        stopCancelFlick()
+        stopWristFlick()
         detector:reset()
         ready,inputs,block,pulse = false,nil,false,nil
         settling = 0.25
@@ -106,7 +106,9 @@ function M.install(deps)
         deps.allowVoice()
         if action == "basic" then
             if deps.feedback then deps.feedback(nil,"gesture") end
-            deps.basic(context)
+            -- Send a short native RT tap after the physical trigger filter.
+            -- The game executes its regular basic attack, as with a controller.
+            pulse = {action="basic",basic=true}
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
@@ -191,7 +193,7 @@ function M.install(deps)
             end
         end
         if not rt then
-            stopCancelFlick()
+            if flickMode == "cancel" then stopWristFlick() end
             rtStarted,rtOwned = nil,false
             cancelledTrigger = false
         end
@@ -203,9 +205,11 @@ function M.install(deps)
         local offOwned = grip.getOwner(offHand) == offClaim
         local blocked = grip.isPressed(wandHand) and not wandOwned
             or grip.isPressed(offHand) and not offOwned
+        if rt and (lt or wandOwned or offOwned or blocked or physical) then rightRecognized = true end
         inputs = active and not cancelledTrigger and not physical and not blocked and (not rt or rtOwned) and (not lt or ltOwned)
             and {wandTrigger=rt,offTrigger=lt,wandGrip=wandOwned,offGrip=offOwned} or nil
         if not inputs then block = false end
+        if pulse and pulse.basic and (not inputs or rt or lt or wandOwned or offOwned) then pulse = nil end
     end,15)
 
     -- Emit after grip hiding and remapping, so the game sees one unmodified action
@@ -218,7 +222,12 @@ function M.install(deps)
         if pulse then
             pulse.started = pulse.started or now
             local age = now-pulse.started
-            if pulse.modified then
+            if pulse.basic then
+                if age >= 0.12 then pulse = nil; return end
+                if not pulse.sent then log("sent native input for basic") end
+                pad.bRightTrigger = 255
+                pulse.sent = true
+            elseif pulse.modified then
                 if age >= 0.66 then pulse = nil; return end
                 pad.bRightTrigger = 255
                 -- The game distinguishes quick RT taps from a held spell diamond.
@@ -273,30 +282,39 @@ function M.install(deps)
             if setButtons[detected] then leftRecognized = true end
             emit(detected)
         end
-        -- Reuse HL_UEVR's raw wrist flick. Only an otherwise unused wand-trigger
-        -- press below eye level can cancel; the All-in-One gestures keep priority.
-        if inputs and inputs.wandTrigger and not inputs.offTrigger and not inputs.wandGrip
-            and not inputs.offGrip and not rightRecognized and not pulse and wand.z < 0
+        -- The original HL_UEVR wrist detector supplements broad arm strikes.
+        -- A bare down-flick attacks; an up-flick with only RT held cancels.
+        local mode
+        if inputs and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip
+            and not pulse and not block and wand.z < 0 and wand.z > -85 and wand.x >= 10
             and now-voiceAt >= 0.24 then
+            if not inputs.wandTrigger and detector.bareReady then mode = "basic"
+            elseif inputs.wandTrigger and not rightRecognized then mode = "cancel" end
+        end
+        if mode then
             local hand = deps.wandHand()
-            if flickHand ~= hand then
-                stopCancelFlick()
-                deps.resetCancelFlick(hand)
-                flickHand = hand
+            if flickHand ~= hand or flickMode ~= mode then
+                stopWristFlick()
+                deps.resetWristFlick(hand)
+                flickHand, flickMode = hand, mode
             end
-            if deps.cancelFlick(dt, hand) then
+            local down, up = deps.wristFlick(dt, hand)
+            if mode == "basic" and down then
+                detector.bareReady = false
+                emit("basic")
+            elseif mode == "cancel" and up then
                 local name = deps.cancelSpell(context)
                 if name then
                     log("cancelled " .. name)
                     cancelledTrigger, rightRecognized = true, true
                     inputs, block = nil, false
-                    stopCancelFlick()
+                    stopWristFlick()
                     detector:reset()
                     if deps.feedback then deps.feedback(nil,"gesture") end
                 end
             end
         else
-            stopCancelFlick()
+            stopWristFlick()
         end
         if pulse and pulse.started and now-pulse.started > 0.80 then pulse = nil end
     end)
@@ -308,7 +326,7 @@ function M.install(deps)
         end,
         chestGrab = function() return leftChest end,
         voice = function()
-            stopCancelFlick()
+            stopWristFlick()
             voiceAt = now
             pulse = nil
             detector:reset()

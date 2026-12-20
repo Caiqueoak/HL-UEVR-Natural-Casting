@@ -5,6 +5,8 @@
 - Added the original HL_UEVR upward wrist flick for cancelling continuous Lumos, Accio and Wingardium spells during natural casting, using the wand trigger below eye level.
 - Updated the gesture reference and illustrated guide with recommended hand height, aim direction and cancellation steps.
 - Added adapter regression coverage for trigger ownership, interruption and success-only feedback.
+- Fixed the basic-attack path to send a short native RT pulse only after a recognized motion. Restored lateral strikes and added the original downward wrist-flick recognition.
+- Require a deliberate stationary Lumos pose and trigger release before casting, one cast per trigger press, distinct forward/down and backward slot gestures, an actual curved path for circle spells, and two-hand direction reversals for Crucio.
 
 ## 0.1.0-alpha.8
 

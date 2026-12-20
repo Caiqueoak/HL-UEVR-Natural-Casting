@@ -810,16 +810,12 @@ local naturalSession = naturalCasting.install({
             (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
     end,
     allowVoice = spells.allowNaturalSpellVoice,
-    basic = spells.castNaturalBasic,
     spell = spells.castNaturalSpell,
     slotFeedback = spells.getNaturalSlotFeedback,
     feedback = safeNaturalFeedback,
     trail = spells.setNaturalWandTrail,
-    cancelFlick = function(dt, hand)
-        local _, up = gestures.getFlickGestures(dt, hand)
-        return up
-    end,
-    resetCancelFlick = gestures.resetFlickGesture,
+    wristFlick = gestures.getFlickGestures,
+    resetWristFlick = gestures.resetFlickGesture,
     cancelSpell = spells.cancelContinuousActiveSpells,
 })
 

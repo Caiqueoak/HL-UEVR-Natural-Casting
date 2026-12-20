@@ -21,9 +21,11 @@ The motion tests exercise the detector at 30, 72 and 120 Hz. The adapter suite r
 
 Physical controller tolerances, native action response and gameplay compatibility remain pending.
 
-## Alpha.9 cancellation
+## Alpha.9 gesture review and cancellation
 
 `tests/cancel_flick.lua` drives the original raw wrist detector at 30, 72 and 120 Hz for both hands, including reset of an unconfirmed stroke. The adapter tests an original upward-flick confirmation with a solo wand trigger below eye level, success-only feedback, suppression of further casts until trigger release, context loss, an offhand modifier, and voice interruption. The native cancellation helper recognizes only Lumos, Accio and Wingardium Leviosa and clears Accio beam effects. In the headset, activate each spell using both voice and motion where available. With the hand at chest height, press the wand trigger, pivot the wrist sharply up and hold for confirmation. Release and lower the wand slowly. Check normal spells, basic attack, menus and the same motion with no active continuous spell. Test aiming at targets above you with the hand at chest height.
+
+The software traces cover lateral and downward basic attacks, short raw down-flick dispatch, neutral rearming, straight reaches without attacks, one cast per trigger press, the deliberate stationary Lumos pose, high-target slot 4 with RT already held, slot 2 diagonal versus slot 3 straight, both circles versus straight motion, conflicting modifiers, and Crucio direction reversal. The adapter sends a short native RT pulse only after a recognized bare strike; physical RT remains captured. Verify the native shot in the headset while standing and moving, then test aim at high targets, release recovery, and rapid alternating spells. Diagnostic records distinguish recognition (`recognized basic`) from delivery (`sent native input for basic`).
 
 ## Alpha.7 incremental acceptance
 

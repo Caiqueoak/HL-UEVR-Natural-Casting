@@ -17,7 +17,7 @@ local applied,basics=0,0
 local feedback,trail={},{false,false}
 local valid,enabled,tracked=true,true,true
 local player={}
-local flick, activeSpell, cancelled, flickSamples, flickResets = false, nil, 0, 0, 0
+local flick, activeSpell, cancelled, flickSamples, flickResets = nil, nil, 0, 0, 0
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x)
@@ -46,22 +46,21 @@ local session=casting.install({
     context=function() return valid and player or nil end,
     allowBlock=function() return true end,
     allowVoice=function() applied=applied+1 end,
-    basic=function(pawn) assert(pawn==player); basics=basics+1 end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
     feedback=function(name,reason) feedback[#feedback+1]={name,reason} end,
     slotFeedback=function(pawn,slot) assert(pawn==player); return "Spell_Test", slot==2 and "cooldown" or "gesture" end,
     trail=function(owned,held) trail={owned,held} end,
-    cancelFlick=function(_,hand)
+    wristFlick=function(_,hand)
         assert(hand==Handed.Right)
         flickSamples=flickSamples+1
-        local up=flick
-        flick=false
-        return up
+        local direction=flick
+        flick=nil
+        return direction=="down",direction=="up"
     end,
-    resetCancelFlick=function(hand)
+    resetWristFlick=function(hand)
         assert(hand==Handed.Right)
         flickResets=flickResets+1
-        flick=false
+        flick=nil
     end,
     cancelSpell=function(pawn)
         assert(pawn==player)
@@ -73,7 +72,7 @@ local session=casting.install({
     end,
 })
 
-local previous,triggerHold=0,0
+local previous,triggerHold,previousRT=0,0,0
 local function frame(rt,lt,buttons,user)
     local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbRX=0,sThumbRY=0}}
     pre(0,user or 0,state)
@@ -83,7 +82,8 @@ local function frame(rt,lt,buttons,user)
     triggerHold=pad.bRightTrigger > 128 and triggerHold+1/72 or 0
     local rising=pad.wButtons & ~previous
     if rising~=0 and (user or 0)==0 then plays[#plays+1]={rising,pad.bRightTrigger,triggerHold} end
-    previous=pad.wButtons
+    if pad.bRightTrigger>128 and previousRT<=128 and (user or 0)==0 then basics=basics+1 end
+    previous,previousRT=pad.wButtons,pad.bRightTrigger
     return pad
 end
 
@@ -117,7 +117,16 @@ frames(25)
 local beforeBasic=basics
 for i=1,8 do pose(37,23,-12-5*i,-20,0); frame() end
 frames(25)
-assert(basics==beforeBasic+1,"Bare motion still casts one basic attack")
+assert(basics==beforeBasic+1,"Bare motion sends one native basic attack pulse")
+assert(frame().bRightTrigger==0,"The synthetic attack releases the game trigger")
+pose(38,24,-30)
+frames(30)
+beforeBasic=basics
+flick="down"
+frame()
+frames(15)
+assert(basics==beforeBasic+1,"Upstream down-flick also sends a native basic attack")
+frames(20)
 local slots={
     {{34,17,-28,0,0},{0,3.4,0},XINPUT_GAMEPAD_X},
     {{33,24,-15,39,0.56},{1.6,0,-2.4},XINPUT_GAMEPAD_Y},
@@ -218,12 +227,13 @@ frame()
 pose(38,24,-30)
 frames(45)
 activeSpell="Spell_Lumos"
-local samples=flickSamples
+flick="up"
 frames(5)
-assert(flickSamples==samples,"Bare motion does not sample cancellation")
+assert(cancelled==0,"Bare up-flick cannot cancel a spell")
+local samples=flickSamples
 frame(255)
 assert(flickSamples>samples,"A solo owned wand-trigger can sample a flick below eye level")
-flick=true
+flick="up"
 local before=#actions
 local feedbackBefore=#feedback
 frame(255)
@@ -237,7 +247,7 @@ frame()
 pose(38,24,-30)
 frames(30)
 frame(255)
-flick=true
+flick="up"
 feedbackBefore=#feedback
 frame(255)
 assert(cancelled==1 and #feedback==feedbackBefore,"An up flick with no continuous spell is a no-op")
@@ -246,7 +256,7 @@ frame()
 assert(flickResets>resets,"Release discards pending flick recognition")
 activeSpell="Spell_Accio"
 frame(255)
-flick=true
+flick="up"
 valid=false
 frame(255)
 assert(cancelled==1,"Cannot cancel outside gameplay")
@@ -259,14 +269,14 @@ assert(flickSamples==samples,"Offhand modifiers cannot activate cancellation")
 frame()
 frames(40)
 frame(255)
-flick=true
+flick="up"
 session.voice()
 frames(2,255)
 assert(cancelled==1,"Voice clears the pending flick")
 frame()
 frames(40)
 frame(255)
-flick=true
+flick="up"
 frame(255)
 assert(cancelled==2,"A fresh gesture cancels Accio too")
 print("All-in-One 2.1 adapter integration checks passed")
