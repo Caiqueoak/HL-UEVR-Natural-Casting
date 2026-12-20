@@ -17,6 +17,9 @@ local applied,basics=0,0
 local feedback,trail={},{false,false}
 local valid,enabled,tracked=true,true,true
 local player={}
+local individualMode=false
+local receivedAim,aimCaptured
+local aimToken={}
 local flick, activeSpell, cancelled, flickSamples, flickResets = nil, nil, 0, 0, 0
 local wand={visible=true,x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
@@ -39,6 +42,10 @@ local session=casting.install({
     },
     gripPriority=40,
     enabled=function() return enabled end,
+    individual=function() return individualMode end,
+    gestureContext=function() return {cancel=activeSpell~=nil} end,
+    captureAim=function(pawn) assert(pawn==player); aimCaptured=true; return aimToken end,
+    clearAim=function() aimCaptured=false end,
     scale=function() return 1 end,
     diagnostics=function() return false end,
     wandHand=function() return Handed.Right end,
@@ -46,7 +53,7 @@ local session=casting.install({
     context=function() return valid and player or nil end,
     allowBlock=function() return true end,
     allowVoice=function() applied=applied+1 end,
-    spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
+    spell=function(pawn,name,aim) assert(pawn==player); actions[#actions+1]=name; receivedAim=aim end,
     feedback=function(name,reason) feedback[#feedback+1]={name,reason} end,
     slotFeedback=function(pawn,slot) assert(pawn==player); return "Spell_Test", slot==2 and "cooldown" or "gesture" end,
     trail=function(owned,held) trail={owned,held} end,
@@ -292,3 +299,42 @@ flick="up"
 frame(255)
 assert(cancelled==2,"A fresh gesture cancels Accio too")
 print("All-in-One 2.1 adapter integration checks passed")
+
+
+
+-- The new default can use the same adapter without sending native slot pulses.
+individualMode=true
+session.reset()
+pose(38,24,-30)
+wand.py,wand.pz=-1,0
+frames(45)
+local namedBefore=#actions
+local nativeBefore=#plays
+local basicBefore=basics
+frame(255)
+for i=1,18 do pose(38+i*1.8,24,-30); frame(255) end
+assert(#actions==namedBefore,"Individual mode waits for release")
+frame()
+assert(#actions==namedBefore+1 and actions[#actions]=="Spell_Depulso","Named spell dispatched on release")
+assert(aimCaptured and receivedAim==aimToken,"Cast receives the aim captured at trigger start")
+frames(45)
+assert(#plays==nativeBefore and basics==basicBefore,"No slot or basic native pulse from individual casting")
+pose(38,24,-30)
+frames(10)
+frame(255)
+for i=1,18 do pose(38,24+i*1.8,-30); frame(255) end
+session.voice()
+frame()
+frames(40)
+assert(#actions==namedBefore+1,"Voice invalidates the entire captured trajectory")
+pose(38,24,-30)
+frames(8)
+frame(255)
+for i=1,18 do pose(38,24+i*1.8,-30); frame(255) end
+tracked=false
+frame(255)
+tracked=true
+frame()
+frames(45)
+assert(#actions==namedBefore+1,"Tracking loss invalidates capture")
+print("Individual adapter dispatch and interruption checks passed")

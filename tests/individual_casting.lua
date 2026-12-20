@@ -1,0 +1,129 @@
+local individual=require("helpers/individual_casting")
+local function pose(x,y,z,pitch,roll)
+    local p,r=math.rad(pitch or 0),math.rad(roll or 0)
+    return {x=x,y=y,z=z,fx=math.cos(p),fy=0,fz=math.sin(p),
+        px=-math.sin(p)*math.sin(r),py=math.cos(r),pz=math.cos(p)*math.sin(r)}
+end
+local function traces(points,hz,ctx,expected,opts)
+    opts=opts or {}
+    local samples,at={},0
+    local off=pose(35,-25,-30)
+    for i=2,#points do
+        local a,b=points[i-1],points[i]
+        local frames=math.ceil((opts.duration or 0.20)*hz)
+        for j=0,frames-1 do
+            local t=j/frames
+            local function v(k) return (a[k] or 0)+((b[k] or 0)-(a[k] or 0))*t end
+            local p=pose(40+v(1),20+v(2),-40+v(3),v(4),v(5))
+            samples[#samples+1]={wand=p,off=off,time=at}
+            at=at+1/hz
+        end
+    end
+    local b=points[#points]
+    samples[#samples+1]={wand=pose(40+b[1],20+b[2],-40+b[3],b[4],b[5]),off=off,time=at}
+    for j=1,math.ceil((opts.hold or 0)*hz) do
+        samples[#samples+1]={wand=samples[#samples].wand,off=off,time=at+j/hz}
+    end
+    local result,reason=individual.classify(samples,ctx or {},1)
+    assert(result==expected,("%d Hz expected %s got %s (%s)"):format(hz,tostring(expected),tostring(result),tostring(reason)))
+end
+for _,hz in ipairs({30,72,120}) do
+    traces({{0,0,0},{-25,0,0}},hz,nil,"Spell_Accio")
+    traces({{0,0,0},{25,0,0}},hz,nil,"Spell_Depulso")
+    traces({{0,0,0},{0,0,25}},hz,nil,"Spell_Levioso")
+    traces({{0,0,0},{0,0,-25}},hz,nil,"Spell_Descendo")
+    traces({{0,0,0},{-7,18,5},{0,36,1}},hz,nil,"Spell_Diffindo")
+    traces({{0,0,0},{0,-30,0}},hz,nil,"Spell_Diffindo")
+    traces({{0,0,0,65},{0,20,20,65}},hz,nil,"Spell_Expelliarmus")
+    traces({{0,0,0},{0,20,0},{0,20,-20}},hz,nil,"Spell_Expulso")
+    traces({{0,0,0},{0,10,20},{0,20,0}},hz,nil,"Spell_Incendio")
+    traces({{0,0,0},{0,10,-20},{0,20,0}},hz,nil,"Spell_Glacius")
+    traces({{0,0,0},{0,20,0},{0,20,20}},hz,nil,"Spell_Wingardium")
+    traces({{0,0,0},{0,20,0},{0,20,-20},{0,0,-20},{0,0,0}},hz,nil,"Spell_Reparo")
+    traces({{0,0,0},{0,0,0,0,80}},hz,{cancel=true},"cancel")
+    traces({{0,0,0},{0,0,0,0,80},{-25,0,0,0,80}},hz,{cancel=true,lock=true},"Spell_Alohomora")
+    traces({{0,0,0},{0,0,0,0,80},{-25,0,0,0,80}},hz,{cancel=true},nil)
+    traces({{0,0,0},{25,0,0,0,80}},hz,{cancel=true},"Spell_TransformationOverland")
+    traces({{0,0,0},{0,0,0,80}},hz,nil,"Spell_ArrestoMomentum",{hold=0.4})
+    traces({{0,0,0,65},{0,0,0,0}},hz,nil,"Spell_Confringo")
+    traces({{0,0,0,65},{0,0,0,0}},hz,{stealth=true},"Spell_Petrificus")
+    traces({{0,0,0},{12,0,-9,0,30},{20,0,2,0,60},{20,0,13,0,80}},hz,nil,"Spell_Flipendo")
+    traces({{0,0,0},{-25,0,0,170}},hz,nil,"Spell_Disillusionment")
+    local function ring(plane,pitch)
+        local points={}
+        for i=0,12 do
+            local a=i*math.pi/6
+            local u,v=12*math.sin(a),12*(math.cos(a)-1)
+            points[#points+1]=plane=="horizontal" and {u,v,0,pitch} or {0,u,v,pitch}
+        end
+        return points
+    end
+    traces(ring("horizontal",85),hz,nil,"revelio",{duration=0.075})
+    traces(ring("horizontal",-85),hz,nil,"compass",{duration=0.075})
+    traces(ring("vertical",0),hz,{room=true},"Spell_Transformation",{duration=0.075})
+    traces(ring("vertical",0),hz,{},nil,{duration=0.075})
+    traces({{0,0,0,0,80},{5,0,15,0,80},{20,0,20,0,80}},hz,{room=true},"Spell_Conjuration")
+    traces({{0,0,0},{0,12,-3},{0,20,-14}},hz,{room=true},nil)
+    traces({{0,0,0},{0,0,0}},hz,nil,nil)
+    traces({{0,0,0},{4,0,0}},hz,nil,nil)
+end
+
+-- No named spell is emitted before release. One overhead entry retains
+-- immediate Lumos, and invalid/competing input cannot finish a pending trace.
+for _,hz in ipairs({30,72,120}) do
+    local capture=individual.new()
+    local off=pose(35,-25,-30)
+    capture:update(1/hz,{},pose(40,20,-40),off,0,true,1,{})
+    for i=0,math.ceil(hz*.25) do
+        assert(capture:update(1/hz,{wandTrigger=true},pose(40+i*25/math.ceil(hz*.25),20,-40),off,0,true,1,{})==nil)
+    end
+    assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})=="Spell_Depulso")
+    assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})==nil)
+    assert(capture:update(1/hz,{wandTrigger=true},pose(45,20,23),off,0,true,1,{})=="lumos")
+    assert(capture:update(1/hz,{wandTrigger=true},pose(45,20,23),off,0,true,1,{})==nil)
+    assert(capture:update(1/hz,{},pose(45,20,23),off,0,true,1,{})==nil)
+    capture:update(1/hz,{wandTrigger=true},pose(45,20,-40),off,0,true,1,{})
+    capture:update(1/hz,{wandTrigger=true,offTrigger=true},pose(65,20,-40),off,0,true,1,{})
+    assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})==nil)
+end
+print("Individual gesture traces passed at 30, 72, 120 Hz")
+
+
+local function contextualStroke(points,side,context,expected,pitch,roll)
+    local list={}
+    for i=2,#points do
+        local a,b=points[i-1],points[i]
+        for j=0,12 do
+            local t=j/12
+            local p=pose(40+a[1]+(b[1]-a[1])*t,20+a[2]+(b[2]-a[2])*t,
+                -40+a[3]+(b[3]-a[3])*t,pitch,roll)
+            if side=="off" then
+                list[#list+1]={wand=pose(40,20,-40),off=p,time=#list/72}
+            else
+                list[#list+1]={wand=p,off=pose(40,-20,-40),time=#list/72}
+            end
+        end
+    end
+    local got,reason=individual.classify(list,context,1)
+    assert(got==expected,("contextual: expected %s got %s (%s)"):format(tostring(expected),tostring(got),tostring(reason)))
+end
+contextualStroke({{0,0,0},{10,0,-5},{20,0,6}},"off",{beast=true},"Spell_Nutritio",0,90)
+contextualStroke({{0,0,0},{0,-20,-7},{0,0,0},{0,-20,-7}},"off",{beast=true},"Spell_Placato")
+contextualStroke({{0,0,0},{-12,0,-9},{-20,0,4}},"wand",{beast=true},"Spell_Sanctuarium",30,90)
+contextualStroke({{0,0,0},{10,0,-5},{20,0,6}},"off",{},nil,0,90)
+-- Mirror player-left into the wand-side reference; head turns preserve the
+-- original horizontal plane rather than changing the direction of the stroke.
+local capture=individual.new()
+capture:update(1/72,{},pose(40,-20,-30),pose(40,20,-30),0,false,1,{})
+for i=0,24 do
+    local yaw=0.25*i/24
+    local worldX,worldY=40,-20-i
+    local p=pose(math.cos(yaw)*worldX+math.sin(yaw)*worldY,
+        -math.sin(yaw)*worldX+math.cos(yaw)*worldY,-30)
+    p.fx,p.fy=math.cos(yaw),-math.sin(yaw)
+    p.px,p.py=math.sin(yaw),math.cos(yaw)
+    local off=pose(math.cos(yaw)*40+math.sin(yaw)*20,-math.sin(yaw)*40+math.cos(yaw)*20,-30)
+    capture:update(1/72,{wandTrigger=true},p,off,yaw,false,1,{})
+end
+assert(capture:update(1/72,{},pose(40,-44,-30),pose(40,20,-30),.25,false,1,{})=="Spell_Diffindo")
+print("Contextual and mirrored heading traces passed")

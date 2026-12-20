@@ -184,7 +184,7 @@ function Detector:verticalSlot(wand,scale)
     return z >= 12*scale and dominant(z,x,y) and math.abs(wand.fz)<0.5
 end
 
-function Detector:update(dt, inputs, wand, off, scale, heading)
+function Detector:update(dt, inputs, wand, off, scale, heading, individual)
     if not inputs or not wand or not off or not (dt > 0 and dt <= 0.1) then
         self:reset()
         return nil,false
@@ -239,7 +239,9 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         if not wandTrigger or self.wandUsed then
             self.circle,self.slotStroke = nil,nil
         end
-        if wandTrigger and not self.wandUsed then
+        if wandTrigger and individual then
+            self.circle,self.slotStroke = nil,nil
+        elseif wandTrigger and not self.wandUsed then
             if self.lumosAbove then action = "lumos" end
             if not action then action = self:circleAction(right,wand,scale,dt) end
             if not action then
@@ -282,3 +284,4 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
 end
 
 return M
+

@@ -43,7 +43,7 @@ local mechanisms = require('libs/mechanisms')
 local tutorial = require('libs/tutorial')
 -- Use a new state ID because page numbers from the previous guide changed.
 local t = tutorial.new({
-    id = "natural_casting_pt_br",
+    id = "natural_casting_pt_br_individual",
     openKey = "F4",
     interactionPrompt = "Acione o gatilho esquerdo perto dos olhos ou pressione F4",
     labels = {
@@ -114,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.11"
+local versionTxt = "v2.1.1 Natural Casting alpha.12"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -423,6 +423,7 @@ local configDefinition = {
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
                 { widgetType = "checkbox", id = "natural_casting_enabled", label = "Enable", initialValue = true },
+                { widgetType = "checkbox", id = "natural_individual_casting", label = "Individual Casting (release RT)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster", initialValue = true },
@@ -791,6 +792,10 @@ local naturalSession = naturalCasting.install({
     grip = grip,
     gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
     enabled = naturalEnabled,
+    individual = function() return configui.getValue("natural_individual_casting") ~= false end,
+    gestureContext = spells.getIndividualGestureContext,
+    captureAim = spells.captureNaturalAim,
+    clearAim = spells.clearNaturalAim,
     scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
     log = castingDiagnostic,
@@ -859,6 +864,7 @@ gestures.registerFlickUpCallback(function(_, hand)
         spells.cancelContinuousActiveSpells(getSpellPawn())
     end
 end, false, false)
+configui.onCreateOrUpdate("natural_individual_casting", function() naturalSession.reset() end)
 configui.onCreateOrUpdate("natural_casting_enabled", function()
     naturalSession.reset()
     configui.setHidden("enable_stick_casting", naturalEnabled())
@@ -1853,3 +1859,4 @@ end)
 uevr.params.sdk.callbacks.on_script_reset(function()
 	cleanup()
 end)
+

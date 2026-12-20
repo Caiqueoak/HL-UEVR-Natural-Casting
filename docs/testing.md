@@ -50,3 +50,10 @@ The diagnostic JSON is a local bounded trace of commands and outcomes; it is wri
 ## Alpha.8 cutscene modes
 
 `tests/cutscene_mode.lua` verifies all four settings, adjustments within an active scene, idempotent callbacks, invalid depth clamping, restoration on exit and script reset. During headset acceptance, compare both eyes in the same dialogue scene using each mode. Cinema 3D is experimental on Virtual Desktop because [UEVR issue #409](https://github.com/praydog/UEVR/issues/409) reports double vision for its 2D screen at nonzero depth. Try Cinema 2D first; if the 3D scene is preferable, test VR Reduced Depth around 0.35. Confirm gameplay depth and presentation return afterward. The global rendering method is unchanged; the selector does not switch the renderer during gameplay.
+
+
+## Alpha.12 individual casting acceptance
+
+`tests/individual_casting.lua` checks full paths, simple and compound strokes, roll versus translation, circles, context gating, mirrored handedness, head yaw, no-motion rejection and 30/72/120 Hz. `tests/natural_adapter.lua` covers default-mode dispatch simulation, initial aim capture, release-only named casts, voice interruption, tracking loss and legacy slot fallback.
+
+On Quest 3S, first validate voice and the slot fallback. Select Individual Casting. For each spell, record expected action, recognized action, native effect and feedback. Repeat with bent and extended arms, high/low aim, small/large motions, both horizontal slash directions, and recovery/locomotion movements. Compare Diffindo with Levioso/Expelliarmus, Incendio with Glacius, Flipendo with Wingardium, Depulso with Confringo, and Alohomora with Cancel and Transformation. For a lock with no recognized lock class, use the native prompt/voice rather than relaxing the guard indiscriminately. Test named spells against both locked and unlocked targets and cooldowns. Confirm captured aim when final tip orientation differs; check that ongoing Wingardium resumes live aim. Measure correct, rejected and miscast attempts per class; synthetic traces do not establish physical accuracy.

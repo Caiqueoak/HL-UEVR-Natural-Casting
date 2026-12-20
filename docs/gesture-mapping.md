@@ -2,6 +2,45 @@
 
 Press **F4** after injection to open the illustrated tutorial. Press **A** on the cover if it appears. The right grip advances, the left grip goes back, and **B** closes the guide.
 
+## Individual Casting (default in alpha.12)
+
+Aim at the target first, hold RT, perform one compact gesture, then release RT. One trigger press produces at most one spell. Lumos still activates immediately on entering the original overhead zone. Use R3 native lock when appropriate. Initial wand aim is captured briefly for named casts; the final wrist orientation need not point at the target. A missed or ambiguous trace does not cast. The four-slot mode remains available by disabling **Individual Casting** in Hogwarts Legacy Config.
+
+| Spell | Gesture and orientation |
+| --- | --- |
+| Accio | Pull toward the chest; relaxed palm toward yourself. |
+| Depulso | Push straight forward; relaxed palm outward. |
+| Descendo | Move the forearm straight down. |
+| Flipendo | Scoop down then up with a deliberate axial wrist rotation. |
+| Diffindo | Horizontal slash either direction; wand roughly horizontal; bent or extended arm. |
+| Expelliarmus | Diagonal upward slash with tip inclined upward. |
+| Confringo | Forward wrist snap, minimal arm translation. |
+| Bombarda | Compact outward then downward L. |
+| Incendio | Small inverted V. |
+| Glacius | Small V. |
+| Levioso | Straight upward lift; palm upward is a comfortable cue, not mandatory. |
+| Arresto Momentum | Rotate tip upright and hold momentarily. |
+| Transformation | Push while rotating around the wand axis. |
+| Wingardium Leviosa | Outward then upward L. |
+| Reparo | Small square with closed path. |
+| Lumos | Original overhead zone, RT held; immediate. |
+| Revelio | Horizontal circle, tip up. |
+| Magic compass | Horizontal circle, tip down. |
+| Disillusionment | Pull toward chest while pointing wand toward yourself. |
+| Alohomora | Turn like a key, then pull. Requires a positively identified lock interaction. |
+| Cancel | Stationary axial wrist twist; only while Lumos, Accio or Wingardium is active. |
+| Petrificus Totalus | Forward tip flick under Disillusionment; the game's stealth takedown validates the target. |
+| Conjuring | Lift then extend, palm up, in the Room of Requirement. |
+| Altering | Vertical circle, in the Room of Requirement. |
+| Evanesco | Outward/downward dismissive sweep with palm outward, in the Room of Requirement. |
+| Beast Feed | With RT, use the offhand for an underhand offering; beast context only. |
+| Beast Brush | With RT, brush back and forth with the offhand; beast context only. |
+| Nab-Sack | Underhand scoop toward yourself; beast context only. |
+
+Basic Cast, Protego/Stupefy, Ancient Magic, curses, holster, chest retrieval, mounts and voice retain the existing controls below. The PT-BR tutorial displays side, rear and overhead articulated figures. The gestures are experimental until accepted in a physical Quest session. In particular, lock/creature context is conservative; use voice/native interactions if a game target does not expose the expected context. Never substitute a guessed spell on an ambiguous trajectory.
+
+## Four-slot fallback and shared controls
+
 The controls below describe a right-handed wand. Directions are relative to your headset. The chest and potion interactions use the physical left hand.
 
 | Action | What to do |
@@ -69,3 +108,4 @@ Select the scene presentation in Hogwarts Legacy Config. The choice applies only
 | Native VR | Original profile behavior |
 
 The previous gameplay depth and UI presentation are restored on exit. Cinema 3D may show double vision with Virtual Desktop; switch to Cinema 2D if that occurs.
+
