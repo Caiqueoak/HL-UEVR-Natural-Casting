@@ -4,6 +4,7 @@ An experimental Hogwarts Legacy VR profile based on JBusfield's HL_UEVR v2.1.1.
 
 - [Download experimental builds](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases)
 - [Gesture mapping](docs/gesture-mapping.md)
+- [Project handoff and movement options (PT-BR)](docs/handoff.md)
 - [Installation and rollback](docs/installation.md)
 - [Build, tests and headset acceptance](docs/testing.md)
 - [Upstream sources and licensing](docs/upstream.md)
