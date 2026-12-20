@@ -23,4 +23,6 @@ Alpha.9 integrates the original upward-flick cancellation recognizer while prote
 
 Alpha.10 addresses the headset report of Slot 1/3 overlap, Lumos timing, and basic-attack visibility. Synthetic traces test the extended-arm sweep, overhead hold, and out-of-view flick rejection. Physical confirmation remains pending.
 
+Alpha.11 changes Slot 3 to a waist-to-chest upward swipe and restores the source All-in-One Lumos upper-area trigger. Headset verification remains pending.
+
 See the [handoff](docs/handoff.md) to resume.

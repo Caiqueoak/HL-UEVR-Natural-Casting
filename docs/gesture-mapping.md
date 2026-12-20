@@ -9,12 +9,12 @@ The controls below describe a right-handed wand. Directions are relative to your
 | Basic Cast | Keep the wand in your view and snap the wrist sharply downward or diagonally down, with no trigger or grip. Pause between strikes. |
 | Slot 1 | Hold the wand trigger and swipe right with the controller roughly horizontal. |
 | Slot 2 | Hold the wand trigger, tilt the tip moderately upward, and push forward and diagonally down with the palm facing away. |
-| Slot 3 | Hold the wand trigger and thrust straight forward. |
+| Slot 3 | Hold the wand trigger and swipe upward from waist to chest, keeping the wand horizontal. Finish below eye level. |
 | Slot 4 | Hold the wand trigger, tilt the controller upward, and pull quickly with the palm facing in. |
 | Spell sets | Hold the offhand trigger and swipe with that hand. Up selects 1, right 2, down 3 and left 4. |
 | Revelio | Hold the wand trigger at chest height, palm sideways, point the tip nearly straight up and draw a horizontal curve. |
 | Magic compass | Hold the wand trigger at chest height, palm sideways, point the tip down and draw a horizontal curve. |
-| Lumos | Hold the wand hand above your head with the trigger held for about half a second. It casts during the hold. Repeat or use the cancellation gesture to extinguish it. |
+| Lumos | Hold the trigger with the wand hand 20 cm above eye level. Lumos activates on entering that zone, following the original All-in-One upper-area gesture. Repeat or use the cancellation gesture to extinguish it. |
 | Cancel continuous spell | Hold the wand trigger with your hand at chest height and palm sideways. Snap the wrist upward, lift the hand slightly, hold the trigger for about half a second, then release. Cancels active Lumos, Accio or Wingardium Leviosa, regardless of casting source. |
 | Protego | Hold the offhand in front of your forehead. Maintain the pose for a valid Stupefy counter. |
 | Ancient Magic Throw | Hold the wand grip, tilt the wand upward, and pull quickly with the palm facing in. |
@@ -27,7 +27,7 @@ The controls below describe a right-handed wand. Directions are relative to your
 | Drink a held potion | Keep holding the bottle in the left hand and bring it to your mouth. |
 | Draw or stow the wand | Point the wand controller down and press the grip, using the original HL_UEVR holster. The legacy hip-zone gesture remains selectable by disabling Original Wand Holster. |
 
-For Basic Cast, slots 1–4, Revelio, the magic compass and Ancient Magic Throw, start at chest height, below eye level. Aim the wand tip toward the target independently of the hand height. For slots 2 and 4, tilt the tip upward (at least about 30°); for slot 2 use a moderate incline up to about 53°. Revelio points almost vertically up, and the compass almost vertically down. Lumos activates after an overhead dwell even if RT was already held. Slot 3 starts with a bent elbow, requires a forward extension, and rejects significant lateral movement. Slot 1 uses the lateral path. For high targets, keep the hand near the chest and point the tip toward the target; use R3 lock when appropriate. Protego uses the offhand in front of the forehead. Release trigger modifiers between casts; simultaneous trigger families do not select spells.
+For Basic Cast, slots 1–4, Revelio, the magic compass and Ancient Magic Throw, start at chest height, below eye level. Aim the wand tip toward the target independently of the hand height. For slots 2 and 4, tilt the tip upward (at least about 30°); for slot 2 use a moderate incline up to about 53°. Revelio points almost vertically up, and the compass almost vertically down. Lumos uses the original +20 cm entry and +10 cm exit zone. Slot 3 completes an upward swipe below eye level. Slot 1 uses the lateral path. A continuous lift into the overhead zone activates Lumos instead of slot 3. For high targets, keep the hand near the chest and point the tip toward the target; use R3 lock when appropriate. Protego uses the offhand in front of the forehead. Release trigger modifiers between casts; simultaneous trigger families do not select spells.
 
 Enable the 3D potion wheel and **Left Grip Creates Selected Gadget in Hand** for chest retrieval. A short offhand trigger tap still opens the HL_UEVR wheel. Use a deliberate held trigger for spell sets. A double tap keeps the mount wheel available.
 

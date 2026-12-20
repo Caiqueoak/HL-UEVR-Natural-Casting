@@ -10,4 +10,6 @@ Alpha.9 uses the upstream raw flick detector for continuous-spell cancellation. 
 
 Alpha.10 observes a 100 ms initial stroke for slots 1 and 3 and requires a retracted starting pose for thrusts. Lumos fires during a 450 ms overhead dwell. Bare attacks use only the upstream wrist flick gated by head-pitch-aware approximate visibility.
 
+Alpha.11 completes a vertical Slot 3 stroke below eye level on slowing or releasing RT. Lumos restores the original All-in-One upper-area thresholds without a dwell, with priority above head height.
+
 Alpha.7 retains the alpha.5 `natural_motion.lua` byte-for-byte. The adapter filters physical trigger shortcuts and supplies feedback and the existing wand particle effect without changing gesture geometry or the native slot dispatch. The spell helper checks the original cooldown interface and calls the optional guarded feedback callback. Manual targeting follows the All-in-One configuration's existing `ActivateAutoTargetSense` pattern, leaves R3 input to the game and avoids overriding the game's destination while a native target is reported. The original voice DLL and Vosk model layout are retained; only phonetic aliases have been added. All individual combat/cinema extensions have configuration toggles. Native API outcomes still require headset verification.

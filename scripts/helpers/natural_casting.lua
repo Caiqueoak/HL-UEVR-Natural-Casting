@@ -13,9 +13,9 @@ local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_I
 
 M.reference = {
     "Basic Cast: keep the wand in your view and snap the wrist sharply down or diagonally down, without buttons. Return to rest between strikes.",
-    "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), thrust straight ahead from a bent elbow (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
+    "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), swipe upward from waist to chest, keeping the wand horizontal (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
-    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For Lumos, hold the wand above your head with the trigger pressed for about half a second.",
+    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For Lumos, hold the wand trigger with your hand 20 cm above eye level.",
     "Cancel Lumos, Accio or Wingardium Leviosa: hold the wand trigger, keep your hand below eye level, flick your wrist upward and wait for confirmation. Release the trigger afterwards.",
     "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
     "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",

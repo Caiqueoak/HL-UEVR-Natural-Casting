@@ -47,14 +47,14 @@ end
 
 function Detector:reset()
     self.priorWand,self.priorOff,self.heading = nil,nil,nil
-    self.above,self.armedUntil,self.pending = nil,nil,nil
+    self.above,self.lumosAbove,self.armedUntil,self.pending = nil,nil,nil,nil
     self.leftBack,self.rightBack,self.rightForward = nil,nil,nil
     self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
     self.leftDepth,self.rightDepth,self.blockTime = nil,nil,0
     self.leftShakeDirection,self.rightShakeDirection = nil,nil
     self.leftShakeReversal,self.rightShakeReversal = nil,nil
     self.wandUsed,self.offUsed = false,false
-    self.lumosHold,self.circle,self.slotStroke = nil,nil,nil
+    self.circle,self.slotStroke = nil,nil
     self.bareReady = false
 end
 
@@ -155,8 +155,9 @@ function Detector:circleAction(right, wand, scale, dt)
     end
 end
 
--- Classify the whole initial stroke instead of the first fast frame. An
--- extended arm can move forward briefly while beginning a lateral sweep.
+-- Slot 1 is lateral; Slot 3 is upward within the chest-height zone.
+-- Finish the upward stroke before dispatch so a continuous overhead lift
+-- remains available for Lumos.
 function Detector:slotDirection(wand, prior, move, scale, dt)
     local stroke = self.slotStroke
     if not stroke and move.speed >= 150*scale then
@@ -171,12 +172,16 @@ function Detector:slotDirection(wand, prior, move, scale, dt)
         if y >= 12*scale and dominant(y,x,z) and stroke.peak >= 200*scale and math.abs(wand.fz)<0.5 then
             return "slot1"
         end
-        if stroke.start.x <= 55 and x >= 18*scale and math.abs(y) <= x*0.25
-            and math.abs(z) <= x*0.35 and stroke.peak >= 316*scale and wand.fz > -0.30 then
-            return "slot3"
-        end
+        if move.speed < 70*scale and self:verticalSlot(wand,scale) then return "slot3" end
     end
-    if stroke.time >= 0.28 or move.speed < 70*scale then self.slotStroke = nil end
+    if stroke.time >= 0.8 or move.speed < 70*scale then self.slotStroke = nil end
+end
+
+function Detector:verticalSlot(wand,scale)
+    local stroke = self.slotStroke
+    if not stroke or stroke.start.z >= -15 or wand.z >= 0 or stroke.peak < 200*scale then return false end
+    local x,y,z = wand.x-stroke.start.x,wand.y-stroke.start.y,wand.z-stroke.start.z
+    return z >= 12*scale and dominant(z,x,y) and math.abs(wand.fz)<0.5
 end
 
 function Detector:update(dt, inputs, wand, off, scale, heading)
@@ -217,7 +222,9 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     if not inputs.offTrigger then self.offUsed = false end
     if inputs.wandTrigger and not wandTrigger then self.wandUsed = true end
     if inputs.offTrigger and not offTrigger then self.offUsed = true end
-    local lumosPose = overhead and right.speed <= 90*scale
+    -- Original All-in-One upperAreaRight thresholds: enter +20 cm,
+    -- leave +10 cm relative to the headset, with no wrist angle or dwell.
+    self.lumosAbove = wand.z >= (self.lumosAbove and 10 or 20)
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz >= 0.50 and wand.px < -0.48 and right.speed >= 174*scale
         and right.x < -0.5*math.max(math.abs(right.y),math.abs(right.z))
@@ -230,15 +237,10 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         self.leftShakeDirection,self.rightShakeDirection = nil,nil
         self.leftShakeReversal,self.rightShakeReversal = nil,nil
         if not wandTrigger or self.wandUsed then
-            self.lumosHold,self.circle,self.slotStroke = nil,nil,nil
+            self.circle,self.slotStroke = nil,nil
         end
         if wandTrigger and not self.wandUsed then
-            if lumosPose then
-                self.lumosHold = (self.lumosHold or 0)+dt
-                if self.lumosHold >= 0.45 then action = "lumos" end
-            else
-                self.lumosHold = nil
-            end
+            if self.lumosAbove then action = "lumos" end
             if not action then action = self:circleAction(right,wand,scale,dt) end
             if not action then
                 local diagonalPush = right.x > 0 and right.z < -0.30*right.x
@@ -252,7 +254,8 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
             action = SETS[swipe(left,off,100*scale)]
         end
     else
-        self.lumosHold,self.circle,self.slotStroke = nil,nil,nil
+        if bare and not self.wandUsed and self:verticalSlot(wand,scale) then action = "slot3" end
+        self.circle,self.slotStroke = nil,nil
         if not action then action = self:curse(inputs,right,left,wand,scale) end
         if inputs.wandGrip and not inputs.offGrip and not action then
             if self.armedUntil and self.time <= self.armedUntil and right.z <= -316*scale
@@ -270,7 +273,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     self.lastAction = action
     if entered and self.time >= (self.cooldown[action] or 0) then
         self.cooldown[action] = self.time+COOLDOWNS[action]
-        if wandTrigger then self.wandUsed = true end
+        if wandTrigger then self.wandUsed = true; self.slotStroke = nil end
         if offTrigger then self.offUsed = true end
         if action == "basic" then self.bareReady = false end
         return action,block

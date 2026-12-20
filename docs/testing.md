@@ -21,6 +21,10 @@ The motion tests exercise the detector at 30, 72 and 120 Hz. The adapter suite r
 
 Physical controller tolerances, native action response and gameplay compatibility remain pending.
 
+## Alpha.11 upward swipe and original Lumos
+
+The motion and adapter traces verify Slot 3 upward movement below eye level, rejection of forward thrust, and priority for Lumos when the hand continues overhead. Test the upward swipe at chest height, a continuous overhead raise with RT held, and the cancellation wrist flick at chest height.
+
 ## Alpha.10 headset follow-up
 
 Tests at 30/72/120 Hz cover an extended-arm sweep with initial forward acceleration, genuine thrust, Lumos held overhead with arbitrary wrist orientation, and high-aim pull before dwell. Adapter tests reject bare translations, out-of-view flicks and stale flicks on reentry. The view cone estimates headset visibility from the tracked controller and head orientation; confirm it in the headset.

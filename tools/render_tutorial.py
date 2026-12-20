@@ -152,6 +152,7 @@ def diagram(draw, area, kind):
     layouts={
         "push": ((211,46),(301,115),-0.60,-0.60),
         "thrust": ((165,90),(w-100,90),0.0,0.0),
+        "slot3_up": ((245,124),(245,55),0.0,0.0),
         "pull": ((313,112),(223,49),-0.66,-0.55),
         "swing": ((w-285,45),(w-215,122),0.55,-0.15),
         "lumos": ((200,121),(w-244,34),-1.40,-0.10),
@@ -338,14 +339,14 @@ GESTURE_PAGES={
            "Mais gestos nas páginas 5, 10 e 12–14.", [
     ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Deslize a mão para a direita, mantendo a distância do corpo."),
     ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Com a ponta inclinada para cima e a palma à frente, empurre em diagonal para baixo."),
-    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","thrust","Comece com o cotovelo dobrado e faça uma estocada reta para a frente."),
+    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","slot3_up","Suba a mão da cintura ao peito, com a varinha horizontal. Termine abaixo dos olhos."),
     ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline a ponta para cima e puxe rápido, com a palma voltada para você."),
  ]),
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
            "Para desligar feitiços contínuos, veja a página 4.", [
     ("Ataque básico","SEM GATILHO NEM GRIP","swing","Com a varinha à vista, dê uma chicotada de pulso para baixo ou na diagonal."),
     ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
-    ("Lumos","SEGURE O GATILHO","lumos","Mão acima da cabeça. Segure o gatilho por meio segundo para ativar."),
+    ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
  ]),
  "10.png": ("Poções e controles","Use o grip para segurar ou apertar com o dedo médio.",

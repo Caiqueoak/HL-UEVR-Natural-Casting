@@ -142,7 +142,7 @@ assert(not casting.inView(40,0,-30,0.707,0.707))
 local slots={
     {{34,17,-28,0,0},{0,3.4,0},XINPUT_GAMEPAD_X},
     {{33,24,-15,39,0.56},{1.6,0,-2.4},XINPUT_GAMEPAD_Y},
-    {{18,24,-28,0,0},{5.1,0,0},XINPUT_GAMEPAD_B},
+    {{36,24,-55,0,0},{0,0,3.6},XINPUT_GAMEPAD_B},
     {{60,25,-30,43,-0.56},{-2.9,0,0.6},XINPUT_GAMEPAD_A},
 }
 for _, case in ipairs(slots) do

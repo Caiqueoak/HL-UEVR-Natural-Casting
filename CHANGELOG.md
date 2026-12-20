@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.11
+
+- Replace Slot 3 thrust with a vertical upward swipe completed below eye level.
+- Restore the original All-in-One Lumos upper-area gesture (+20 cm entry, +10 cm exit), prioritizing it over the upward swipe.
+- Update illustrated gesture guide and regression tests.
+
 ## 0.1.0-alpha.10
 
 - Separate lateral Slot 1 and forward Slot 3 by observing the initial stroke path; require a bent-elbow start for Slot 3.
