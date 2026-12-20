@@ -1,8 +1,11 @@
 import unittest
 import tempfile
+import json
 from pathlib import Path
+from unittest.mock import patch
 
 from install_profile import apply_extension_defaults, merge_settings, migrate_cutscene_options, read_json, write_json
+from update_profile import latest_release, version_key, verify_package
 
 
 class MigrationTest(unittest.TestCase):
@@ -62,6 +65,28 @@ class MigrationTest(unittest.TestCase):
                 self.assertEqual(values["natural_cutscene_depth"],.35)
                 self.assertEqual(values["natural_casting_effort"],.9)
                 self.assertEqual(values["voice_min_confidence"],.4)
+
+
+class UpdaterTest(unittest.TestCase):
+    def test_release_order_is_numeric_and_skips_withdrawn_builds(self):
+        releases = [
+            {"tagName": "v0.1.0-alpha.9", "name": "Alpha 9", "isDraft": False},
+            {"tagName": "v0.1.0-alpha.12", "name": "Alpha 12", "isDraft": False},
+            {"tagName": "v0.1.0-alpha.13", "name": "Rolled back", "isDraft": False},
+            {"tagName": "v0.1.0-alpha.14", "name": "Draft", "isDraft": True},
+            {"tagName": "v0.1.0-alpha.11", "name": "Alpha 11", "isDraft": False},
+        ]
+        with patch("update_profile.gh", return_value=json.dumps(releases)):
+            self.assertEqual(latest_release(), "v0.1.0-alpha.12")
+        self.assertGreater(version_key("v0.1.0"), version_key("v0.1.0-rc.2"))
+
+    def test_wrong_checksum_rejected_before_install(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "HogwartsLegacy.zip").write_bytes(b"corrupted")
+            (folder / "HogwartsLegacy.sha256").write_text("0" * 64)
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                verify_package(folder, "v0.1.0-alpha.12")
 
 
 if __name__ == "__main__":

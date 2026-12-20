@@ -17,6 +17,8 @@ Use the existing **Local Profile** for Hogwarts Legacy in Deluxe. Installing a c
 
 ## Upgrade an existing Natural Casting installation
 
+On Windows, double-click [`Update-UEVR.bat`](../Update-UEVR.bat) from the cloned repository with Hogwarts Legacy and UEVR closed. Python 3.11+ and authenticated GitHub CLI (`gh auth login`) must be available on PATH. The updater selects the highest published release version, including prereleases, and skips withdrawn builds. Until alpha.12 is released, it uses the validated alpha.12 GitHub Actions package from run 50663255292. It verifies the ZIP checksum and runtime manifest, caches packages in `%APPDATA%\HL-UEVR-Natural-Casting-Packages`, preserves settings through the existing installer, and creates a verified backup. If the installed build is already current or newer, it leaves the profile intact.
+
 Pass the unmodified ZIP of the installed release as `--baseline` and the new release ZIP as the positional argument. The tool verifies the installed release manifest before migrating your overrides. Add `--diagnostics` to log recognized gestures and unmatched strokes to UEVR's `log.txt`.
 
 Alpha.7 preserves the alpha.5 gesture effort, wand/hand calibration, acoustic model, voice backend and confidence. The installer enables the individual extensions and reopens the updated illustrated tutorial. Each can be disabled in Hogwarts Legacy Config. Optional `python -B tools/tune_vr.py` applies the Quest/RTX graphics baseline with hashed local backups.
