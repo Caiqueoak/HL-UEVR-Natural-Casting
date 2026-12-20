@@ -51,7 +51,6 @@ The diagnostic JSON is a local bounded trace of commands and outcomes; it is wri
 
 `tests/cutscene_mode.lua` verifies all four settings, adjustments within an active scene, idempotent callbacks, invalid depth clamping, restoration on exit and script reset. During headset acceptance, compare both eyes in the same dialogue scene using each mode. Cinema 3D is experimental on Virtual Desktop because [UEVR issue #409](https://github.com/praydog/UEVR/issues/409) reports double vision for its 2D screen at nonzero depth. Try Cinema 2D first; if the 3D scene is preferable, test VR Reduced Depth around 0.35. Confirm gameplay depth and presentation return afterward. The global rendering method is unchanged; the selector does not switch the renderer during gameplay.
 
-
 ## Alpha.12 individual casting acceptance
 
 `tests/individual_casting.lua` checks full paths, simple and compound strokes, roll versus translation, circles, context gating, mirrored handedness, head yaw, no-motion rejection and 30/72/120 Hz. `tests/natural_adapter.lua` covers default-mode dispatch simulation, initial aim capture, completion-triggered named casts, voice interruption, tracking loss and legacy slot fallback.
@@ -65,10 +64,6 @@ This is an experimental diagnostic build, not an accepted release. In Hogwarts L
 
 The session includes relative controller poses, timestamps, handedness, effort, context flags, intended spell, result, candidate distances/conditions, dispatch and feedback events. It contains no audio, credentials or raw UEVR log. Up to 512 traces and 2,000 events per session are kept. When labelled as a basic, defence, ancient or curse action, short 30 Hz shared-detector windows record both controllers and input flags even if no spell matches. Tracking loss, timeouts, early release and rejected moves are logged; quiet idle poses are not saved as attempts.
 
-After the final attempt, wait at least six seconds for the diagnostic flush, close the game, then run in PowerShell:
+## Collect local diagnostics
 
-```powershell
-& "$env:APPDATA\UnrealVRMod\HogwartsLegacy\Sync-NaturalCastingDiagnostics.ps1"
-```
-
-One-time requirement: GitHub CLI (`winget install GitHub.cli`), authenticated via `gh auth login` as an account with repository write access. The user explicitly chose the **public** `gesture-diagnostics` branch. The command uploads structured alpha.13+ session JSON, the installed build manifest (version, commit and file hashes), and casting-related injector log lines with Windows user paths redacted, in small content-addressed files. It does not upload the full injector log or unrelated profile files. Retrying is safe. No token is saved by the mod; GitHub CLI handles authentication. Anyone can read the public branch and Git history; do not upload a session you wish to keep private. Close the game before syncing to avoid a concurrent write.
+Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash reports, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files and raw memory dumps are outside the collection.

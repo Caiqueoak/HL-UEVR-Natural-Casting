@@ -136,7 +136,8 @@ def build(source, output):
                     if name.endswith((".lua", ".json")):
                         data = data.replace(b"\r\n", b"\n")
                     write(name, data)
-                write("Sync-NaturalCastingDiagnostics.ps1", (ROOT / "tools/Sync-NaturalCastingDiagnostics.ps1").read_bytes())
+                for name in ("Collect-Diagnostics.bat", "tools/Collect-NaturalCastingDiagnostics.ps1"):
+                    write(name, (ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
                 write("LICENSE", (ROOT / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
                 for doc in DOCS:
                     source_doc = ROOT / "docs" / f"{doc}.md"
