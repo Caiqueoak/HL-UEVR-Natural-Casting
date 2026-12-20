@@ -2,6 +2,10 @@
 
 ## Estado para retomar
 
+- **Alpha.12 candidata (não instalada/publicada):** modo Individual Casting por padrão, modo de slots alpha.11 opcional. RT captura a trajetória e soltar lança o feitiço identificado; Lumos mantém ativação na zona alta. Alohomora: girar como chave e puxar; Cancelar: giro estacionário; Transformation: giro com empurrada. Consulte [mapa atualizado](gesture-mapping.md).
+- O tutorial PT-BR agora possui nove páginas de figuras articuladas com vistas lateral, traseira e superior, seguidas pela referência antiga. Testes locais Lua a 30/72/120 Hz e migração passaram. CI de empacotamento e aceitação física continuam pendentes. Não confundir os testes sintéticos com precisão real. As regras contextuais de fechadura e criaturas devem ser verificadas no headset.
+- Abaixo está o histórico da alpha.11 e das propostas anteriores; o mapa atualizado substitui as alternativas históricas.
+
 - O repositório é `Caiqueoak/HL-UEVR-Natural-Casting`, branch `main`.
 - A última versão de runtime publicada é [v0.1.0-alpha.11](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases/tag/v0.1.0-alpha.11), commit `bbcb20213ca6703061b2b00711c838c1a43cd93e`. O ZIP publicado e o arquivo local possuem SHA-256 `5720483fe132e7d42c8f2bc7eec23447bf28c133f80f5d224b812f576eef1740`.
 - A [CI da alpha.11](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/50572739317) passou, incluindo build determinístico, sintaxe Lua 5.4, testes de movimento e integração do ZIP e migração de configurações.
@@ -127,3 +131,4 @@ Para continuar desenvolvendo, ler [AGENTS.md](../AGENTS.md), [progress.md](../pr
 5. Só após os resultados, avaliar qual proposta de movimento deve seguir para a próxima versão. Testar regressões a 30/72/120 Hz e repetir com o ZIP distribuído. Registrar build, gesto esperado/obtido e contexto. O diagnóstico `data/natural_casting_diagnostics.json` distingue reconhecimento e envio do comando nativo. Testes de software não comprovam sensibilidade física nem sucesso do feitiço no jogo.
 
 Os arquivos centrais são `scripts/helpers/natural_motion.lua` (classificação), `scripts/helpers/natural_casting.lua` (adapter e entradas), `scripts/helpers/spells.lua` (efeitos/cooldown), `scripts/libs/gestures.lua` (flick original), `scripts/main.lua` (contexto e configuração). O guia é gerado por `tools/render_tutorial.py`. Empacotamento em `tools/build_profile.py`, verificação em `tools/test_profile.py --archive <ZIP>` e migração em `tools/install_profile.py`. O builder usa a árvore Git limpa e a release oficial fixada; atualizar versão, changelog, progress e evidência ao publicar outra versão.
+

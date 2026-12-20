@@ -1,4 +1,21 @@
+# Alpha.13 diagnostic candidate
+
+- Complete gestures while RT is held; log trajectory, candidate gates, intended spell and dispatch events.
+- Relax ordinary directional stroke matching and remove the free-hand movement veto.
+- Use the existing immediate/channeling cast path for individual spells.
+- Add opt-in manual session upload to the public diagnostics branch.
+- Headset validation pending; alpha.12 failed physical acceptance.
+
 # Changelog
+
+## 0.1.0-alpha.12 (candidate)
+
+- Default to individual spell gestures on RT release with the original four-slot fallback.
+- Compare complete 3D paths, distinguish rotations from translations, support handedness and retain the original overhead Lumos and special controls.
+- Add key-turn-then-pull Alohomora, stationary-twist cancellation, context-sensitive spells and conservative ambiguous-gesture rejection.
+- Add nine dark PT-BR tutorial pages with original articulated figures in side, rear and overhead views.
+- Preserve voice assets, cooldown and game integration; initial aim snapshot is experimental.
+- Lua synthetic/adapter tests and installer migration tests pass locally; full ZIP CI and Quest acceptance pending.
 
 ## 0.1.0-alpha.11
 
@@ -62,3 +79,4 @@
 - Retained the upstream voice stack and physical palette.
 - Added the pinned build, automated tests and verified local profile migration.
 - Headset acceptance is pending.
+

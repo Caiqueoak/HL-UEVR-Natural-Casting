@@ -13,12 +13,12 @@ UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
-VERSION = "0.1.0-alpha.11"
+VERSION = "0.1.0-alpha.13"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 DOCS = ("gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
     "scripts/main.lua", "scripts/helpers/natural_casting.lua", "scripts/helpers/natural_motion.lua",
-    "scripts/helpers/cutscene_mode.lua",
+    "scripts/helpers/cutscene_mode.lua", "scripts/helpers/individual_casting.lua",
     "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
     "plugins/voice/vosk/libvosk.dll",
 }
@@ -36,11 +36,21 @@ TUTORIAL_PAGE_NAMES = (
     "09-maldicoes-imperdoaveis.png",
     "10-feiticos-por-voz.png",
     "11-ajustes-e-diagnostico.png",
+    "12-forca-individual.png",
+    "13-dano-natural.png",
+    "14-formas.png",
+    "15-controle-individual.png",
+    "16-luz-e-percepcao.png",
+    "17-feiticos-contextuais.png",
+    "18-sala-e-criaturas.png",
+    "19-captura-e-defesa.png",
+    "20-magia-antiga-e-maldicoes.png",
 )
 # Source filenames are descriptive; the existing image loader expects numbered PNGs.
 TUTORIAL_FILES = {
     f"{TUTORIAL_ROOT}{name}": f"{TUTORIAL_ROOT}" + ("intro.png" if page == 0 else f"{page}.png")
-    for page, name in enumerate(TUTORIAL_PAGE_NAMES)
+    for page, number in enumerate((0,1,*range(12,21),2,3,4,5,6,7,8,9,10,11))
+    for name in (TUTORIAL_PAGE_NAMES[number],)
 }
 TUTORIAL_FILES.update({
     f"{TUTORIAL_ROOT}buttons/{name}.png": f"{TUTORIAL_ROOT}buttons/{name}.png"
@@ -126,6 +136,7 @@ def build(source, output):
                     if name.endswith((".lua", ".json")):
                         data = data.replace(b"\r\n", b"\n")
                     write(name, data)
+                write("Sync-NaturalCastingDiagnostics.ps1", (ROOT / "tools/Sync-NaturalCastingDiagnostics.ps1").read_bytes())
                 write("LICENSE", (ROOT / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
                 for doc in DOCS:
                     source_doc = ROOT / "docs" / f"{doc}.md"
@@ -159,3 +170,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

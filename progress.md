@@ -26,3 +26,8 @@ Alpha.10 addresses the headset report of Slot 1/3 overlap, Lumos timing, and bas
 Alpha.11 changes Slot 3 to a waist-to-chest upward swipe and restores the source All-in-One Lumos upper-area trigger. [Release](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases/tag/v0.1.0-alpha.11) and [CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/50572739317) verified. Installed directly from alpha.9, preserving user settings and voice assets; runtime hashes verified. Headset verification remains pending. The handoff records proposed movement alternatives for evaluation.
 
 See the [handoff](docs/handoff.md) to resume.
+
+
+Alpha.12 candidate: individual casting default, four-slot fallback, trajectory matching and separate rotational features, contextual spells, initial aim snapshot and new PT-BR articulated figures. Local Lua 5.4 tests (motion, adapter, individual, holster, cancellation, cutscene) and four installer migration tests passed. Full package CI and Quest physical acceptance pending. The installed/released version is still alpha.11 until independently verified.
+
+Alpha.12 headset acceptance failed: uploaded diagnostics captured 24 no-match and 6 invalid-trace rejections, no individual template matches, and working basic, voice, Imperio and occasional Lumos. Alpha.13 candidate switches to motion completion while holding RT, records raw relative poses and candidate gates, labels intended spells, uses the voice execution route for named casts, and adds manual GitHub synchronization. Physical validation remains pending.

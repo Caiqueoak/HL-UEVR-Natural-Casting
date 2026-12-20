@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 from math import atan2, cos, sin, pi, hypot
 
 from build_profile import TUTORIAL_PAGE_NAMES
+import individual_tutorial
 
 ROOT = Path(__file__).resolve().parents[1] / "data/tutorial"
 WIDTH, HEIGHT = 1440, 960
@@ -17,7 +18,10 @@ FONT = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
 
 @lru_cache
 def font(size, bold=False):
-    return ImageFont.truetype(str(FONT / ("segoeuib.ttf" if bold else "segoeui.ttf")), size)
+    path=FONT / ("segoeuib.ttf" if bold else "segoeui.ttf")
+    if not path.exists():
+        path=Path("/usr/share/fonts/truetype/liberation") / ("LiberationSans-Bold.ttf" if bold else "LiberationSans-Regular.ttf")
+    return ImageFont.truetype(str(path), size)
 
 def write(draw, xy, value, size=30, fill=TEXT, bold=False, anchor=None):
     draw.text(xy, value, fill=fill, font=font(size,bold), anchor=anchor)
@@ -393,9 +397,9 @@ guide = {
         ("Pular e esquivar","ANALÓGICO DIREITO","dodge","Empurre para a frente para pular. Puxe para trás e indique a direção com o esquerdo para esquivar."),
         ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
     ]),
-    2: revised("3.png"),
-    3: revised("2.png","Mire com a ponta, mantendo a mão no peito. Solte o gatilho entre os feitiços."),
-    4: revised("12.png"),
+    2: revised("3.png","No modo individual, gire o pulso sem mover o braço para cancelar uma magia ativa."),
+    3: ("Modo de slots (opcional)", "Desative Individual Casting para usar os quatro slots equipados.", "Solte RT entre os feitiços. Este modo usa os gestos originais.", revised("2.png")[3]),
+    4: ("Conjuntos e gestos originais", "Slots opcionais: círculos e cancelamento original por flick para cima.", "No modo individual, consulte as páginas anteriores para cancelar.", revised("12.png")[3]),
     5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
         "Toque o gatilho esquerdo com a mão estendida para abrir a roda 3D e escolher um item.", potions),
     6: ("Explorar e interagir","Com a opção Physical Item Grab ativa, a mão esquerda pode pegar objetos quando aparece a indicação.",
@@ -423,7 +427,7 @@ guide = {
     ]),
     11: ("Ajustes e diagnóstico","No overlay do UEVR, abra a aba Hogwarts Legacy Config.",
          "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
-        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Segure o gatilho durante os gestos de slot. A varinha brilha enquanto você segura."),
+        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Modo individual: segure RT, faça o gesto e pause. Desative Individual Casting para slots."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
         ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Duas vibrações e ícone vermelho: em recarga. Verde: pronto."),
         ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),
@@ -468,12 +472,12 @@ def save_intro():
     write(draw,(90,143),"Gestos, controles e atalhos do Natural Casting.",37,MUTED)
     write(draw,(90,217),"Pressione A para começar.",35,END,True)
     for i,(range_,heading,desc) in enumerate([
-        ("1–2","Controles e defesa","Andar, abrir os menus, lançar e bloquear."),
-        ("3–4","Feitiços e conjuntos","Equipar, trocar e lançar com a varinha."),
-        ("5–6","Poções e exploração","Roda 3D, coleta, escalada e atalhos."),
-        ("7","Montarias e barco","Vassoura, hipogrifo, Graphorn e barco."),
-        ("8–9","Combate especial","Magia Antiga e maldições desbloqueadas."),
-        ("10–11","Voz e ajustes","Comandos, sensibilidade e desempenho."),
+        ("1","Controles","Andar, abrir menus e mirar."),
+        ("2–10","Feitiços individuais","Gestos, posturas e ângulos ilustrados."),
+        ("11–13","Modo de slots","Alternativa ao modo individual."),
+        ("14–16","Exploração","Poções, escalada, montarias e barco."),
+        ("17–18","Combate especial","Referência dos gestos originais."),
+        ("19–20","Voz e ajustes","Comandos, sensibilidade e desempenho."),
     ]):
         x=53+(i%2)*675
         y=306+(i//2)*162
@@ -506,7 +510,10 @@ def save_buttons():
 
 
 if __name__ == "__main__":
+    ROOT.mkdir(parents=True,exist_ok=True)
     for page_number, content in guide.items():
         save_page(page_number,content)
     save_intro()
     save_buttons()
+    individual_tutorial.render(ROOT,TUTORIAL_PAGE_NAMES,write,wrap,font,(BG,PANEL,LINE,TEXT,MUTED))
+

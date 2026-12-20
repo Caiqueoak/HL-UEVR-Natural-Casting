@@ -392,7 +392,11 @@ local function isOnCooldown(pawn, spellRecord, enforceCooldown)
 	return (enforceCooldown or status.respectCooldowns) and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
-local spellFeedback
+local spellFeedback,spellDiagnostic
+function M.setSpellDiagnostic(callback) spellDiagnostic=callback end
+local function logDispatch(name,outcome)
+    if spellDiagnostic then pcall(spellDiagnostic,"[Natural Casting] spell dispatch "..name.." "..outcome) end
+end
 function M.setSpellFeedback(callback) spellFeedback = callback end
 local function notifySpellFeedback(name, reason)
     if not spellFeedback then return end
@@ -579,6 +583,7 @@ end
 --     end
 -- end
 function M.getWandAim(pawn)
+    if status.naturalAim and status.naturalAim.caster == pawn then return status.naturalAim.destination end
     local meshComponent = uevrUtils.getValid(getWand(pawn), {"Mesh"})
     if meshComponent ~= nil then
         local upVector = meshComponent:GetUpVector()
@@ -834,7 +839,7 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
 local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, animate)
-	if holster.isWandStowed() and not castWhileStowed[spellName] then return end
+	if holster.isWandStowed() and not castWhileStowed[spellName] then logDispatch(spellName,"wand stowed"); return end
 	local wand = getWand(pawn)
 	if spellName ~= nil and spellName ~= "" and wand ~= nil then
 
@@ -926,9 +931,14 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 									notifySpellFeedback(lookupName,"gesture")
 									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
 										wand:CastActiveSpell()
+                                        logDispatch(lookupName,"native CastActiveSpell called")
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
+                                    else
+                                        logDispatch(lookupName,"immediate route called")
 									end
 									--print("Casting spell complete","\n")
+                                else
+                                    logDispatch(lookupName,"ActivateSpellTool returned nil")
 								end
 								break
 							end
@@ -1028,11 +1038,33 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 end
 
 function M.castSpell(pawn, spellName, muteVoice)
+    M.clearNaturalAim()
 	castSpellByName(pawn, spellName, muteVoice)
 end
 
 
-function M.castNaturalSpell(pawn, spellName)
+function M.clearNaturalAim()
+    status.naturalAim=nil
+end
+
+-- Snapshot the initial world-space aim, independent of the wrist's final
+-- casting orientation. Native target lock continues to take precedence.
+function M.captureNaturalAim(caster)
+    local mesh=uevrUtils.getValid(getWand(caster), {"Mesh"})
+    if not mesh then return end
+    local d=mesh:GetUpVector()
+    local p=mesh:K2_GetComponentLocation()
+    if not d or not p then return end
+    return {caster=caster,direction=uevrUtils.vector(d.X,d.Y,d.Z),
+        destination=uevrUtils.vector(p.X+d.X*5000,p.Y+d.Y*5000,p.Z+d.Z*5000)}
+end
+
+function M.castNaturalSpell(pawn, spellName, aim, individual)
+    M.clearNaturalAim()
+    if aim and aim.caster==pawn and not M.isNativeTargetLocked() then
+        status.naturalAim=aim
+        delay(250,function() if status.naturalAim==aim then M.clearNaturalAim() end end)
+    end
     if spellName == "Spell_Lumos" then
         local wand = getWand(pawn)
         local active = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
@@ -1042,7 +1074,31 @@ function M.castNaturalSpell(pawn, spellName)
             return
         end
     end
-    castSpellByName(pawn, spellName, false, true, true)
+    castSpellByName(pawn, spellName, false, true, not individual)
+end
+
+-- Context-sensitive gestures must fail closed, particularly Alohomora: its
+-- existing native route presses Interact, so never invoke it on a generic prompt.
+function M.getIndividualGestureContext(caster)
+    local context = {}
+    local wand = getWand(caster)
+    local active = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
+    local record = active and active.GetSpellToolRecord and active:GetSpellToolRecord()
+    local name = record and record.LookupName:to_string()
+    context.cancel = name == "Spell_Lumos" or name == "Spell_Accio" or name == "Spell_Wingardium"
+    context.room = isInRoomOfRequirement() and not caster.bInCombatMode
+    context.beast = not caster.bInCombatMode and (status.capturableCreatureInRange == true)
+    local target = uevrUtils.getValid(caster, {"Controller", "CurrentInteractTarget"})
+    if target then
+        local class = target:get_class()
+        local full = class and class:get_full_name():lower() or ""
+        context.beast = context.beast or (not caster.bInCombatMode and full:find("creature",1,true) ~= nil)
+        context.lock = not caster.bInCombatMode and
+            (full:find("alohomora",1,true) ~= nil or full:find("lockpick",1,true) ~= nil or full:find("lockeddoor",1,true) ~= nil)
+    end
+    local osi = caster.GetObjectStateInfo and caster:GetObjectStateInfo()
+    context.stealth = osi ~= nil and osi.IsDisillusioned and osi:IsDisillusioned() == true
+    return context
 end
 
 function M.getWandTrailMesh()
@@ -1455,7 +1511,8 @@ hook_function("Class /Script/Phoenix.Biped_Player", "GetAutoTargetFocusDirection
 	--print("GetAutoTargetFocusDirection")
     local mesh = uevrUtils.getValid(getWand(pawn), {"Mesh"})
     if mesh ~= nil and not M.isNativeTargetLocked() then
-      plugin.writeHookResult(fn, result, mesh:GetUpVector())
+      local aim=status.naturalAim
+      plugin.writeHookResult(fn, result, aim and aim.caster==pawn and aim.direction or mesh:GetUpVector())
     end
   end
 )
@@ -1605,3 +1662,4 @@ syncEssentialHoverFromSelection = uevrUtils.profiler:wrap("Spells: sync essentia
 M.setTargetingCameraRotation = uevrUtils.profiler:wrap("Spells: targeting camera rotation", M.setTargetingCameraRotation)
 
 return M
+

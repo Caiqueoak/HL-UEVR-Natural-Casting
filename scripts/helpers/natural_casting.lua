@@ -1,4 +1,5 @@
 local motion = require("helpers/natural_motion")
+local individualCasting = require("helpers/individual_casting")
 local M = {}
 
 local slotButtons = {slot1=XINPUT_GAMEPAD_X, slot2=XINPUT_GAMEPAD_Y,
@@ -11,7 +12,15 @@ local nativeButtons = {revelio=XINPUT_GAMEPAD_DPAD_LEFT, compass=XINPUT_GAMEPAD_
 local spellNames = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_Imperio",
     avada="Spell_Avadakedavra"}
 
+M.testSpells = {"Unspecified", "Accio", "Depulso", "Descendo", "Flipendo", "Diffindo",
+    "Expelliarmus", "Confringo", "Basic Cast", "Bombarda", "Incendio", "Glacius", "Levioso",
+    "Arresto Momentum", "Transformation", "Wingardium Leviosa", "Reparo", "Lumos", "Revelio",
+    "Compass", "Disillusionment", "Alohomora", "Cancel", "Petrificus Totalus", "Conjuring",
+    "Altering", "Evanesco", "Beast Feed", "Beast Brush", "Nab-Sack", "Protego", "Stupefy",
+    "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra"}
+
 M.reference = {
+    "Individual Casting (default): hold RT, perform one complete gesture and briefly settle the hand to cast. Keep RT held for another gesture after settling. See F4 tutorial. Disable Individual Casting to restore the four-slot gestures below.",
     "Basic Cast: keep the wand in your view and snap the wrist sharply down or diagonally down, without buttons. Return to rest between strikes.",
     "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), swipe upward from waist to chest, keeping the wand horizontal (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
@@ -71,6 +80,10 @@ end
 function M.install(deps)
     local hooks,grip = deps.hooks,deps.grip
     local detector = motion.new()
+    local individual = individualCasting.new(deps.trace)
+    local function individualMode() return deps.individual and deps.individual() end
+    local lastTriggerRelease = -1
+    local capturedAim
     local now,inputAt,voiceAt = 0,-1,-1
     local context,wand,off,inputs,block,pulse
     local rtStarted,ltStarted,rtOwned,ltOwned,rightRecognized,leftRecognized
@@ -93,6 +106,9 @@ function M.install(deps)
     local function clear()
         stopWristFlick()
         detector:reset()
+        individual:reset("context or input reset")
+        capturedAim=nil
+        if deps.clearAim then deps.clearAim() end
         ready,inputs,block,pulse = false,nil,false,nil
         settling = 0.25
         captureTrigger = false
@@ -107,11 +123,15 @@ function M.install(deps)
         return context ~= nil and ready and deps.enabled() and now-inputAt <= 0.17
     end
 
-    local function emit(action)
-        if not action or not valid() or now-voiceAt < 0.24 or pulse ~= nil then return end
+    local function emit(action,aim)
+        if not action then return end
+        if not valid() or now-voiceAt < 0.24 or pulse ~= nil then
+            log("dispatch blocked " .. action .. " (context, voice or native pulse)")
+            return
+        end
         -- Keep the All-in-One motion classification and its original thresholds.
         -- Only suppress competing dispatches from the same short movement.
-        if now-lastSpellAt < 0.18 then return end
+        if now-lastSpellAt < 0.18 then log("dispatch debounce " .. action); return end
         lastSpellAt = now
         log("recognized " .. action)
         deps.allowVoice()
@@ -120,6 +140,15 @@ function M.install(deps)
             -- Send a short native RT tap after the physical trigger filter.
             -- The game executes its regular basic attack, as with a controller.
             pulse = {action="basic",basic=true}
+        elseif action == "cancel" then
+            local name=deps.cancelSpell(context)
+            if name then
+                log("cancelled " .. name)
+                if deps.feedback then deps.feedback(nil,"gesture") end
+            end
+        elseif action:sub(1,6) == "Spell_" then
+            local ok,err=pcall(deps.spell,context,action,aim,true)
+            if not ok then log("dispatch error "..action..": "..tostring(err)) end
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
@@ -195,7 +224,7 @@ function M.install(deps)
             -- or a held modifier never opens the wheel on release.
             pad.bLeftTrigger = 255
         end
-        if not rt and rtOwned and active and not rightRecognized and not ltOwned and triggerStartPose then
+        if not individualMode() and not rt and rtOwned and active and not rightRecognized and not ltOwned and triggerStartPose then
             local old = triggerStartPose
             local displacement = (wand.x-old.x)^2+(wand.y-old.y)^2+(wand.z-old.z)^2
             if displacement >= 100 and deps.diagnostics() then
@@ -204,6 +233,7 @@ function M.install(deps)
             end
         end
         if not rt then
+            if rtStarted then lastTriggerRelease=now end
             if flickMode == "cancel" then stopWristFlick() end
             rtStarted,rtOwned = nil,false
             cancelledTrigger = false
@@ -286,7 +316,36 @@ function M.install(deps)
 
         if deps.trail then deps.trail(true,inputs ~= nil and inputs.wandTrigger == true) end
 
-        local detected,forehead = detector:update(dt,inputs,wand,off,deps.scale(),heading)
+        local namedMode=individualMode()
+        local detected,forehead = detector:update(dt,inputs,wand,off,deps.scale(),heading,namedMode)
+        if deps.sharedFrame then
+            deps.sharedFrame(dt,inputs,wand,off,heading,detected,forehead,deps.scale(),deps.wandHand()==Handed.Right)
+        end
+        if namedMode then
+            local gestureContext={}
+            if inputs and inputs.wandTrigger and deps.gestureContext then
+                local ok,value=pcall(deps.gestureContext,context)
+                if ok and value then gestureContext=value end
+            end
+            local hadCapture=individual.moving
+            local action,reason=individual:update(dt,inputs,wand,off,heading,
+                deps.wandHand()==Handed.Right,deps.scale(),gestureContext)
+            if not hadCapture and individual.moving and deps.captureAim then
+                local ok,value=pcall(deps.captureAim,context)
+                capturedAim=ok and value or nil
+            end
+            if action then
+                rightRecognized=true
+                emit(action,capturedAim)
+            elseif reason and reason~="short" then
+                log("individual gesture rejected: " .. reason)
+                -- Rejected gestures are logged silently.
+            end
+            if not individual.samples then capturedAim=nil end
+        else
+            individual:reset()
+            capturedAim=nil
+        end
         block = forehead and deps.allowBlock(context) and now-voiceAt >= 0.24
         if detected then
             if inputs.wandTrigger then rightRecognized = true end
@@ -299,8 +358,9 @@ function M.install(deps)
         if inputs and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip
             and not pulse and not block and wand.z < 0 and wand.z > -85 and wand.x >= 10
             and now-voiceAt >= 0.24 then
-            if not inputs.wandTrigger and detector.bareReady and wand.visible then mode = "basic"
-            elseif inputs.wandTrigger and not rightRecognized then mode = "cancel" end
+            if not inputs.wandTrigger and detector.bareReady and wand.visible
+                and (not namedMode or now-lastTriggerRelease>0.12) then mode = "basic"
+            elseif not namedMode and inputs.wandTrigger and not rightRecognized then mode = "cancel" end
         end
         if mode then
             local hand = deps.wandHand()
@@ -341,6 +401,9 @@ function M.install(deps)
             voiceAt = now
             pulse = nil
             detector:reset()
+            individual:reset("voice interruption")
+            capturedAim=nil
+            if deps.clearAim then deps.clearAim() end
         end,
         reset = function()
             context,ready = nil,false
@@ -350,3 +413,4 @@ function M.install(deps)
 end
 
 return M
+
