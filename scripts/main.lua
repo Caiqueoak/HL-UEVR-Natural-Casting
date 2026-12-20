@@ -740,12 +740,40 @@ local function intendedSpell()
 end
 local function recordGestureTrace(trace)
     if configui.getValue("natural_casting_log") ~= true then return end
-    if #diagnosticTraces >= 256 then table.remove(diagnosticTraces,1) end
+    if #diagnosticTraces >= 512 then table.remove(diagnosticTraces,1) end
     trace.time=os.clock()
-    trace.intended=intendedSpell()
+    trace.intended=trace.intended or intendedSpell()
     diagnosticTraces[#diagnosticTraces+1]=trace
     diagnosticDirty=true
 end
+-- The shared detector is buttonless or grip-based, so RT attempts alone
+-- cannot explain failed curse, defence and basic casts. Sample only while
+-- the tester explicitly labels one of these actions.
+local sharedTestSpells={["Basic Cast"]=true,Protego=true,Stupefy=true,["Ancient Magic"]=true,
+    ["Ancient Magic Throw"]=true,Crucio=true,Imperio=true,["Avada Kedavra"]=true}
+local sharedTrace,sharedElapsed
+local function flushSharedTrace()
+    if sharedTrace and #sharedTrace.samples>0 then recordGestureTrace(sharedTrace) end
+    sharedTrace,sharedElapsed=nil,0
+end
+local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,scale,rightHand)
+    if configui.getValue("natural_casting_log") ~= true then return end
+    local intended=intendedSpell()
+    if not sharedTestSpells[intended] or sharedTrace and sharedTrace.intended~=intended then
+        flushSharedTrace()
+        if not sharedTestSpells[intended] then return end
+    end
+    sharedTrace=sharedTrace or {kind="shared-motion-window",intended=intended,samples={},scale=scale,rightHand=rightHand}
+    sharedElapsed=(sharedElapsed or 0)+dt
+    if sharedElapsed>=1/30 or detected then
+        sharedElapsed=0
+        local sample={time=os.clock(),wand=wand,off=off,heading=heading,inputs=inputs or {},
+            detected=detected or "",forehead=forehead==true}
+        sharedTrace.samples[#sharedTrace.samples+1]=sample
+    end
+    if #sharedTrace.samples>=60 then flushSharedTrace() end
+end
+
 local function castingDiagnostic(message)
     if configui.getValue("natural_casting_log") ~= true then return end
     if #diagnosticEvents >= 2000 then table.remove(diagnosticEvents,1) end
@@ -753,7 +781,8 @@ local function castingDiagnostic(message)
     diagnosticDirty = true
     pcall(uevrUtils.log_info,message)
 end
-setInterval(1000,function()
+setInterval(5000,function()
+    if sharedTrace and #sharedTrace.samples>0 then flushSharedTrace() end
     if diagnosticDirty then
         local ok = pcall(json.dump_file,"natural_casting_diagnostics_"..diagnosticSession..".json",{version=versionTxt,session=diagnosticSession,events=diagnosticEvents,traces=diagnosticTraces},0)
         if ok then diagnosticDirty = false end
@@ -816,6 +845,7 @@ local naturalSession = naturalCasting.install({
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
     log = castingDiagnostic,
     trace = recordGestureTrace,
+    sharedFrame = recordSharedFrame,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
     context = function()

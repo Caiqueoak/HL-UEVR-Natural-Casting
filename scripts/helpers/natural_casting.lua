@@ -318,6 +318,9 @@ function M.install(deps)
 
         local namedMode=individualMode()
         local detected,forehead = detector:update(dt,inputs,wand,off,deps.scale(),heading,namedMode)
+        if deps.sharedFrame then
+            deps.sharedFrame(dt,inputs,wand,off,heading,detected,forehead,deps.scale(),deps.wandHand()==Handed.Right)
+        end
         if namedMode then
             local gestureContext={}
             if inputs and inputs.wandTrigger and deps.gestureContext then

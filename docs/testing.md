@@ -63,9 +63,9 @@ On Quest 3S, first validate voice and the slot fallback. Select Individual Casti
 
 This is an experimental diagnostic build, not an accepted release. In Hogwarts Legacy Config > Natural Spellcasting, enable **Record Gesture Diagnostics**. Use **Diagnostic: Intended Spell** to label the spell you are attempting; the label never influences recognition. Use F4 as the movement reference. Try each spell five times, with different comfortable arm positions and speeds. For contextual spells, first enter the required game context. Test basic attacks and the grip-based spells too. When holding RT, finish the stroke and pause briefly without releasing; subsequent strokes require a settled hand. Reset your arm between attempts (release RT during repositioning if necessary). Note any visual cast failures separately; engine calls in diagnostics are not proof of an in-game effect.
 
-The session includes relative controller poses, timestamps, handedness, effort, context flags, intended spell, result, candidate distances/conditions, dispatch and feedback events. It contains no audio, credentials or raw UEVR log. Up to 256 attempts and 2,000 events per session are kept. Tracking loss, timeouts, early release and rejected moves are logged; quiet idle poses are not saved as attempts.
+The session includes relative controller poses, timestamps, handedness, effort, context flags, intended spell, result, candidate distances/conditions, dispatch and feedback events. It contains no audio, credentials or raw UEVR log. Up to 512 traces and 2,000 events per session are kept. When labelled as a basic, defence, ancient or curse action, short 30 Hz shared-detector windows record both controllers and input flags even if no spell matches. Tracking loss, timeouts, early release and rejected moves are logged; quiet idle poses are not saved as attempts.
 
-After closing the game, run in PowerShell:
+After the final attempt, wait at least six seconds for the diagnostic flush, close the game, then run in PowerShell:
 
 ```powershell
 & "$env:APPDATA\UnrealVRMod\HogwartsLegacy\Sync-NaturalCastingDiagnostics.ps1"
