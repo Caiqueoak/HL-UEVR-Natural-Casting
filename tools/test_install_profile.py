@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from install_profile import apply_extension_defaults, merge_settings, migrate_cutscene_options, read_json, write_json
 from update_profile import close_profile_processes, latest_release, version_key, verify_package
+from import_all_in_one_bridge import BRIDGE_NAME, cached_bridge, install_cached_bridge
 
 
 class MigrationTest(unittest.TestCase):
@@ -85,6 +86,23 @@ class MigrationTest(unittest.TestCase):
 
 
 class UpdaterTest(unittest.TestCase):
+    def test_local_bridge_is_verified_and_not_overwritten(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profile = root / "profile"
+            (profile / "plugins").mkdir(parents=True)
+            self.assertFalse(install_cached_bridge(profile, root))
+            source = cached_bridge(root)
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"test bridge")
+            with patch("import_all_in_one_bridge.BRIDGE_SHA256", hashlib.sha256(b"test bridge").hexdigest()):
+                self.assertTrue(install_cached_bridge(profile, root))
+                self.assertFalse(install_cached_bridge(profile, root))
+                (profile / "plugins" / BRIDGE_NAME).write_bytes(b"unexpected bridge")
+                with self.assertRaisesRegex(ValueError, "unexpected input bridge"):
+                    install_cached_bridge(profile, root)
+
     def test_update_closes_game_and_injector_before_verifying_exit(self):
         with patch("update_profile.subprocess.run") as run, patch("update_profile.ensure_closed") as closed:
             close_profile_processes()

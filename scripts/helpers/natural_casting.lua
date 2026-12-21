@@ -147,7 +147,10 @@ function M.install(deps)
         local active = detector.lastAction
         if deps.sharedFrame then deps.sharedFrame(dt,controls,wand,off,heading,action,forehead,1,deps.wandHand()==Handed.Right) end
         if forehead and deps.allowBlock(context) then
-            if not blocking then deps.key("KeyDown","Q"); blocking=true; log("recognized protego") end
+            if not blocking then
+                blocking=deps.key("KeyDown","Q")~=false
+                log(blocking and "recognized protego" or "bridge failed protego")
+            end
         else releaseBlock() end
         if heldKey and (not active or keys[active] ~= heldKey) then releaseKey() end
         if action then
@@ -159,12 +162,15 @@ function M.install(deps)
                 if not ok then log("native spell error "..tostring(err)) end
             elseif key then
                 if deps.feedback then deps.feedback(nil,"gesture") end
+                local sent
                 if action=="slot3" or action:sub(1,3)=="set" then
-                    deps.key("KeyPress",key)
+                    sent=deps.key("KeyPress",key)~=false
                 else
-                    releaseKey(); deps.key("KeyDown",key); heldKey=key
+                    releaseKey()
+                    sent=deps.key("KeyDown",key)~=false
+                    if sent then heldKey=key end
                 end
-                log("sent native keyboard/mouse input "..key)
+                log((sent and "sent native keyboard/mouse input " or "bridge failed input ")..key)
             end
         end
     end)

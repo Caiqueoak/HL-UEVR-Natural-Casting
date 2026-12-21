@@ -15,3 +15,6 @@ __pycache__/
 HogwartsLegacy-Diagnostics-*.zip*
 natural_casting_diagnostics*.json
 tutorial_state.json
+sim_input_bridge.status
+sim_input_bridge.queue
+sim_input_bridge_UE.dll

@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 from build_profile import digest
 from install_profile import BUILD, PROFILE, PROFILE_PROCESSES, ensure_closed, install, read_json, verified_metadata
+from import_all_in_one_bridge import BRIDGE_NAME, cached_bridge, install_cached_bridge
 
 REPO = "Caiqueoak/HL-UEVR-Natural-Casting"
 PREVIEW_RUNS = {
@@ -139,6 +140,11 @@ def main():
         return
     candidate, metadata = package(cache, tag, preview)
     if metadata == current:
+        if (active / "scripts/helpers/all_in_one_input.lua").is_file() and cached_bridge(root).is_file() \
+                and not (active / "plugins" / BRIDGE_NAME).is_file():
+            close_profile_processes()
+            if install_cached_bridge(active, root):
+                print("Installed verified local All-in-One SimInput Bridge")
         print("Already up to date.")
         return
     baseline = installed_baseline(cache, current, released)

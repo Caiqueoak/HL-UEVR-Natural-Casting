@@ -28,7 +28,7 @@ local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
 local naturalCasting = require('helpers/natural_casting')
 local gestureTrainer = require('libs/config/gesture_trainer')
-local keyboard = require('libs/keyboard')
+local allInOneInput = require('helpers/all_in_one_input')
 local cutsceneMode = require('helpers/cutscene_mode')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
@@ -441,6 +441,7 @@ local configDefinition = {
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
                 { widgetType = "combo", id = "spell_casting_mode", label = "Casting Mode", selections = {"All-in-One Natural", "HL_UEVR Glyph"}, initialValue = 1, width = 220 },
+                { widgetType = "text", id = "all_in_one_bridge_status", label = "All-in-One bridge status" },
                 { widgetType = "checkbox", id = "use_gesture_detection", label = "Enable Glyph Recognition", initialValue = true },
                 { widgetType = "slider_float", id = "gesture_min_confidence", label = "Glyph Confidence", initialValue = 0.60, speed = 0.01, range = {0,1} },
                 { widgetType = "slider_float", id = "gesture_cast_delay", label = "Glyph Cast Delay (secs)", initialValue = 0.30, speed = 0.01, range = {0,1} },
@@ -748,8 +749,9 @@ local function setMicLevelStatus(active, peak)
 	end
 end
 
+local bridgeAvailable = allInOneInput.available()
 local function naturalEnabled()
-    return tonumber(configui.getValue("spell_casting_mode")) ~= 2
+    return bridgeAvailable and tonumber(configui.getValue("spell_casting_mode")) ~= 2
 end
 local function glyphEnabled()
     return not naturalEnabled() and configui.getValue("use_gesture_detection") ~= false
@@ -860,7 +862,7 @@ local naturalSession = naturalCasting.install({
     grip = grip,
     gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
     enabled = naturalEnabled,
-    key = keyboard.setInput,
+    key = allInOneInput.setInput,
     sharedFrame = recordSharedFrame,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
     log = castingDiagnostic,
@@ -938,6 +940,7 @@ local function updateCastingMode()
     gestures.autoDetectGesture(gestures.Gesture.FLICK_UP,left,Handed.Left)
     configui.setHidden("flick_gesture_group",not flick)
     configui.setHidden("enable_stick_casting",naturalEnabled())
+    configui.setLabel("all_in_one_bridge_status",bridgeAvailable and "All-in-One bridge: ready" or "All-in-One bridge missing or unavailable (Glyph fallback)")
     uevr.api:dispatch_custom_event(glyphEnabled() and "GestureStart" or "GestureStop", "")
 end
 
@@ -956,6 +959,15 @@ configui.onCreateOrUpdate("spell_casting_mode",function()
 end)
 configui.onCreateOrUpdate("enable_flick_casting",updateCastingMode)
 configui.onCreateOrUpdate("use_gesture_detection",updateCastingMode)
+setInterval(1000,function()
+    local available=allInOneInput.available()
+    if available~=bridgeAvailable then
+        bridgeAvailable=available
+        naturalSession.reset()
+        updateCastingMode()
+        castingDiagnostic("[All-in-One] input bridge ready="..tostring(available))
+    end
+end)
 
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
     if eventName == "GestureRecognize" and glyphEnabled() then

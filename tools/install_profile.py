@@ -11,6 +11,7 @@ import tempfile
 from zipfile import ZipFile
 
 from build_profile import digest, excluded, validate_names
+from import_all_in_one_bridge import install_cached_bridge
 
 BASELINE_DIGEST = "d2fb2b74db85dc2bab039063b367016a4a30fe5dfd509bb3480da0a0cde87efb"
 PROFILE = "HogwartsLegacy"
@@ -209,6 +210,9 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
             restore_user_settings(active, stage, base)
             apply_extension_defaults(stage, candidate_metadata["version"])
             migrate_cutscene_options(active, stage, candidate_metadata["version"])
+            if (stage / "scripts/helpers/all_in_one_input.lua").is_file():
+                if install_cached_bridge(stage, backup_root.parent):
+                    print("Installed verified local All-in-One SimInput Bridge")
         if diagnostics:
             settings = stage / "data/hogwarts_legacy_config.json"
             values = read_json(settings)

@@ -24,6 +24,7 @@ REQUIRED = {
     "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
     "scripts/libs/config/gesture_trainer.lua", "data/dev/gesture_trainer_parameters.json",
     "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl",
+    "scripts/helpers/all_in_one_input.lua",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
@@ -68,7 +69,8 @@ def git(*args):
 
 
 def excluded(name):
-    return name == "log.txt" or name == "data/tutorial_state.json" or name.startswith("data/natural_casting_diagnostics")
+    return name in ("log.txt", "data/tutorial_state.json", "plugins/sim_input_bridge_UE.dll",
+                    "data/sim_input_bridge.status", "data/sim_input_bridge.queue") or name.startswith("data/natural_casting_diagnostics")
 
 
 def validate_names(names):

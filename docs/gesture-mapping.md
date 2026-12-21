@@ -4,7 +4,7 @@ Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → 
 
 ## All-in-One Natural
 
-The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using HL_UEVR's keyboard bridge and native spell tools. The directional slots, trigger thresholds, pose conditions and speed bands follow the reference. It replaces the experimental individual shape classifier and the simulated controller spell-diamond pulses.
+The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using the original All-in-One SimInput Bridge imported from the user's archive and native spell tools. The directional slots, trigger thresholds, pose conditions and speed bands follow the reference. It replaces the experimental individual shape classifier and the simulated controller spell-diamond pulses. Check the bridge readiness indicator in the overlay.
 
 | Action | Movement | Game input |
 | --- | --- | --- |

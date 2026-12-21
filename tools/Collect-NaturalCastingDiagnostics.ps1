@@ -56,7 +56,7 @@ function Add-Json([string]$Name, $Value) {
 $logFilter = { param($file) $file.Name -match '(?i)\.log(?:\.\d+)?$|^log.*\.txt$|(?:log|trace|diagnostic|motion|gesture|recording).*\.(?:txt|json|jsonl|csv)$' }
 try {
     Add-DiagnosticTree $Profile 'uevr/profile' $logFilter
-    Add-DiagnosticTree (Join-Path $Profile 'data') 'uevr/profile/data' { param($f) $f.Extension -in '.json', '.jsonl', '.csv' }
+    Add-DiagnosticTree (Join-Path $Profile 'data') 'uevr/profile/data' { param($f) $f.Extension -in '.json', '.jsonl', '.csv' -or $f.Name -in 'sim_input_bridge.status','sim_input_bridge.queue' }
     foreach ($name in 'NaturalCastingBuild.json','ProfileMeta.json','config.txt','config_AFW.txt','cameras.txt','cvars_data.txt','cvars_standard.txt','imgui.ini') {
         $file = Join-Path $Profile $name
         if (Test-Path -LiteralPath $file -PathType Leaf) { Add-DiagnosticFile (Get-Item -LiteralPath $file) "uevr/profile/$name" }
@@ -73,6 +73,8 @@ try {
         Add-DiagnosticTree (Join-Path $saved 'Crashes') "game/$game/crashes" { param($f) $f.Extension -in '.xml','.log','.txt','.ini','.json' }
     }
     $system = [ordered]@{ collected_utc = [DateTime]::UtcNow.ToString('o'); os = [Environment]::OSVersion.VersionString; powershell = $PSVersionTable.PSVersion.ToString(); game_running = [bool](Get-Process HogwartsLegacy -ErrorAction SilentlyContinue) }
+    $bridge = Join-Path $Profile 'plugins\sim_input_bridge_UE.dll'
+    if (Test-Path -LiteralPath $bridge -PathType Leaf) { $system.all_in_one_bridge_sha256 = (Get-FileHash -LiteralPath $bridge -Algorithm SHA256).Hash }
     try { $system.gpu = @(Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion) } catch { $issues.Add('GPU query failed') }
     try { $system.cpu = @(Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors) } catch { $issues.Add('CPU query failed') }
     try { $system.openxr_runtime = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Khronos\OpenXR\1' -ErrorAction Stop).ActiveRuntime } catch { $issues.Add('Registered OpenXR runtime unavailable') }

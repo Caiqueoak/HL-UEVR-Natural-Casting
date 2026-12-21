@@ -49,6 +49,8 @@ See this video for a demonstration
 
 Open Hogwarts Legacy Config and select **All-in-One Natural** or **HL_UEVR Glyph** in Casting Mode. Both use the original voice recognition option. The [gesture mapping](docs/gesture-mapping.md) describes the directional motions, glyph drawing, flicks and diagnostic settings.
 
+For All-in-One keyboard/mouse casting, import the original SimInput Bridge from the verified All-in-One 2.1 archive using the [installation instructions](docs/installation.md).
+
 #### Voice Casting
 You can also cast spells by speaking the spell word. While most spell words correspond to the name of the spell in the Spells screen, there are some spells that do not have spell words in the original game. Here is a list of the spells that did not have spell words and the spell words you can use to cast them
 
