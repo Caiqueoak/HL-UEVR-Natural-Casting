@@ -5,7 +5,7 @@ local Detector = {}
 Detector.__index = Detector
 
 local COOLDOWNS = {
-    basic=0.20, slot1=0.50, slot2=0.20, slot3=0.50, slot4=0.20,
+    basic=0.20, slot1=0.15, slot2=0.15, slot3=0.15, slot4=0.15,
     set1=0.50, set2=0.50, set3=0.50, set4=0.50,
     revelio=1, compass=1, lumos=0.35, ancient=0.40, throw=0.20,
     crucio=0.50, imperio=0.50, avada=0.50,
@@ -51,6 +51,7 @@ function Detector:reset()
     self.leftBack,self.rightBack,self.rightForward = nil,nil,nil
     self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
     self.leftDepth,self.rightDepth,self.forehead = nil,nil,false
+    self.rtHistory,self.rtStroke,self.rtEvidence,self.rtQuiet = nil,nil,nil,0
 end
 
 local function recent(time, event)
@@ -101,6 +102,104 @@ function Detector:curse(inputs, right, left, wand, scale)
     if entered then return "crucio" end
 end
 
+-- Rt gestures are recognized from a short rolling path, not from one fast
+-- frame or the position of an extended arm. A coherent suffix can match
+-- even if the earlier movement was unrelated.
+local RT_WINDOW = 0.30
+local RT_MIN_DURATION = 0.045
+local RT_MIN_DISTANCE = 8  -- centimetres
+local RT_MIN_SPEED = 65    -- centimetres per second
+
+local function direction(x, y, z)
+    local length = math.sqrt(x*x+y*y+z*z)
+    if length == 0 then return nil, 0 end
+    return {x=x/length,y=y/length,z=z/length}, length
+end
+
+local function dominantAxis(primary, second, third)
+    return math.abs(primary) >= 1.15*math.max(math.abs(second),math.abs(third))
+end
+
+local function classifyStroke(move, wand)
+    local horizontal = math.sqrt(move.x^2+move.y^2)
+    -- Steep wand orientation separates exploration sweeps from slot casts.
+    if horizontal >= math.abs(move.z)*1.2 and wand.fz >= 0.85 then return "revelio" end
+    if horizontal >= math.abs(move.z)*1.2 and wand.fz <= -0.73 then return "compass" end
+    if move.y > 0 and dominantAxis(move.y,move.x,move.z) and math.abs(wand.fz) < 0.80 then
+        return "slot1"
+    end
+    -- Palm orientation distinguishes the angled push/pull from a straight
+    -- thrust. Require compatible travel, not a precise wrist angle.
+    if wand.fz > 0.32 and wand.fz < 0.85 and wand.px > 0.30
+        and (move.x > 0.25 or move.z < -0.45) then return "slot2" end
+    if wand.fz > 0.32 and wand.px < -0.30 and move.x < -0.35 then return "slot4" end
+    if move.x > 0 and dominantAxis(move.x,move.y,move.z) and wand.fz > -0.50 and wand.fz < 0.80 then
+        return "slot3"
+    end
+end
+
+function Detector:clearRT()
+    self.rtHistory,self.rtStroke,self.rtEvidence,self.rtQuiet = nil,nil,nil,0
+end
+
+function Detector:recognizeRT(dt, wand, prior, move, scale, overhead)
+    if overhead then
+        self.rtHistory = nil
+        self.rtStroke = {action="lumos"}
+        self.rtEvidence = "overhead pose"
+        return "lumos"
+    end
+
+    local travel = direction(move.x,move.y,move.z)
+    local active = self.rtStroke
+    if active then
+        if active.action == "lumos" then
+            self:clearRT()
+        else
+            -- A reversal or a different valid direction ends the old stroke.
+            -- A short pause also ends it, but no pause is required.
+            local aligned = travel and (travel.x*active.direction.x+travel.y*active.direction.y+travel.z*active.direction.z)
+            local kind = travel and classifyStroke(travel,wand)
+            if move.speed < 35*scale then
+                self.rtQuiet = self.rtQuiet+dt
+                if self.rtQuiet < 0.05 then return active.action end
+            elseif aligned > 0.30 and (not kind or kind == active.action) then
+                self.rtQuiet = 0
+                return active.action
+            end
+            self:clearRT()
+        end
+    end
+
+    local history = self.rtHistory or {{time=self.time-dt,pose=prior}}
+    self.rtHistory = history
+    history[#history+1] = {time=self.time,pose=wand}
+    while #history>1 and self.time-history[1].time>RT_WINDOW do
+        table.remove(history,1)
+    end
+    local distanceTraveled = 0
+    -- Test each recent suffix. This rejects tiny jitter and zigzags but
+    -- allows the good stroke to start anywhere inside a longer sequence.
+    for i=#history-1,1,-1 do
+        local before, after = history[i].pose,history[i+1].pose
+        local _, step = direction(after.x-before.x,after.y-before.y,after.z-before.z)
+        distanceTraveled = distanceTraveled+step
+        local duration = self.time-history[i].time
+        local axis, displacement = direction(wand.x-before.x,wand.y-before.y,wand.z-before.z)
+        if axis and duration >= RT_MIN_DURATION and displacement >= RT_MIN_DISTANCE*scale
+            and displacement/duration >= RT_MIN_SPEED*scale and displacement >= 0.72*distanceTraveled then
+            local action = classifyStroke(axis,wand)
+            if action then
+                self.rtStroke = {action=action,direction=axis}
+                self.rtEvidence = string.format("distance=%.1fcm duration=%.0fms direction=(%.2f,%.2f,%.2f) tip=%.2f palm=%.2f",
+                    displacement,duration*1000,axis.x,axis.y,axis.z,wand.fz,wand.px)
+                self.rtHistory = nil
+                return action
+            end
+        end
+    end
+end
+
 function Detector:update(dt, inputs, wand, off, scale, heading)
     if not inputs or not wand or not off or not (dt > 0 and dt <= 0.1) then
         self:reset()
@@ -127,23 +226,14 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     self.forehead = block
 
     local action = self:curse(inputs,right,left,wand,scale)
-    local rightSwipe = swipe(right,wand,200*scale)
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz > 0.50 and wand.px < -0.50 and right.speed > math.sqrt(3)*100*scale
     if inputs.offTrigger and not action then
         action = SETS[swipe(left,off,100*scale)]
     end
+    if not inputs.wandTrigger or action then self:clearRT() end
     if inputs.wandTrigger and not action then
-        local circle = right.horizontal >= 100*scale and right.horizontal <= 200*scale
-            and right.horizontal >= math.abs(right.z)*1.5
-        if overhead then action = "lumos"
-        elseif circle and wand.fz >= 0.90 then action = "revelio"
-        elseif circle and wand.fz <= -0.80 then action = "compass"
-        elseif rightSwipe == "right" then action = "slot1"
-        elseif right.x > 0 and depth and right.speed > math.sqrt(10)*100*scale and wand.fz > -0.30 then action = "slot3"
-        elseif wand.fz > 0.50 and wand.fz < 0.80 and wand.px > 0.50
-            and right.speed > math.sqrt(3)*100*scale then action = "slot2"
-        elseif pull then action = "slot4" end
+        action = self:recognizeRT(dt,wand,lastW,right,scale,overhead)
     elseif inputs.wandGrip and not inputs.offGrip and not action then
         if self.armedUntil and self.time <= self.armedUntil and right.z < 0 and right.speed >= math.sqrt(15)*100*scale
             and dominant(right.z,right.x,right.y) then

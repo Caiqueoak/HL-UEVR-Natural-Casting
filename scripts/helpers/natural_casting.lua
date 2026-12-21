@@ -9,7 +9,7 @@ local names = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_Imperi
 M.reference = {
     "All-in-One: hold RT and sweep right (1), push with palm forward and tip moderately up (2), thrust straight forward (3), or pull with palm inward and tip up (4).",
     "LT plus offhand swipe up/right/down/left switches sets 1/2/3/4. A short LT tap still opens the wheel.",
-    "RT plus a quick horizontal motion with tip pointing up/down casts Revelio/compass. RT above the head casts Lumos.",
+    "RT plus a quick horizontal motion with tip pointing up/down casts Revelio/compass. RT above the head casts Lumos. Keep RT held between strokes; no neutral pose is required.",
     "Basic: a fast wand swing without trigger or grip. Protego: offhand in front of forehead.",
     "Grip and pull for Ancient Magic Throw; raise wand overhead, then grip and smash down for Ancient Magic.",
     "Both grips: shake both hands for Crucio, pull both for Imperio, or pull offhand and thrust wand for Avada Kedavra.",
@@ -177,14 +177,13 @@ function M.install(deps)
         if heldKey and (not active or keys[active] ~= heldKey) then releaseKey() end
         if action then
             if rawRT then rtMatches = rtMatches + 1 end
-            log("recognized "..action)
+            log("recognized "..action .. (detector.rtEvidence and " " .. detector.rtEvidence or ""))
             if action:sub(1,3)=="set" then ltUsed=true end
             local key=keys[action]
             if names[action] then
                 local ok,result=pcall(deps.spell,context,names[action])
                 log("native spell " .. names[action] .. " result=" .. (ok and tostring(result) or "error: " .. tostring(result)))
             elseif key then
-                if deps.feedback then deps.feedback(nil,"gesture") end
                 local sent
                 if action=="slot3" or action:sub(1,3)=="set" then
                     sent=deps.key("KeyPress",key)~=false
@@ -193,6 +192,7 @@ function M.install(deps)
                     sent=deps.key("KeyDown",key)~=false
                     if sent then heldKey=key end
                 end
+                if sent and deps.feedback then deps.feedback(nil,"gesture") end
                 log((sent and "sent native keyboard/mouse input " or "bridge failed input ")..key)
             end
         end

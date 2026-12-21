@@ -64,3 +64,7 @@ The earlier alpha-specific tests describe historical implementations. Test alpha
 2. With the wand drawn, speak Lumos and Accio independently, then test All-in-One gestures and the legacy glyph mode. Check whether a spell actually appears, not only a controller pulse.
 3. Wait at least five seconds after the final attempt, then collect diagnostics **while the game is still running**, before updating or reinstalling the profile. The archive should contain a fresh session JSON (schema 2), startup/voice lifecycle events, and motion/dispatch attempts.
 4. If the status reports a write error, preserve the injector log and collect anyway; the inventory identifies missing or stale sessions and candidate local profiles. Native input accepted or a cast requested is not proof of an in-game spell effect.
+
+## Alpha.19 continuous RT acceptance
+
+Keep RT held during the entire sequence: move down without a match, sweep right, return left, sweep right again, thrust forward. Expect Slot 1 twice and Slot 3 once. Repeat using slower, shorter motions and an extended arm with a diagonal lateral sweep. Hold the hand still or move in small random jitter: expect no spell. Perform a single long sweep: expect one cast request. Physical game cooldowns may prevent the effect from repeating even when the mod dispatches correctly. Check stroke evidence and the native input dispatch in the diagnostic session.

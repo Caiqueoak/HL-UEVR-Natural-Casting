@@ -36,6 +36,39 @@ end
 
 for _, hz in ipairs({30,72,120}) do
     gesture(rest,CAST,function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end,"slot1",hz)
+    -- A relaxed diagonal sweep with an extended arm is still a lateral
+    -- stroke, not a forward thrust. No single frame needs to be fast.
+    exercise(hz,{
+        {0.12,{},function(_,w,o) return hand(75,10,-25),o end},
+        {0.30,CAST,function(t,w,o) return hand(w.x+8*t,w.y+27*t,w.z+5*t,20),o end},
+        {0.15,CAST,rest},
+    },"slot1")
+    -- Unrelated motion, valid stroke, reversal, repeated stroke, then
+    -- forward thrust: continuously hold RT, never deliberately pause.
+    exercise(hz,{
+        {0.12,{},rest},
+        {0.18,CAST,function(t,w,o) return hand(w.x,w.y,w.z-18*t),o end},
+        {0.22,CAST,function(t,w,o) return hand(w.x,w.y+24*t,w.z),o end},
+        {0.22,CAST,function(t,w,o) return hand(w.x,w.y-24*t,w.z),o end},
+        {0.22,CAST,function(t,w,o) return hand(w.x,w.y+24*t,w.z),o end},
+        {0.22,CAST,function(t,w,o) return hand(w.x+24*t,w.y,w.z),o end},
+    },"slot1,slot1,slot3")
+    -- A sustained stroke should not repeat merely because time passes.
+    exercise(hz,{
+        {0.12,{},rest},
+        {0.92,CAST,function(t,w,o) return hand(w.x,w.y+72*t,w.z),o end},
+    },"slot1")
+    -- Small arbitrary wrist jitter never reaches the stroke distance.
+    exercise(hz,{
+        {0.12,{},rest},
+        {1.0,CAST,function(t,w,o) return hand(w.x+2*math.sin(t*60),w.y+2*math.cos(t*60),w.z),o end},
+    },"")
+    -- A sub-threshold prefix cannot poison a later valid stroke.
+    exercise(hz,{
+        {0.12,{},rest},
+        {0.12,CAST,function(t,w,o) return hand(w.x,w.y-8*t,w.z-8*t),o end},
+        {0.25,CAST,function(t,w,o) return hand(w.x+25*t,w.y,w.z),o end},
+    },"slot3")
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y+52*t,w.z),o end,"basic",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t,-30*t),o end,"basic",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,-12,41,0.55),o end,CAST,

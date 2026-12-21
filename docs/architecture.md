@@ -7,3 +7,7 @@ All-in-One Natural reuses the alpha.5 independent motion implementation with the
 The optional local diagnostic session records recognition events and bounded controller trajectories. The collector packages local logs and settings without sending them to the repository. The existing independent lock, cutscene presentation, holster and device configuration migration remain intact.
 
 The ZIP builder overlays committed changes on the official release. The build replaces the entire upstream tutorial directory with the authored Brazilian Portuguese guide and button artwork. Regenerate the PNGs on Windows with `python tools/render_tutorial.py` using Pillow and the installed Segoe UI fonts.
+
+## Continuous RT recognition (alpha.19)
+
+The All-in-One detector scans recent coherent position-path suffixes over a 300 ms rolling window. Only wand-trigger gestures use the relaxed movement thresholds; native cooldowns and the existing action map are retained. Pose orientation separates angled push/pull, straight thrust and exploration gestures. The active stroke stays latched through the same continuous motion and ends on a direction change, compatible pose change, or a brief pause. The logs include displacement, duration, direction, tip and palm for a matched stroke. Grip, LT, buttonless, glyph and voice rules are unchanged.

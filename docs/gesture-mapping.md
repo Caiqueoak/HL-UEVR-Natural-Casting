@@ -1,16 +1,16 @@
-# Gesture mapping — alpha.17
+# Gesture mapping — alpha.19
 
 Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **All-in-One Natural** or **HL_UEVR Glyph**. Each mode has its own input rules, and voice casting works in both. Press F4 for the illustrated PT-BR guide.
 
 ## All-in-One Natural
 
-The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using the original All-in-One SimInput Bridge imported from the user's archive and native spell tools. The directional slots, trigger thresholds, pose conditions and speed bands follow the reference. It replaces the experimental individual shape classifier and the simulated controller spell-diamond pulses. Check the bridge readiness indicator in the overlay.
+The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using the original All-in-One SimInput Bridge imported from the user's archive and native spell tools. The directional slots follow the reference, with more forgiving RT recognition in alpha.19. It replaces the experimental individual shape classifier and the simulated controller spell-diamond pulses. Check the bridge readiness indicator in the overlay.
 
 | Action | Movement | Game input |
 | --- | --- | --- |
 | Slot 1 | Hold RT, sweep right with the controller roughly horizontal. | 1 |
 | Slot 2 | Hold RT, tilt the tip moderately upward and push forward/down, palm facing away. | 2 |
-| Slot 3 | Hold RT, thrust straight forward quickly, tip horizontal or up. | 3 |
+| Slot 3 | Hold RT, push straight forward, tip roughly horizontal or slightly up. | 3 |
 | Slot 4 | Hold RT, tilt the tip up and pull, palm facing inward. | 4 |
 | Sets 1–4 | Hold LT, swipe the offhand up/right/down/left. | 5–8 |
 | Basic attack | Fast wand swing without trigger or grip, wand drawn. | Left mouse |
@@ -24,7 +24,7 @@ The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. Thi
 | Imperio | Grip and pull both hands within one second. | Native named spell |
 | Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | Native named spell |
 
-The game uses its usual keyboard bindings and native cooldowns. The mod captures the spell triggers in active natural casting, while a short LT tap opens the existing wheel. Face buttons retain their interaction functions. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules. The All-in-One archive does not provide the glyph recognizer.
+Keep RT held as long as you wish: the detector continuously searches the last 300 ms for a coherent stroke. No trigger release, exact starting pose, or deliberate hand reset is needed. A change in travel direction or a brief pause separates strokes, so a right sweep, leftward return, and another right sweep casts Slot 1 twice. Small jitter and a single long stroke do not repeatedly cast. Angled paths and relaxed speeds are accepted; a sideways sweep at full arm extension is not classified as a forward thrust just because the arm is extended. Lumos retains the overhead pose. LT, buttonless and grip gestures preserve their previous behavior. The game uses its usual keyboard bindings and native cooldowns. The mod captures the spell triggers in active natural casting, while a short LT tap opens the existing wheel. Face buttons retain their interaction functions. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules. The All-in-One archive does not provide the glyph recognizer.
 
 ## HL_UEVR Glyph
 

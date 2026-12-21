@@ -32,6 +32,22 @@ assert(has("KeyDown:1") and has("KeyUp:1"),"AIO uses the original keyboard slot 
 rest(42); wand.y=24; frame(); rest(10)
 for _=1,8 do wand.x=wand.x+5; frame(255) end
 frame(); assert(has("KeyPress:3"),"Slot 3 uses forward thrust and original quick press")
+-- Distinct casts are delivered while RT never releases, including
+-- repeating the same spell after reversing the stroke.
+rest(42); wand.x=38; wand.y=5; frame(); rest(10)
+local function count(value)
+    local total=0
+    for _,key in ipairs(keys) do if key==value then total=total+1 end end
+    return total
+end
+local oldSlot1,oldSlot3=count("KeyDown:1"),count("KeyPress:3")
+for _=1,18 do wand.y=wand.y+1.5; frame(255) end
+for _=1,18 do wand.y=wand.y-1.5; frame(255) end
+for _=1,18 do wand.y=wand.y+1.5; frame(255) end
+for _=1,18 do wand.x=wand.x+1.5; frame(255) end
+assert(count("KeyDown:1")==oldSlot1+2,"Repeated slot1 without releasing RT")
+assert(count("KeyPress:3")==oldSlot3+1,"Change gesture without releasing RT")
+frame()
 rest(42); wand.x=38; frame(); rest(10)
 for _=1,12 do wand.z=wand.z-5; frame() end
 frame(); assert(has("KeyDown:LCLICK") and has("KeyUp:LCLICK"),"Bare AIO swing uses mouse attack")

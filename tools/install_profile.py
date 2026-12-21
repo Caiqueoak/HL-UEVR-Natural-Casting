@@ -83,7 +83,7 @@ def restore_user_settings(active, stage, baseline):
 
 
 def apply_extension_defaults(stage, version):
-    if version == "0.1.0-alpha.18":
+    if version in {"0.1.0-alpha.18", "0.1.0-alpha.19"}:
         settings = stage / "data/hogwarts_legacy_config.json"
         values = read_json(settings)
         values["natural_diagnostics_enabled"] = True

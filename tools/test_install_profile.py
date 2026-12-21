@@ -41,16 +41,20 @@ class MigrationTest(unittest.TestCase):
             self.assertEqual(values["hands_type"], 2)
             self.assertNotIn("natural_individual_casting", values)
 
-    def test_alpha18_enables_diagnostics_even_if_previously_disabled(self):
+    def test_new_versions_enable_diagnostics_even_if_previously_disabled(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "data").mkdir()
             config = root / "data/hogwarts_legacy_config.json"
             write_json(config, {"natural_casting_log": False, "natural_gesture_diagnostics": False,
                                 "natural_diagnostics_enabled": False, "voice_backend": 2, "spell_casting_mode": 2})
-            apply_extension_defaults(root, "0.1.0-alpha.18")
-            self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True,
-                                                "voice_backend": 2, "spell_casting_mode": 2})
+            for version in ("0.1.0-alpha.18", "0.1.0-alpha.19"):
+                values = read_json(config)
+                values["natural_diagnostics_enabled"] = False
+                write_json(config, values)
+                apply_extension_defaults(root, version)
+                self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True,
+                                                    "voice_backend": 2, "spell_casting_mode": 2})
 
     def test_extension_upgrade_preserves_voice_and_gesture_calibration(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.19
+
+- Continuously recognize coherent RT strokes inside a rolling 300 ms window. Accept shorter, slower, slightly diagonal movements and broader palm/wand orientations. Repeat or chain spells without releasing RT or returning to a neutral pose.
+- Prevent a continuous stroke from repeating; distinguish extended-arm lateral sweeps from forward thrusts. Log matched stroke evidence and pulse only after accepted keyboard/mouse dispatch.
+- Preserve alpha.18 diagnostics and voice lifecycle, glyph fallback, non-RT actions and game cooldowns.
+
 ## 0.1.0-alpha.18
 
 - Enable session diagnostics for existing and new profiles, write a startup marker, verify storage, and record input gates, recognition and dispatch outcomes.
