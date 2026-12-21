@@ -8,6 +8,10 @@
 
 # Changelog
 
+## 0.1.0-alpha.16 (candidate)
+
+- Enable local gesture diagnostics once on upgrade even for existing saved OFF settings. Later manual disabling remains respected. No changes to recognition, voice or uploading.
+
 ## 0.1.0-alpha.15 (candidate)
 
 - Default local gesture diagnostics to enabled in the shipped configuration and UI; preserve the option to disable.

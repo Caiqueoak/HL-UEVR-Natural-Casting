@@ -15,11 +15,19 @@ class MigrationTest(unittest.TestCase):
             {"same": 1, "changed": {"choice": 2, "default": 7}, "remap": [3, 4], "natural_casting_enabled": True},
         )
 
-    def test_new_diagnostics_default_and_explicit_opt_out(self):
-        shipped = {"natural_casting_log": True}
-        self.assertTrue(merge_settings({}, {}, shipped)["natural_casting_log"])
-        self.assertFalse(merge_settings({}, {"natural_casting_log": False}, shipped)["natural_casting_log"])
-        self.assertFalse(merge_settings(shipped, {"natural_casting_log": False}, shipped)["natural_casting_log"])
+    def test_diagnostics_reenabled_for_old_saved_off(self):
+        shipped = {"natural_gesture_diagnostics": True, "voice_backend": 2}
+        old_defaults = {"natural_casting_log": True, "voice_backend": 2}
+        old_user = {"natural_casting_log": False, "voice_backend": 1}
+        self.assertEqual(merge_settings(old_defaults, old_user, shipped),
+                         {"natural_gesture_diagnostics": True, "voice_backend": 1})
+        self.assertEqual(merge_settings({}, {"natural_casting_log": False}, shipped), shipped)
+        self.assertEqual(merge_settings(old_defaults, old_defaults, shipped), shipped)
+
+    def test_diagnostics_can_be_disabled_after_migration(self):
+        shipped = {"natural_gesture_diagnostics": True}
+        self.assertEqual(merge_settings(shipped, {"natural_gesture_diagnostics": False}, shipped),
+                         {"natural_gesture_diagnostics": False})
 
     def test_migration_preserves_unknown_local_keys_but_drops_removed_defaults(self):
         self.assertEqual(merge_settings(

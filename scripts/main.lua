@@ -114,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.15"
+local versionTxt = "v2.1.1 Natural Casting alpha.16"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -433,7 +433,8 @@ local configDefinition = {
                     initialValue = 0.35, speed = 0.05, range = {0.1,0.8} },
                 { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
                     initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
-                { widgetType = "checkbox", id = "natural_casting_log", label = "Record Gesture Diagnostics", initialValue = true },
+                -- New key intentionally resets the alpha.15 saved OFF default once.
+                { widgetType = "checkbox", id = "natural_gesture_diagnostics", label = "Record Gesture Diagnostics", initialValue = true },
                 { widgetType = "combo", id = "natural_test_spell", label = "Diagnostic: Intended Spell",
                     selections = naturalCasting.testSpells, initialValue = 1, width = 240 },
                 { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },
@@ -739,7 +740,7 @@ local function intendedSpell()
     return naturalCasting.testSpells[tonumber(configui.getValue("natural_test_spell")) or 1] or "Unspecified"
 end
 local function recordGestureTrace(trace)
-    if configui.getValue("natural_casting_log") ~= true then return end
+    if configui.getValue("natural_gesture_diagnostics") ~= true then return end
     if #diagnosticTraces >= 512 then table.remove(diagnosticTraces,1) end
     trace.time=os.clock()
     trace.sequence=(diagnosticTraces[#diagnosticTraces] and diagnosticTraces[#diagnosticTraces].sequence or 0)+1
@@ -758,7 +759,7 @@ local function flushSharedTrace()
     sharedTrace,sharedElapsed=nil,0
 end
 local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,scale,rightHand)
-    if configui.getValue("natural_casting_log") ~= true then return end
+    if configui.getValue("natural_gesture_diagnostics") ~= true then return end
     local intended=intendedSpell()
     if not sharedTestSpells[intended] or sharedTrace and sharedTrace.intended~=intended then
         flushSharedTrace()
@@ -776,7 +777,7 @@ local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,sc
 end
 
 local function castingDiagnostic(message)
-    if configui.getValue("natural_casting_log") ~= true then return end
+    if configui.getValue("natural_gesture_diagnostics") ~= true then return end
     if #diagnosticEvents >= 2000 then table.remove(diagnosticEvents,1) end
     diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message,intended=intendedSpell()}
     diagnosticDirty = true
@@ -817,7 +818,7 @@ local function naturalFeedback(name, reason)
             end)
         end
     end
-    if configui.getValue("natural_casting_log") then
+    if configui.getValue("natural_gesture_diagnostics") then
         castingDiagnostic("[Natural Casting] feedback " .. tostring(name) .. " " .. reason)
     end
 end
@@ -839,7 +840,7 @@ local naturalSession = naturalCasting.install({
     captureAim = spells.captureNaturalAim,
     clearAim = spells.clearNaturalAim,
     scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
-    diagnostics = function() return configui.getValue("natural_casting_log") == true end,
+    diagnostics = function() return configui.getValue("natural_gesture_diagnostics") == true end,
     log = castingDiagnostic,
     trace = recordGestureTrace,
     sharedFrame = recordSharedFrame,
@@ -877,7 +878,7 @@ uevrUtils.registerPostEngineTickCallback(function()
     if locked ~= lastNativeLock then
         if lastNativeLock ~= nil then safeNaturalFeedback(nil,"gesture") end
         lastNativeLock = locked
-        if configui.getValue("natural_casting_log") then
+        if configui.getValue("natural_gesture_diagnostics") then
             castingDiagnostic("[Natural Casting] native lock target " .. (locked and "present" or "released"))
         end
     end

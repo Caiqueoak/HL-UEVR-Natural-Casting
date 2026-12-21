@@ -19,7 +19,8 @@ def main():
         # alone would miss a packaging regression in the shipped adapter.
         with TemporaryDirectory() as staged, ZipFile(args.archive) as archive:
             settings = json.loads(archive.read("data/hogwarts_legacy_config.json"))
-            assert settings.get("natural_casting_log") is True, "Gesture diagnostics must be enabled in the shipped defaults"
+            assert settings.get("natural_gesture_diagnostics") is True, "Gesture diagnostics must be enabled in the shipped defaults"
+            assert "natural_casting_log" not in settings, "Old diagnostic setting must not override the new default"
             sources = [name for name in archive.namelist() if name.endswith(".lua")]
             archive.extractall(staged, sources)
             original = Path.cwd()

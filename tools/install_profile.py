@@ -39,6 +39,10 @@ def merge_settings(base, user, current):
     for key, value in user.items():
         if key in OBSOLETE_KEYS or key.startswith("uevr_gesture_trainer_"):
             continue
+        # Alpha.16 introduces a new diagnostics setting, so a previously
+        # saved OFF value does not override the new default.
+        if key == "natural_casting_log" and "natural_gesture_diagnostics" in current:
+            continue
         old = base.get(key, MISSING)
         new = current.get(key, MISSING)
         if new is MISSING:
@@ -196,7 +200,8 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
         if diagnostics:
             settings = stage / "data/hogwarts_legacy_config.json"
             values = read_json(settings)
-            values["natural_casting_log"] = True
+            key = "natural_gesture_diagnostics" if "natural_gesture_diagnostics" in values else "natural_casting_log"
+            values[key] = True
             write_json(settings, values)
         return swap(active, stage, backup_root)
     finally:

@@ -75,3 +75,7 @@ Use Individual Casting and Record Gesture Diagnostics. First verify voice with R
 ## Alpha.15 diagnostics defaults
 
 Gesture diagnostics are enabled in the shipped configuration and the in-game checkbox default. Existing explicit disabled settings are preserved by the installer; run with `--diagnostics` or enable Record Gesture Diagnostics in the overlay to turn them on. Local traces stay on disk until you choose to collect or upload them. The rest of the Alpha.14 headset acceptance procedure is unchanged.
+
+## Alpha.16 diagnostics reset
+
+The first upgrade from older profiles enables local gesture diagnostics even if the saved checkbox was OFF. The old setting is superseded by a new setting in the runtime and packaged configuration. Disable Record Gesture Diagnostics after upgrading if desired; the new saved OFF value is respected on later launches and installs. No automatic upload or microphone audio recording occurs.

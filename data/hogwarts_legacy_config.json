@@ -310,7 +310,7 @@
     ],
     "widget_wheel_3D_gesture_based": true,
     "widget_wheel_type": 2,
-    "natural_casting_log": true,
+    "natural_gesture_diagnostics": true,
     "natural_native_target_lock": true,
     "natural_spell_feedback": true,
     "natural_native_holster": true,
