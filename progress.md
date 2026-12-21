@@ -26,3 +26,5 @@ Alpha.10 addresses the headset report of Slot 1/3 overlap, Lumos timing, and bas
 Alpha.11 changes Slot 3 to a waist-to-chest upward swipe and restores the source All-in-One Lumos upper-area trigger. [Release](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases/tag/v0.1.0-alpha.11) and [CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/50572739317) verified. Installed directly from alpha.9, preserving user settings and voice assets; runtime hashes verified. Headset verification remains pending. The handoff records proposed movement alternatives for evaluation.
 
 See the [handoff](docs/handoff.md) to resume.
+
+Alpha.17 rolls back experimental individual casting to the original HL_UEVR glyph/voice path and All-in-One 2.1 directional controls via the base keyboard bridge. The two gesture modes are selectable. Actual headset and microphone acceptance is pending.

@@ -339,12 +339,12 @@ GESTURE_PAGES={
            "Mais gestos nas páginas 5, 10 e 12–14.", [
     ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Deslize a mão para a direita, mantendo a distância do corpo."),
     ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Com a ponta inclinada para cima e a palma à frente, empurre em diagonal para baixo."),
-    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","slot3_up","Suba a mão da cintura ao peito, com a varinha horizontal. Termine abaixo dos olhos."),
+    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","thrust","Faça uma estocada rápida e reta para a frente, sem apontar a varinha para baixo."),
     ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline a ponta para cima e puxe rápido, com a palma voltada para você."),
  ]),
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
-           "Para desligar feitiços contínuos, veja a página 4.", [
-    ("Ataque básico","SEM GATILHO NEM GRIP","swing","Com a varinha à vista, dê uma chicotada de pulso para baixo ou na diagonal."),
+           "Estes movimentos usam o modo All-in-One Natural.", [
+    ("Ataque básico","SEM GATILHO NEM GRIP","swing","Com a varinha sacada, faça um movimento rápido de golpe para baixo, na diagonal ou de lado."),
     ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
     ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
@@ -354,12 +354,12 @@ GESTURE_PAGES={
     ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
     ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
  ]),
- "12.png": ("Círculos e cancelamento","Faça os círculos e a troca de conjuntos na altura do peito. A ponta indica o feitiço.",
-            "O cancelamento funciona com Lumos, Accio e Wingardium Leviosa ativos.", [
+ "12.png": ("Círculos e conjuntos","Faça os círculos e a troca de conjuntos na altura do peito. A ponta indica o feitiço.",
+            "Para o flick de cancelamento original, selecione o modo HL_UEVR Glyph (página 12).", [
     ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Faça uma curva horizontal com a palma de lado e a ponta da varinha para cima."),
     ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Faça uma curva horizontal com a palma de lado e a ponta da varinha para baixo."),
     ("Trocar o conjunto de feitiços","SEGURE O GATILHO DA MÃO LIVRE","set","Deslize a mão livre para cima (1), direita (2), baixo (3) ou esquerda (4)."),
-    ("Cancelar feitiço contínuo","SEGURE O GATILHO DA VARINHA","cancel","Mão no peito. Vire o pulso rápido para cima, espere meio segundo e solte o gatilho."),
+    ("Modo glifo","HL_UEVR GLYPH","adjust","Troque Casting Mode no overlay para usar o desenho de glifos e o flick original."),
  ]),
  "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",
             "A ação exige um objeto disponível para arremessar ou carga de Magia Antiga, conforme o feitiço.", [
@@ -394,7 +394,7 @@ guide = {
         ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
     ]),
     2: revised("3.png"),
-    3: revised("2.png","Mire com a ponta, mantendo a mão no peito. Solte o gatilho entre os feitiços."),
+    3: revised("2.png","All-in-One Natural: os quatro gestos acionam as teclas 1–4 do jogo."),
     4: revised("12.png"),
     5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
         "Toque o gatilho esquerdo com a mão estendida para abrir a roda 3D e escolher um item.", potions),
@@ -416,17 +416,24 @@ guide = {
     9: revised("14.png"),
     10: ("Feitiços por voz","Ative a detecção de voz em Hogwarts Legacy Config e fale o nome do feitiço.",
          "Aponte para o feitiço no menu do jogo para consultar a palavra usada pelo perfil.", [
-        ("Reconhecimento de voz","VOSK ORIGINAL + PRONÚNCIAS PT-BR","voice","Pronuncie o nome do feitiço, como Revelio. Para ataque básico, diga basic attack."),
+        ("Reconhecimento de voz","VOSK ORIGINAL","voice","Pronuncie o nome, como Revelio. Use Spell Voice Detection e Check Level para testar o microfone."),
         ("Palavras especiais","ALGUNS EXEMPLOS","compass_voice","Viaspecto abre a bússola. Navigato chama o barco. Upbroom chama a vassoura."),
         ("Mais comandos","FEITIÇOS E MONTARIAS","wand_voice","Oppugno arremessa e Tormentum usa Magia Antiga. Uphippogriff e Upgraphorn chamam as montarias."),
         ("Fala do personagem","COMANDO DE VOZ OU GESTO","mute","O perfil silencia a fala do personagem ao usar a voz e permite a fala normal ao lançar por gesto."),
     ]),
     11: ("Ajustes e diagnóstico","No overlay do UEVR, abra a aba Hogwarts Legacy Config.",
          "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
-        ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Segure o gatilho durante os gestos de slot. A varinha brilha enquanto você segura."),
+        ("Escolher o modo","CASTING MODE","adjust","All-in-One Natural usa gestos direcionais. HL_UEVR Glyph usa desenho e flick. A voz funciona nos dois."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
-        ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Duas vibrações e ícone vermelho: em recarga. Verde: pronto."),
+        ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Os feitiços respeitam a recarga. Quando identificada, a recarga gera duas vibrações e ícone vermelho."),
         ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),
+    ]),
+    12: ("Glifos do HL_UEVR","Selecione HL_UEVR Glyph em Casting Mode. A detecção original de glifos precisa estar ativa.",
+         "Consulte o símbolo de cada feitiço no menu de feitiços do jogo.", [
+        ("Desenhar o glifo","SEGURE LT E DESENHE COM A VARINHA","adjust","Segure o gatilho esquerdo, desenhe o símbolo com a mão da varinha e solte LT para reconhecer."),
+        ("Ver o resultado","ÍCONE NA MÃO","status","O ícone aparece após o reconhecimento. O feitiço precisa estar aprendido; não precisa estar equipado."),
+        ("Repetir o feitiço","FLICK ORIGINAL PARA BAIXO","swing","Dê uma chicotada de pulso para baixo para repetir o feitiço ativo."),
+        ("Cancelar feitiço contínuo","FLICK ORIGINAL PARA CIMA","cancel","Vire o pulso rapidamente para cima para cancelar Lumos, Accio ou Wingardium ativos."),
     ]),
 }
 
@@ -473,7 +480,7 @@ def save_intro():
         ("5–6","Poções e exploração","Roda 3D, coleta, escalada e atalhos."),
         ("7","Montarias e barco","Vassoura, hipogrifo, Graphorn e barco."),
         ("8–9","Combate especial","Magia Antiga e maldições desbloqueadas."),
-        ("10–11","Voz e ajustes","Comandos, sensibilidade e desempenho."),
+        ("10–12","Voz, ajustes e glifos","Comandos, modos de feitiços e glifos."),
     ]):
         x=53+(i%2)*675
         y=306+(i//2)*162

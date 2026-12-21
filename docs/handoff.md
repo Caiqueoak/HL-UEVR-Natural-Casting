@@ -1,5 +1,7 @@
 # Handoff — HL_UEVR Natural Casting
 
+> Atualização alpha.17: o estado e os gestos abaixo são históricos. A versão atual restaura os modos All-in-One Natural e HL_UEVR Glyph, com a voz original. Consulte o [mapa de controles atual](gesture-mapping.md).
+
 ## Estado para retomar
 
 - O repositório é `Caiqueoak/HL-UEVR-Natural-Casting`, branch `main`.

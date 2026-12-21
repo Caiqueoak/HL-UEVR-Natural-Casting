@@ -302,40 +302,25 @@ local function getGameSettings()
 	return status.gameSettings
 end
 
--- Keep one mute window per player. A later voice cast extends it without
--- losing the emitters from the first cast.
-local mutedPlayer, mutedEmitters
-local muteGeneration = 0
-local function endSpellVoiceSuppress()
-    muteGeneration = muteGeneration + 1
-    status.suppressSpellVoice = false
-    for _, component in ipairs(mutedEmitters or {}) do
-        if UEVR_UObjectHook.exists(component) then component:SetOutputBusVolume(1) end
-    end
-    mutedPlayer, mutedEmitters = nil, nil
-end
-
-local function beginSpellVoiceSuppress(pawn, milliseconds)
-    if mutedPlayer ~= pawn or mutedEmitters == nil then
-        endSpellVoiceSuppress()
-        mutedPlayer, mutedEmitters = pawn, {}
-        for _, component in ipairs(uevrUtils.find_all_of("Class /Script/AkAudio.AkComponent", false) or {}) do
-            if component.GetOwner and component:GetOwner() == pawn and component.SetOutputBusVolume then
-                component:SetOutputBusVolume(0)
-                mutedEmitters[#mutedEmitters + 1] = component
-            end
-        end
-    end
-    status.suppressSpellVoice = true
-    muteGeneration = muteGeneration + 1
-    local generation = muteGeneration
-    delay(milliseconds, function()
-        if generation == muteGeneration then endSpellVoiceSuppress() end
-    end)
-end
-
-function M.allowNaturalSpellVoice()
-    endSpellVoiceSuppress()
+-- Mutes only the player's own Wwise emitters so NPC dialogue keeps playing.
+local function beginSpellVoiceSuppress(pawn, seconds)
+	status.suppressSpellVoice = true
+	status.spellVoiceSuppressId = (status.spellVoiceSuppressId or 0) + 1
+	local id = status.spellVoiceSuppressId
+	local comps = {}
+	for _, comp in ipairs(uevrUtils.find_all_of("Class /Script/AkAudio.AkComponent", false) or {}) do
+		if comp:GetOwner() == pawn then
+			comp:SetOutputBusVolume(0)
+			table.insert(comps, comp)
+		end
+	end
+	delay(seconds or 2000, function()
+		if status.spellVoiceSuppressId ~= id then return end
+		status.suppressSpellVoice = false
+		for _, comp in ipairs(comps) do
+			if UEVR_UObjectHook.exists(comp) then comp:SetOutputBusVolume(1) end
+		end
+	end)
 end
 
 function M.setRespectCooldowns(val)
@@ -361,16 +346,15 @@ hook_function("Class /Script/Phoenix.AvaAudioGameplayStatics", "PostEventPlayerV
 hook_function("Class /Script/Phoenix.AvaAudioGameplayStatics", "PostDialogueEvent", true,
 	function(fn, obj, locals, result)
 		if not shouldMuteSpellVoice() or locals == nil then return end
-		local ok, isSpell = pcall(function()
+		pcall(function()
 			local name = locals.DialogueEventName
-			if name ~= nil and string.find((type(name) == "userdata" and name.to_string and name:to_string() or tostring(name)):lower(), "vo_spell", 1, true) then return true end
+			if name ~= nil and string.find(tostring(name), "VO_Spell", 1, true) then return false end
 			local ev = locals.DialogueEvent
 			if ev ~= nil then
 				local full = ev.get_full_name and ev:get_full_name()
-				if full ~= nil and string.find(full:lower(), "vo_spell", 1, true) then return true end
+				if full ~= nil and string.find(full, "VO_Spell", 1, true) then return false end
 			end
 		end)
-		if ok and isSpell then return false end
 	end,
 	nil
 )
@@ -388,74 +372,19 @@ local function isSpellAvailable(spellRecord)
 	return false
 end
 
-local function isOnCooldown(pawn, spellRecord, enforceCooldown)
-	return (enforceCooldown or status.respectCooldowns) and pawn:GetCooldownPercent(spellRecord) < 1
-end
-
 local spellFeedback
 function M.setSpellFeedback(callback) spellFeedback = callback end
 local function notifySpellFeedback(name, reason)
-    if not spellFeedback then return end
-    -- Feedback must never interrupt a cast or the recognizer's callback.
-    local ok, err = pcall(spellFeedback,name,reason)
-    if not ok then uevrUtils.log_info("[Natural Casting] feedback error: " .. tostring(err)) end
+    if spellFeedback then pcall(spellFeedback, name, reason) end
 end
 
-local function rememberCooldown(caster, record, name)
-    status.lastBlockedSpell = {caster=caster,record=record,name=name}
-end
-setInterval(300,function()
-    local blocked = status.lastBlockedSpell
-    if not blocked then return end
-    if not uevrUtils.getValid(blocked.caster) or not uevrUtils.getValid(blocked.record) then
-        status.lastBlockedSpell = nil
-        return
-    end
-    local ok, cooling = pcall(isOnCooldown,blocked.caster,blocked.record,true)
-    if not ok or not cooling then
-        status.lastBlockedSpell = nil
-        if ok and not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() then
-            notifySpellFeedback(blocked.name,"ready")
-        end
-    end
-end)
-
--- QuickActionManager is acquired the same way as the existing 3D gadget wheel.
--- The native slot input always runs, so an unavailable HUD lookup cannot stop it.
-function M.getNaturalSlotFeedback(caster, slot)
-    local ok, name, reason = pcall(function()
-        local wand = getWand(caster)
-        if not wand or not wand.ToolSetComponent then return end
-        local default = uevrUtils.find_default_instance("Class /Script/Phoenix.QuickActionManager")
-        local manager = default and uevrUtils.getValid(default:Get())
-        if not manager or not manager.GetItemName then return end
-        local out = {}
-        -- Game quick actions use the clockwise North/East/South/West
-        -- arrangement. Natural slots are X/West, Y/North, B/East, A/South.
-        local quickActionIndex = ({3,0,1,2})[slot]
-        if quickActionIndex == nil then return end
-        manager:GetItemName(manager:GetActiveGroupIndex(),quickActionIndex,0,out)
-        local item = out.result and out.result:to_string()
-        if not item or item == "None" then return end
-        local canonical = item:lower():gsub("^spell_", "")
-        for _, record in pairs(wand.ToolSetComponent:GetToolRecords()) do
-            local lookup = record.LookupName:to_string()
-            if lookup:lower():gsub("^spell_", "") == canonical then
-                if isOnCooldown(caster,record,true) then
-                    rememberCooldown(caster,record,lookup)
-                    return lookup,"cooldown"
-                end
-                return lookup,"gesture"
-            end
-        end
-    end)
-    if ok then return name,reason end
-    uevrUtils.log_info("[Natural Casting] slot feedback lookup failed: " .. tostring(name))
+local function isOnCooldown(pawn, spellRecord)
+	return status.respectCooldowns and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
-local function startCooldown(pawn, spellRecord, enforceCooldown)
-	if not (enforceCooldown or status.respectCooldowns) then return end
+local function startCooldown(pawn, spellRecord)
+	if not status.respectCooldowns then return end
 	if status.spellUpgradeMap == nil then
 		local result = plugin.executeFunction(status.spellManager, "GetSpellUpgradeMap")
 		status.spellUpgradeMap = result and result.ReturnValue
@@ -472,23 +401,21 @@ end
 local function cancelContinuousActiveSpells(pawn)
 	local wand = getWand(pawn)
 	if wand ~= nil then
-		local currentActiveSpell = uevrUtils.getValid(wand:GetActiveSpellTool())
-		local record = currentActiveSpell and currentActiveSpell:GetSpellToolRecord()
-		if record ~= nil then
-			local spellName = record.LookupName:to_string()
+		local currentActiveSpell = wand:GetActiveSpellTool()
+		if currentActiveSpell ~= nil then
+			local spellName = currentActiveSpell:GetSpellToolRecord().LookupName:to_string()
 			if spellName == "Spell_Lumos" or spellName == "Spell_Accio" or spellName == "Spell_Wingardium" then
 				wand:CancelCurrentSpell()
-				if spellName == "Spell_Accio" then
-					M.clearAccioFX()
-				end
-				return spellName
+			end
+			if spellName == "Spell_Accio" then
+				M.clearAccioFX()
 			end
 		end
 	end
 end
 
 function M.cancelContinuousActiveSpells(pawn)
-	return cancelContinuousActiveSpells(pawn)
+	cancelContinuousActiveSpells(pawn)
 end
 
 -- Accio channel FX can stick after the spell is no longer active (e.g. VFX_NS_Accio_ReelInBeam).
@@ -598,7 +525,7 @@ local function isChannelingSpellName(pawn,name)
 	return isChanneling
 end
 
-local function castSpellNoAnim(pawn, spellTool, enforceCooldown)
+local function castSpellNoAnim(pawn, spellTool)
 	if spellTool == nil or not UEVR_UObjectHook.exists(spellTool) then return false end
 
 	local record = spellTool.GetSpellToolRecord and spellTool:GetSpellToolRecord()
@@ -634,7 +561,7 @@ local function castSpellNoAnim(pawn, spellTool, enforceCooldown)
 					if source ~= nil then
 						local actor = (status.autoAiming or M.isNativeTargetLocked()) and pawn:GetBestAutoTargetActor() or nil
 						helper:CastSpellImmediate(actor, source, record, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
-						startCooldown(pawn, record, enforceCooldown)
+						startCooldown(pawn, record)
 						return true
 					end
 				end
@@ -642,6 +569,46 @@ local function castSpellNoAnim(pawn, spellTool, enforceCooldown)
 		end
 	end
 	return false
+end
+
+local function castCurrentFlickSpell(pawn)
+	local wand = getWand(pawn)
+	if wand ~= nil then
+		if status.currentFlickSpell == nil then
+			--print("Casting active spell\n")
+			status.currentFlickSpell =  wand:GetActiveSpellTool()
+		else
+			--print("Casting flick spell\n")
+			if status.currentFlickSpell ~= nil and UEVR_UObjectHook.exists(status.currentFlickSpell) then
+				pcall(function() --GetSpellToolRecord can be nil even if the test for currentFlickSpell succeeds
+					local spellToolRecord = status.currentFlickSpell:GetSpellToolRecord()
+					if spellToolRecord ~= nil and isSpellAvailable(spellToolRecord) and not isOnCooldown(pawn, spellToolRecord) then
+						wand:CancelCurrentSpell()
+						local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
+						if spellTool == nil then spellTool = status.currentFlickSpell end
+						if not castSpellNoAnim(pawn, spellTool) then
+							wand:CastSpell(spellTool, true)
+							--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastSpell(spellTool, true) end)
+						end
+					end
+				end)
+			else
+				status.currentFlickSpell = nil
+			end
+		end
+	end
+end
+
+function M.castCurrentFlickSpell(pawn)
+	if holster.isWandStowed() then return end
+	if status.muteSpellVoice then
+		beginSpellVoiceSuppress(pawn, 2000)
+	end
+	if status.currentFlickSpellName ~= nil then
+		M.castSpell(pawn, status.currentFlickSpellName)
+	else
+		castCurrentFlickSpell(pawn)
+	end
 end
 
 local function castAlohomora(pawn)
@@ -833,7 +800,7 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 --Item_CreaturePettingBrush - Placato, sideways figure 8
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
-local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, animate)
+local function castSpellByName(pawn, spellName, muteVoice)
 	if holster.isWandStowed() and not castWhileStowed[spellName] then return end
 	local wand = getWand(pawn)
 	if spellName ~= nil and spellName ~= "" and wand ~= nil then
@@ -841,12 +808,15 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 		local mute = muteVoice
 		if mute == nil then mute = status.muteSpellVoice end
 		mute = mute == true
-		if mute and (spellName == "Spell_Alohomora" or spellName == "Spell_Petrificus"
-            or spellName == "Spell_Viaspecto" or spellName == "Spell_Tormentum"
-            or spellName == "Spell_Oppugno" or spellName == "Spell_PewPew") then
-            beginSpellVoiceSuppress(pawn, 2000)
-        end
-        if spellName == "Spell_Alohomora" then
+
+		--special case handlers that the game doesnt handle on its own
+		if spellName == "Spell_Petrificus" or spellName == "Spell_Sanctuarium" or spellName == "Spell_Nutritio" or spellName == "Spell_Placato" then
+			status.currentFlickSpellName = spellName
+		end
+		if spellName == "Spell_Alohomora" then
+			if mute then
+				beginSpellVoiceSuppress(pawn, 2000)
+			end
 			castAlohomora(pawn)
 			return
 		elseif spellName == "Spell_Petrificus" then
@@ -888,47 +858,38 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 		if string.sub(spellName, 1, 6) == "Spell_" then -- this is a spell call
 			if spellName == "Spell_PewPew" then
 				castPewPew(pawn)
+				local currentActiveSpell = wand:GetActiveSpellTool()
+				status.currentFlickSpell = currentActiveSpell
+				status.currentFlickSpellName = nil
 			else
 				local toolsetComponent = wand.ToolSetComponent
 				if toolsetComponent ~= nil and toolsetComponent.GetToolRecords ~= nil then
 					local toolRecords = toolsetComponent:GetToolRecords()
 					for index, spellToolRecord in pairs(toolRecords) do
 						local lookupName = spellToolRecord.LookupName:to_string()
-						if lookupName:lower() == spellName:lower()
-                            or (spellName == "Spell_Imperio" and lookupName == "Spell_Imperius") then
+						if lookupName == spellName then
 							M.print("Found spell tool record for " .. lookupName .. " ")
 							local isUnlocked = isSpellAvailable(spellToolRecord) --spellManager:IsUnlocked(spellToolRecord.LookupName)
 							M.print(lookupName .. " is unlocked: " .. (isUnlocked and "true" or "false"))
-							if isUnlocked and isOnCooldown(pawn, spellToolRecord, enforceCooldown) then
-								rememberCooldown(pawn,spellToolRecord,lookupName)
-								notifySpellFeedback(lookupName,"cooldown")
-								return
-							elseif not isUnlocked then
-								notifySpellFeedback(lookupName,"unavailable")
-								return
-							end
-							if isUnlocked then
+							if not isUnlocked then notifySpellFeedback(lookupName,"unavailable")
+							elseif isOnCooldown(pawn,spellToolRecord) then notifySpellFeedback(lookupName,"cooldown") end
+							if isUnlocked and not isOnCooldown(pawn, spellToolRecord) then
 								if mute then
 									beginSpellVoiceSuppress(pawn, 2000)
 								end
 								if lookupName == "Spell_Conjuration" or lookupName == "Spell_Transformation" or lookupName == "Spell_Vanishment" then
 									M.slotEditSpell(string.sub(lookupName, 7))
 								end
-                                if animate then
-                                    local helper = getSpellHelper()
-                                    if helper and helper.PreloadSpell then
-                                        pcall(function() helper:PreloadSpell(spellToolRecord) end)
-                                    end
-                                end
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
-									notifySpellFeedback(lookupName,"gesture")
-									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
+									if not castSpellNoAnim(pawn, spellTool) then
 										wand:CastActiveSpell()
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
 									end
 									--print("Casting spell complete","\n")
+									status.currentFlickSpell = spellTool
+									status.currentFlickSpellName = nil
 								end
 								break
 							end
@@ -1032,17 +993,25 @@ function M.castSpell(pawn, spellName, muteVoice)
 end
 
 
-function M.castNaturalSpell(pawn, spellName)
-    if spellName == "Spell_Lumos" then
-        local wand = getWand(pawn)
-        local active = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
-        local record = active and active.GetSpellToolRecord and active:GetSpellToolRecord()
-        if record and record.LookupName:to_string() == spellName then
-            wand:CancelCurrentSpell()
+-- All-in-One named gestures use native tool activation and CastActiveSpell.
+function M.castNaturalSpell(pawn, name)
+    if holster.isWandStowed() then return end
+    local wand = getWand(pawn)
+    if not wand or not wand.ToolSetComponent then return end
+    for _, record in pairs(wand.ToolSetComponent:GetToolRecords()) do
+        local lookup = record.LookupName:to_string()
+        if lookup == name then
+            if not isSpellAvailable(record) then notifySpellFeedback(name, "unavailable"); return end
+            if pawn:GetCooldownPercent(record) < 1 then notifySpellFeedback(name, "cooldown"); return end
+            local helper = getSpellHelper()
+            if helper and helper.PreloadSpell then pcall(function() helper:PreloadSpell(record) end) end
+            if wand:ActivateSpellTool(record, true) ~= nil then
+                wand:CastActiveSpell()
+                notifySpellFeedback(name, "gesture")
+            end
             return
         end
     end
-    castSpellByName(pawn, spellName, false, true, true)
 end
 
 function M.getWandTrailMesh()
@@ -1057,8 +1026,6 @@ function M.destroyWandTrail()
 	wandTrailTriggerHeld = false
 end
 
--- The original HL_UEVR particle effect, shared with natural trigger capture.
--- Keep its original attachment, effect and cleanup behavior.
 local function updateWandTrail(held)
     if held == wandTrailTriggerHeld then return end
     wandTrailTriggerHeld = held
@@ -1109,8 +1076,6 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 
 	if ui.isRemapDisabled() == false then
 		if status.naturalOwnsWandTrail then
-			-- The adapter captures raw RT before this upstream callback. Keep
-			-- the native quick-attack handler out of an owned casting session.
 			status.rightTriggerStart, status.rightTriggerHoldUntil = nil,nil
 			return
 		end
@@ -1146,7 +1111,28 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		end
 
 		--wand effects when trigger is held
-		updateWandTrail(held)
+		if held == wandTrailTriggerHeld then return end
+		wandTrailTriggerHeld = held
+		if held then
+			-- Fresh instance each press so ribbon history does not stretch from the last pose
+			particles.destroy("Wand Trail")
+			if wandTrailMesh ~= nil then
+				local tip = particles.create("Wand Trail")
+				if tip ~= nil then
+					tip:attachTo(wandTrailMesh, "MuzzleSocket")
+				end
+			end
+		else
+			local tip = particles.get("Wand Trail")
+			if tip ~= nil then
+				tip:detach(true)
+				setTimeout(700, function()
+					if tip ~= nil and tip.destroy ~= nil then
+						tip:destroy()
+					end
+				end)
+			end
+		end
 
 	end
 
@@ -1440,7 +1426,7 @@ hook_function("Class /Script/Phoenix.CreatureFeed", "FloatToCreature", true,
 hook_function( "Class /Script/Phoenix.Biped_Character", "GetTargetDestination", true, -- native often needed so `result` is the real out buffer
   nil,
   function(fn, obj, locals, result)
-	if obj == pawn and not M.isNativeTargetLocked() then
+	if obj == pawn then
 		local aim = M.getWandAim(pawn)
 		if aim then
 			plugin.writeHookResult(fn, result, aim)
@@ -1587,7 +1573,6 @@ uevr.sdk.callbacks.on_pre_engine_tick(function(engine, deltaTime)
 end)
 
 M.reset = function()
-	endSpellVoiceSuppress()
 	status = {}
 end
 uevr.params.sdk.callbacks.on_script_reset(function()

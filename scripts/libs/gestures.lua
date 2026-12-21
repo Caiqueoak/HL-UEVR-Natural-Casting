@@ -508,14 +508,6 @@ local function resetFlickMotion(detector)
 	detector.debugHistory = nil
 end
 
--- Clear a partially recognized flick when its input context ends.
-function M.resetFlickGesture(hand)
-    resetFlickMotion(flickDetectors[hand])
-    resetRawFlickMotion(rawFlickDetectors[hand], false)
-    flickDetectors[hand].cooldown = 0
-    rawFlickDetectors[hand].cooldown = 0
-end
-
 -- Only flick detection changes source; all other gestures retain their world-space input.
 function M.setUseRawControllers(enabled)
 	enabled = enabled == true

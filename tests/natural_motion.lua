@@ -36,85 +36,28 @@ end
 
 for _, hz in ipairs({30,72,120}) do
     gesture(rest,CAST,function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end,"slot1",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end,"",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y-36*t,w.z),o end,"",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x+52*t,w.y,w.z),o end,"",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z+51*t,10),o end,"",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t,-30*t),o end,"",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y+52*t,w.z),o end,"basic",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t,-30*t),o end,"basic",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,-12,41,0.55),o end,CAST,
         function(t,w,o) return hand(w.x+15*t,w.y,w.z-22*t,38,0.55),o end,"slot2",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,-17,39,-0.61),o end,CAST,
         function(t,w,o) return hand(w.x-25*t,w.y,w.z+5*t,42,-0.61),o end,"slot4",hz)
-    gesture(function(_,w,o) return hand(w.x,w.y,-55),o end,CAST,function(t,w,o) return hand(w.x,w.y,w.z+35*t),o end,"slot3",hz)
-    gesture(rest,CAST,function(t,w,o) return hand(w.x+52*t,w.y,w.z),o end,"",hz)
+    gesture(rest,CAST,function(t,w,o) return hand(w.x+52*t,w.y,w.z),o end,"slot3",hz)
     gesture(rest,{},function(t,w,o) return w,hand(o.x,o.y,o.z+22*t) end,"",hz)
     for _, d in ipairs({{0,24,"set1"},{25,0,"set2"},{0,-24,"set3"},{-25,0,"set4"}}) do
         gesture(rest,SET,function(t,w,o) return w,hand(o.x,o.y+d[1]*t,o.z+d[2]*t) end,d[3],hz)
     end
     for _, d in ipairs({{74,"revelio"},{-65,"compass"}}) do
-        exercise(hz,{
-            {0.12,{},function(_,w,o) return hand(52,22,-27,d[1]),o end},
-            {0.22,CAST,function(t,w,o)
-                local angle=t*math.rad(120)
-                return hand(37+15*math.cos(angle),22+15*math.sin(angle),w.z,d[1]),o
-            end},
-            {0.15,CAST,rest},
-        },d[2])
         gesture(function(_,w,o) return hand(w.x,w.y,w.z,d[1]),o end,CAST,
-            function(t,w,o) return hand(w.x+20*t,w.y,w.z,d[1]),o end,"",hz)
+            function(t,w,o) return hand(w.x+20*t,w.y,w.z,d[1]),o end,d[2],hz)
     end
-    local immediate = motion.new()
-    local high,offhand = hand(15,20,25,0),hand(30,-20,-30)
-    immediate:update(1/hz,{},high,offhand,1,0)
-    assert(immediate:update(1/hz,CAST,high,offhand,1,0)=="lumos","Lumos fires immediately on overhead trigger")
-    exercise(hz,{
-        {0.15,{},function(_,w,o) return hand(w.x,w.y,-55),o end},
-        {0.14,CAST,function(t,w,o) return hand(w.x,w.y,w.z+35*t),o end},
-        {0.10,{},rest},
-    },"slot3")
-    -- Original overhead band activates Lumos without dwell or wrist angle.
-    exercise(hz,{
-        {0.20,{},function(_,w,o) return hand(w.x,w.y,25,10,-0.6),o end},
-        {0.15,{},rest},{0.08,CAST,rest},{0.60,CAST,rest},
-    },"lumos")
-    exercise(hz,{
-        {0.15,{},rest},{0.15,CAST,rest},
-        {0.25,CAST,function(t,w,o) return hand(w.x,w.y,w.z+55*t,80,-0.60),o end},
-        {0.15,CAST,rest},
-        {0.14,CAST,function(t,w,o) return hand(w.x-35*t,w.y,w.z,80,-0.60),o end},
-    },"lumos")
-    exercise(hz,{
-        {0.15,{},rest},{0.15,CAST,rest},
-        {0.25,CAST,function(t,w,o) return hand(w.x,w.y,w.z+55*t,20),o end},
-        {0.65,CAST,rest},
-    },"lumos")
-    -- Extended arm, initial forward acceleration followed by a lateral sweep.
-    exercise(hz,{
-        {0.15,{},function(_,w,o) return hand(60,5,-25),o end},
-        {0.035,CAST,function(t,w,o) return hand(w.x+12*t,w.y,w.z),o end},
-        {0.16,CAST,function(t,w,o) return hand(w.x-3*t,w.y+40*t,w.z),o end},
-        {0.15,CAST,rest},
-    },"slot1")
-    -- Distinguish diagonal push from straight thrust and backward pull.
-    gesture(function(_,w,o) return hand(w.x,w.y,w.z,40,0.6),o end,CAST,
-        function(t,w,o) return hand(w.x+52*t,w.y,w.z,40,0.6),o end,"",hz)
-    gesture(function(_,w,o) return hand(w.x,w.y,w.z,40,-0.6),o end,CAST,
-        function(t,w,o) return hand(w.x,w.y,w.z-40*t,40,-0.6),o end,"",hz)
-    gesture(function(_,w,o) return hand(w.x,w.y,w.z,40,-0.6),o end,WAND_GRIP,
-        function(t,w,o) return hand(w.x+25*t,w.y,w.z,40,-0.6),o end,"",hz)
-    -- One spell per trigger press, even if the recovery resembles another spell.
-    exercise(hz,{
-        {0.12,{},rest},{0.14,CAST,function(t,w,o) return hand(w.x,w.y+36*t,w.z),o end},
-        {0.4,CAST,rest},{0.14,CAST,function(t,w,o) return hand(w.x+52*t,w.y,w.z),o end},
-    },"slot1")
-    gesture(rest,{wandTrigger=true,offTrigger=true},function(t,w,o)
-        return hand(w.x,w.y+36*t,w.z),hand(o.x,o.y,o.z+25*t) end,"",hz)
+    gesture(rest,CAST,function(t,w,o) return hand(w.x,w.y,w.z+51*t,10),o end,"lumos",hz)
     exercise(hz,{
         {0.12,{},function(_,w,o) return hand(w.x,w.y,30,65),o end},
         {0.28,{},rest},
-        {0.14,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-57*t),o end}
+        {0.14,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-64*t),o end}
     },"ancient")
-    gesture(rest,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-57*t),o end,"",hz)
+    gesture(rest,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-64*t),o end,"",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,w.z,46,-0.62),o end,WAND_GRIP,
         function(t,w,o) return hand(w.x-28*t,w.y,w.z,46,-0.62),o end,"throw",hz)
 
@@ -130,13 +73,7 @@ for _, hz in ipairs({30,72,120}) do
     end
     gesture(rest,BOTH_GRIPS,function(t,w,o)
         return hand(w.x,w.y,w.z+25*t),hand(o.x,o.y,o.z+25*t)
-    end,"",hz)
-    exercise(hz,{
-        {0.12,{},rest},
-        {0.14,BOTH_GRIPS,function(t,w,o) return hand(w.x,w.y,w.z+25*t),hand(o.x,o.y,o.z+25*t) end},
-        {0.14,BOTH_GRIPS,function(t,w,o) return hand(w.x,w.y,w.z-25*t),hand(o.x,o.y,o.z-25*t) end},
-        {0.16,BOTH_GRIPS,rest},
-    },"crucio")
+    end,"crucio",hz)
 end
 
 exercise(72,{

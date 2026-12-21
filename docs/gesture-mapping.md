@@ -1,61 +1,62 @@
-# Gesture mapping
+# Gesture mapping — alpha.17
 
-Press **F4** after injection to open the illustrated tutorial. Press **A** on the cover if it appears. The right grip advances, the left grip goes back, and **B** closes the guide.
+Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **All-in-One Natural** or **HL_UEVR Glyph**. Each mode has its own input rules, and voice casting works in both. Press F4 for the illustrated PT-BR guide.
 
-The controls below describe a right-handed wand. Directions are relative to your headset. The chest and potion interactions use the physical left hand.
+## All-in-One Natural
 
-| Action | What to do |
-| --- | --- |
-| Basic Cast | Keep the wand in your view and snap the wrist sharply downward or diagonally down, with no trigger or grip. Pause between strikes. |
-| Slot 1 | Hold the wand trigger and swipe right with the controller roughly horizontal. |
-| Slot 2 | Hold the wand trigger, tilt the tip moderately upward, and push forward and diagonally down with the palm facing away. |
-| Slot 3 | Hold the wand trigger and swipe upward from waist to chest, keeping the wand horizontal. Finish below eye level. |
-| Slot 4 | Hold the wand trigger, tilt the controller upward, and pull quickly with the palm facing in. |
-| Spell sets | Hold the offhand trigger and swipe with that hand. Up selects 1, right 2, down 3 and left 4. |
-| Revelio | Hold the wand trigger at chest height, palm sideways, point the tip nearly straight up and draw a horizontal curve. |
-| Magic compass | Hold the wand trigger at chest height, palm sideways, point the tip down and draw a horizontal curve. |
-| Lumos | Hold the trigger with the wand hand 20 cm above eye level. Lumos activates on entering that zone, following the original All-in-One upper-area gesture. Repeat or use the cancellation gesture to extinguish it. |
-| Cancel continuous spell | Hold the wand trigger with your hand at chest height and palm sideways. Snap the wrist upward, lift the hand slightly, hold the trigger for about half a second, then release. Cancels active Lumos, Accio or Wingardium Leviosa, regardless of casting source. |
-| Protego | Hold the offhand in front of your forehead. Maintain the pose for a valid Stupefy counter. |
-| Ancient Magic Throw | Hold the wand grip, tilt the wand upward, and pull quickly with the palm facing in. |
-| Ancient Magic | Raise the wand hand above your head. Within two seconds, hold its grip and strike down sharply. |
-| Crucio | Grip both controllers and shake both hands together back and forth. Each hand must reverse direction. |
-| Imperio | Grip and pull back with each hand. Pair the two pulls within about one second. |
-| Avada Kedavra | Grip and pull back with the offhand, and grip and thrust forward with the wand hand. Pair them within about one second. |
-| Take Wiggenweld | With the wheel closed, grip with the left hand near the left side of your chest. |
-| Take the selected tool | With the wheel closed, grip with the left hand near the right side of your chest. |
-| Drink a held potion | Keep holding the bottle in the left hand and bring it to your mouth. |
-| Draw or stow the wand | Point the wand controller down and press the grip, using the original HL_UEVR holster. The legacy hip-zone gesture remains selectable by disabling Original Wand Holster. |
+The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using HL_UEVR's keyboard bridge and native spell tools. The directional slots, trigger thresholds, pose conditions and speed bands follow the reference. It replaces the experimental individual shape classifier and the simulated controller spell-diamond pulses.
 
-For Basic Cast, slots 1–4, Revelio, the magic compass and Ancient Magic Throw, start at chest height, below eye level. Aim the wand tip toward the target independently of the hand height. For slots 2 and 4, tilt the tip upward (at least about 30°); for slot 2 use a moderate incline up to about 53°. Revelio points almost vertically up, and the compass almost vertically down. Lumos uses the original +20 cm entry and +10 cm exit zone. Slot 3 completes an upward swipe below eye level. Slot 1 uses the lateral path. A continuous lift into the overhead zone activates Lumos instead of slot 3. For high targets, keep the hand near the chest and point the tip toward the target; use R3 lock when appropriate. Protego uses the offhand in front of the forehead. Release trigger modifiers between casts; simultaneous trigger families do not select spells.
+| Action | Movement | Game input |
+| --- | --- | --- |
+| Slot 1 | Hold RT, sweep right with the controller roughly horizontal. | 1 |
+| Slot 2 | Hold RT, tilt the tip moderately upward and push forward/down, palm facing away. | 2 |
+| Slot 3 | Hold RT, thrust straight forward quickly, tip horizontal or up. | 3 |
+| Slot 4 | Hold RT, tilt the tip up and pull, palm facing inward. | 4 |
+| Sets 1–4 | Hold LT, swipe the offhand up/right/down/left. | 5–8 |
+| Basic attack | Fast wand swing without trigger or grip, wand drawn. | Left mouse |
+| Lumos | Hold RT with wand hand about 20 cm above the eyes. | Native named spell |
+| Revelio | Hold RT, point the tip nearly vertical up and move horizontally at moderate speed. | R |
+| Compass | Hold RT, point the tip down and move horizontally at moderate speed. | V |
+| Protego / Stupefy | Hold the free hand in front of the forehead. | Q |
+| Ancient Magic Throw | Grip wand, tilt tip upward and pull with palm inward. | Z |
+| Ancient Magic | Raise wand overhead, then grip and smash down within two seconds. | X |
+| Crucio | Grip both controllers and shake both hands, avoiding depth-axis thrusts. | Native named spell |
+| Imperio | Grip and pull both hands within one second. | Native named spell |
+| Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | Native named spell |
 
-Enable the 3D potion wheel and **Left Grip Creates Selected Gadget in Hand** for chest retrieval. A short offhand trigger tap still opens the HL_UEVR wheel. Use a deliberate held trigger for spell sets. A double tap keeps the mount wheel available.
+The game uses its usual keyboard bindings and native cooldowns. The mod captures the spell triggers in active natural casting, while a short LT tap opens the existing wheel. Face buttons retain their interaction functions. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules. The All-in-One archive does not provide the glyph recognizer.
 
-## All-in-One 2.1 behavior and integration
+## HL_UEVR Glyph
 
-The motion and input choices come from the Lua release archive for Nexus mod 2423, version 2.1. Its Lua binding selects slots with keyboard 1–4 and sets with 5–8. This profile selects the corresponding slots and sets through the native UEVR controller path. Its simulated controller pulse has a brief lead-in for the game’s spell diamond.
+This mode restores the official v2.1.1 glyph recognizer DLL, model, assets, trainer and Lua dispatch. Enable **Glyph Recognition** and **Enable Flick Casting**. Keep the original confidence 0.60 and delay 0.30 seconds for initial testing.
 
-The settings, controller UI, voice casting, spell unlocks, cooldown checks and inventory come from HL_UEVR and the game. Chest retrieval uses the existing HL_UEVR 3D palette. The source mod also has its own full-body profile, haptics, and inventory or mount animations. This release concentrates on motion controls and keeps the existing HL_UEVR systems.
+- Hold LT, draw the glyph with the wand, then release LT. The symbol is available in the game's spell screen. Learned spells do not need to occupy a slot.
+- The hand icon indicates the recognized spell. Flick the wand down to repeat it using the original HL_UEVR behavior.
+- Flick up to cancel Lumos, Accio or Wingardium Leviosa when active.
+- Native RT casting and ordinary controller inputs follow the original base profile.
 
-## Combat extensions
+Both systems are selectable because the All-in-One set-switching LT and bare swing would conflict with glyph capture and flick repetition if active together.
 
-The alpha.5 motion classifier, native spell button pulses, voice DLL, acoustic model and local gesture calibration are retained in alpha.7. Tap RT alone or RT plus a face button to verify that physical spell shortcuts do not cast during a valid natural-casting session. The face buttons remain available for their unmodified interaction actions. The wand's original HL_UEVR particle trail lights while the gesture trigger is held.
+## Voice casting
+
+The official HL_UEVR v2.1.1 voice DLL, Vosk model and original grammar are restored. Enable Spell Voice Detection and use Vosk with confidence 0.40. Select **Check Level** and speak to check the microphone indicator, then disable the check. **Restart Voice Recognition** restarts the recognizer with current settings. WakeWord remains an upstream alternative. The original vocabulary is used for this rollback, including the original English phonetic phrases. The voice event dispatch is independent of the natural gesture detector and requests the original mute-voice behavior.
+
+## Other controls
 
 | Input | Action |
 | --- | --- |
 | Left stick / L3 | Move / sprint |
 | Right stick forward/back | Jump / dodge with movement direction |
 | R3 | Native manual target lock during combat |
-| Right stick left/right while locked | Change the native target |
+| Right stick left/right while locked | Change native target |
 | L3 + R3 | UEVR menu |
 | X | Interaction |
 | LT tap / double tap | Potion wheel / mount wheel |
 | LT near eyes / ear | Tutorial / map |
 | Left grip near ear | Field Guide or collect held item |
+| Wand pointed down + grip | Draw or stow the wand |
 
-Native Target Lock uses the All-in-One manual-targeting pattern (native game targeting with automatic sensing disabled during combat). With the setting off, the existing automatic targeting behavior returns. Spell Feedback uses the original holster vibration call. One pulse means a gesture or named spell has been recognized. Two pulses and a red icon mean an identified spell is on cooldown, and green indicates readiness. Native slot input always runs through the game. Validate the slot index lookup against the equipped diamond in the headset.
-
-Voice keeps Vosk's original English acoustic model and all original keywords, with extra phonetic spell aliases for Brazilian pronunciation. `basic attack` is an additional voice command. A physical headset and microphone test is still required for individual pronunciations.
+The targeting, cutscene, holster, inventory and graphics settings remain available. Optional feedback observes recognition and known cooldowns. The local diagnostic collector archives session traces, game/injector logs and profile settings.
 
 ## Cutscene Mode
 

@@ -314,5 +314,13 @@
     "natural_spell_feedback": true,
     "natural_native_holster": true,
     "natural_cutscene_mode": 1,
-    "natural_cutscene_depth": 0.35
+    "natural_cutscene_depth": 0.35,
+    "enable_flick_casting": true,
+    "gesture_cast_delay": 0.3,
+    "gesture_min_confidence": 0.6,
+    "uevr_gesture_config_flick_minThresholdAngleSpeed": 500.0,
+    "use_gesture_detection": true,
+    "spell_casting_mode": 1,
+    "natural_casting_log": true,
+    "natural_test_spell": 1
 }

@@ -17,8 +17,7 @@ PROFILE = "HogwartsLegacy"
 BUILD = "NaturalCastingBuild.json"
 META = "ProfileMeta.json"
 DEVICE_FILES = ("config.txt", "cameras.txt", "cvars_standard.txt", "imgui.ini", "data/tutorial_state.json")
-OBSOLETE_KEYS = {"use_gesture_detection", "gesture_min_confidence", "gesture_cast_delay",
-                 "enable_flick_casting", "uevr_gesture_config_flick_minThresholdAngleSpeed"}
+OBSOLETE_KEYS = {"natural_individual_casting", "natural_casting_enabled", "natural_casting_effort"}
 MISSING = object()
 
 
@@ -37,7 +36,7 @@ def merge_settings(base, user, current):
         return user
     merged = current.copy()
     for key, value in user.items():
-        if key in OBSOLETE_KEYS or key.startswith("uevr_gesture_trainer_"):
+        if key in OBSOLETE_KEYS:
             continue
         old = base.get(key, MISSING)
         new = current.get(key, MISSING)
@@ -83,6 +82,21 @@ def restore_user_settings(active, stage, baseline):
 
 
 def apply_extension_defaults(stage, version):
+    if version == "0.1.0-alpha.17":
+        settings = stage / "data/hogwarts_legacy_config.json"
+        values = read_json(settings)
+        # Restore upstream recognition defaults for the casting rollback.
+        values.update(spell_casting_mode=1, use_gesture_detection=True, enable_flick_casting=True,
+                      gesture_min_confidence=0.6, gesture_cast_delay=0.3,
+                      uevr_gesture_config_flick_minThresholdAngleSpeed=500.0,
+                      use_voice_detection=True, voice_backend=2, voice_min_confidence=0.4,
+                      microphone_volume=1.0, use_agc=False, agc_target=0.5, agc_max_gain=8.0,
+                      check_mic_level=False, mute_spell_voice=False,
+                      respect_spell_cooldowns=True, enable_stick_casting=False)
+        for key in OBSOLETE_KEYS:
+            values.pop(key, None)
+        write_json(settings, values)
+        return
     if version != "0.1.0-alpha.7":
         return
     settings = stage / "data/hogwarts_legacy_config.json"

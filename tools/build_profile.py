@@ -13,7 +13,7 @@ UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
-VERSION = "0.1.0-alpha.11"
+VERSION = "0.1.0-alpha.17"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 DOCS = ("gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
@@ -21,7 +21,13 @@ REQUIRED = {
     "scripts/helpers/cutscene_mode.lua",
     "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
     "plugins/voice/vosk/libvosk.dll",
+    "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
+    "scripts/libs/config/gesture_trainer.lua", "data/dev/gesture_trainer_parameters.json",
+    "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl",
 }
+ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
+                         "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
+                         "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl")
 TUTORIAL_ROOT = "data/tutorial/"
 TUTORIAL_PAGE_NAMES = (
     "00-capa.png",
@@ -36,6 +42,7 @@ TUTORIAL_PAGE_NAMES = (
     "09-maldicoes-imperdoaveis.png",
     "10-feiticos-por-voz.png",
     "11-ajustes-e-diagnostico.png",
+    "12-glifos.png",
 )
 # Source filenames are descriptive; the existing image loader expects numbered PNGs.
 TUTORIAL_FILES = {
@@ -61,8 +68,7 @@ def git(*args):
 
 
 def excluded(name):
-    return any(token in name.lower() for token in ("glyph", "gesture_trainer", "gesture_recognizer",
-                                                    "plugins/gesture/"))
+    return name == "log.txt" or name == "data/tutorial_state.json" or name.startswith("data/natural_casting_diagnostics")
 
 
 def validate_names(names):
@@ -139,6 +145,9 @@ def build(source, output):
             with ZipFile(target) as archive:
                 if archive.testzip() is not None:
                     raise ValueError("ZIP CRC validation failed")
+                for name in ORIGINAL_SPELL_ASSETS:
+                    if archive.read(name) != upstream.read(name):
+                        raise ValueError(f"Original spell asset changed: {name}")
             target.replace(output)
         finally:
             target.unlink(missing_ok=True)

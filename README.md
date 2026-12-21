@@ -13,7 +13,7 @@ An experimental Hogwarts Legacy VR profile based on JBusfield's HL_UEVR v2.1.1.
 - Full first person 6DOF motion controls
 - Optional IK arms or visible hands
 - Full body support
-- Natural spellcasting with wand and offhand motion
+- All-in-One-style natural spellcasting and original HL_UEVR glyph casting
 - Optional built in low latency voice casting
 - Smooth Cutscene transitions
 - Physically controlled mounts
@@ -47,7 +47,7 @@ See this video for a demonstration
 
 ### Natural Spellcasting
 
-Open Hogwarts Legacy Config to enable natural casting, adjust Gesture Effort, or turn on the diagnostic log. The [gesture mapping](docs/gesture-mapping.md) shows every action.
+Open Hogwarts Legacy Config and select **All-in-One Natural** or **HL_UEVR Glyph** in Casting Mode. Both use the original voice recognition option. The [gesture mapping](docs/gesture-mapping.md) describes the directional motions, glyph drawing, flicks and diagnostic settings.
 
 #### Voice Casting
 You can also cast spells by speaking the spell word. While most spell words correspond to the name of the spell in the Spells screen, there are some spells that do not have spell words in the original game. Here is a list of the spells that did not have spell words and the spell words you can use to cast them

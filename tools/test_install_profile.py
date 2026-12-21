@@ -12,16 +12,33 @@ class MigrationTest(unittest.TestCase):
     def test_keeps_local_overrides_and_new_defaults(self):
         old = {"same": 0, "changed": {"choice": 1, "default": 1}, "remap": [1, 2], "use_gesture_detection": True}
         user = {"same": 0, "changed": {"choice": 2, "default": 1}, "remap": [3, 4], "use_gesture_detection": False}
-        new = {"same": 1, "changed": {"choice": 1, "default": 7}, "remap": [3], "natural_casting_enabled": True}
+        new = {"same": 1, "changed": {"choice": 1, "default": 7}, "remap": [3], "use_gesture_detection": True}
         self.assertEqual(
             merge_settings(old,user,new),
-            {"same": 1, "changed": {"choice": 2, "default": 7}, "remap": [3, 4], "natural_casting_enabled": True},
+            {"same": 1, "changed": {"choice": 2, "default": 7}, "remap": [3, 4], "use_gesture_detection": False},
         )
 
     def test_migration_preserves_unknown_local_keys_but_drops_removed_defaults(self):
         self.assertEqual(merge_settings(
             {"obsolete": 3}, {"obsolete": 4, "profile_custom": 7}, {}
         ), {"profile_custom": 7})
+
+    def test_rollback_restores_original_spell_settings_without_losing_other_preferences(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "data").mkdir()
+            config = root / "data/hogwarts_legacy_config.json"
+            write_json(config, {"natural_individual_casting": True, "use_voice_detection": False,
+                                "voice_backend": 1, "natural_cutscene_mode": 3, "hands_type": 2})
+            apply_extension_defaults(root, "0.1.0-alpha.17")
+            values = read_json(config)
+            self.assertTrue(values["use_voice_detection"])
+            self.assertTrue(values["use_gesture_detection"])
+            self.assertTrue(values["enable_flick_casting"])
+            self.assertEqual(values["voice_backend"], 2)
+            self.assertEqual(values["natural_cutscene_mode"], 3)
+            self.assertEqual(values["hands_type"], 2)
+            self.assertNotIn("natural_individual_casting", values)
 
     def test_extension_upgrade_preserves_voice_and_gesture_calibration(self):
         with tempfile.TemporaryDirectory() as directory:

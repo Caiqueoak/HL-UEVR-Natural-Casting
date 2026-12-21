@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.17
+
+- Restore the official HL_UEVR v2.1.1 glyph recognizer, trainer, assets, original glyph/flick controls and voice grammar.
+- Roll back experimental named trajectories and controller-pulse dispatch to the All-in-One 2.1 directional gesture mapping and keyboard/mouse inputs.
+- Select the two spell modes in the overlay; voice is independent of gesture mode. Restore original Vosk settings and add a recognition restart control.
+- Retain local movement diagnostics, native targeting, cutscene modes and device configuration migration. Update the illustrated PT-BR tutorial.
+
 ## 0.1.0-alpha.11
 
 - Replace Slot 3 thrust with a vertical upward swipe completed below eye level.

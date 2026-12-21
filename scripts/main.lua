@@ -27,6 +27,8 @@ local widgetcomponent = require('libs/widgetcomponent')
 local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
 local naturalCasting = require('helpers/natural_casting')
+local gestureTrainer = require('libs/config/gesture_trainer')
+local keyboard = require('libs/keyboard')
 local cutsceneMode = require('helpers/cutscene_mode')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
@@ -43,7 +45,7 @@ local mechanisms = require('libs/mechanisms')
 local tutorial = require('libs/tutorial')
 -- Use a new state ID because page numbers from the previous guide changed.
 local t = tutorial.new({
-    id = "natural_casting_pt_br",
+    id = "natural_casting_dual_pt_br",
     openKey = "F4",
     interactionPrompt = "Acione o gatilho esquerdo perto dos olhos ou pressione F4",
     labels = {
@@ -76,6 +78,7 @@ t:showOnce()               -- or t:show()
 --     uevrUtils.profiler:report("alpha")
 -- end)
 
+gestureTrainer.init()
 ui.init()
 ui.setRequireWidgetVisibility(true)
 montage.init()
@@ -114,7 +117,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.11"
+local versionTxt = "v2.1.1 Natural Casting alpha.17"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -220,8 +223,23 @@ local configDefinition = {
 				},
 				{
 					widgetType = "checkbox",
+					id = "enable_flick_casting",
+					label = "Enable Flick Casting",
+					initialValue = true
+				},
+				{ widgetType = "begin_group", id = "flick_gesture_group", isHidden = true },
+					{ widgetType = "indent", width = 20 },
+					expandArray(gestures.getConfigurationWidgets, {
+						select = {
+							{ id = "uevr_gesture_config_flick_minThresholdAngleSpeed", label = "Flick Effort Required", range = {100, 1000} },
+						},
+					}),
+					{ widgetType = "unindent", width = 20 },
+				{ widgetType = "end_group" },
+				{
+					widgetType = "checkbox",
 					id = "respect_spell_cooldowns",
-					label = "Voice Spells Respect Cooldowns",
+					label = "Voice/Gesture Spells Respect Cooldowns",
 					initialValue = true
 				},
 				{
@@ -422,7 +440,10 @@ local configDefinition = {
 			{ widgetType = "end_group", },
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
-                { widgetType = "checkbox", id = "natural_casting_enabled", label = "Enable", initialValue = true },
+                { widgetType = "combo", id = "spell_casting_mode", label = "Casting Mode", selections = {"All-in-One Natural", "HL_UEVR Glyph"}, initialValue = 1, width = 220 },
+                { widgetType = "checkbox", id = "use_gesture_detection", label = "Enable Glyph Recognition", initialValue = true },
+                { widgetType = "slider_float", id = "gesture_min_confidence", label = "Glyph Confidence", initialValue = 0.60, speed = 0.01, range = {0,1} },
+                { widgetType = "slider_float", id = "gesture_cast_delay", label = "Glyph Cast Delay (secs)", initialValue = 0.30, speed = 0.01, range = {0,1} },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster", initialValue = true },
@@ -430,9 +451,8 @@ local configDefinition = {
                     selections = cutsceneMode.modes, initialValue = 1, width = 220 },
                 { widgetType = "slider_float", id = "natural_cutscene_depth", label = "Reduced Cutscene Depth",
                     initialValue = 0.35, speed = 0.05, range = {0.1,0.8} },
-                { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
-                    initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
-                { widgetType = "checkbox", id = "natural_casting_log", label = "Log Recognized Gestures", initialValue = false },
+                { widgetType = "checkbox", id = "natural_casting_log", label = "Record Gesture Diagnostics", initialValue = false },
+                { widgetType = "combo", id = "natural_test_spell", label = "Diagnostic: Intended Spell", selections = naturalCasting.testSpells, initialValue = 1, width = 220 },
                 { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },
                     expandArray(function()
                         local widgets = {}
@@ -545,6 +565,7 @@ local configDefinition = {
 						label = "",
 						color = "#AAAAAAFF",
 					},
+					{ widgetType = "button", id = "restart_voice_recognition", label = "Restart Voice Recognition" },
 				{ widgetType = "unindent", width = 20 },{ widgetType = "end_group", },
 			{ widgetType = "end_rect", additionalSize = 12, rounding = 5 }, { widgetType = "unindent", width = 20 },
 			{ widgetType = "new_line" },
@@ -581,6 +602,10 @@ local HandsType = {
 	IKArms = 2,
 }
 
+
+gestureTrainer.registerGetMeshCallback(function()
+    return spells.getWandTrailMesh(), "MuzzleSocket"
+end)
 
 -- Hogwarts Legacy keeps live auto-exposure on its RenderSettingsSingleton
 local function getEV100()
@@ -724,22 +749,66 @@ local function setMicLevelStatus(active, peak)
 end
 
 local function naturalEnabled()
-    return configui.getValue("natural_casting_enabled") ~= false
+    return tonumber(configui.getValue("spell_casting_mode")) ~= 2
+end
+local function glyphEnabled()
+    return not naturalEnabled() and configui.getValue("use_gesture_detection") ~= false
 end
 
 -- Keep a small local trace even when the injector filters Lua info logs.
 -- No microphone audio or unrelated game data is recorded.
 local diagnosticEvents,diagnosticDirty = {},false
+local diagnosticTraces={}
+local diagnosticSession=os.date("!%Y%m%dT%H%M%SZ")
+local function intendedSpell()
+    return naturalCasting.testSpells[tonumber(configui.getValue("natural_test_spell")) or 1] or "Unspecified"
+end
+local function recordGestureTrace(trace)
+    if configui.getValue("natural_casting_log") ~= true then return end
+    if #diagnosticTraces >= 512 then table.remove(diagnosticTraces,1) end
+    trace.time=os.clock()
+    trace.intended=trace.intended or intendedSpell()
+    diagnosticTraces[#diagnosticTraces+1]=trace
+    diagnosticDirty=true
+end
+-- The shared detector is buttonless or grip-based, so RT attempts alone
+-- cannot explain failed curse, defence and basic casts. Sample only while
+-- the tester explicitly labels one of these actions.
+local sharedTrace,sharedElapsed
+local function flushSharedTrace()
+    if sharedTrace and #sharedTrace.samples>0 then recordGestureTrace(sharedTrace) end
+    sharedTrace,sharedElapsed=nil,0
+end
+local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,scale,rightHand)
+    if configui.getValue("natural_casting_log") ~= true then return end
+    local intended=intendedSpell()
+    local recording = intended ~= "Unspecified" or inputs and (inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip) or detected ~= nil
+    if not recording or sharedTrace and sharedTrace.intended~=intended then
+        flushSharedTrace()
+        if not recording then return end
+    end
+    sharedTrace=sharedTrace or {kind="shared-motion-window",intended=intended,samples={},scale=scale,rightHand=rightHand}
+    sharedElapsed=(sharedElapsed or 0)+dt
+    if sharedElapsed>=1/30 or detected then
+        sharedElapsed=0
+        local sample={time=os.clock(),wand=wand,off=off,heading=heading,inputs=inputs or {},
+            detected=detected or "",forehead=forehead==true}
+        sharedTrace.samples[#sharedTrace.samples+1]=sample
+    end
+    if #sharedTrace.samples>=60 then flushSharedTrace() end
+end
+
 local function castingDiagnostic(message)
     if configui.getValue("natural_casting_log") ~= true then return end
-    if #diagnosticEvents >= 160 then table.remove(diagnosticEvents,1) end
-    diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message}
+    if #diagnosticEvents >= 2000 then table.remove(diagnosticEvents,1) end
+    diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message,intended=intendedSpell()}
     diagnosticDirty = true
     pcall(uevrUtils.log_info,message)
 end
-setInterval(1000,function()
+setInterval(5000,function()
+    if sharedTrace and #sharedTrace.samples>0 then flushSharedTrace() end
     if diagnosticDirty then
-        local ok = pcall(json.dump_file,"natural_casting_diagnostics.json",{version=versionTxt,events=diagnosticEvents},4)
+        local ok = pcall(json.dump_file,"natural_casting_diagnostics_"..diagnosticSession..".json",{version=versionTxt,session=diagnosticSession,events=diagnosticEvents,traces=diagnosticTraces},0)
         if ok then diagnosticDirty = false end
     end
 end)
@@ -791,7 +860,8 @@ local naturalSession = naturalCasting.install({
     grip = grip,
     gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
     enabled = naturalEnabled,
-    scale = function() return tonumber(configui.getValue("natural_casting_effort")) or 1 end,
+    key = keyboard.setInput,
+    sharedFrame = recordSharedFrame,
     diagnostics = function() return configui.getValue("natural_casting_log") == true end,
     log = castingDiagnostic,
     wandHand = uevrUtils.getHandedness,
@@ -809,15 +879,25 @@ local naturalSession = naturalCasting.install({
         return configui.getValue("left_arm_block") and
             (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
     end,
-    allowVoice = spells.allowNaturalSpellVoice,
     spell = spells.castNaturalSpell,
-    slotFeedback = spells.getNaturalSlotFeedback,
     feedback = safeNaturalFeedback,
     trail = spells.setNaturalWandTrail,
-    wristFlick = gestures.getFlickGestures,
-    resetWristFlick = gestures.resetFlickGesture,
-    cancelSpell = spells.cancelContinuousActiveSpells,
 })
+
+-- Observe glyph drawing without capturing or modifying the original plugin's input.
+local glyphDrawing = false
+uevrUtils.registerOnPreInputGetStateCallback(function(_,user,state)
+    if user == 0 and state and state.Gamepad then
+        glyphDrawing = glyphEnabled() and state.Gamepad.bLeftTrigger > 128
+    end
+end,25)
+uevrUtils.registerPostEngineTickCallback(function(_,dt)
+    if not glyphEnabled() or not glyphDrawing or configui.getValue("natural_casting_log") ~= true then return end
+    local wand,off,heading = naturalCasting.readPose(controllers,gestures,uevrUtils.getHandedness())
+    if wand and off then
+        recordSharedFrame(dt,{offTrigger=true,glyph=true},wand,off,heading,nil,false,1,uevrUtils.getHandedness()==Handed.Right)
+    end
+end)
 
 local lastNativeLock
 uevrUtils.registerPostEngineTickCallback(function()
@@ -847,32 +927,56 @@ palette.setClosedWheelGrab(function()
     return naturalSession.chestGrab()
 end)
 
-local function updateVoiceCancelGesture()
+local function updateCastingMode()
     local hand = uevrUtils.getHandedness()
-    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP, not naturalEnabled() and hand == Handed.Right, Handed.Right)
-    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP, not naturalEnabled() and hand == Handed.Left, Handed.Left)
+    local flick = not naturalEnabled() and configui.getValue("enable_flick_casting") ~= false
+    local right = flick and hand == Handed.Right
+    local left = flick and hand == Handed.Left
+    gestures.autoDetectGesture(gestures.Gesture.FLICK,right,Handed.Right)
+    gestures.autoDetectGesture(gestures.Gesture.FLICK,left,Handed.Left)
+    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP,right,Handed.Right)
+    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP,left,Handed.Left)
+    configui.setHidden("flick_gesture_group",not flick)
+    configui.setHidden("enable_stick_casting",naturalEnabled())
+    uevr.api:dispatch_custom_event(glyphEnabled() and "GestureStart" or "GestureStop", "")
 end
 
-gestures.registerFlickUpCallback(function(_, hand)
-    if not naturalEnabled() and hand == uevrUtils.getHandedness() and not uevrUtils.isInCutscene()
-        and not ui.isRemapDisabled() and uevrUtils.getValid(pawn) ~= nil then
-        spells.cancelContinuousActiveSpells(getSpellPawn())
-    end
-end, false, false)
-configui.onCreateOrUpdate("natural_casting_enabled", function()
+gestures.registerFlickCallback(function(_,hand)
+    if naturalEnabled() or hand ~= uevrUtils.getHandedness() or uevrUtils.isInCutscene() then return end
+    delay(200,function()
+        if not naturalEnabled() and not uevrUtils.isInCutscene() then spells.castCurrentFlickSpell(getSpellPawn()) end
+    end)
+end,false,false)
+gestures.registerFlickUpCallback(function(_,hand)
+    if not naturalEnabled() and hand == uevrUtils.getHandedness() then spells.cancelContinuousActiveSpells(getSpellPawn()) end
+end,false,false)
+configui.onCreateOrUpdate("spell_casting_mode",function()
     naturalSession.reset()
-    configui.setHidden("enable_stick_casting", naturalEnabled())
-    updateVoiceCancelGesture()
+    updateCastingMode()
 end)
+configui.onCreateOrUpdate("enable_flick_casting",updateCastingMode)
+configui.onCreateOrUpdate("use_gesture_detection",updateCastingMode)
 
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
+    if eventName == "GestureRecognize" and glyphEnabled() then
+        print("GestureRecognize ", eventName, tostring(eventData))
+		local data = json.load_string(eventData)
+		if data ~= nil and data.confidence ~= nil then
+			castingDiagnostic("[Glyph] " .. tostring(data.spell) .. " confidence=" .. tostring(data.confidence))
+			if data.confidence >= configui.getValue("gesture_min_confidence") then
+				local spellName = data.spell --spellMap[data.spell]
+				delay(configui.getValue("gesture_cast_delay") * 1000, function()
+					if glyphEnabled() then onSpellRecognize(pawn, spellName) end
+				end)
+			end
+		end
+    end
 	if eventName == "VoiceRecognize" then
 		print("VoiceRecognize ", eventName, tostring(eventData))
 		local data = json.load_string(eventData)
 		if data ~= nil then
 			local spellName = data.word
-			castingDiagnostic("[Natural Casting] voice command " .. tostring(spellName))
-			naturalSession.voice()
+			castingDiagnostic("[Voice] recognized " .. tostring(spellName))
 			onSpellRecognize(pawn, spellName, true)
 		end
     end
@@ -883,6 +987,10 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 		local data = json.load_string(eventData)
 		if data ~= nil and configui.getValue("check_mic_level") then
 			setMicLevelStatus(data.active, data.peak)
+			if status.lastMicActive ~= data.active then
+				status.lastMicActive = data.active
+				castingDiagnostic("[Voice] microphone active=" .. tostring(data.active))
+			end
 		end
 	end
 end)
@@ -1557,6 +1665,8 @@ on_level_change = function(level, levelName)
 	fixFlicker()
 
 	naturalSession.reset()
+	updateCastingMode()
+	dispatchVoiceSettings()
 	uevr.api:dispatch_custom_event(configui.getValue("use_voice_detection") and "VoiceStart" or "VoiceStop", "")
 end
 
@@ -1653,10 +1763,9 @@ end)
 configui.onCreateOrUpdate("use_voice_detection", function(value)
 	--TODO if value is false then send VoiceStop but if true should check that we're in
 	--a place where spells can be cast
+	dispatchVoiceSettings()
 	uevr.api:dispatch_custom_event(value and "VoiceStart" or "VoiceStop", "")
 	configui.setHidden("use_voice_detection_group", not value)
-
-	dispatchVoiceSettings()
 end)
 
 configui.onCreateOrUpdate("no_flight_restrictions", function(value)
@@ -1720,7 +1829,18 @@ configui.onUpdate("voice_min_confidence", function(value)
 end)
 
 configui.onUpdate("voice_backend", function(value)
+	uevr.api:dispatch_custom_event("VoiceStop", "")
 	dispatchVoiceSettings()
+	if configui.getValue("use_voice_detection") then uevr.api:dispatch_custom_event("VoiceStart", "") end
+end)
+
+configui.onUpdate("restart_voice_recognition", function()
+    uevr.api:dispatch_custom_event("VoiceStop", "")
+    dispatchVoiceSettings()
+    if configui.getValue("use_voice_detection") then
+        uevr.api:dispatch_custom_event("VoiceStart", "")
+        castingDiagnostic("[Voice] recognition restarted")
+    end
 end)
 
 configui.onCreateOrUpdate("check_mic_level", function(value)
@@ -1851,5 +1971,8 @@ end)
 
 
 uevr.params.sdk.callbacks.on_script_reset(function()
+	naturalSession.reset()
+	uevr.api:dispatch_custom_event("GestureStop", "")
+	uevr.api:dispatch_custom_event("VoiceStop", "")
 	cleanup()
 end)
