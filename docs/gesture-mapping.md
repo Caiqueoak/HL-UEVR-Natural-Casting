@@ -2,36 +2,36 @@
 
 Press **F4** after injection to open the illustrated tutorial. Press **A** on the cover if it appears. The right grip advances, the left grip goes back, and **B** closes the guide.
 
-## Individual Casting (default in alpha.13)
+## Individual Casting (default in alpha.14)
 
-Aim at the target first, hold RT, perform one compact gesture, and briefly settle the hand to cast. Keep RT held for another gesture after settling. Lumos still activates immediately on entering the original overhead zone. Use R3 native lock when appropriate. Initial wand aim is captured briefly for named casts; the final wrist orientation need not point at the target. A missed or ambiguous trace does not cast. The four-slot mode remains available by disabling **Individual Casting** in Hogwarts Legacy Config.
+Aim at the target first, hold RT, perform one compact gesture, and briefly settle the hand to cast. Keep RT held for another gesture after settling. For Lumos, raise the wand hand above the head first, then press RT; raising it with RT already held does not cast Lumos. Use R3 native lock when appropriate. Initial wand aim is captured briefly for named casts; the final wrist orientation need not point at the target. A missed or ambiguous trace does not cast. The four-slot mode remains available by disabling **Individual Casting** in Hogwarts Legacy Config.
 
 | Spell | Gesture and orientation |
 | --- | --- |
-| Accio | Pull toward the chest; relaxed palm toward yourself. |
-| Depulso | Push straight forward; relaxed palm outward. |
+| Accio | Pull toward the chest; relaxed palm. |
+| Depulso | Push straight forward; relaxed palm. |
 | Descendo | Move the forearm straight down. |
-| Flipendo | Scoop down then up with a deliberate axial wrist rotation. |
+| Flipendo | Scoop down then up. |
 | Diffindo | Horizontal slash either direction; wand roughly horizontal; bent or extended arm. |
-| Expelliarmus | Diagonal upward slash with tip inclined upward. |
+| Expelliarmus | Diagonal outward and upward slash. |
 | Confringo | Forward wrist snap, minimal arm translation. |
-| Bombarda | Compact outward then downward L. |
-| Incendio | Small inverted V. |
-| Glacius | Small V. |
+| Bombarda | Diagonal outward and downward strike. |
+| Incendio | Forward/up sweep, palm broadly up. |
+| Glacius | Forward/down sweep, palm broadly down. |
 | Levioso | Straight upward lift; palm upward is a comfortable cue, not mandatory. |
 | Arresto Momentum | Rotate tip upright and hold momentarily. |
 | Transformation | Push while rotating around the wand axis. |
-| Wingardium Leviosa | Outward then upward L. |
-| Reparo | Small square with closed path. |
-| Lumos | Original overhead zone, RT held; immediate. |
+| Wingardium Leviosa | Sideways then upward sweep, palm up. |
+| Reparo | Vertical closing circle, tip forward. |
+| Lumos | Raise hand above head, then press RT. |
 | Revelio | Horizontal circle, tip up. |
 | Magic compass | Horizontal circle, tip down. |
-| Disillusionment | Pull toward chest while pointing wand toward yourself. |
-| Alohomora | Turn like a key, then pull. Requires a positively identified lock interaction. |
-| Cancel | Stationary axial wrist twist; only while Lumos, Accio or Wingardium is active. |
-| Petrificus Totalus | Forward tip flick under Disillusionment; the game's stealth takedown validates the target. |
+| Disillusionment | Bring wand across chest, pointing inward. |
+| Alohomora | Point and turn wrist like a key. Requires a positively identified lock interaction. |
+| Cancel | Upward wrist flick near eye level, with RT held; only while Lumos, Accio or Wingardium is active. |
+| Petrificus Totalus | Point and twist wrist under Disillusionment; the game's stealth takedown validates the target. |
 | Conjuring | Lift then extend, palm up, in the Room of Requirement. |
-| Altering | Vertical circle, in the Room of Requirement. |
+| Altering | Aim and twist wrist, in the Room of Requirement. |
 | Evanesco | Outward/downward dismissive sweep with palm outward, in the Room of Requirement. |
 | Beast Feed | With RT, use the offhand for an underhand offering; beast context only. |
 | Beast Brush | With RT, brush back and forth with the offhand; beast context only. |
@@ -92,7 +92,7 @@ The alpha.5 motion classifier, native spell button pulses, voice DLL, acoustic m
 | LT near eyes / ear | Tutorial / map |
 | Left grip near ear | Field Guide or collect held item |
 
-Native Target Lock uses the All-in-One manual-targeting pattern (native game targeting with automatic sensing disabled during combat). With the setting off, the existing automatic targeting behavior returns. Spell Feedback uses the original holster vibration call. One pulse means a gesture or named spell has been recognized. Two pulses and a red icon mean an identified spell is on cooldown, and green indicates readiness. Native slot input always runs through the game. Validate the slot index lookup against the equipped diamond in the headset.
+Native Target Lock uses the All-in-One manual-targeting pattern (native game targeting with automatic sensing disabled during combat). With the setting off, the existing automatic targeting behavior returns. Spell Feedback uses the original holster vibration call. One pulse means the native cast API or input was dispatched, not necessarily that a target effect occurred. Unrecognized gestures are silent. Red indicates a known blocked spell and green readiness. For equipped named spells on cooldown, the adapter requests the game's normal failure feedback via the corresponding native slot; for unassigned spells, the red icon is the fallback until a safe native failure animation hook is verified. Native slot input always runs through the game. Validate the slot index lookup against the equipped diamond in the headset.
 
 Voice keeps Vosk's original English acoustic model and all original keywords, with extra phonetic spell aliases for Brazilian pronunciation. `basic attack` is an additional voice command. A physical headset and microphone test is still required for individual pronunciations.
 

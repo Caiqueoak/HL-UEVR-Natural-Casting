@@ -19,6 +19,7 @@ local valid,enabled,tracked=true,true,true
 local player={}
 local individualMode=false
 local receivedAim,aimCaptured
+local namedOutcome, failureSlot, failureReason
 local aimToken={}
 local flick, activeSpell, cancelled, flickSamples, flickResets = nil, nil, 0, 0, 0
 local wand={visible=true,x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
@@ -53,9 +54,14 @@ local session=casting.install({
     context=function() return valid and player or nil end,
     allowBlock=function() return true end,
     allowVoice=function() applied=applied+1 end,
-    spell=function(pawn,name,aim) assert(pawn==player); actions[#actions+1]=name; receivedAim=aim end,
+    spell=function(pawn,name,aim) assert(pawn==player); actions[#actions+1]=name; receivedAim=aim; return namedOutcome end,
     feedback=function(name,reason) feedback[#feedback+1]={name,reason} end,
-    slotFeedback=function(pawn,slot) assert(pawn==player); return "Spell_Test", slot==2 and "cooldown" or "gesture" end,
+    slotFeedback=function(pawn,slot)
+        assert(pawn==player)
+        if individualMode and failureSlot==slot then return "Spell_Depulso",failureReason end
+        return "Spell_Test", slot==2 and "cooldown" or "gesture"
+    end,
+    equippedSlot=function(pawn,name) assert(pawn==player); return failureSlot end,
     trail=function(owned,held) trail={owned,held} end,
     wristFlick=function(_,hand)
         assert(hand==Handed.Right)
@@ -339,3 +345,31 @@ frame()
 frames(45)
 assert(#actions==namedBefore+1,"Tracking loss invalidates capture")
 print("Individual adapter dispatch and interruption checks passed")
+
+-- A recognized but blocked named spell requests the actual equipped slot's
+-- normal game feedback; no success haptic is triggered by recognition.
+local function blockedPush()
+    session.reset()
+    pose(38,24,-30)
+    frames(45)
+    frame(255)
+    for i=1,18 do pose(38+i*1.8,24,-30); frame(255) end
+    frames(70,255)
+    frame()
+end
+namedOutcome="cooldown"
+failureSlot=2
+failureReason="cooldown"
+local p0,f0=#plays,#feedback
+blockedPush()
+assert(#plays==p0+1 and plays[#plays][1]==XINPUT_GAMEPAD_Y,"Exact equipped cooldown slot is used")
+assert(#feedback==f0+1 and feedback[#feedback][2]=="cooldown","No success feedback for blocked spell")
+failureReason="gesture"
+p0,f0=#plays,#feedback
+blockedPush()
+assert(#plays==p0 and #feedback==f0,"Do not cast if the cooldown expired before native feedback")
+failureSlot=nil
+p0,f0=#plays,#feedback
+blockedPush()
+assert(#plays==p0 and #feedback==f0,"Unassigned spell never substitutes a guessed native slot")
+print("Named cooldown feedback integration checks passed")

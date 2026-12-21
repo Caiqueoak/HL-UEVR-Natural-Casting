@@ -28,6 +28,15 @@ local function traces(points,hz,ctx,expected,opts)
     assert(result==expected,("%d Hz expected %s got %s (%s)"):format(hz,tostring(expected),tostring(result),tostring(reason)))
 end
 for _,hz in ipairs({30,72,120}) do
+    -- Bent/extended-arm arcs and casual wrist rotation are intentionally tolerated.
+    traces({{0,0,0,0,0},{-19,5,4,10,30}},hz,nil,"Spell_Accio")
+    traces({{0,0,0,0,0},{16,-4,5,15,25}},hz,nil,"Spell_Depulso")
+    traces({{0,0,0,0,0},{5,3,19,25,48}},hz,nil,"Spell_Levioso")
+    traces({{0,0,0,0,0},{-3,4,-18,-15,30}},hz,nil,"Spell_Descendo")
+    traces({{24,0,0},{21,15,4},{19,28,7}},hz,nil,"Spell_Diffindo")
+    traces({{0,0,0},{18,0,14}},hz,nil,nil) -- ambiguous forward/up without cue
+    traces({{0,0,0,0,60},{14,0,16,5,70}},hz,nil,"Spell_Incendio")
+    traces({{0,0,0,0,-60},{14,0,-16,-5,-70}},hz,nil,"Spell_Glacius")
     traces({{0,0,0},{-25,0,0}},hz,nil,"Spell_Accio")
     traces({{0,0,0},{25,0,0}},hz,nil,"Spell_Depulso")
     traces({{0,0,0},{0,0,25}},hz,nil,"Spell_Levioso")
@@ -35,20 +44,22 @@ for _,hz in ipairs({30,72,120}) do
     traces({{0,0,0},{-7,18,5},{0,36,1}},hz,nil,"Spell_Diffindo")
     traces({{0,0,0},{0,-30,0}},hz,nil,"Spell_Diffindo")
     traces({{0,0,0,65},{0,20,20,65}},hz,nil,"Spell_Expelliarmus")
-    traces({{0,0,0},{0,20,0},{0,20,-20}},hz,nil,"Spell_Expulso")
-    traces({{0,0,0},{0,10,20},{0,20,0}},hz,nil,"Spell_Incendio")
-    traces({{0,0,0},{0,10,-20},{0,20,0}},hz,nil,"Spell_Glacius")
-    traces({{0,0,0},{0,20,0},{0,20,20}},hz,nil,"Spell_Wingardium")
+    traces({{0,0,0},{0,20,-20}},hz,nil,"Spell_Expulso")
+    traces({{0,0,0,0,50},{20,0,22,0,50}},hz,nil,"Spell_Incendio")
+    traces({{0,0,0,0,-50},{20,0,-22,0,-50}},hz,nil,"Spell_Glacius")
+    traces({{0,0,0,0,60},{0,20,0,0,60},{0,20,20,0,60}},hz,nil,"Spell_Wingardium")
     traces({{0,0,0},{0,20,0},{0,20,-20},{0,0,-20},{0,0,0}},hz,nil,"Spell_Reparo")
-    traces({{0,0,0},{0,0,0,0,80}},hz,{cancel=true},"cancel")
-    traces({{0,0,0},{0,0,0,0,80},{-25,0,0,0,80}},hz,{cancel=true,lock=true},"Spell_Alohomora")
-    traces({{0,0,0},{0,0,0,0,80},{-25,0,0,0,80}},hz,{cancel=true},nil)
-    traces({{0,0,0},{25,0,0,0,80}},hz,{cancel=true},"Spell_TransformationOverland")
+    traces({{0,0,40},{0,0,40,50}},hz,{cancel=true},"cancel")
+    traces({{0,0,0},{0,0,0,0,60}},hz,{lock=true},"Spell_Alohomora")
+    traces({{0,0,0},{0,0,0,0,60}},hz,{stealth=true},"Spell_Petrificus")
+    traces({{0,0,0},{0,0,0,0,60}},hz,{},nil)
+    traces({{0,0,0},{25,0,0,0,60}},hz,{cancel=true},"Spell_TransformationOverland")
     traces({{0,0,0},{0,0,0,80}},hz,nil,"Spell_ArrestoMomentum",{hold=0.4})
     traces({{0,0,0,65},{0,0,0,0}},hz,nil,"Spell_Confringo")
-    traces({{0,0,0,65},{0,0,0,0}},hz,{stealth=true},"Spell_Petrificus")
-    traces({{0,0,0},{12,0,-9,0,30},{20,0,2,0,60},{20,0,13,0,80}},hz,nil,"Spell_Flipendo")
-    traces({{0,0,0},{-25,0,0,170}},hz,nil,"Spell_Disillusionment")
+    traces({{0,0,0,65},{0,0,0,0}},hz,{stealth=true},"Spell_Confringo")
+    traces({{0,0,0},{6,0,-12},{12,0,14}},hz,nil,"Spell_Flipendo")
+    traces({{0,0,0,120},{-25,0,0,170}},hz,nil,"Spell_Disillusionment")
+    traces({{0,0,0,0,60},{0,0,0,0,60}},hz,nil,nil)
     local function ring(plane,pitch)
         local points={}
         for i=0,12 do
@@ -60,10 +71,10 @@ for _,hz in ipairs({30,72,120}) do
     end
     traces(ring("horizontal",85),hz,nil,"revelio",{duration=0.075})
     traces(ring("horizontal",-85),hz,nil,"compass",{duration=0.075})
-    traces(ring("vertical",0),hz,{room=true},"Spell_Transformation",{duration=0.075})
-    traces(ring("vertical",0),hz,{},nil,{duration=0.075})
+    traces(ring("vertical",0),hz,{room=true},"Spell_Reparo",{duration=0.075})
+    traces(ring("vertical",0),hz,{},"Spell_Reparo",{duration=0.075})
     traces({{0,0,0,0,80},{5,0,15,0,80},{20,0,20,0,80}},hz,{room=true},"Spell_Conjuration")
-    traces({{0,0,0},{0,12,-3},{0,20,-14}},hz,{room=true},nil)
+    traces({{0,0,0},{0,12,-3},{0,20,-14}},hz,{room=true},"Spell_Expulso")
     traces({{0,0,0},{0,0,0}},hz,nil,nil)
     traces({{0,0,0},{4,0,0}},hz,nil,nil)
 end
@@ -154,7 +165,7 @@ for i=1,20 do assert(step(35+i,20,-40,-20-i)==nil) end
 local first
 for i=1,50 do first=step(55,20,-40,-40) or first end
 assert(first=="Spell_Depulso" and #traces==1)
-assert(traces[1].audit.features.offMoving and #traces[1].audit.candidates>0)
+assert(traces[1].audit.offFeatures.maxDistance>9 and #traces[1].audit.candidates>0)
 for i=1,20 do assert(step(55,20+i,-40,-40)==nil) end
 local second
 for i=1,50 do second=step(55,40,-40,-40) or second end
@@ -163,3 +174,20 @@ for i=1,12 do step(55,40,-40+i,-40) end
 step(55,40,-28,-40,false)
 assert(#traces==3 and traces[3].reason=="trigger released before completion")
 print("Continuous RT, independent offhand and diagnostic replay checks passed")
+
+for _,hz in ipairs({30,72,120}) do
+    local c=individual.new()
+    local off=pose(35,-25,-30)
+    local function frame(z,rt)
+        return c:update(1/hz,{wandTrigger=rt},pose(40,20,z),off,0,true,1,{})
+    end
+    frame(-30,false)
+    frame(-30,true)
+    for i=1,math.ceil(hz*.4) do
+        assert(frame(-30+55*i/math.ceil(hz*.4),true)~="lumos")
+    end
+    for i=1,math.ceil(hz*.6) do assert(frame(25,true)~="lumos") end
+    frame(25,false)
+    assert(frame(25,true)=="lumos","Lumos requires a new overhead RT press")
+end
+print("Lumos overhead edge and flexible direction variants passed")

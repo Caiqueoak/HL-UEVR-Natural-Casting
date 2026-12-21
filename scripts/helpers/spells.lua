@@ -457,6 +457,24 @@ function M.getNaturalSlotFeedback(caster, slot)
     uevrUtils.log_info("[Natural Casting] slot feedback lookup failed: " .. tostring(name))
 end
 
+-- A blocked named spell can use the normal game input to show its native
+-- failure animation only when that exact spell is equipped in the active diamond.
+function M.getEquippedSlot(caster, name)
+    local ok, slot = pcall(function()
+        local default = uevrUtils.find_default_instance("Class /Script/Phoenix.QuickActionManager")
+        local manager = default and uevrUtils.getValid(default:Get())
+        if not manager then return end
+        local wanted=name:lower():gsub("^spell_", "")
+        for i,index in ipairs({3,0,1,2}) do
+            local out={}
+            manager:GetItemName(manager:GetActiveGroupIndex(),index,0,out)
+            local item=out.result and out.result:to_string():lower():gsub("^spell_", "")
+            if item==wanted then return i end
+        end
+    end)
+    return ok and slot or nil
+end
+
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
 local function startCooldown(pawn, spellRecord, enforceCooldown)
 	if not (enforceCooldown or status.respectCooldowns) then return end
@@ -562,9 +580,11 @@ local function castPewPew(pawn, noAnim)
 		if helper ~= nil and aim ~= nil and source ~= nil then
 			local actor = (status.autoAiming or M.isNativeTargetLocked() or not pawn.bInCombatMode) and pawn:GetBestAutoTargetActor() or nil
 			helper:CastSpellImmediate(actor, source, wand.SpellPewPew, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
+			return true
 		end
 	else
 		wand:CastPewPewSpell()
+		return true
 	end
 end
 function M.castPewPew(pawn, noAnim)
@@ -659,6 +679,7 @@ local function castPetrificus(pawn)
 	local wand = getWand(pawn)
 	if wand == nil then return end
 	wand:CastStealthTakedown()
+	return true
 end
 
 local function castViaspecto(pawn)
@@ -816,7 +837,7 @@ local function castCreatureSpell(pawn, toolName)
 			if tool.OnInteractionEnded ~= nil then
 				delay(math.max(tool.MaxUsageTime, 3) * 1000, function() endCurrentTool(tool) end)
 			end
-			return
+			return true
 		end
 	end
 	M.print("Tool not found")
@@ -839,6 +860,7 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
 local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, animate)
+    logDispatch(tostring(spellName),"requested")
 	if holster.isWandStowed() and not castWhileStowed[spellName] then logDispatch(spellName,"wand stowed"); return end
 	local wand = getWand(pawn)
 	if spellName ~= nil and spellName ~= "" and wand ~= nil then
@@ -855,7 +877,7 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 			castAlohomora(pawn)
 			return
 		elseif spellName == "Spell_Petrificus" then
-			castPetrificus(pawn)
+			if castPetrificus(pawn) then notifySpellFeedback(spellName,"dispatched"); logDispatch(spellName,"stealth request sent") end
 			return
 		elseif spellName == "Spell_Viaspecto" then
 			castViaspecto(pawn)
@@ -879,20 +901,26 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 			castUpHippogriff(pawn)
 			return
 		elseif spellName == "Spell_Sanctuarium" then
-			castCreatureSpell(pawn, "ITEM_CaptureDevice")
+			if castCreatureSpell(pawn, "ITEM_CaptureDevice") then
+                notifySpellFeedback(spellName,"dispatched"); logDispatch(spellName,"item usage started")
+            else notifySpellFeedback(spellName,"unavailable"); logDispatch(spellName,"item unavailable") end
 			return
 		elseif spellName == "Spell_Nutritio" then
-			castCreatureSpell(pawn, "ITEM_CreatureFeed")
+			if castCreatureSpell(pawn, "ITEM_CreatureFeed") then
+                notifySpellFeedback(spellName,"dispatched"); logDispatch(spellName,"item usage started")
+            else notifySpellFeedback(spellName,"unavailable"); logDispatch(spellName,"item unavailable") end
 			return
 		elseif spellName == "Spell_Placato" then
-			castCreatureSpell(pawn, "Item_CreaturePettingBrush")
+			if castCreatureSpell(pawn, "Item_CreaturePettingBrush") then
+                notifySpellFeedback(spellName,"dispatched"); logDispatch(spellName,"item usage started")
+            else notifySpellFeedback(spellName,"unavailable"); logDispatch(spellName,"item unavailable") end
 			return
 		end
 
 		M.print("Casting spell by name " .. spellName)
 		if string.sub(spellName, 1, 6) == "Spell_" then -- this is a spell call
 			if spellName == "Spell_PewPew" then
-				castPewPew(pawn)
+				if castPewPew(pawn) then notifySpellFeedback(spellName,"dispatched"); logDispatch(spellName,"basic API called") end
 			else
 				local toolsetComponent = wand.ToolSetComponent
 				if toolsetComponent ~= nil and toolsetComponent.GetToolRecords ~= nil then
@@ -907,10 +935,12 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 							if isUnlocked and isOnCooldown(pawn, spellToolRecord, enforceCooldown) then
 								rememberCooldown(pawn,spellToolRecord,lookupName)
 								notifySpellFeedback(lookupName,"cooldown")
-								return
+                                logDispatch(lookupName,"blocked cooldown")
+								return "cooldown"
 							elseif not isUnlocked then
 								notifySpellFeedback(lookupName,"unavailable")
-								return
+                                logDispatch(lookupName,"blocked unavailable")
+								return "unavailable"
 							end
 							if isUnlocked then
 								if mute then
@@ -928,7 +958,6 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
-									notifySpellFeedback(lookupName,"gesture")
 									if animate or not castSpellNoAnim(pawn, spellTool, enforceCooldown) then
 										wand:CastActiveSpell()
                                         logDispatch(lookupName,"native CastActiveSpell called")
@@ -936,16 +965,26 @@ local function castSpellByName(pawn, spellName, muteVoice, enforceCooldown, anim
                                     else
                                         logDispatch(lookupName,"immediate route called")
 									end
+                                    notifySpellFeedback(lookupName,"dispatched")
+                                    return "dispatched"
 									--print("Casting spell complete","\n")
                                 else
                                     logDispatch(lookupName,"ActivateSpellTool returned nil")
+                                    notifySpellFeedback(lookupName,"unavailable")
+                                    return "unavailable"
 								end
 								break
 							end
 						end
 					end
+                    logDispatch(spellName,"no matching spell record")
+                    notifySpellFeedback(spellName,"unavailable")
+                    return "unavailable"
 				else
 					M.print("Spell Toolset component not available")
+                    logDispatch(spellName,"toolset unavailable")
+                    notifySpellFeedback(spellName,"unavailable")
+                    return "unavailable"
 				end
 			end
 		else -- this is a use item call
@@ -1071,10 +1110,12 @@ function M.castNaturalSpell(pawn, spellName, aim, individual)
         local record = active and active.GetSpellToolRecord and active:GetSpellToolRecord()
         if record and record.LookupName:to_string() == spellName then
             wand:CancelCurrentSpell()
-            return
+            notifySpellFeedback(spellName,"dispatched")
+            logDispatch(spellName,"active Lumos cancelled")
+            return "dispatched"
         end
     end
-    castSpellByName(pawn, spellName, false, true, not individual)
+    return castSpellByName(pawn, spellName, false, true, not individual)
 end
 
 -- Context-sensitive gestures must fail closed, particularly Alohomora: its
@@ -1144,6 +1185,8 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	if status.isAlohomoraCasting then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_X)
 		status.isAlohomoraCasting = false
+        logDispatch("Spell_Alohomora","native interact input sent")
+        notifySpellFeedback("Spell_Alohomora","dispatched")
 	end
 	if status.isViaspectoCasting then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_DPAD_UP)

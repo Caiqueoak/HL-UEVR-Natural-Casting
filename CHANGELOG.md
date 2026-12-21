@@ -8,6 +8,15 @@
 
 # Changelog
 
+## 0.1.0-alpha.14 (candidate)
+
+- Replace exact trajectory templates with directional, rotational and contextual motion features; accept natural arcs and shorter settling while holding RT.
+- Overhead RT press for Lumos, eye-level upward flick for cancellation, wrist twist for Petrificus, revised movement set and illustrated PT-BR tutorial.
+- Silent gesture rejections; move feedback after native dispatch and log blocked spells separately. Native cooldown animation is requested only through verified equipped slots; unassigned actions use the red icon pending native hook validation.
+- Expand traces with candidate eligibility, features, segmentation speeds, sequence, native dispatch/haptic outcomes and voice lifecycle/level diagnostics.
+- Preserve voice setup and four-slot fallback. Physical cast and animation confirmation remains pending.
+
+
 ## 0.1.0-alpha.12 (candidate)
 
 - Default to individual spell gestures on RT release with the original four-slot fallback.

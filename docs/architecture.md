@@ -24,3 +24,7 @@ The adapter captures initial wand aim for named actions; the spell helper tempor
 ## Alpha.13 diagnostic iteration
 
 The individual capture state detects significant movement and a quiet interval, then dispatches while the trigger is held. A subsequent quiet period rearms the detector. RT release, voice and conflicting input abort pending strokes. The legacy detector and basic/grip bindings remain separate. The diagnostic trace callback records completed or interrupted strokes and candidate-gate evidence when enabled, independently of runtime feedback. The test label never enters classifier inputs. The Windows uploader is deliberately separate from the Lua runtime and only publishes opted-in session JSON.
+
+## Alpha.14 motion families
+
+The detector now extracts net displacement, directional dominance, travel efficiency, turn/reversal, axial roll, aim excursion and broad palm/aim orientation. Compact wrist gestures and contextual actions have distinct gates; competing candidates are rejected instead of guessed. A short time window detects deceleration rather than requiring exact stillness, then rearms on a brief reset with RT held. Lumos requires RT press while overhead. Failure to recognize a gesture is silent. Feedback is moved after native dispatch; confirmed cooldown failures can request native input for the exact equipped slot, rechecking before emission. API completion/input delivery does not prove the target effect. Diagnostics keep raw pose traces, motion features, rule scores, dispatch outcomes and haptic calls distinct.

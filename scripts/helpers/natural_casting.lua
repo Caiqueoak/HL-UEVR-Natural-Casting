@@ -24,15 +24,15 @@ M.reference = {
     "Basic Cast: keep the wand in your view and snap the wrist sharply down or diagonally down, without buttons. Return to rest between strikes.",
     "Hold the wand trigger at chest height for slots: swipe right (1), push forward and down with palm outward (2), swipe upward from waist to chest, keeping the wand horizontal (3), or pull back with palm inward (4). Tilt the tip up for push and pull. Release between spells.",
     "Hold only the offhand trigger and swipe: up = set 1, right = set 2, down = set 3, left = set 4.",
-    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For Lumos, hold the wand trigger with your hand 20 cm above eye level.",
-    "Cancel Lumos, Accio or Wingardium Leviosa: hold the wand trigger, keep your hand below eye level, flick your wrist upward and wait for confirmation. Release the trigger afterwards.",
+    "Hold the wand trigger at chest height and draw a horizontal curve with palm sideways: tip up (Revelio) or down (compass). For individual Lumos, raise your hand above the head before pressing RT.",
+    "Individual cancellation: hold RT, flick the wand upward near eye level while a continuous spell is active. Keep RT held.",
     "Hold the offhand in front of the forehead for Protego. Keep it there for Stupefy when available.",
     "Ancient Magic: first raise the wand above the head, then grip and smash down within two seconds. Throw: grip and pull with palm inward and wand tilted up.",
     "Crucio: shake both gripped hands back and forth. Imperio: pull both gripped hands. Avada Kedavra: pull the gripped offhand and thrust the gripped wand hand. Pair pulls and thrusts within one second.",
     "Point the wand controller down and press its grip to draw or holster the wand using the original HL_UEVR gesture.",
     "With the 3D wheel and handheld gadgets enabled, grip at the left chest with the left hand to take Wiggenweld, or at the right chest to take the selected item. Lift held potions to your mouth.",
     "Press R3 for the game's native lock-on in Manual Targeting mode; flick the right stick to change targets.",
-    "A short wand trigger tap does not cast. A recognized movement vibrates; two pulses mean a spell is on cooldown.",
+    "A short wand trigger tap does not cast. Successful dispatch vibrates; failed recognition is silent. Cooldown uses native feedback where available.",
 }
 
 local function finite(v)
@@ -136,7 +136,6 @@ function M.install(deps)
         log("recognized " .. action)
         deps.allowVoice()
         if action == "basic" then
-            if deps.feedback then deps.feedback(nil,"gesture") end
             -- Send a short native RT tap after the physical trigger filter.
             -- The game executes its regular basic attack, as with a controller.
             pulse = {action="basic",basic=true}
@@ -147,21 +146,26 @@ function M.install(deps)
                 if deps.feedback then deps.feedback(nil,"gesture") end
             end
         elseif action:sub(1,6) == "Spell_" then
-            local ok,err=pcall(deps.spell,context,action,aim,true)
-            if not ok then log("dispatch error "..action..": "..tostring(err)) end
+            local ok,outcome=pcall(deps.spell,context,action,aim,true)
+            if not ok then log("dispatch error "..action..": "..tostring(outcome))
+            elseif outcome=="cooldown" or outcome=="unavailable" then
+                local slot=deps.equippedSlot and deps.equippedSlot(context,action)
+                if outcome=="cooldown" and slot and slotButtons["slot"..slot] then
+                    pulse={button=slotButtons["slot"..slot],action=action,modified=true,reason=outcome,failureSlot=slot}
+                    log("native failure feedback requested for "..action)
+                else log("native failure animation unavailable: spell not in active diamond "..action) end
+            else log("named route returned "..action.." "..tostring(outcome)) end
         elseif spellNames[action] then
             deps.spell(context,spellNames[action])
         else
             local button = slotButtons[action] or setButtons[action] or nativeButtons[action]
             if button then
-                if deps.feedback then
-                    local name,reason
-                    if slotButtons[action] and deps.slotFeedback then
-                        name,reason = deps.slotFeedback(context,tonumber(action:sub(5)))
-                    end
-                    deps.feedback(name,reason or "gesture")
+                local name,reason
+                if slotButtons[action] and deps.slotFeedback then
+                    name,reason = deps.slotFeedback(context,tonumber(action:sub(5)))
                 end
-                pulse = {button=button,action=action,modified=slotButtons[action] ~= nil or setButtons[action] ~= nil}
+                pulse = {button=button,action=action,name=name,reason=reason,
+                    modified=slotButtons[action] ~= nil or setButtons[action] ~= nil}
             end
         end
     end
@@ -255,6 +259,15 @@ function M.install(deps)
 
     -- Emit after grip hiding and remapping, so the game sees one unmodified action
     -- with its normal slot/cooldown checks and no competing shoulder input.
+    local blockSent=false
+    local function sent(p)
+        if p.sent then return end
+        log("sent native input for "..p.action)
+        if deps.feedback then
+            deps.feedback(p.name,p.reason=="cooldown" and "cooldown" or p.reason=="unavailable" and "unavailable" or "dispatched")
+        end
+        p.sent=true
+    end
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
         if user ~= 0 or not state or not state.Gamepad then return end
         local pad = state.Gamepad
@@ -265,22 +278,31 @@ function M.install(deps)
             local age = now-pulse.started
             if pulse.basic then
                 if age >= 0.12 then pulse = nil; return end
-                if not pulse.sent then log("sent native input for basic") end
                 pad.bRightTrigger = 255
+                sent(pulse)
                 pulse.sent = true
             elseif pulse.modified then
                 if age >= 0.66 then pulse = nil; return end
                 pad.bRightTrigger = 255
                 -- The game distinguishes quick RT taps from a held spell diamond.
                 if age >= 0.39 and age < 0.58 then
-                    if not pulse.sent then log("sent native input for " .. pulse.action) end
+                    if pulse.failureSkipped then return end
+                    if pulse.failureSlot and not pulse.sent then
+                        local name,reason=deps.slotFeedback(context,pulse.failureSlot)
+                        if not name or name:lower()~=pulse.action:lower() or reason~="cooldown" then
+                            log("native failure feedback skipped: slot or cooldown changed")
+                            pulse.failureSkipped=true
+                            return
+                        end
+                    end
                     pad.wButtons = pad.wButtons | pulse.button
+                    sent(pulse)
                     pulse.sent = true
                 end
             elseif age < 0.11 then
                 if pad.bRightTrigger == 0 then
-                    if not pulse.sent then log("sent native input for " .. pulse.action) end
                     pad.wButtons = pad.wButtons | pulse.button
+                    sent(pulse)
                     pulse.sent = true
                 end
             else
@@ -288,7 +310,12 @@ function M.install(deps)
             end
         elseif block and pad.bRightTrigger == 0 then
             pad.wButtons = pad.wButtons | XINPUT_GAMEPAD_Y
-        end
+            if not blockSent then
+                blockSent=true
+                log("sent native input for Protego/Stupefy")
+                if deps.feedback then deps.feedback(nil,"dispatched") end
+            end
+        else blockSent=false end
     end,-160)
 
     hooks.registerPostEngineTickCallback(function(_,dt)

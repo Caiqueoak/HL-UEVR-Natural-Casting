@@ -114,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.13"
+local versionTxt = "v2.1.1 Natural Casting alpha.14"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -742,6 +742,7 @@ local function recordGestureTrace(trace)
     if configui.getValue("natural_casting_log") ~= true then return end
     if #diagnosticTraces >= 512 then table.remove(diagnosticTraces,1) end
     trace.time=os.clock()
+    trace.sequence=(diagnosticTraces[#diagnosticTraces] and diagnosticTraces[#diagnosticTraces].sequence or 0)+1
     trace.intended=trace.intended or intendedSpell()
     diagnosticTraces[#diagnosticTraces+1]=trace
     diagnosticDirty=true
@@ -784,7 +785,7 @@ end
 setInterval(5000,function()
     if sharedTrace and #sharedTrace.samples>0 then flushSharedTrace() end
     if diagnosticDirty then
-        local ok = pcall(json.dump_file,"natural_casting_diagnostics_"..diagnosticSession..".json",{version=versionTxt,session=diagnosticSession,events=diagnosticEvents,traces=diagnosticTraces},0)
+        local ok = pcall(json.dump_file,"natural_casting_diagnostics_"..diagnosticSession..".json",{version=versionTxt,schema=2,session=diagnosticSession,events=diagnosticEvents,traces=diagnosticTraces},0)
         if ok then diagnosticDirty = false end
     end
 end)
@@ -797,16 +798,12 @@ local function naturalFeedback(name, reason)
     local hand = uevrUtils.getHandedness()
     -- Same OpenXR vibration call and frequency as the original working holster.
     local function pulse()
-        if serial == feedbackSerial then pcall(uevrUtils.triggerHapticVibration,hand,0,0.05,1000,0.3) end
+        if serial == feedbackSerial then
+            local ok,err=pcall(uevrUtils.triggerHapticVibration,hand,0,0.05,1000,0.3)
+            castingDiagnostic("[Natural Casting] haptic "..(ok and "API called" or ("error "..tostring(err))).." "..tostring(name))
+        end
     end
-    if reason == "cooldown" then
-        pulse()
-        delay(140,pulse)
-    elseif reason == "unavailable" then
-        uevrUtils.triggerHapticVibration(hand,0,0.15,1000,0.3)
-    elseif reason == "gesture" then
-        pulse()
-    end
+    if reason == "dispatched" or reason == "gesture" then pulse() end
     if name then
         createHandSpellIcon()
         local icon = status.handSpellIcon
@@ -814,7 +811,7 @@ local function naturalFeedback(name, reason)
             local iconName = name:gsub("^Spell_", "")
             if iconName == "Expulso" then iconName = "Bombarda" end
             icon:setTexture(iconName .. ".png")
-            icon:setColor(reason == "cooldown" and "#FF4545FF" or reason == "ready" and "#65E897FF" or "#FFFFFFFF")
+            icon:setColor((reason == "cooldown" or reason == "unavailable") and "#FF4545FF" or reason == "ready" and "#65E897FF" or "#FFFFFFFF")
             delay(850,function()
                 if serial == feedbackSerial and status.handSpellIcon == icon then pcall(function() icon:setColor("#FFFFFFFF") end) end
             end)
@@ -864,6 +861,7 @@ local naturalSession = naturalCasting.install({
     allowVoice = spells.allowNaturalSpellVoice,
     spell = spells.castNaturalSpell,
     slotFeedback = spells.getNaturalSlotFeedback,
+    equippedSlot = spells.getEquippedSlot,
     feedback = safeNaturalFeedback,
     trail = spells.setNaturalWandTrail,
     wristFlick = gestures.getFlickGestures,
@@ -918,6 +916,7 @@ configui.onCreateOrUpdate("natural_casting_enabled", function()
     updateVoiceCancelGesture()
 end)
 
+local lastMicLog=0
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 	if eventName == "VoiceRecognize" then
 		print("VoiceRecognize ", eventName, tostring(eventData))
@@ -931,12 +930,17 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
     end
 	if eventName == "VoiceRecognizePeak" then
 		print("VoiceRecognizePeak ", eventName, tostring(eventData))
+        castingDiagnostic("[Natural Casting] voice recognizer peak event")
 	end
 	if eventName == "VoiceLevel" then
 		local data = json.load_string(eventData)
-		if data ~= nil and configui.getValue("check_mic_level") then
-			setMicLevelStatus(data.active, data.peak)
-		end
+        if data ~= nil then
+            if configui.getValue("check_mic_level") then setMicLevelStatus(data.active, data.peak) end
+            if os.clock()-lastMicLog>=2 then
+                lastMicLog=os.clock()
+                castingDiagnostic("[Natural Casting] mic active="..tostring(data.active).." peak="..tostring(data.peak))
+            end
+        end
 	end
 end)
 
@@ -971,6 +975,7 @@ local function dispatchVoiceSettings()
 		silence_voices = { "Lumos", "Depulso" },
 		show_debug = false
 	}
+	castingDiagnostic("[Natural Casting] voice settings backend="..params.backend.." confidence="..tostring(params.min_confidence).." check_level="..tostring(params.check_level))
 	uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
 end
 
@@ -1706,6 +1711,7 @@ end)
 configui.onCreateOrUpdate("use_voice_detection", function(value)
 	--TODO if value is false then send VoiceStop but if true should check that we're in
 	--a place where spells can be cast
+	castingDiagnostic("[Natural Casting] voice control "..(value and "start" or "stop"))
 	uevr.api:dispatch_custom_event(value and "VoiceStart" or "VoiceStop", "")
 	configui.setHidden("use_voice_detection_group", not value)
 
