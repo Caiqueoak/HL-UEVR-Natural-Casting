@@ -97,3 +97,29 @@ up graph horn @UpGraphorn
 up grab horn @UpGraphorn
 up hippo griff @UpHippogriff
 up hippo grip @UpHippogriff
+
+# PT-BR phonetic aliases tested against the original English Vosk model.
+ack see @Accio
+a is to momentum @ArrestoMomentum
+fabric cast she @Conjuration
+the send doe @Descendo
+the send lou @Descendo
+do fin do @Diffindo
+glassy use @Glacius
+in send you @Incendio
+leave oh so @Levioso
+no three two @Nutritio
+heavy lou @Revelio
+heavily oh @Revelio
+revel you @Revelio
+sanctuary you @Sanctuarium
+torment toe @Tormentum
+mute tat to @Transformation
+mute tat you @Transformation
+oh broom @UpBroom
+graph horn @UpGraphorn
+oh hippo griff @UpHippogriff
+wing guns you leave your answer @Wingardium
+basic attack @BasicShot
+basic shot @BasicShot
+do fin doe @Diffindo

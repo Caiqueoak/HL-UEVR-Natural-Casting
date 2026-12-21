@@ -36,3 +36,5 @@ Alpha.19 adds continuous RT rolling-window recognition, relaxed directional/orie
 Alpha.19 also removes the unconditional wand-direction override for native spell destinations. Live highlighted actors and native aim points are preferred; missing targets fall back to headset-center aim. The target policy unit tests cover live target switching, native destination preservation, immediate actor dispatch, invalid actor/HMD and recursive hook safety. Actual native targeting in a physical session is pending.
 
 Alpha.19 combined [packaged CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/50849244120) passed deterministic archive, packaged Lua, motion and targeting tests, and settings migration. The standalone updater points to this verified artifact.
+
+Alpha.20 is a voice-only change on the remote alpha.19 base. Restore the original HL_UEVR start/settings sequence and the tested alpha.12 aliases. Local Vosk tests improved from 21/38 to 35/38 synthetic PT-BR commands and scored 30/36 on English samples. Lifecycle and existing motion/aim tests pass. Physical microphone acceptance remains pending.

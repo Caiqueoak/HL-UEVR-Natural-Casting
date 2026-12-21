@@ -29,6 +29,7 @@ local widgetModule = require('libs/widget')
 local naturalCasting = require('helpers/natural_casting')
 local gestureTrainer = require('libs/config/gesture_trainer')
 local allInOneInput = require('helpers/all_in_one_input')
+local voiceRecognition = require('helpers/voice_recognition')
 local cutsceneMode = require('helpers/cutscene_mode')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
@@ -117,7 +118,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.19"
+local versionTxt = "v2.1.1 Natural Casting alpha.20"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -986,14 +987,16 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 			end
 		end
     end
-	if eventName == "VoiceRecognize" then
+	if eventName == "VoiceRecognize" and configui.getValue("use_voice_detection") then
 		print("VoiceRecognize ", eventName, tostring(eventData))
-		local data = json.load_string(eventData)
-		if data ~= nil then
+		local decoded,data = pcall(json.load_string,eventData)
+		if decoded and type(data)=="table" and type(data.word)=="string" and data.word~="" then
 			local spellName = data.word
 			castingDiagnostic("[Voice] recognized " .. tostring(spellName) .. " confidence=" .. tostring(data.confidence))
             local ok, result = pcall(onSpellRecognize, pawn, spellName, true)
             castingDiagnostic("[Voice] dispatch " .. (ok and tostring(result) or "error: " .. tostring(result)))
+		else
+			castingDiagnostic("[Voice] invalid recognition event")
 		end
     end
 	if eventName == "VoiceRecognizePeak" then
@@ -1019,7 +1022,7 @@ local function dispatchVoiceSettings()
 		agc_target = configui.getValue("agc_target"),
 		agc_max_gain = configui.getValue("agc_max_gain"),
 		microphone_volume = configui.getValue("microphone_volume"),
-		check_level = configui.getValue("check_mic_level") or configui.getValue("natural_diagnostics_enabled") == true,
+		check_level = configui.getValue("check_mic_level") == true,
 		min_confidence = configui.getValue("voice_min_confidence"),
 		backend = tonumber(configui.getValue("voice_backend")) == 2 and "vosk" or "wakeword",
 		override_voices = {
@@ -1049,21 +1052,13 @@ local function dispatchVoiceSettings()
     uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
 end
 
--- Coalesce lifecycle callbacks, and let the plugin finish stopping before
--- starting capture again. A stale delayed start must not undo a disable.
-local function restartVoice(reason)
-    status.voiceGeneration = (status.voiceGeneration or 0) + 1
-    local generation = status.voiceGeneration
-    castingDiagnostic("[Voice] stop reason=" .. reason)
-    uevr.api:dispatch_custom_event("VoiceStop", "")
-    if not configui.getValue("use_voice_detection") then return end
-    delay(500, function()
-        if status.voiceGeneration ~= generation or not configui.getValue("use_voice_detection") then return end
-        dispatchVoiceSettings()
-        castingDiagnostic("[Voice] start reason=" .. reason)
-        uevr.api:dispatch_custom_event("VoiceStart", "")
-    end)
-end
+local voiceControl=voiceRecognition.new({
+    enabled=function() return configui.getValue("use_voice_detection")==true end,
+    dispatch=function(event,data) uevr.api:dispatch_custom_event(event,data) end,
+    settings=dispatchVoiceSettings,
+    delay=delay,
+    log=castingDiagnostic,
+})
 
 local function regenerateHands(value)
 	accessories.attachHandToTargetAccessory(Handed.Right, nil)
@@ -1702,7 +1697,7 @@ on_level_change = function(level, levelName)
 
 	naturalSession.reset()
 	updateCastingMode()
-	restartVoice("level change")
+	voiceControl.sync("level change",true)
 end
 
 ui.registerWidgetChangeCallback("UI_BP_GadgetWheel_C", function(active, widget)
@@ -1798,7 +1793,8 @@ end)
 configui.onCreateOrUpdate("use_voice_detection", function(value)
 	--TODO if value is false then send VoiceStop but if true should check that we're in
 	--a place where spells can be cast
-	restartVoice("configuration")
+	if value then voiceControl.sync("configuration",false)
+	else voiceControl.stop("configuration",true) end
 	configui.setHidden("use_voice_detection_group", not value)
 end)
 
@@ -1863,11 +1859,11 @@ configui.onUpdate("voice_min_confidence", function(value)
 end)
 
 configui.onUpdate("voice_backend", function(value)
-	restartVoice("backend changed")
+	dispatchVoiceSettings()
 end)
 
 configui.onUpdate("restart_voice_recognition", function()
-    restartVoice("manual restart")
+    voiceControl.restart("manual restart")
 end)
 
 configui.onCreateOrUpdate("check_mic_level", function(value)
@@ -1927,7 +1923,7 @@ configui.create(configDefinition)
 castingDiagnostic("[Startup] bridge=" .. tostring(bridgeAvailable) .. " mode=" .. tostring(configui.getValue("spell_casting_mode"))
     .. " voice=" .. tostring(configui.getValue("use_voice_detection")))
 diagnostics.flush()
-restartVoice("startup")
+voiceControl.sync("startup",false)
 configui.onUpdate("natural_diagnostics_enabled", function(value)
     if value then
         castingDiagnostic("[Diagnostics] enabled")
@@ -1935,7 +1931,6 @@ configui.onUpdate("natural_diagnostics_enabled", function(value)
     else
         configui.setLabel("natural_diagnostics_status", "Diagnostics disabled")
     end
-    dispatchVoiceSettings()
 end)
 spells.setMuteSpellVoice(configui.getValue("mute_spell_voice"))
 spells.setRespectCooldowns(configui.getValue("respect_spell_cooldowns"))
@@ -2007,12 +2002,11 @@ end)
 
 
 uevr.params.sdk.callbacks.on_script_reset(function()
-    status.voiceGeneration = (status.voiceGeneration or 0) + 1
     castingDiagnostic("[Shutdown] script reset")
     flushSharedTrace()
     diagnostics.flush()
     naturalSession.reset()
 	uevr.api:dispatch_custom_event("GestureStop", "")
-	uevr.api:dispatch_custom_event("VoiceStop", "")
+	voiceControl.stop("script reset",true)
 	cleanup()
 end)

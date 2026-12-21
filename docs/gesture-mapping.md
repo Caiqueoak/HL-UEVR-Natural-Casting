@@ -39,7 +39,7 @@ Both systems are selectable because the All-in-One set-switching LT and bare swi
 
 ## Voice casting
 
-The official HL_UEVR v2.1.1 voice DLL, Vosk model and original grammar are restored. Enable Spell Voice Detection and use Vosk with confidence 0.40. Select **Check Level** and speak to check the microphone indicator, then disable the check. **Restart Voice Recognition** restarts the recognizer with current settings. WakeWord remains an upstream alternative. The original vocabulary is used for this rollback, including the original English phonetic phrases. The voice event dispatch is independent of the natural gesture detector and requests the original mute-voice behavior.
+The official HL_UEVR v2.1.1 voice DLL and Vosk acoustic model are retained. Alpha.20 restores the additional PT-BR phonetic phrases previously used in alpha.12 while preserving every original command. Enable Spell Voice Detection and use Vosk with confidence 0.40. Select **Check Level** and speak to check the microphone indicator, then disable the check. **Restart Voice Recognition** explicitly restarts the recognizer with current settings. WakeWord remains an upstream alternative. Gesture diagnostics do not activate microphone level checking, and the original voice start lifecycle is independent of natural gesture recognition.
 
 ## Other controls
 

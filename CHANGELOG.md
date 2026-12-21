@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.20
+
+- Preserve the alpha.19 remote profile and restore the original HL_UEVR voice start/settings sequence without unnecessary capture restarts on level changes.
+- Restore the previously tested PT-BR phonetic aliases from the alpha.12 voice grammar while retaining every upstream phrase, DLL and acoustic model.
+- Keep microphone level checking independent from gesture diagnostics, and cancel stale manual voice restarts when disabled.
+
 ## 0.1.0-alpha.19
 
 - Continuously recognize coherent RT strokes inside a rolling 300 ms window. Accept shorter, slower, slightly diagonal movements and broader palm/wand orientations. Repeat or chain spells without releasing RT or returning to a neutral pose.
