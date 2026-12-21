@@ -6,43 +6,43 @@ from PIL import Image, ImageDraw
 # S = side, R = rear, T = overhead. Wand angles are display projections.
 PAGES = {
     12: ("Força", [
-        ("Accio", "S", [(245,115),(155,115)], -15, -15, "Puxe em direção ao peito. Palma voltada para si."),
-        ("Depulso", "S", [(155,115),(245,115)], -15, -15, "Empurre para frente. Palma voltada para fora."),
-        ("Descendo", "S", [(220,90),(220,184)], 0, 20, "Golpeie para baixo com o antebraço. Palma para baixo."),
-        ("Flipendo", "S", [(153,120),(197,174),(240,145),(240,80)], 15,-65, "Faça uma concha: baixo e cima, girando a palma."),
+        ("Accio", "S", [(245,115),(155,115)], -15, -15, "Puxe em direção ao peito. Braço e palma relaxados."),
+        ("Depulso", "S", [(155,115),(245,115)], -15, -15, "Empurre para frente. Braço dobrado ou estendido."),
+        ("Descendo", "S", [(220,90),(220,184)], 0, 20, "Golpeie para baixo com o antebraço."),
+        ("Flipendo", "S", [(153,120),(197,174),(240,145),(240,80)], 15,-65, "Faça uma concha: para baixo e depois para cima."),
     ]),
     13: ("Dano — movimentos naturais", [
-        ("Diffindo", "R", [(98,115),(215,115),(276,115)], 0,0, "Corte horizontal para qualquer lado. Varinha horizontal."),
-        ("Expelliarmus", "R", [(165,182),(263,75)], -60,-60, "Corte diagonal para cima. Ponta voltada para cima."),
+        ("Diffindo", "R", [(98,115),(215,115),(276,115)], 0,0, "Corte horizontal para qualquer lado; aceite uma leve inclinação."),
+        ("Expelliarmus", "R", [(165,182),(263,75)], -60,-60, "Corte diagonal para fora e para cima."),
         ("Confringo", "S", [(215,115),(215,115)], -65,0, "Estalo para frente com o pulso, quase sem mover a mão."),
         ("Basic Cast", "S", [(215,115),(215,115)], 0,65, "SEM BOTÕES: chicoteie o pulso para baixo, dentro da visão."),
     ]),
-    14: ("Dano e controle — formas", [
-        ("Bombarda", "R", [(165,85),(270,85),(270,185)], 0,0, "Desenhe um L curto: para o lado e depois para baixo."),
-        ("Incendio", "R", [(165,175),(218,75),(270,175)], 0,0, "Desenhe um V invertido, compacto."),
-        ("Glacius", "R", [(165,75),(218,175),(270,75)], 0,0, "Desenhe um V compacto."),
-        ("Levioso", "S", [(210,183),(210,85)], 0,0, "Erga a mão em linha reta. Palma para cima."),
+    14: ("Dano e controle", [
+        ("Bombarda", "R", [(165,85),(270,185)], 0,30, "Golpe diagonal para fora e para baixo."),
+        ("Incendio", "S", [(155,175),(250,80)], 0,-20, "Varra para frente e para cima, palma para CIMA."),
+        ("Glacius", "S", [(155,80),(250,175)], 0,20, "Varra para frente e para baixo, palma para BAIXO."),
+        ("Levioso", "S", [(210,183),(210,85)], 0,0, "Erga o antebraço. Palma relaxada."),
     ]),
     15: ("Controle e utilidade", [
         ("Arresto Momentum", "S", [(205,115),(205,115)], 0,-85, "Erga só a ponta e mantenha a varinha vertical por um instante."),
         ("Transformation", "S", [(155,115),(245,115)], 0,0, "Empurre para frente girando sobre o eixo da varinha.", "twist"),
-        ("Wingardium Leviosa", "R", [(165,185),(270,185),(270,85)], 0,-60, "Varra para o lado e depois para cima."),
-        ("Reparo", "R", [(165,85),(270,85),(270,185),(165,185),(165,85)], 0,0, "Desenhe um quadrado pequeno; feche o percurso."),
+        ("Wingardium Leviosa", "R", [(165,185),(270,185),(270,85)], 0,-60, "Varra para o lado e depois para cima, palma para cima."),
+        ("Reparo", "R", [(215,77),(247,90),(260,125),(247,160),(215,173),(183,160),(170,125),(183,90),(215,77)], 0,0, "Faça um círculo vertical com a ponta para frente."),
     ]),
     16: ("Luz, percepção e invisibilidade", [
-        ("Lumos", "S", [(195,115),(150,23)], 0,-90, "Erga a mão acima da cabeça com RT. Ativa na zona superior."),
+        ("Lumos", "S", [(150,20),(150,20)], -30,-30, "Mantenha a mão acima da cabeça e APERTE RT. Sem movimento extra.", "press"),
         ("Revelio", "T", [(224,97),(255,111),(268,140),(255,169),(224,183),(193,169),(180,140),(193,111),(224,97)], -90,-90, "Círculo horizontal com ponta para CIMA."),
         ("Bússola", "T", [(224,97),(255,111),(268,140),(255,169),(224,183),(193,169),(180,140),(193,111),(224,97)], 90,90, "Mesmo círculo, mas com ponta para BAIXO."),
-        ("Disillusionment", "S", [(245,115),(145,105)], 0,180, "Traga a mão ao peito e aponte a varinha para si."),
+        ("Disillusionment", "R", [(245,115),(113,110)], 0,0, "Traga a varinha através do peito, ponta voltada para si."),
     ]),
     17: ("Feitiços contextuais", [
-        ("Alohomora", "S", [(245,115),(145,115)], 0,0, "Diante de uma fechadura, gire como uma chave; depois puxe.", "twist-start"),
-        ("Cancelar", "S", [(210,115),(210,115)], 0,0, "Gire sobre o eixo, sem deslocar a mão. Só se houver magia ativa.", "twist"),
-        ("Petrificus Totalus", "S", [(215,115),(215,115)], -65,0, "Sob invisibilidade, estale a ponta para frente. Alvo furtivo válido."),
+        ("Alohomora", "S", [(215,115),(215,115)], 0,0, "Mire na fechadura e gire o pulso como uma chave.", "twist"),
+        ("Cancelar", "S", [(175,42),(175,42)], 0,-60, "Com magia ativa, chicoteie a ponta para cima na altura dos olhos, como ao apagar uma vela."),
+        ("Petrificus Totalus", "S", [(215,115),(215,115)], 0,0, "Mire no alvo furtivo e gire o pulso como se travasse o corpo.", "twist"),
         ("Conjuring", "S", [(149,180),(170,99),(245,75)], 0,-10, "Na Sala Precisa, erga e estenda, com palma para cima."),
     ]),
     18: ("Sala Precisa e criaturas", [
-        ("Altering", "R", [(215,77),(247,90),(260,125),(247,160),(215,173),(183,160),(170,125),(183,90),(215,77)], 0,0, "Na Sala Precisa, circule em um plano vertical."),
+        ("Altering", "S", [(215,115),(215,115)], 0,0, "Na Sala Precisa, mire no objeto e gire o pulso.", "twist"),
         ("Evanesco", "R", [(165,82),(228,97),(270,150)], 0,30, "Na Sala Precisa, varra para fora e para baixo, palma para fora."),
         ("Beast Feed", "S", [(153,176),(195,192),(245,145)], 0,0, "Com RT, ofereça com a mão livre, palma para cima.", "off"),
         ("Beast Brush", "R", [(165,85),(245,135),(165,85),(245,135)], 0,0, "Com RT, escove duas vezes com a mão livre.", "off"),
@@ -130,7 +130,10 @@ def figure(draw, origin, item):
     elif start_angle!=end_angle:
         angles=[(start_angle+(end_angle-start_angle)*i/10)*pi/180 for i in range(11)]
         motion([(start[0]+47*cos(a),start[1]+47*sin(a)) for a in angles])
-    elif flag!="off" and flag!="twist": ellipse((end[0]-18,end[1]-18,end[0]+18,end[1]+18),None,GREEN,3)
+    elif flag not in {"off","twist","press"}: ellipse((end[0]-18,end[1]-18,end[0]+18,end[1]+18),None,GREEN,3)
+    if flag=="press":
+        draw.rounded_rectangle((*at((176,9)),*at((223,39))),radius=6,fill="#956f12")
+        draw.text(at((185,15)),"RT",fill="#ffffff")
     if flag.startswith("twist"):
         center=start if flag=="twist-start" else end
         motion([(center[0]+20*cos(i*pi/6),center[1]+17*sin(i*pi/6)) for i in range(13)])
@@ -147,7 +150,7 @@ def render(folder, page_names, write, wrap, font, colors):
         image=Image.new("RGB",(1440,960),bg)
         draw=ImageDraw.Draw(image)
         write(draw,(47,25),title,55,text,True)
-        write(draw,(48,100),"Mire primeiro. Segure RT, faça o gesto e pause brevemente para lançar.",27,muted)
+        write(draw,(48,100),"Mire primeiro. Segure RT, faça o gesto e pause brevemente. Não solte RT entre feitiços.",27,muted)
         for i,item in enumerate(items):
             x,y=43+(i%2)*684,155+(i//2)*368
             draw.rounded_rectangle((x,y,x+670,y+352),radius=19,fill=panel,outline=line,width=2)

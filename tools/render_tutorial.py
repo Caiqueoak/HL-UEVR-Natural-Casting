@@ -397,7 +397,7 @@ guide = {
         ("Pular e esquivar","ANALÓGICO DIREITO","dodge","Empurre para a frente para pular. Puxe para trás e indique a direção com o esquerdo para esquivar."),
         ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
     ]),
-    2: revised("3.png","No modo individual, gire o pulso sem mover o braço para cancelar uma magia ativa."),
+    2: revised("3.png","No modo individual, chicoteie a ponta para cima na altura dos olhos para cancelar."),
     3: ("Modo de slots (opcional)", "Desative Individual Casting para usar os quatro slots equipados.", "Solte RT entre os feitiços. Este modo usa os gestos originais.", revised("2.png")[3]),
     4: ("Conjuntos e gestos originais", "Slots opcionais: círculos e cancelamento original por flick para cima.", "No modo individual, consulte as páginas anteriores para cancelar.", revised("12.png")[3]),
     5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
@@ -429,7 +429,7 @@ guide = {
          "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
         ("Ajustar os gestos","NATURAL SPELLCASTING","adjust","Modo individual: segure RT, faça o gesto e pause. Desative Individual Casting para slots."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
-        ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Duas vibrações e ícone vermelho: em recarga. Verde: pronto."),
+        ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Vibração ao enviar um feitiço; ícone vermelho se bloqueado. Gesto não reconhecido: silêncio."),
         ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),
     ]),
 }
