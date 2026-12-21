@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.18
+
+- Enable session diagnostics for existing and new profiles, write a startup marker, verify storage, and record input gates, recognition and dispatch outcomes.
+- Coalesce voice start/stop lifecycle requests and log microphone activity without recording audio. Preserve original models and both alpha.17 casting modes.
+- Collect candidate Deluxe Local Profile logs, runtime freshness and voice dependency hashes. Headset acceptance remains pending.
+
 ## 0.1.0-alpha.17
 
 - Restore the official HL_UEVR v2.1.1 glyph recognizer, trainer, assets, original glyph/flick controls and voice grammar.

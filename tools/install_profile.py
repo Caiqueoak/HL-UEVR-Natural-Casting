@@ -83,6 +83,14 @@ def restore_user_settings(active, stage, baseline):
 
 
 def apply_extension_defaults(stage, version):
+    if version == "0.1.0-alpha.18":
+        settings = stage / "data/hogwarts_legacy_config.json"
+        values = read_json(settings)
+        values["natural_diagnostics_enabled"] = True
+        values.pop("natural_casting_log", None)
+        values.pop("natural_gesture_diagnostics", None)
+        write_json(settings, values)
+        return
     if version == "0.1.0-alpha.17":
         settings = stage / "data/hogwarts_legacy_config.json"
         values = read_json(settings)
@@ -222,7 +230,7 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
         if diagnostics:
             settings = stage / "data/hogwarts_legacy_config.json"
             values = read_json(settings)
-            values["natural_casting_log"] = True
+            values["natural_diagnostics_enabled" if "natural_diagnostics_enabled" in values else "natural_casting_log"] = True
             write_json(settings, values)
         return swap(active, stage, backup_root)
     finally:

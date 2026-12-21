@@ -117,7 +117,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.17"
+local versionTxt = "v2.1.1 Natural Casting alpha.18"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -452,7 +452,8 @@ local configDefinition = {
                     selections = cutsceneMode.modes, initialValue = 1, width = 220 },
                 { widgetType = "slider_float", id = "natural_cutscene_depth", label = "Reduced Cutscene Depth",
                     initialValue = 0.35, speed = 0.05, range = {0.1,0.8} },
-                { widgetType = "checkbox", id = "natural_casting_log", label = "Record Gesture Diagnostics", initialValue = false },
+                { widgetType = "checkbox", id = "natural_diagnostics_enabled", label = "Record Gesture Diagnostics", initialValue = true },
+                { widgetType = "text", id = "natural_diagnostics_status", label = "Diagnostics: waiting for startup" },
                 { widgetType = "combo", id = "natural_test_spell", label = "Diagnostic: Intended Spell", selections = naturalCasting.testSpells, initialValue = 1, width = 220 },
                 { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },
                     expandArray(function()
@@ -718,8 +719,8 @@ local function createHandSpellIcon()
 end
 
 local function onSpellRecognize(pawn, spellName, muteVoice)
-	if spellName == nil then return end
-	if uevrUtils.isInCutscene() then return end
+	if spellName == nil then return "missing word" end
+	if uevrUtils.isInCutscene() then return "blocked: cutscene" end
 
 	createHandSpellIcon()
 	if uevrUtils.getValid(status.handSpellComponent) ~= nil and status.handSpellComponent:GetAttachParent() == nil then
@@ -735,7 +736,7 @@ local function onSpellRecognize(pawn, spellName, muteVoice)
 	-- else
 	-- 	spellName = "Spell_" .. spellName
 	-- end
-	spells.castSpell(getSpellPawn(), spellName, muteVoice)
+	return spells.castSpell(getSpellPawn(), spellName, muteVoice) or "request returned"
 
 end
 
@@ -759,19 +760,26 @@ end
 
 -- Keep a small local trace even when the injector filters Lua info logs.
 -- No microphone audio or unrelated game data is recorded.
-local diagnosticEvents,diagnosticDirty = {},false
-local diagnosticTraces={}
-local diagnosticSession=os.date("!%Y%m%dT%H%M%SZ")
+local diagnostics = require("helpers/casting_diagnostics").new({
+    session = os.date("!%Y%m%dT%H%M%SZ") .. "-" .. tostring(math.floor(os.clock()*1000)),
+    version = versionTxt,
+    enabled = function() return configui.getValue("natural_diagnostics_enabled") == true end,
+    write = json.dump_file,
+    read = json.load_file,
+    status = function(message)
+        print("[Diagnostics] " .. message)
+        pcall(uevrUtils.log_info, "[Diagnostics] " .. message)
+        pcall(configui.setLabel, "natural_diagnostics_status", message)
+    end,
+})
 local function intendedSpell()
     return naturalCasting.testSpells[tonumber(configui.getValue("natural_test_spell")) or 1] or "Unspecified"
 end
 local function recordGestureTrace(trace)
-    if configui.getValue("natural_casting_log") ~= true then return end
-    if #diagnosticTraces >= 512 then table.remove(diagnosticTraces,1) end
+    if configui.getValue("natural_diagnostics_enabled") ~= true then return end
     trace.time=os.clock()
     trace.intended=trace.intended or intendedSpell()
-    diagnosticTraces[#diagnosticTraces+1]=trace
-    diagnosticDirty=true
+    diagnostics.trace(trace)
 end
 -- The shared detector is buttonless or grip-based, so RT attempts alone
 -- cannot explain failed curse, defence and basic casts. Sample only while
@@ -782,7 +790,7 @@ local function flushSharedTrace()
     sharedTrace,sharedElapsed=nil,0
 end
 local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,scale,rightHand)
-    if configui.getValue("natural_casting_log") ~= true then return end
+    if configui.getValue("natural_diagnostics_enabled") ~= true then return end
     local intended=intendedSpell()
     local recording = intended ~= "Unspecified" or inputs and (inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip) or detected ~= nil
     if not recording or sharedTrace and sharedTrace.intended~=intended then
@@ -801,18 +809,13 @@ local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,sc
 end
 
 local function castingDiagnostic(message)
-    if configui.getValue("natural_casting_log") ~= true then return end
-    if #diagnosticEvents >= 2000 then table.remove(diagnosticEvents,1) end
-    diagnosticEvents[#diagnosticEvents+1] = {time=os.clock(),message=message,intended=intendedSpell()}
-    diagnosticDirty = true
+    if configui.getValue("natural_diagnostics_enabled") ~= true then return end
+    diagnostics.event(message, intendedSpell())
     pcall(uevrUtils.log_info,message)
 end
-setInterval(5000,function()
+setInterval(2000,function()
     if sharedTrace and #sharedTrace.samples>0 then flushSharedTrace() end
-    if diagnosticDirty then
-        local ok = pcall(json.dump_file,"natural_casting_diagnostics_"..diagnosticSession..".json",{version=versionTxt,session=diagnosticSession,events=diagnosticEvents,traces=diagnosticTraces},0)
-        if ok then diagnosticDirty = false end
-    end
+    diagnostics.flush()
 end)
 
 local feedbackSerial = 0
@@ -846,7 +849,7 @@ local function naturalFeedback(name, reason)
             end)
         end
     end
-    if configui.getValue("natural_casting_log") then
+    if configui.getValue("natural_diagnostics_enabled") then
         castingDiagnostic("[Natural Casting] feedback " .. tostring(name) .. " " .. reason)
     end
 end
@@ -864,7 +867,7 @@ local naturalSession = naturalCasting.install({
     enabled = naturalEnabled,
     key = allInOneInput.setInput,
     sharedFrame = recordSharedFrame,
-    diagnostics = function() return configui.getValue("natural_casting_log") == true end,
+    diagnostics = function() return configui.getValue("natural_diagnostics_enabled") == true end,
     log = castingDiagnostic,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
@@ -890,11 +893,15 @@ local naturalSession = naturalCasting.install({
 local glyphDrawing = false
 uevrUtils.registerOnPreInputGetStateCallback(function(_,user,state)
     if user == 0 and state and state.Gamepad then
-        glyphDrawing = glyphEnabled() and state.Gamepad.bLeftTrigger > 128
+        local drawing = glyphEnabled() and state.Gamepad.bLeftTrigger > 128
+        if drawing ~= glyphDrawing then
+            castingDiagnostic("[Glyph] LT " .. (drawing and "pressed" or "released"))
+        end
+        glyphDrawing = drawing
     end
 end,25)
 uevrUtils.registerPostEngineTickCallback(function(_,dt)
-    if not glyphEnabled() or not glyphDrawing or configui.getValue("natural_casting_log") ~= true then return end
+    if not glyphEnabled() or not glyphDrawing or configui.getValue("natural_diagnostics_enabled") ~= true then return end
     local wand,off,heading = naturalCasting.readPose(controllers,gestures,uevrUtils.getHandedness())
     if wand and off then
         recordSharedFrame(dt,{offTrigger=true,glyph=true},wand,off,heading,nil,false,1,uevrUtils.getHandedness()==Handed.Right)
@@ -909,7 +916,7 @@ uevrUtils.registerPostEngineTickCallback(function()
     if locked ~= lastNativeLock then
         if lastNativeLock ~= nil then safeNaturalFeedback(nil,"gesture") end
         lastNativeLock = locked
-        if configui.getValue("natural_casting_log") then
+        if configui.getValue("natural_diagnostics_enabled") then
             castingDiagnostic("[Natural Casting] native lock target " .. (locked and "present" or "released"))
         end
     end
@@ -988,8 +995,9 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 		local data = json.load_string(eventData)
 		if data ~= nil then
 			local spellName = data.word
-			castingDiagnostic("[Voice] recognized " .. tostring(spellName))
-			onSpellRecognize(pawn, spellName, true)
+			castingDiagnostic("[Voice] recognized " .. tostring(spellName) .. " confidence=" .. tostring(data.confidence))
+            local ok, result = pcall(onSpellRecognize, pawn, spellName, true)
+            castingDiagnostic("[Voice] dispatch " .. (ok and tostring(result) or "error: " .. tostring(result)))
 		end
     end
 	if eventName == "VoiceRecognizePeak" then
@@ -997,11 +1005,13 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 	end
 	if eventName == "VoiceLevel" then
 		local data = json.load_string(eventData)
-		if data ~= nil and configui.getValue("check_mic_level") then
-			setMicLevelStatus(data.active, data.peak)
-			if status.lastMicActive ~= data.active then
+		if data ~= nil then
+            if configui.getValue("check_mic_level") then setMicLevelStatus(data.active, data.peak) end
+            local now = os.time()
+            if status.lastMicActive ~= data.active or now - (status.lastMicDiagnostic or 0) >= 10 then
+                status.lastMicDiagnostic = now
 				status.lastMicActive = data.active
-				castingDiagnostic("[Voice] microphone active=" .. tostring(data.active))
+				castingDiagnostic("[Voice] microphone active=" .. tostring(data.active) .. " peak=" .. tostring(data.peak))
 			end
 		end
 	end
@@ -1013,7 +1023,7 @@ local function dispatchVoiceSettings()
 		agc_target = configui.getValue("agc_target"),
 		agc_max_gain = configui.getValue("agc_max_gain"),
 		microphone_volume = configui.getValue("microphone_volume"),
-		check_level = configui.getValue("check_mic_level"),
+		check_level = configui.getValue("check_mic_level") or configui.getValue("natural_diagnostics_enabled") == true,
 		min_confidence = configui.getValue("voice_min_confidence"),
 		backend = tonumber(configui.getValue("voice_backend")) == 2 and "vosk" or "wakeword",
 		override_voices = {
@@ -1038,7 +1048,25 @@ local function dispatchVoiceSettings()
 		silence_voices = { "Lumos", "Depulso" },
 		show_debug = false
 	}
-	uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
+    castingDiagnostic("[Voice] settings backend=" .. params.backend .. " confidence=" .. tostring(params.min_confidence)
+        .. " check_level=" .. tostring(params.check_level) .. " volume=" .. tostring(params.microphone_volume))
+    uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
+end
+
+-- Coalesce lifecycle callbacks, and let the plugin finish stopping before
+-- starting capture again. A stale delayed start must not undo a disable.
+local function restartVoice(reason)
+    status.voiceGeneration = (status.voiceGeneration or 0) + 1
+    local generation = status.voiceGeneration
+    castingDiagnostic("[Voice] stop reason=" .. reason)
+    uevr.api:dispatch_custom_event("VoiceStop", "")
+    if not configui.getValue("use_voice_detection") then return end
+    delay(500, function()
+        if status.voiceGeneration ~= generation or not configui.getValue("use_voice_detection") then return end
+        dispatchVoiceSettings()
+        castingDiagnostic("[Voice] start reason=" .. reason)
+        uevr.api:dispatch_custom_event("VoiceStart", "")
+    end)
 end
 
 local function regenerateHands(value)
@@ -1678,8 +1706,7 @@ on_level_change = function(level, levelName)
 
 	naturalSession.reset()
 	updateCastingMode()
-	dispatchVoiceSettings()
-	uevr.api:dispatch_custom_event(configui.getValue("use_voice_detection") and "VoiceStart" or "VoiceStop", "")
+	restartVoice("level change")
 end
 
 ui.registerWidgetChangeCallback("UI_BP_GadgetWheel_C", function(active, widget)
@@ -1775,8 +1802,7 @@ end)
 configui.onCreateOrUpdate("use_voice_detection", function(value)
 	--TODO if value is false then send VoiceStop but if true should check that we're in
 	--a place where spells can be cast
-	dispatchVoiceSettings()
-	uevr.api:dispatch_custom_event(value and "VoiceStart" or "VoiceStop", "")
+	restartVoice("configuration")
 	configui.setHidden("use_voice_detection_group", not value)
 end)
 
@@ -1841,18 +1867,11 @@ configui.onUpdate("voice_min_confidence", function(value)
 end)
 
 configui.onUpdate("voice_backend", function(value)
-	uevr.api:dispatch_custom_event("VoiceStop", "")
-	dispatchVoiceSettings()
-	if configui.getValue("use_voice_detection") then uevr.api:dispatch_custom_event("VoiceStart", "") end
+	restartVoice("backend changed")
 end)
 
 configui.onUpdate("restart_voice_recognition", function()
-    uevr.api:dispatch_custom_event("VoiceStop", "")
-    dispatchVoiceSettings()
-    if configui.getValue("use_voice_detection") then
-        uevr.api:dispatch_custom_event("VoiceStart", "")
-        castingDiagnostic("[Voice] recognition restarted")
-    end
+    restartVoice("manual restart")
 end)
 
 configui.onCreateOrUpdate("check_mic_level", function(value)
@@ -1913,6 +1932,19 @@ configui.onCreateOrUpdate("use_volumetric_fog", function(value)
 end)
 
 configui.create(configDefinition)
+castingDiagnostic("[Startup] bridge=" .. tostring(bridgeAvailable) .. " mode=" .. tostring(configui.getValue("spell_casting_mode"))
+    .. " voice=" .. tostring(configui.getValue("use_voice_detection")))
+diagnostics.flush()
+restartVoice("startup")
+configui.onUpdate("natural_diagnostics_enabled", function(value)
+    if value then
+        castingDiagnostic("[Diagnostics] enabled")
+        diagnostics.flush()
+    else
+        configui.setLabel("natural_diagnostics_status", "Diagnostics disabled")
+    end
+    dispatchVoiceSettings()
+end)
 spells.setMuteSpellVoice(configui.getValue("mute_spell_voice"))
 spells.setRespectCooldowns(configui.getValue("respect_spell_cooldowns"))
 
@@ -1983,7 +2015,11 @@ end)
 
 
 uevr.params.sdk.callbacks.on_script_reset(function()
-	naturalSession.reset()
+    status.voiceGeneration = (status.voiceGeneration or 0) + 1
+    castingDiagnostic("[Shutdown] script reset")
+    flushSharedTrace()
+    diagnostics.flush()
+    naturalSession.reset()
 	uevr.api:dispatch_custom_event("GestureStop", "")
 	uevr.api:dispatch_custom_event("VoiceStop", "")
 	cleanup()

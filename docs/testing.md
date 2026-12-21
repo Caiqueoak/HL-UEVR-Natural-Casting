@@ -57,3 +57,10 @@ Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait 
 ## Alpha.17 casting rollback
 
 The earlier alpha-specific tests describe historical implementations. Test alpha.17 using the current gesture mapping. In Natural mode verify keyboard/mouse dispatch and release, the four directional slots, set selection, bare swing, Lumos, both circles, Protego, Ancient Magic and curses. Switch to Glyph mode and verify the original glyph confidence, draw/release, hand icon, repeat flick and cancel flick. Verify there are no AIO key events in Glyph mode. Check voice first with the original Vosk grammar and the microphone level indicator. Switch backend or restart recognition from the overlay if required. Test voice in both modes and verify normal spell cooldowns. Use Record Gesture Diagnostics to capture labelled attempts and the local collector after testing. The physical headset and microphone remain necessary to validate the actual game effects.
+
+## Alpha.18 Deluxe Local Profile acceptance
+
+1. Install alpha.18 and inject with UEVR Deluxe Local Profile; verify the overlay version and Diagnostics status says Recording.
+2. With the wand drawn, speak Lumos and Accio independently, then test All-in-One gestures and the legacy glyph mode. Check whether a spell actually appears, not only a controller pulse.
+3. Wait at least five seconds after the final attempt, then collect diagnostics **while the game is still running**, before updating or reinstalling the profile. The archive should contain a fresh session JSON (schema 2), startup/voice lifecycle events, and motion/dispatch attempts.
+4. If the status reports a write error, preserve the injector log and collect anyway; the inventory identifies missing or stale sessions and candidate local profiles. Native input accepted or a cast requested is not proof of an in-game spell effect.

@@ -321,6 +321,6 @@
     "uevr_gesture_config_flick_minThresholdAngleSpeed": 500.0,
     "use_gesture_detection": true,
     "spell_casting_mode": 1,
-    "natural_casting_log": true,
+    "natural_diagnostics_enabled": true,
     "natural_test_spell": 1
 }

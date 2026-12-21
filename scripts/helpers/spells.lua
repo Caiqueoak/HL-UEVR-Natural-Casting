@@ -801,8 +801,9 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
 local function castSpellByName(pawn, spellName, muteVoice)
-	if holster.isWandStowed() and not castWhileStowed[spellName] then return end
+	if holster.isWandStowed() and not castWhileStowed[spellName] then return "blocked: wand stowed" end
 	local wand = getWand(pawn)
+	if not wand then return "blocked: no wand" end
 	if spellName ~= nil and spellName ~= "" and wand ~= nil then
 
 		local mute = muteVoice
@@ -871,8 +872,13 @@ local function castSpellByName(pawn, spellName, muteVoice)
 							M.print("Found spell tool record for " .. lookupName .. " ")
 							local isUnlocked = isSpellAvailable(spellToolRecord) --spellManager:IsUnlocked(spellToolRecord.LookupName)
 							M.print(lookupName .. " is unlocked: " .. (isUnlocked and "true" or "false"))
-							if not isUnlocked then notifySpellFeedback(lookupName,"unavailable")
-							elseif isOnCooldown(pawn,spellToolRecord) then notifySpellFeedback(lookupName,"cooldown") end
+							if not isUnlocked then
+                                notifySpellFeedback(lookupName,"unavailable")
+                                return "unavailable"
+                            elseif isOnCooldown(pawn,spellToolRecord) then
+                                notifySpellFeedback(lookupName,"cooldown")
+                                return "cooldown"
+                            end
 							if isUnlocked and not isOnCooldown(pawn, spellToolRecord) then
 								if mute then
 									beginSpellVoiceSuppress(pawn, 2000)
@@ -890,8 +896,9 @@ local function castSpellByName(pawn, spellName, muteVoice)
 									--print("Casting spell complete","\n")
 									status.currentFlickSpell = spellTool
 									status.currentFlickSpellName = nil
+                                    return "native cast requested"
 								end
-								break
+                                return "activation failed"
 							end
 						end
 					end
@@ -989,29 +996,31 @@ local function castSpellByName(pawn, spellName, muteVoice)
 end
 
 function M.castSpell(pawn, spellName, muteVoice)
-	castSpellByName(pawn, spellName, muteVoice)
+	return castSpellByName(pawn, spellName, muteVoice)
 end
 
 
 -- All-in-One named gestures use native tool activation and CastActiveSpell.
 function M.castNaturalSpell(pawn, name)
-    if holster.isWandStowed() then return end
+    if holster.isWandStowed() then return "blocked: wand stowed" end
     local wand = getWand(pawn)
-    if not wand or not wand.ToolSetComponent then return end
+    if not wand or not wand.ToolSetComponent then return "blocked: no wand toolset" end
     for _, record in pairs(wand.ToolSetComponent:GetToolRecords()) do
         local lookup = record.LookupName:to_string()
         if lookup == name then
-            if not isSpellAvailable(record) then notifySpellFeedback(name, "unavailable"); return end
-            if pawn:GetCooldownPercent(record) < 1 then notifySpellFeedback(name, "cooldown"); return end
+            if not isSpellAvailable(record) then notifySpellFeedback(name, "unavailable"); return "unavailable" end
+            if pawn:GetCooldownPercent(record) < 1 then notifySpellFeedback(name, "cooldown"); return "cooldown" end
             local helper = getSpellHelper()
             if helper and helper.PreloadSpell then pcall(function() helper:PreloadSpell(record) end) end
             if wand:ActivateSpellTool(record, true) ~= nil then
                 wand:CastActiveSpell()
                 notifySpellFeedback(name, "gesture")
+                return "native cast requested"
             end
-            return
+            return "activation failed"
         end
     end
+    return "unknown spell record"
 end
 
 function M.getWandTrailMesh()

@@ -67,6 +67,7 @@ function M.install(deps)
     local rtOwned, ltOwned, ltStarted, ltUsed, leftChest
     local wandClaim, offClaim = "natural_wand", "natural_offhand"
     local ready, settling = false, 0.25
+    local rawRT, rawLT, rtMatches, phase = false, false, 0, "startup"
     local function log(message)
         if deps.diagnostics() then deps.log("[All-in-One] " .. message) end
     end
@@ -105,6 +106,17 @@ function M.install(deps)
         if user ~= 0 or not state or not state.Gamepad then return end
         inputAt = now
         local pad = state.Gamepad
+        local nextRT, nextLT = pad.bRightTrigger > 153, pad.bLeftTrigger > 153
+        if nextRT ~= rawRT then
+            if nextRT then rtMatches = 0 end
+            log("RT " .. (nextRT and "pressed" or "released") .. " phase=" .. phase
+                .. " matches=" .. tostring(rtMatches))
+            rawRT = nextRT
+        end
+        if nextLT ~= rawLT then
+            log("LT " .. (nextLT and "pressed" or "released") .. " phase=" .. phase)
+            rawLT = nextLT
+        end
         if not valid() then return end
         local rt = pad.bRightTrigger > (rtOwned and 127 or 153)
         local lt = pad.bLeftTrigger > (ltOwned and 127 or 153)
@@ -136,6 +148,16 @@ function M.install(deps)
         if deps.enabled() then wand,off,heading = deps.pose() else wand,off = nil,nil end
         leftChest = wand and off and motion.chestGrab(deps.wandHand()==Handed.Right and off or wand) or nil
         local nextContext = deps.enabled() and deps.context() or nil
+        local nextPhase = not deps.enabled() and "mode inactive"
+            or not nextContext and "context blocked"
+            or (not wand or not off) and "tracking unavailable"
+            or now-inputAt > 0.17 and "input stale"
+            or (not ready or context ~= nextContext) and "settling"
+            or "ready"
+        if phase ~= nextPhase then
+            phase = nextPhase
+            log("state=" .. phase)
+        end
         if context ~= nextContext or not nextContext or not wand or not off or now-inputAt > 0.17 then
             context=nextContext; clear(); return
         end
@@ -154,12 +176,13 @@ function M.install(deps)
         else releaseBlock() end
         if heldKey and (not active or keys[active] ~= heldKey) then releaseKey() end
         if action then
+            if rawRT then rtMatches = rtMatches + 1 end
             log("recognized "..action)
             if action:sub(1,3)=="set" then ltUsed=true end
             local key=keys[action]
             if names[action] then
-                local ok,err=pcall(deps.spell,context,names[action])
-                if not ok then log("native spell error "..tostring(err)) end
+                local ok,result=pcall(deps.spell,context,names[action])
+                log("native spell " .. names[action] .. " result=" .. (ok and tostring(result) or "error: " .. tostring(result)))
             elseif key then
                 if deps.feedback then deps.feedback(nil,"gesture") end
                 local sent

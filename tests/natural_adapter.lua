@@ -1,7 +1,7 @@
 Handed={Left=0,Right=1}
 local casting=require("helpers/natural_casting")
 local tick,pre,post
-local actions,keys={},{}
+local actions,keys,logs={},{},{}
 local enabled,tracked,valid=true,true,true
 local player={}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
@@ -11,7 +11,7 @@ local session=casting.install({
     hooks={registerOnPreInputGetStateCallback=function(f) pre=f end,
         registerOnPostInputGetStateCallback=function(f) post=f end, registerPostEngineTickCallback=function(f) tick=f end},
     grip={registerClaim=function() end,Hide={Systems=1},isPressed=function() return false end,getOwner=function() end},
-    gripPriority=40, enabled=function() return enabled end, diagnostics=function() return false end,
+    gripPriority=40, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
     pose=function() if tracked then return copy(wand),copy(off),0 end end, allowBlock=function() return true end,
     key=function(event,key) keys[#keys+1]=event..":"..key end,
@@ -43,4 +43,7 @@ frame(); assert(has("KeyPress:6"),"Offhand right swipe uses original keyboard se
 rest(42); frame(0,255); assert(frame().bLeftTrigger==255,"Short offhand tap still reaches the wheel")
 rest(10); enabled=false; session.reset(); local pad=frame(255,255,0x8000)
 assert(pad.bRightTrigger==255 and pad.bLeftTrigger==255 and pad.wButtons==0x8000,"Glyph mode leaves upstream native input intact")
+local report=table.concat(logs,"\n")
+assert(report:match("RT pressed") and report:match("RT released") and report:match("state=ready"))
+assert(report:match("recognized slot1") and report:match("sent native keyboard/mouse input 1"))
 print("All-in-One keyboard/mouse dispatch and exclusive glyph-mode passthrough passed")

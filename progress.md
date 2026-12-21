@@ -28,3 +28,5 @@ Alpha.11 changes Slot 3 to a waist-to-chest upward swipe and restores the source
 See the [handoff](docs/handoff.md) to resume.
 
 Alpha.17 rolls back experimental individual casting to the original HL_UEVR glyph/voice path and All-in-One 2.1 directional controls via the base keyboard bridge. The two gesture modes are selectable. Actual headset and microphone acceptance is pending.
+
+Alpha.18 addresses missing runtime evidence in the alpha.17 diagnostic archive. It keeps the alpha.17 movement mapping and voice assets, adds verified startup/session journals and a delayed, coalesced voice restart. Local syntax, journal, adapter and migration tests pass; packaged CI and actual Deluxe headset/microphone acceptance are required.
