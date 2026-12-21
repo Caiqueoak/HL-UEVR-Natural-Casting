@@ -1,8 +1,11 @@
 @echo off
 setlocal
+chcp 65001 >nul
+set "PYTHONUTF8=1"
 cd /d "%~dp0"
-python -B tools\update_profile.py
+echo Executando o atualizador local. O jogo e o UEVR serao fechados se necessario.
+python -B -u tools\update_profile.py
 set "UPDATE_EXIT=%ERRORLEVEL%"
-if not "%UPDATE_EXIT%"=="0" echo Update failed. Read the error above before retrying.
+if "%UPDATE_EXIT%"=="0" (echo Atualizador concluido com sucesso.) else (echo ERRO: A atualizacao falhou. Confira a mensagem acima.)
 pause
 exit /b %UPDATE_EXIT%

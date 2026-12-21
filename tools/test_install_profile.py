@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from install_profile import apply_extension_defaults, merge_settings, migrate_cutscene_options, read_json, write_json
-from update_profile import close_profile_processes, latest_release, version_key, verify_package
+from update_profile import close_profile_processes, installed_baseline, latest_release, version_key, verify_package
 from import_all_in_one_bridge import BRIDGE_NAME, cached_bridge, install_cached_bridge
 
 
@@ -86,6 +86,18 @@ class MigrationTest(unittest.TestCase):
 
 
 class UpdaterTest(unittest.TestCase):
+    def test_existing_preview_baseline_is_used_before_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            tag = "v0.1.0-alpha.16"
+            folder = cache / (tag + "-preview")
+            folder.mkdir()
+            metadata = {"version": "0.1.0-alpha.16", "commit": "preview"}
+            archive = folder / "HogwartsLegacy.zip"
+            with patch("update_profile.package", return_value=(archive, metadata)) as package:
+                self.assertEqual(installed_baseline(cache, metadata, "v0.1.0-alpha.17"), archive)
+                package.assert_called_once_with(cache, tag, True)
+
     def test_local_bridge_is_verified_and_not_overwritten(self):
         import hashlib
         with tempfile.TemporaryDirectory() as directory:

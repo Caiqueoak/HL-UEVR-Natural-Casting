@@ -79,7 +79,7 @@ def restore_user_settings(active, stage, baseline):
         metadata = read_json(stage / BUILD)
         meta["remarks"] = f"Natural Casting {metadata['version']} (HL_UEVR {metadata['upstream_tag']})"
         write_json(stage / META, meta)
-    print("Migrated local settings in: " + (", ".join(preserved) or "device files only"))
+    print("  Configurações migradas: " + (", ".join(preserved) or "arquivos do dispositivo"), flush=True)
 
 
 def apply_extension_defaults(stage, version):
@@ -169,11 +169,13 @@ def verified_metadata(archive):
 
 
 def swap(active, replacement, backup_root):
+    print("  Verificando os arquivos do perfil atual e do novo perfil...", flush=True)
     before, after = manifest(active), manifest(replacement)
     ensure_closed()
     backup_root.mkdir(parents=True, exist_ok=True)
     suffix = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = backup_root / f"{PROFILE}-{suffix}"
+    print(f"  Criando backup e substituindo o perfil ({len(before)} arquivos anteriores, {len(after)} novos)...", flush=True)
     active.rename(backup)
     try:
         replacement.rename(active)
@@ -183,8 +185,9 @@ def swap(active, replacement, backup_root):
         if active.exists():
             active.rename(replacement)
         backup.rename(active)
+        print("  Substituição interrompida. Perfil anterior restaurado.", flush=True)
         raise
-    print(f"Verified displaced profile at {backup}")
+    print(f"  Backup verificado: {backup}", flush=True)
     return backup
 
 
@@ -200,13 +203,16 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
     stage = Path(tempfile.mkdtemp(prefix="HL-Natural-Staging-", dir=backup_root.parent))
     try:
         with ZipFile(archive) as candidate, ZipFile(baseline) as base:
+            print("  Validando arquivos ZIP antes da extração...", flush=True)
             candidate_metadata = verified_metadata(candidate)
             if installed_metadata.is_file():
                 if verified_metadata(base) != read_json(installed_metadata):
                     raise ValueError("Use the ZIP of the version currently installed as --baseline")
                 if candidate_metadata["upstream_sha256"] != read_json(installed_metadata)["upstream_sha256"]:
                     raise ValueError("The profile versions use different upstream bases")
+            print(f"  Extraindo {len(candidate_metadata['files'])} arquivos...", flush=True)
             candidate.extractall(stage)
+            print("  Preservando configurações locais e calibração...", flush=True)
             restore_user_settings(active, stage, base)
             apply_extension_defaults(stage, candidate_metadata["version"])
             migrate_cutscene_options(active, stage, candidate_metadata["version"])
