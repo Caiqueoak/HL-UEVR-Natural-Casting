@@ -12,7 +12,13 @@ from build_profile import digest
 from install_profile import BUILD, PROFILE, PROFILE_PROCESSES, ensure_closed, install, read_json, verified_metadata
 
 REPO = "Caiqueoak/HL-UEVR-Natural-Casting"
-PREVIEW_RUNS = {"v0.1.0-alpha.12": "50663255292", "v0.1.0-alpha.13": "50678137178"}
+PREVIEW_RUNS = {
+    "v0.1.0-alpha.12": "50663255292",
+    "v0.1.0-alpha.13": "50678137178",
+    "v0.1.0-alpha.14": "50700224760",
+    "v0.1.0-alpha.15": "50702254152",
+    "v0.1.0-alpha.16": "50703218147",
+}
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?")
 ZIP = "HogwartsLegacy.zip"
 CHECKSUM = "HogwartsLegacy.sha256"
