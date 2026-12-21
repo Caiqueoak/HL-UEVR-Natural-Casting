@@ -2,8 +2,10 @@
 local M = {}
 
 local function vectorValid(v)
-    return v ~= nil and type(v.X) == "number" and type(v.Y) == "number" and type(v.Z) == "number"
-        and math.abs(v.X) < math.huge and math.abs(v.Y) < math.huge and math.abs(v.Z) < math.huge
+    if type(v) ~= "table" and type(v) ~= "userdata" then return false end
+    local ok, x, y, z = pcall(function() return v.X,v.Y,v.Z end)
+    return ok and type(x) == "number" and type(y) == "number" and type(z) == "number"
+        and math.abs(x) < math.huge and math.abs(y) < math.huge and math.abs(z) < math.huge
 end
 
 function M.new(deps)
@@ -18,12 +20,16 @@ function M.new(deps)
         if ok then return target end
     end
     local function headDirection()
-        local forward = deps.headDirection()
-        if vectorValid(forward) and forward.X^2+forward.Y^2+forward.Z^2 > 0.01 then return forward end
+        local ok, forward = pcall(deps.headDirection)
+        if ok and vectorValid(forward) and forward.X^2+forward.Y^2+forward.Z^2 > 0.01 then return forward end
     end
     local function headDestination()
-        local location, forward = deps.headLocation(), headDirection()
-        if vectorValid(location) and forward then return location + forward*5000 end
+        local ok, location = pcall(deps.headLocation)
+        local forward = headDirection()
+        if ok and vectorValid(location) and forward then
+            local valid, point = pcall(function() return location + forward*5000 end)
+            if valid and vectorValid(point) then return point end
+        end
     end
     return {
         highlighted = highlighted,

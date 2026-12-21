@@ -25,7 +25,7 @@ assert(picked==enemy and point==nativePoint,"Immediate casts explicitly receive 
 selected=object
 picked,point=aim.direct(caster)
 assert(picked==object,"Target selection is live, not a stale native-lock cache")
-nativePoint=nil
+nativePoint=false
 picked,point=aim.direct(caster)
 assert(picked==object and point.X==12 and point.Z==56,"Actor position fallback for an unavailable native aim")
 object.invalid=true
