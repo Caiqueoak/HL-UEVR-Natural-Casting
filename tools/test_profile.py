@@ -1,5 +1,6 @@
 """Run Lua 5.4 tests and check the exact packaged Lua source inventory."""
 import argparse
+import json
 import os
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -17,6 +18,8 @@ def main():
         # Load the executable test modules from the ZIP itself. Compilation
         # alone would miss a packaging regression in the shipped adapter.
         with TemporaryDirectory() as staged, ZipFile(args.archive) as archive:
+            settings = json.loads(archive.read("data/hogwarts_legacy_config.json"))
+            assert settings.get("natural_casting_log") is True, "Gesture diagnostics must be enabled in the shipped defaults"
             sources = [name for name in archive.namelist() if name.endswith(".lua")]
             archive.extractall(staged, sources)
             original = Path.cwd()

@@ -8,6 +8,11 @@
 
 # Changelog
 
+## 0.1.0-alpha.15 (candidate)
+
+- Default local gesture diagnostics to enabled in the shipped configuration and UI; preserve the option to disable.
+- No changes to recognition, voice, tutorial or automatic upload behavior.
+
 ## 0.1.0-alpha.14 (candidate)
 
 - Replace exact trajectory templates with directional, rotational and contextual motion features; accept natural arcs and shorter settling while holding RT.

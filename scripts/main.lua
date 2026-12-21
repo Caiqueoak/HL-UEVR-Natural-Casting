@@ -114,7 +114,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.14"
+local versionTxt = "v2.1.1 Natural Casting alpha.15"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -433,7 +433,7 @@ local configDefinition = {
                     initialValue = 0.35, speed = 0.05, range = {0.1,0.8} },
                 { widgetType = "slider_float", id = "natural_casting_effort", label = "Gesture Effort",
                     initialValue = 1.0, speed = 0.05, range = {0.75, 1.35} },
-                { widgetType = "checkbox", id = "natural_casting_log", label = "Record Gesture Diagnostics", initialValue = false },
+                { widgetType = "checkbox", id = "natural_casting_log", label = "Record Gesture Diagnostics", initialValue = true },
                 { widgetType = "combo", id = "natural_test_spell", label = "Diagnostic: Intended Spell",
                     selections = naturalCasting.testSpells, initialValue = 1, width = 240 },
                 { widgetType = "tree_node", id = "natural_gesture_reference", label = "Gesture Reference" },

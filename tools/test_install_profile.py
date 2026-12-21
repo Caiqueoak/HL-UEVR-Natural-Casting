@@ -15,6 +15,12 @@ class MigrationTest(unittest.TestCase):
             {"same": 1, "changed": {"choice": 2, "default": 7}, "remap": [3, 4], "natural_casting_enabled": True},
         )
 
+    def test_new_diagnostics_default_and_explicit_opt_out(self):
+        shipped = {"natural_casting_log": True}
+        self.assertTrue(merge_settings({}, {}, shipped)["natural_casting_log"])
+        self.assertFalse(merge_settings({}, {"natural_casting_log": False}, shipped)["natural_casting_log"])
+        self.assertFalse(merge_settings(shipped, {"natural_casting_log": False}, shipped)["natural_casting_log"])
+
     def test_migration_preserves_unknown_local_keys_but_drops_removed_defaults(self):
         self.assertEqual(merge_settings(
             {"obsolete": 3}, {"obsolete": 4, "profile_custom": 7}, {}
