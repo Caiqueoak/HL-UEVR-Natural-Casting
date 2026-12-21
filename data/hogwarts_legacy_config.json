@@ -285,7 +285,6 @@
         0.04190000146627426
     ],
     "use_agc": false,
-    "use_auto_aiming": false,
     "use_auto_targeting": true,
     "use_controller_mouse": true,
     "use_graphorn_hand_controlled_movement": true,

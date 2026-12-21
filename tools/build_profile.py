@@ -18,7 +18,7 @@ URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/Ho
 DOCS = ("gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
     "scripts/main.lua", "scripts/helpers/natural_casting.lua", "scripts/helpers/natural_motion.lua",
-    "scripts/helpers/cutscene_mode.lua", "scripts/helpers/casting_diagnostics.lua",
+    "scripts/helpers/cutscene_mode.lua", "scripts/helpers/casting_diagnostics.lua", "scripts/helpers/spell_targeting.lua",
     "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
     "plugins/voice/vosk/libvosk.dll",
     "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",

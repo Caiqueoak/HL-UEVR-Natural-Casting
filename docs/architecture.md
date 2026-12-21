@@ -11,3 +11,7 @@ The ZIP builder overlays committed changes on the official release. The build re
 ## Continuous RT recognition (alpha.19)
 
 The All-in-One detector scans recent coherent position-path suffixes over a 300 ms rolling window. Only wand-trigger gestures use the relaxed movement thresholds; native cooldowns and the existing action map are retained. Pose orientation separates angled push/pull, straight thrust and exploration gestures. The active stroke stays latched through the same continuous motion and ends on a direction change, compatible pose change, or a brief pause. The logs include displacement, duration, direction, tip and palm for a matched stroke. Grip, LT, buttonless, glyph and voice rules are unchanged.
+
+## Highlighted-target aim (alpha.19)
+
+Native spell delivery preserves the game's target destination when the player has a valid highlighted actor, instead of replacing it with a physical wand ray. Immediate casts explicitly receive the live highlighted actor and native aim point (actor position if the native point is unavailable). With no highlighted target, both paths use the headset ray. The auto-target focus direction also follows the headset when unlocked, so a casting stroke cannot turn it toward the wand. Native lock, placement/manipulation behavior after a spell begins, line-of-sight and spell eligibility remain game-owned. Missing headset tracking leaves the native destination intact. This policy is shared across casting modes and does not depend on a saved auto-aim toggle.

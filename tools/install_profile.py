@@ -89,6 +89,8 @@ def apply_extension_defaults(stage, version):
         values["natural_diagnostics_enabled"] = True
         values.pop("natural_casting_log", None)
         values.pop("natural_gesture_diagnostics", None)
+        if version == "0.1.0-alpha.19":
+            values.pop("use_auto_aiming", None)
         write_json(settings, values)
         return
     if version == "0.1.0-alpha.17":

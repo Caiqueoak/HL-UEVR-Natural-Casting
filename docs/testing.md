@@ -68,3 +68,7 @@ The earlier alpha-specific tests describe historical implementations. Test alpha
 ## Alpha.19 continuous RT acceptance
 
 Keep RT held during the entire sequence: move down without a match, sweep right, return left, sweep right again, thrust forward. Expect Slot 1 twice and Slot 3 once. Repeat using slower, shorter motions and an extended arm with a diagonal lateral sweep. Hold the hand still or move in small random jitter: expect no spell. Perform a single long sweep: expect one cast request. Physical game cooldowns may prevent the effect from repeating even when the mod dispatches correctly. Check stroke evidence and the native input dispatch in the diagnostic session.
+
+### Aim acceptance
+
+Highlight an enemy, keep your gaze on it, and perform a sideways or downward gesture that ends pointing elsewhere. Verify a basic attack, an equipped projectile slot and a voice/glyph spell use the highlighted enemy. Switch between two enemies with native R3 lock and verify each cast follows the currently highlighted actor. Try a puzzle target, Accio on a flying page, and a shot with no highlight: the latter should aim at headset center. Check the [Aim] log and native dispatch; line-of-sight, cooldowns, spell range and target eligibility still apply.

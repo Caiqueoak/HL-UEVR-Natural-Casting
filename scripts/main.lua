@@ -217,12 +217,6 @@ local configDefinition = {
 				},
 				{
 					widgetType = "checkbox",
-					id = "use_auto_aiming",
-					label = "Use Auto Aiming",
-					initialValue = false
-				},
-				{
-					widgetType = "checkbox",
 					id = "enable_flick_casting",
 					label = "Enable Flick Casting",
 					initialValue = true
@@ -859,6 +853,7 @@ local function safeNaturalFeedback(name, reason)
     if not ok then castingDiagnostic("[Natural Casting] feedback error: " .. tostring(err)) end
 end
 spells.setSpellFeedback(safeNaturalFeedback)
+spells.setAimDiagnostic(castingDiagnostic)
 
 local naturalSession = naturalCasting.install({
     hooks = uevrUtils,
@@ -869,6 +864,7 @@ local naturalSession = naturalCasting.install({
     sharedFrame = recordSharedFrame,
     diagnostics = function() return configui.getValue("natural_diagnostics_enabled") == true end,
     log = castingDiagnostic,
+    aim = spells.describeAim,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
     context = function()
@@ -1885,10 +1881,6 @@ end)
 
 configui.onCreateOrUpdate("use_auto_targeting", function(value)
 	spells.activateAutoTargetSense(value)
-end)
-
-configui.onCreateOrUpdate("use_auto_aiming", function(value)
-	spells.setAutoAiming(value)
 end)
 
 configui.onCreateOrUpdate("natural_native_target_lock", function(value)

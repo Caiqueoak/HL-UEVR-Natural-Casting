@@ -28,8 +28,33 @@ function M.print(text, logLevel)
     end
 end
 
-function M.setAutoAiming(value)
-	status.autoAiming = value == true
+local targeting = require("helpers/spell_targeting").new({
+    valid = uevrUtils.getValid,
+    headLocation = function() return controllers.getControllerLocation(2) end,
+    headDirection = function() return controllers.getControllerDirection(2) end,
+})
+local aimDiagnostic
+function M.setAimDiagnostic(callback) aimDiagnostic = callback end
+
+local function describeTarget(target)
+    if not target then return "headset" end
+    local ok, name = pcall(function() return target:get_full_name() end)
+    return ok and tostring(name) or "highlighted actor"
+end
+
+local function reportAim(target, destination, route)
+    if not aimDiagnostic then return end
+    if route == "native destination" then
+        local hasDestination = destination ~= nil
+        if status.lastAimObserved and status.lastAimTarget == target and status.lastAimFallback == hasDestination then return end
+        status.lastAimObserved,status.lastAimTarget,status.lastAimFallback = true,target,hasDestination
+    end
+    local description = target and describeTarget(target) or (destination and "headset" or "native fallback: no HMD pose")
+    pcall(aimDiagnostic,"[Aim] " .. route .. " target=" .. description)
+end
+
+function M.describeAim(caster)
+    return describeTarget(targeting.highlighted(caster))
 end
 
 -- Advanced by this module's pre-engine tick so getWand asks the pawn for its wand once per frame.
@@ -93,7 +118,7 @@ local function updateAutoTargetSense()
 		and not uevrUtils.isGamePaused() and not uevrUtils.isInCutscene() and not ui.isRemapDisabled()
 	status.manualTargetingActive = manual == true
 	if manual and status.autoTargetSenseOn == false and caster.GetBestAutoTargetActor then
-		status.nativeTarget = uevrUtils.getValid(caster:GetBestAutoTargetActor())
+		status.nativeTarget = targeting.highlighted(caster)
 	else
 		status.nativeTarget = nil
 	end
@@ -480,15 +505,15 @@ local function castPewPew(pawn, noAnim)
 	-- CastSpellImmediate + bTriggerCastAnim=false skips ABL_WandCast_* so movement is not paused.
 	if noAnim and pewPewCastWhileMoving and not status.isDeathlyHallows and M.isWandDrawn(pawn) then
 		local helper = getSpellHelper()
-		local aim = M.getWandAim(pawn)
+		local actor, aim = targeting.direct(pawn)
 		local source = getWandTip()
 		if helper ~= nil and aim ~= nil and source ~= nil then
-			local actor = (status.autoAiming or M.isNativeTargetLocked() or not pawn.bInCombatMode) and pawn:GetBestAutoTargetActor() or nil
+			reportAim(actor,aim,"basic immediate")
 			helper:CastSpellImmediate(actor, source, wand.SpellPewPew, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
+            return
 		end
-	else
-		wand:CastPewPewSpell()
 	end
+    wand:CastPewPewSpell()
 end
 function M.castPewPew(pawn, noAnim)
 	castPewPew(pawn, noAnim or false)
@@ -555,11 +580,11 @@ local function castSpellNoAnim(pawn, spellTool)
 
 			local helper = getSpellHelper()
 			if helper ~= nil then
-				local aim = M.getWandAim(pawn)
+				local actor, aim = targeting.direct(pawn)
 				if aim ~= nil then
 					local source = getWandTip()
 					if source ~= nil then
-						local actor = (status.autoAiming or M.isNativeTargetLocked()) and pawn:GetBestAutoTargetActor() or nil
+						reportAim(actor,aim,"spell immediate")
 						helper:CastSpellImmediate(actor, source, record, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
 						startCooldown(pawn, record)
 						return true
@@ -1335,15 +1360,14 @@ uevrUtils.setInterval(200, checkWingardiumHold)
 
 ------------------- Room of Requirement spell slotting -------------------
 -- Room of Requirement only highlights/targets for Conjuration/Transformation/Vanishment when it is on the active spell page.
--- This is needed so Alterations in Room of Requirement allow the item highlights to be controlled by the wand
--- We could also run this outside of the Room of requirement but then pawn motion would
--- always be "follows wand direction"
+-- These special contexts use a separate targeting camera; align it with
+-- the headset too so casting gestures don't change the highlighted object.
 local function setTargetingCameraRotation(pawn)
 	--print(status.capturableCreatureInRange)
 	if isInRoomOfRequirement() or (status.capturableCreatureInRange and mounts.isWalking()) then
-		local mesh = uevrUtils.getValid(M.getWand(pawn), {"Mesh"})
-		if mesh ~= nil and pawn.SetPhoenixCameraRotation ~= nil and M.isWandDrawn(pawn) then
-			pawn:SetPhoenixCameraRotation(kismet_math_library:Conv_VectorToRotator(mesh:GetUpVector()))
+		local forward = targeting.headDirection()
+		if forward ~= nil and pawn.SetPhoenixCameraRotation ~= nil and M.isWandDrawn(pawn) then
+			pawn:SetPhoenixCameraRotation(kismet_math_library:Conv_VectorToRotator(forward))
 		end
 	end
 end
@@ -1430,29 +1454,33 @@ hook_function("Class /Script/Phoenix.CreatureFeed", "FloatToCreature", true,
 )
 ------------------- End Feed Pellet animations -------------------
 
--- fixes wand aim to use where the wand points
--- Keep the native call so Blueprint callers consume EX_EndFunctionParms before we override its result.
-hook_function( "Class /Script/Phoenix.Biped_Character", "GetTargetDestination", true, -- native often needed so `result` is the real out buffer
-  nil,
-  function(fn, obj, locals, result)
-	if obj == pawn then
-		local aim = M.getWandAim(pawn)
-		if aim then
-			plugin.writeHookResult(fn, result, aim)
-		end
-	end
-  end
+-- Keep the original native call and its exact selected-target destination.
+-- Only substitute a headset ray when no target is selected.
+local function isPlayerCaster(obj)
+    return obj == pawn or (mounts.getMountType() ~= nil and not mounts.isRidingCart()
+        and obj == mounts.getMountPawn(pawn))
+end
+
+hook_function("Class /Script/Phoenix.Biped_Character", "GetTargetDestination", true,
+    nil,
+    function(fn, obj, locals, result)
+        if not isPlayerCaster(obj) then return end
+        local aim,target,reentrant = targeting.nativeOverride(obj)
+        if reentrant then return end
+        reportAim(target,aim,"native destination")
+        if aim then plugin.writeHookResult(fn,result,aim) end
+    end
 )
 
+-- Changing wand orientation to form a gesture should not move the game's
+-- highlight. With manual lock active, leave the game's lock direction alone.
 hook_function("Class /Script/Phoenix.Biped_Player", "GetAutoTargetFocusDirection", true,
-  nil,
-  function(fn, obj, locals, result)
-	--print("GetAutoTargetFocusDirection")
-    local mesh = uevrUtils.getValid(getWand(pawn), {"Mesh"})
-    if mesh ~= nil and not M.isNativeTargetLocked() then
-      plugin.writeHookResult(fn, result, mesh:GetUpVector())
+    nil,
+    function(fn, obj, locals, result)
+        if not isPlayerCaster(obj) or M.isNativeTargetLocked() then return end
+        local forward = targeting.headDirection()
+        if forward then plugin.writeHookResult(fn,result,forward) end
     end
-  end
 )
 
 ------------------------ Spell Screen Hover Handlers ------------------------

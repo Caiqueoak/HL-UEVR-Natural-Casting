@@ -178,6 +178,10 @@ function M.install(deps)
         if action then
             if rawRT then rtMatches = rtMatches + 1 end
             log("recognized "..action .. (detector.rtEvidence and " " .. detector.rtEvidence or ""))
+            if deps.aim and not action:match("^set") then
+                local ok, target = pcall(deps.aim,context)
+                if ok then log("cast aim="..tostring(target)) end
+            end
             if action:sub(1,3)=="set" then ltUsed=true end
             local key=keys[action]
             if names[action] then

@@ -5,6 +5,7 @@
 - Continuously recognize coherent RT strokes inside a rolling 300 ms window. Accept shorter, slower, slightly diagonal movements and broader palm/wand orientations. Repeat or chain spells without releasing RT or returning to a neutral pose.
 - Prevent a continuous stroke from repeating; distinguish extended-arm lateral sweeps from forward thrusts. Log matched stroke evidence and pulse only after accepted keyboard/mouse dispatch.
 - Preserve alpha.18 diagnostics and voice lifecycle, glyph fallback, non-RT actions and game cooldowns.
+- Fix aim across casting modes: preserve the native highlighted target and use headset-center aim when no target exists. Log target selection and remove the old optional wand-based auto-aim toggle.
 
 ## 0.1.0-alpha.18
 
