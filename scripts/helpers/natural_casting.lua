@@ -15,7 +15,7 @@ M.reference = {
     "All-in-One: hold RT and sweep right (1), push with palm forward and tip moderately up (2), thrust straight forward (3), or pull with palm inward and tip up (4).",
     "LT plus offhand swipe up/right/down/left switches sets 1/2/3/4. A short LT tap still opens the wheel.",
     "RT plus a quick horizontal motion with tip pointing up/down casts Revelio/compass. RT above the head casts Lumos. Keep RT held between strokes; no neutral pose is required.",
-    "Basic: a fast wand swing without trigger or grip. Protego: offhand in front of forehead.",
+    "Basic: a short downward wrist flick without trigger or grip. Protego: offhand in front of forehead.",
     "Grip and pull for Ancient Magic Throw; raise wand overhead, then grip and smash down for Ancient Magic.",
     "Both grips: shake both hands for Crucio, pull both for Imperio, or pull offhand and thrust wand for Avada Kedavra.",
     "Select Glyph mode to draw the original glyphs with LT and repeat a selected spell by flicking down. Flick up cancels continuous spells.",
@@ -69,16 +69,14 @@ function M.install(deps)
     local detector = motion.new()
     local individual = individualCasting.new(deps.trace)
     local function individualMode() return deps.individual and deps.individual() end
-    local lastTriggerRelease, flickHand, nativeBlock = -1, nil, false
-    local function stopFlick()
-        if flickHand then deps.resetWristFlick(flickHand); flickHand=nil end
-    end
+    local nativeBlock = false
     local now, inputAt = 0, -1
     local context, wand, off, controls, heldKey, blocking
-    local rtOwned, ltOwned, ltStarted, ltUsed, leftChest
+    local ltOwned, ltStarted, ltUsed, leftChest
     local wandClaim, offClaim = "natural_wand", "natural_offhand"
     local ready, settling = false, 0.25
     local rawRT, rawLT, rtMatches, phase = false, false, 0, "startup"
+    local physicalRT, captureContext, captureHeld, capturePoll = 0, false, false, false
     local function log(message)
         if deps.diagnostics() then deps.log((individualMode() and "[Individual] " or "[All-in-One] ") .. message) end
     end
@@ -93,9 +91,8 @@ function M.install(deps)
         releaseBlock()
         detector:reset()
         individual:reset("context reset")
-        stopFlick()
         nativeBlock=false
-        ready, controls, rtOwned, ltOwned, ltStarted, ltUsed = false,nil,false,false,nil,false
+        ready, controls, ltOwned, ltStarted, ltUsed = false,nil,false,nil,false
         settling = 0.25
         if deps.trail then deps.trail(false,false) end
     end
@@ -120,9 +117,10 @@ function M.install(deps)
         if user ~= 0 or not state or not state.Gamepad then return end
         inputAt = now
         local pad = state.Gamepad
-        local nextRT, nextLT = pad.bRightTrigger > 153, pad.bLeftTrigger > 153
+        physicalRT = pad.bRightTrigger
+        local nextRT, nextLT = physicalRT > (rawRT and 127 or 153), pad.bLeftTrigger > 153
         if nextRT ~= rawRT then
-            if nextRT then rtMatches = 0 else lastTriggerRelease=now end
+            if nextRT then rtMatches = 0 end
             log("RT " .. (nextRT and "pressed" or "released") .. " phase=" .. phase
                 .. " matches=" .. tostring(rtMatches))
             rawRT = nextRT
@@ -131,15 +129,30 @@ function M.install(deps)
             log("LT " .. (nextLT and "pressed" or "released") .. " phase=" .. phase)
             rawLT = nextLT
         end
-        if not valid() then return end
-        local rt = pad.bRightTrigger > (rtOwned and 127 or 153)
+        -- Latch the physical press through temporary tracking/context loss.
+        -- A partial trigger release must never become a native Basic Cast.
+        local enabled = deps.enabled()
+        local wasCaptured = captureHeld
+        capturePoll = enabled and (captureContext or captureHeld)
+        captureHeld = capturePoll and physicalRT > 30
+        if captureHeld ~= wasCaptured then
+            log("RT capture=" .. tostring(captureHeld) .. " raw=" .. physicalRT .. " phase=" .. phase)
+        end
+        if deps.triggerCaptured then deps.triggerCaptured(capturePoll) end
+    end,1000)
+
+    hooks.registerOnPreInputGetStateCallback(function(_,user,state)
+        if user ~= 0 or not state or not state.Gamepad then return end
+        local pad = state.Gamepad
+        if capturePoll then pad.bRightTrigger = 0 end
+        if not valid() then controls=nil; return end
+        local rt = rawRT
         local lt = pad.bLeftTrigger > (ltOwned and 127 or 153)
         local hand = deps.wandHand()
         local free = hand == Handed.Right and Handed.Left or Handed.Right
         local wg,og = grip.getOwner(hand)==wandClaim,grip.getOwner(free)==offClaim
         local blocked = grip.isPressed(hand) and not wg or grip.isPressed(free) and not og
         -- Only claim the original spell modifiers. Face buttons and movement remain native.
-        rtOwned = rt
         pad.bRightTrigger = 0
         if not individualMode() then
         if lt and not ltStarted then ltStarted,ltUsed = now,false end
@@ -150,13 +163,14 @@ function M.install(deps)
             ltStarted,ltUsed = nil,false
         end
         else ltOwned,ltStarted,ltUsed=false,nil,false end
-        controls = not blocked and {wandTrigger=rt,offTrigger=lt,wandGrip=wg,offGrip=og} or nil
+        controls = not blocked and {wandTrigger=rt,offTrigger=lt,wandGrip=wg,offGrip=og,
+            basicInhibited=physicalRT>30} or nil
     end,15)
 
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
-        if user == 0 and state and state.Gamepad and valid() then
-            if rtOwned then state.Gamepad.bRightTrigger = 0 end
-            if nativeBlock and individualMode() then state.Gamepad.wButtons=state.Gamepad.wButtons | XINPUT_GAMEPAD_Y end
+        if user == 0 and state and state.Gamepad then
+            if capturePoll then state.Gamepad.bRightTrigger = 0 end
+            if valid() and nativeBlock and individualMode() then state.Gamepad.wButtons=state.Gamepad.wButtons | XINPUT_GAMEPAD_Y end
         end
     end,-160)
 
@@ -167,6 +181,7 @@ function M.install(deps)
         if deps.enabled() then wand,off,heading = deps.pose() else wand,off = nil,nil end
         leftChest = wand and off and motion.chestGrab(deps.wandHand()==Handed.Right and off or wand) or nil
         local nextContext = deps.enabled() and deps.context() or nil
+        captureContext = deps.enabled() and (nextContext ~= nil or (deps.captureRT and deps.captureRT()) == true)
         local nextPhase = not deps.enabled() and "mode inactive"
             or not nextContext and "context blocked"
             or (not wand or not off) and "tracking unavailable"
@@ -194,12 +209,7 @@ function M.install(deps)
             end
             local named,reason=individual:update(dt,controls,wand,off,heading,deps.wandHand()==Handed.Right,1,gestureContext)
             if named then action=named elseif reason then log("rejected "..reason) end
-            local bare=controls and not controls.wandTrigger and not controls.offTrigger and not controls.wandGrip and not controls.offGrip
-            if bare and not forehead and wand.visible and wand.z<0 and now-lastTriggerRelease>0.12 and deps.wristFlick then
-                local hand=deps.wandHand()
-                if flickHand~=hand then stopFlick(); deps.resetWristFlick(hand); flickHand=hand end
-                if deps.wristFlick(dt,hand) then action="basic" end
-            else stopFlick() end
+
         end
         local active = detector.lastAction
         if deps.sharedFrame then deps.sharedFrame(dt,controls,wand,off,heading,action,forehead,1,deps.wandHand()==Handed.Right) end
@@ -213,7 +223,8 @@ function M.install(deps)
         if heldKey and (not active or keys[active] ~= heldKey) then releaseKey() end
         if action then
             if rawRT then rtMatches = rtMatches + 1 end
-            log("recognized "..action .. (detector.rtEvidence and " " .. detector.rtEvidence or ""))
+            local evidence = action=="basic" and detector.basicEvidence or detector.rtEvidence
+            log("recognized "..action .. (evidence and " " .. evidence or ""))
             if deps.aim and not action:match("^set") then
                 local ok, target = pcall(deps.aim,context)
                 if ok then log("cast aim="..tostring(target)) end
@@ -237,7 +248,7 @@ function M.install(deps)
                 log("native spell " .. names[action] .. " result=" .. (ok and tostring(result) or "error: " .. tostring(result)))
             elseif key then
                 local sent
-                if action=="slot3" or action:sub(1,3)=="set" then
+                if action=="basic" or action=="slot3" or action:sub(1,3)=="set" then
                     sent=deps.key("KeyPress",key)~=false
                 else
                     releaseKey()
@@ -257,3 +268,4 @@ function M.install(deps)
 end
 
 return M
+

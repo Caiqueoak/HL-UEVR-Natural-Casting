@@ -52,6 +52,7 @@ function Detector:reset()
     self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
     self.leftDepth,self.rightDepth,self.forehead = nil,nil,false
     self.rtHistory,self.rtStroke,self.rtEvidence,self.rtQuiet = nil,nil,nil,0
+    self.basicHistory,self.basicEvidence,self.basicBlockedUntil,self.basicLow = nil,nil,self.time+0.18,nil
 end
 
 local function recent(time, event)
@@ -200,6 +201,47 @@ function Detector:recognizeRT(dt, wand, prior, move, scale, overhead)
     end
 end
 
+-- A basic attack is a deliberate downward rotation of the wand, not a
+-- fast translation of the controller. Both natural modes share this rule.
+function Detector:recognizeBasic(inputs, wand, scale, block)
+    if inputs.wandTrigger or inputs.basicInhibited or inputs.offTrigger or inputs.wandGrip
+        or inputs.offGrip or block or wand.visible == false or wand.z >= 0 then
+        self.basicHistory,self.basicEvidence = nil,nil
+        self.basicBlockedUntil = self.time+0.18
+        return
+    end
+    local pitch = math.asin(math.max(-1,math.min(1,wand.fz)))
+    if self.basicLow then
+        self.basicLow = math.min(self.basicLow,pitch)
+        if pitch-self.basicLow < math.rad(12) then return end
+        self.basicLow = nil
+    end
+    if self.time < (self.basicBlockedUntil or 0) then return end
+    local history = self.basicHistory or {}
+    self.basicHistory = history
+    history[#history+1] = {time=self.time,pose=wand}
+    while #history>1 and self.time-history[1].time>0.22 do table.remove(history,1) end
+    for i=#history-1,1,-1 do
+        local first = history[i].pose
+        local elapsed = self.time-history[i].time
+        local drop = math.asin(math.max(-1,math.min(1,first.fz)))-pitch
+        local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
+        local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
+        local _, distance = direction(wand.x-first.x,wand.y-first.y,wand.z-first.z)
+        if elapsed >= 0.035 and drop >= math.rad(18) and drop/elapsed >= math.rad(110)
+            and pitch <= math.rad(30) and wand.fx > 0.20
+            and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(math.rad(35))
+            and distance <= 28*scale then
+            self.basicHistory = nil
+            self.basicLow = pitch
+            self.basicBlockedUntil = self.time+0.20
+            self.basicEvidence = string.format("downward wrist pitch=%.1fdeg duration=%.0fms hand=%.1fcm",
+                math.deg(drop),elapsed*1000,distance)
+            return "basic"
+        end
+    end
+end
+
 function Detector:update(dt, inputs, wand, off, scale, heading, individual)
     if not inputs or not wand or not off or not (dt > 0 and dt <= 0.1) then
         self:reset()
@@ -242,11 +284,9 @@ function Detector:update(dt, inputs, wand, off, scale, heading, individual)
         elseif pull and not (depth and right.speed >= 316*scale) then
             action = "throw"
         end
-    elseif not individual and not inputs.wandGrip and not inputs.offGrip and not inputs.wandTrigger and not inputs.offTrigger
-        and not action and not block then
-        if not depth and not (math.abs(wand.fz) > 0.90 and math.abs(right.z) <= 150*scale)
-            and right.speed >= math.sqrt(10)*100*scale then action = "basic" end
     end
+    local basic = self:recognizeBasic(inputs,wand,scale,block or action ~= nil)
+    if not action then action = basic end
 
     local entered = action and action ~= self.lastAction
     self.lastAction = action
@@ -258,3 +298,4 @@ function Detector:update(dt, inputs, wand, off, scale, heading, individual)
 end
 
 return M
+

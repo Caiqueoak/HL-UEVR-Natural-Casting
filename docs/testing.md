@@ -81,3 +81,8 @@ The alpha.19 motion, targeting and UI runtime remain the base. The original Vosk
 ## Alpha.21 acceptance
 
 Original Vosk vocabulary validation covers 95 phrases and 36 commands. The individual classifier is tested at 30, 72 and 120 Hz, including mirrored and contextual gestures. The adapter test verifies that individual Depulso dispatches by name without keyboard slot input and preserves LT. Test all three modes with a headset, including native spell availability, cooldown, cancellation, targeting, voice capture and feedback. Use the standalone diagnostic collector to capture failed attempts.
+
+
+## Basic Cast isolation (alpha.22)
+
+In both natural modes, cast three deliberate short downward wrist flicks with no modifiers; raise the wrist between them. Move your arm sideways, walk, turn, and lower the wand without rotating the wrist: no Basic Cast should occur. Hold RT, try successful and unsuccessful spell movements, and partially release RT; no basic shot should occur. Release RT while returning your hand to rest, then perform a new intentional flick. Test temporary tracking loss while RT remains held. Confirm the original RT behavior outside natural wand gameplay and in Glyph mode. The trace records physical RT capture transitions and the pitch, duration and hand travel for accepted basic attacks.

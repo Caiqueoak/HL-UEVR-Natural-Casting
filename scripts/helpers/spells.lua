@@ -1100,6 +1100,11 @@ local function updateWandTrail(held)
     end
 end
 
+function M.setNaturalTriggerCaptured(captured)
+    status.naturalTriggerCaptured = captured
+    if captured then status.rightTriggerStart,status.rightTriggerHoldUntil = nil,nil end
+end
+
 function M.setNaturalWandTrail(owned, held)
     if not owned and not status.naturalOwnsWandTrail then return end
     status.naturalOwnsWandTrail = owned == true
@@ -1131,7 +1136,7 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	end
 
 	if ui.isRemapDisabled() == false then
-		if status.naturalOwnsWandTrail then
+		if status.naturalTriggerCaptured or status.naturalOwnsWandTrail then
 			status.rightTriggerStart, status.rightTriggerHoldUntil = nil,nil
 			return
 		end
@@ -1649,3 +1654,4 @@ syncEssentialHoverFromSelection = uevrUtils.profiler:wrap("Spells: sync essentia
 M.setTargetingCameraRotation = uevrUtils.profiler:wrap("Spells: targeting camera rotation", M.setTargetingCameraRotation)
 
 return M
+

@@ -162,6 +162,15 @@ def diagram(draw, area, kind):
         "smash": ((w-236,37),(w-194,124),0.63,-0.65),
         "drink": ((w-132,136),(137,75),-0.62,-0.13),
     }
+    if kind=="basic_flick":
+        center=dx(255,96)
+        controller(draw,center,START,-0.25,True)
+        controller(draw,center,END,0.60)
+        points=[(center[0]+61*cos(a),center[1]+61*sin(a)) for a in (-0.25,0,0.25,0.50,0.75)]
+        arrow(draw,points,width=6,head=16)
+        write(draw,dx(340,70),"PULSO PARA BAIXO",21,MOTION,True)
+        write(draw,dx(340,104),"BRAÇO RELAXADO",19,END,True)
+        return
     start,end,heading,initial=layouts[kind]
     path(draw,dx(*start),dx(*end),heading,initial)
     if kind == "cancel":
@@ -345,7 +354,7 @@ GESTURE_PAGES={
  ]),
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
            "Estes movimentos usam o modo All-in-One (Slots).", [
-    ("Ataque básico","SEM GATILHO NEM GRIP","swing","Com a varinha sacada, faça um movimento rápido de golpe para baixo, na diagonal ou de lado."),
+    ("Ataque básico","SEM GATILHO NEM GRIP","basic_flick","Sem RT, vire rapidamente a ponta para baixo com o pulso. Não precisa balançar o braço."),
     ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
     ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
@@ -519,3 +528,4 @@ if __name__ == "__main__":
     individual_tutorial.render(ROOT,TUTORIAL_PAGE_NAMES,write,wrap,font,(BG,PANEL,LINE,TEXT,MUTED))
     save_intro()
     save_buttons()
+

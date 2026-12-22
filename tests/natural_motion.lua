@@ -69,8 +69,18 @@ for _, hz in ipairs({30,72,120}) do
         {0.12,CAST,function(t,w,o) return hand(w.x,w.y-8*t,w.z-8*t),o end},
         {0.25,CAST,function(t,w,o) return hand(w.x+25*t,w.y,w.z),o end},
     },"slot3")
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y+52*t,w.z),o end,"basic",hz)
-    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t,-30*t),o end,"basic",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y+52*t,w.z),o end,"",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t),o end,"",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-5*t,-35*t),o end,"basic",hz)
+    gesture(rest,CAST,function(t,w,o) return hand(w.x,w.y,w.z-5*t,-35*t),o end,"",hz)
+    gesture(rest,{basicInhibited=true},function(t,w,o) return hand(w.x,w.y,w.z-5*t,-35*t),o end,"",hz)
+    gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z,35*t),o end,"",hz)
+    exercise(hz,{
+        {0.2,{},rest}, {0.15,CAST,rest},
+        {0.12,{},function(t,w,o) return hand(w.x,w.y,w.z,-35*t),o end},
+        {0.3,{},rest},
+    },"")
+
     gesture(function(_,w,o) return hand(w.x,w.y,-12,41,0.55),o end,CAST,
         function(t,w,o) return hand(w.x+15*t,w.y,w.z-22*t,38,0.55),o end,"slot2",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,-17,39,-0.61),o end,CAST,
@@ -122,3 +132,4 @@ assert(motion.hipZone(hand(10,32,-76),true))
 assert(motion.hipZone(hand(10,-32,-76),false))
 assert(not motion.hipZone(hand(10,32,-38),true))
 print("All-in-One 2.1 gesture traces passed")
+

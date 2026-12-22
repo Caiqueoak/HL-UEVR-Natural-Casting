@@ -38,3 +38,6 @@ Alpha.19 also removes the unconditional wand-direction override for native spell
 Alpha.19 combined [packaged CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/50849244120) passed deterministic archive, packaged Lua, motion and targeting tests, and settings migration. The standalone updater points to this verified artifact.
 
 Alpha.20 is a voice-only change on the remote alpha.19 base. Restore the original HL_UEVR start/settings sequence and the tested alpha.12 aliases. Local Vosk tests improved from 21/38 to 35/38 synthetic PT-BR commands and scored 30/36 on English samples. Lifecycle and existing motion/aim tests pass. Physical microphone acceptance remains pending.
+
+
+Alpha.22 addresses the alpha.21 headset report of unwanted Basic Cast during ordinary movements and RT holds. The Dec 22 diagnostic session records 21 recognized basic attacks (12 Individual, 9 All-in-One), all with RT reported released; it also records 30 RT presses during settling/context-blocked states, where the previous adapter did not capture RT. These logs do not directly establish the cause of each in-game shot. Unify both natural modes around deliberate downward wrist rotation and latch physical RT capture independently of recognition readiness. Local syntax and synthetic motion/adapter tests pass; physical acceptance is pending.

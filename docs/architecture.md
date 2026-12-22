@@ -15,3 +15,8 @@ The All-in-One detector scans recent coherent position-path suffixes over a 300 
 ## Highlighted-target aim (alpha.19)
 
 Native spell delivery preserves the game's target destination when the player has a valid highlighted actor, instead of replacing it with a physical wand ray. Immediate casts explicitly receive the live highlighted actor and native aim point (actor position if the native point is unavailable). With no highlighted target, both paths use the headset ray. The auto-target focus direction also follows the headset when unlocked, so a casting stroke cannot turn it toward the wand. Native lock, placement/manipulation behavior after a spell begins, line-of-sight and spell eligibility remain game-owned. Missing headset tracking leaves the native destination intact. This policy is shared across casting modes and does not depend on a saved auto-aim toggle.
+
+
+## Basic Cast exclusivity (alpha.22)
+
+Both natural modes share one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, requires a visible wand below eye level, and rearms after upward wrist recovery. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.

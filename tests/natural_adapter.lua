@@ -1,28 +1,32 @@
 Handed={Left=0,Right=1}
 local casting=require("helpers/natural_casting")
-local tick,pre,post
+local tick,post
+local pre={}
 local actions,keys,logs={},{},{}
 local enabled,tracked,valid=true,true,true
+local castContext=true
+local nativeCaptured=false
 local individual=false
 local player={}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x) local y={} for k,v in pairs(x) do y[k]=v end return y end
 local session=casting.install({
-    hooks={registerOnPreInputGetStateCallback=function(f) pre=f end,
+    hooks={registerOnPreInputGetStateCallback=function(f,priority) pre[#pre+1]={f=f,priority=priority}; table.sort(pre,function(a,b) return a.priority>b.priority end) end,
         registerOnPostInputGetStateCallback=function(f) post=f end, registerPostEngineTickCallback=function(f) tick=f end},
     grip={registerClaim=function() end,Hide={Systems=1},isPressed=function() return false end,getOwner=function() end},
     individual=function() return individual end,
     namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
     gripPriority=40, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
+    captureRT=function() return castContext end, triggerCaptured=function(v) nativeCaptured=v end,
     pose=function() if tracked then return copy(wand),copy(off),0 end end, allowBlock=function() return true end,
     key=function(event,key) keys[#keys+1]=event..":"..key end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
 })
 local function frame(rt,lt,buttons)
     local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0}}
-    pre(0,0,state); post(0,0,state); tick(nil,1/72); return state.Gamepad
+    for _,callback in ipairs(pre) do callback.f(0,0,state) end; post(0,0,state); tick(nil,1/72); return state.Gamepad
 end
 local function rest(n) for _=1,n do frame() end end
 local function has(value) for _,v in ipairs(keys) do if v==value then return true end end return false end
@@ -52,8 +56,32 @@ assert(count("KeyDown:1")==oldSlot1+2,"Repeated slot1 without releasing RT")
 assert(count("KeyPress:3")==oldSlot3+1,"Change gesture without releasing RT")
 frame()
 rest(42); wand.x=38; frame(); rest(10)
-for _=1,12 do wand.z=wand.z-5; frame() end
-frame(); assert(has("KeyDown:LCLICK") and has("KeyUp:LCLICK"),"Bare AIO swing uses mouse attack")
+local function pitch(degrees)
+    local a=math.rad(degrees)
+    wand.fx,wand.fz=math.cos(a),math.sin(a)
+end
+local function flick(rt)
+    for i=1,12 do pitch(-35*i/12); frame(rt) end
+end
+local oldBasic=count("KeyPress:LCLICK")
+for _=1,12 do wand.z=wand.z-4; frame() end
+assert(count("KeyPress:LCLICK")==oldBasic,"Arm-only movement is not an attack")
+wand.z=-30; pitch(0); rest(25)
+flick(0)
+assert(count("KeyPress:LCLICK")==oldBasic+1,"Downward wrist flick emits one mouse click")
+pitch(0); rest(25); flick(255); frame(100); frame(0)
+assert(count("KeyPress:LCLICK")==oldBasic+1,"Held or partially released RT cannot emit basic")
+pitch(0); rest(25)
+assert(frame(255).bRightTrigger==0 and nativeCaptured)
+tracked=false
+assert(frame(255).bRightTrigger==0)
+for _=1,8 do assert(frame(255).bRightTrigger==0 and nativeCaptured) end
+valid=false; castContext=false
+for _=1,8 do assert(frame(255).bRightTrigger==0 and nativeCaptured) end
+assert(frame(0).bRightTrigger==0 and nativeCaptured)
+assert(frame(255).bRightTrigger==255 and not nativeCaptured,"Native RT outside wand context after release")
+valid=true; castContext=true; tracked=true; rest(40)
+pitch(0); rest(10)
 rest(42); wand.z=30; frame(); frame(255); frame(255); frame()
 assert(actions[#actions]=="Spell_Lumos","Overhead RT dispatches the original named Lumos action")
 rest(42); wand.z=-30; frame(); rest(10)
@@ -81,4 +109,15 @@ for _=1,30 do frame(255) end
 assert(actions[#actions]=="Spell_Depulso","Named mode must cast Depulso by name")
 assert(#keys==before,"Individual cast must not issue slot keyboard input")
 frame()
+local function basicCount()
+    local n=0
+    for _,action in ipairs(actions) do if action=="Spell_PewPew" then n=n+1 end end
+    return n
+end
+local beforeBasic=basicCount()
+pitch(0); rest(25); flick(255)
+assert(basicCount()==beforeBasic,"Named mode never casts Basic with RT pressed")
+frame(0); pitch(0); rest(25); flick(0)
+assert(basicCount()==beforeBasic+1,"Named mode dispatches the same deliberate downward wrist flick")
 print("Individual mode routes named spells separately from All-in-One")
+

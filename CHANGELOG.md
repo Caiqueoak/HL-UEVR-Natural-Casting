@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.22
+
+- Unify Basic Cast as a short downward wrist flick in both natural modes; reject broad arm swings, upward motion and trigger-release recovery.
+- Capture physical RT before remapping and preserve capture through temporary context or tracking loss, preventing the native tap-to-attack path from firing.
+- Log capture transitions and accepted wrist rotation evidence. Keep named spells, slots, targeting and voice unchanged.
+
 ## 0.1.0-alpha.21
 
 - Restore the exact official voice grammar, settings and lifecycle.
@@ -94,3 +100,4 @@
 - Retained the upstream voice stack and physical palette.
 - Added the pinned build, automated tests and verified local profile migration.
 - Headset acceptance is pending.
+

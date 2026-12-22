@@ -117,7 +117,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.21"
+local versionTxt = "v2.1.1 Natural Casting alpha.22"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -867,8 +867,7 @@ local naturalSession = naturalCasting.install({
     gestureContext = spells.getIndividualGestureContext,
     namedSpell = function(caster,name) return spells.castSpell(caster,name,false) end,
     cancelSpell = spells.cancelContinuousActiveSpells,
-    wristFlick = gestures.getFlickGestures,
-    resetWristFlick = gestures.resetFlickGesture,
+    triggerCaptured = spells.setNaturalTriggerCaptured,
     key = allInOneInput.setInput,
     sharedFrame = recordSharedFrame,
     diagnostics = function() return configui.getValue("natural_diagnostics_enabled") == true end,
@@ -876,6 +875,12 @@ local naturalSession = naturalCasting.install({
     aim = spells.describeAim,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
+    captureRT = function()
+        return not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() and not ui.isRemapDisabled()
+            and not ui.isInputDisabled() and not t:isOpen() and mounts.isWalking()
+            and not palette.isWheelOpen() and not palette.getActiveMesh() and not ladder.getCurrentLadder()
+            and not holster.isWandStowed() and uevrUtils.getValid(pawn) ~= nil and spells.isWandDrawn(pawn)
+    end,
     context = function()
         if uevrUtils.isInCutscene() or uevrUtils.isGamePaused() or ui.isRemapDisabled()
             or ui.isInputDisabled() or t:isOpen() or not mounts.isWalking()
@@ -2002,3 +2007,4 @@ uevr.params.sdk.callbacks.on_script_reset(function()
 	uevr.api:dispatch_custom_event("GestureStop", "")
 	cleanup()
 end)
+
