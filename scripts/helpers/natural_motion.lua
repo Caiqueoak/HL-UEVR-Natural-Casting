@@ -6,7 +6,6 @@ Detector.__index = Detector
 
 local COOLDOWNS = {
     basic=0.20, slot1=0.15, slot2=0.15, slot3=0.15, slot4=0.15,
-    set1=0.50, set2=0.50, set3=0.50, set4=0.50,
     revelio=1, compass=1, lumos=0.35, ancient=0.40, throw=0.20,
     crucio=0.50, imperio=0.50, avada=0.50,
 }
@@ -20,14 +19,6 @@ local function dominant(primary, second, third)
     return math.abs(primary) > 1.5*(math.abs(second)+math.abs(third))
 end
 
-local function swipe(move, orientation, minSpeed)
-    if move.speed < minSpeed or math.abs(orientation.fz) >= 0.5 then return end
-    if dominant(move.z,move.x,move.y) then return move.z > 0 and "up" or "down" end
-    if dominant(move.y,move.x,move.z) then return move.y > 0 and "right" or "left" end
-end
-
-local SETS = {up="set1",right="set2",down="set3",left="set4"}
-
 function M.chestGrab(left)
     if not left or left.x < -8 or left.x > 32 or left.z > -27 or left.z < -62 then return end
     local side = math.abs(left.y)
@@ -37,8 +28,8 @@ end
 function M.hipZone(pose, wandOnRight)
     if not pose then return false end
     local side = wandOnRight and pose.y or -pose.y
-    return side >= 16 and side <= 57 and pose.x >= -16 and pose.x <= 33
-        and pose.z >= -105 and pose.z <= -55
+    return side >= 8 and side <= 70 and pose.x >= -25 and pose.x <= 42
+        and pose.z >= -112 and pose.z <= -48
 end
 
 function M.new()
@@ -270,9 +261,6 @@ function Detector:update(dt, inputs, wand, off, scale, heading, individual)
     local action = self:curse(inputs,right,left,wand,scale)
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz > 0.50 and wand.px < -0.50 and right.speed > math.sqrt(3)*100*scale
-    if not individual and inputs.offTrigger and not action then
-        action = SETS[swipe(left,off,100*scale)]
-    end
     if individual or not inputs.wandTrigger or action then self:clearRT() end
     if inputs.wandTrigger and not action then
         if not individual then action = self:recognizeRT(dt,wand,lastW,right,scale,overhead) end

@@ -90,7 +90,7 @@ def diagram(draw, area, kind):
     w=rx-lx
     if kind in {"set","sky","floor"}:
         if kind=="set":
-            cx,cy=mid,ty+86
+            cx,cy=mid,ty+78
             directions=[((cx,cy-31),(cx,cy-61),"1",cx+16,cy-74),
                         ((cx+28,cy),(cx+118,cy),"2",cx+143,cy),
                         ((cx,cy+27),(cx,cy+63),"3",cx+18,cy+69),
@@ -98,13 +98,13 @@ def diagram(draw, area, kind):
             for a,b,n,x,y in directions:
                 arrow(draw,[a,b],width=7,head=18)
                 write(draw,(x,y),n,25,MOTION,True,"mm")
-            controller(draw,(cx,cy),END,-0.09)
-            write(draw,(lx+15,by-29),"Vista de frente",21,MUTED)
+            draw.ellipse((cx-24,cy-24,cx+24,cy+24),outline=END,width=5)
+            draw.ellipse((cx-10,cy-10,cx+10,cy+10),fill=END)
+            write(draw,(lx+15,by-29),"Analógico esquerdo",21,MUTED)
         else:
             cx,cy=mid-38,ty+85
-            pts=[(cx+95*cos(i*pi/36+0.1),cy+47*sin(i*pi/36+0.1)) for i in range(66)]
-            arrow(draw,pts,width=7,head=22)
-            controller(draw,(cx,cy),END,-pi/2 if kind=="sky" else pi/2)
+            arrow(draw,[(cx-96,cy),(cx+96,cy)],width=7,head=22)
+            controller(draw,(cx,cy-23),END,-pi/2 if kind=="sky" else pi/2)
             write(draw,(cx+165,cy-14),"PONTA",21,MUTED,True,"mm")
             write(draw,(cx+165,cy+13),"PARA CIMA" if kind=="sky" else "PARA BAIXO",20,END,True,"mm")
             write(draw,(lx+15,by-28),"Trajeto visto de cima",21,MUTED)
@@ -298,9 +298,10 @@ def feature(draw, area, kind):
             label("OBJETO", -96,46)
         elif kind=="holster":
             player(draw,absolute(-62,-38))
-            controller(draw,absolute(1,34),END,pi/2)
-            move((40,-14),(40,64))
-            label("GRIP",113,20)
+            box(-20,13,64,72,15)
+            controller(draw,absolute(20,41),END,0.35)
+            label("GRIP",129,22)
+            label("CINTURA",129,48)
         elif kind=="ladder":
             line([(-62,-62),(-62,62)],END)
             line([(42,-62),(42,62)],END)
@@ -355,7 +356,7 @@ GESTURE_PAGES={
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
            "Estes movimentos usam o modo All-in-One (Slots).", [
     ("Ataque básico","SEM GATILHO NEM GRIP","basic_flick","Sem RT, vire rapidamente a ponta para baixo com o pulso. Não precisa balançar o braço."),
-    ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
+    ("Sacar a varinha","GRIP PERTO DA CINTURA","holster","Aproxime a mão da varinha da cintura e aperte o grip. Não precisa apontar para baixo."),
     ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
  ]),
@@ -364,11 +365,11 @@ GESTURE_PAGES={
     ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
     ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
  ]),
- "12.png": ("Círculos e conjuntos","Faça os círculos e a troca de conjuntos na altura do peito. A ponta indica o feitiço.",
+ "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e o analógico para trocar conjuntos.",
             "Para o flick de cancelamento original, selecione o modo HL_UEVR Glyph (página 12).", [
-    ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Faça uma curva horizontal com a palma de lado e a ponta da varinha para cima."),
-    ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Faça uma curva horizontal com a palma de lado e a ponta da varinha para baixo."),
-    ("Trocar o conjunto de feitiços","SEGURE O GATILHO DA MÃO LIVRE","set","Deslize a mão livre para cima (1), direita (2), baixo (3) ou esquerda (4)."),
+    ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Faça um movimento horizontal com a ponta da varinha para cima."),
+    ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Faça um movimento horizontal com a ponta da varinha para baixo."),
+    ("Trocar o conjunto de feitiços","SEGURE LT + ANALÓGICO ESQUERDO","set","Mova o analógico para cima (1), direita (2), baixo (3) ou esquerda (4)."),
     ("Modo glifo","HL_UEVR GLYPH","adjust","Troque Casting Mode no overlay para usar o desenho de glifos e o flick original."),
  ]),
  "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",
@@ -412,7 +413,7 @@ guide = {
         "A coleta e a escalada dependem dos objetos, apoios e interações disponíveis.", [
         ("Pegar ou guardar","GRIP ESQUERDO","pickup","Aperte perto do item indicado. Solte para largar ou solte junto à orelha esquerda para coletar."),
         ("Escalar","GRIPS NOS DEGRAUS","ladder","Entre na escada, agarre um degrau e puxe com a mão. Alterne as mãos para subir."),
-        ("Guardar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo e aperte o grip novamente para guardar."),
+        ("Guardar a varinha","GRIP PERTO DA CINTURA","holster","Aperte e solte o grip com a mão perto da cintura para guardar. Aponte como preferir."),
         ("Abrir mapa ou menu","CONTROLE ESQUERDO NA ORELHA","map","Puxe o gatilho junto à orelha para o mapa. Aperte o grip com a mão vazia para abrir o menu."),
     ]),
     7: ("Montarias e barco","A roda usa o gatilho esquerdo. As montarias precisam estar disponíveis no seu save.",
@@ -489,8 +490,8 @@ def save_intro():
         ("3–4","Feitiços e conjuntos","Equipar, trocar e lançar com a varinha."),
         ("5–6","Poções e exploração","Roda 3D, coleta, escalada e atalhos."),
         ("7","Montarias e barco","Vassoura, hipogrifo, Graphorn e barco."),
-        ("8–9","Combate especial","Magia Antiga e maldições desbloqueadas."),
-        ("10–21","Voz e gestos","Glifos, ajustes e gestos individuais."),
+        ("8–12","Magia e voz","Magia Antiga, maldições, voz, ajustes e glifos."),
+        ("13–21","Feitiços individuais","Pressione X para ir direto aos gestos."),
     ]):
         x=53+(i%2)*675
         y=306+(i//2)*162
@@ -498,8 +499,8 @@ def save_intro():
         write(draw,(x+21,y+15),range_,27,MOTION,True)
         write(draw,(x+115,y+12),heading,35,TEXT,True)
         assert wrap(draw,(x+115,y+67),desc,519,25) <= 2
-    write(draw,(56,826),"Grip direito avança  •  Grip esquerdo volta  •  B fecha",28,TEXT,True)
-    write(draw,(56,878),"Para reabrir, pressione F4 ou use o gatilho esquerdo com o controle perto dos olhos.",26,MUTED)
+    write(draw,(56,826),"Grip direito avança  •  Grip esquerdo volta  •  X alterna guias  •  B fecha",28,TEXT,True)
+    write(draw,(56,878),"F4 ou LT perto dos olhos: abre diretamente o guia de feitiços individuais.",26,MUTED)
     image.save(ROOT/TUTORIAL_PAGE_NAMES[0],optimize=True)
 
 

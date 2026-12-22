@@ -13,7 +13,7 @@ local individualNames = {basic="Spell_PewPew", lumos="Spell_Lumos", revelio="Spe
 M.reference = {
     "Natural Spellcasting: hold RT, make the named gesture, then briefly settle. See F4 pages 13-21. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One: hold RT and sweep right (1), push with palm forward and tip moderately up (2), thrust straight forward (3), or pull with palm inward and tip up (4).",
-    "LT plus offhand swipe up/right/down/left switches sets 1/2/3/4. A short LT tap still opens the wheel.",
+    "Hold LT and move the left thumbstick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
     "RT plus a quick horizontal motion with tip pointing up/down casts Revelio/compass. RT above the head casts Lumos. Keep RT held between strokes; no neutral pose is required.",
     "Basic: a short downward wrist flick without trigger or grip. Protego: offhand in front of forehead.",
     "Grip and pull for Ancient Magic Throw; raise wand overhead, then grip and smash down for Ancient Magic.",
@@ -37,6 +37,26 @@ function M.inView(x,y,z,headHorizontal,headVertical)
     local forward = x*headHorizontal+z*headVertical
     return x > 10 and distance > 0 and forward/distance >= 0.62
         and math.abs(y) <= forward*1.25
+end
+
+-- Holstering only needs the wand controller and HMD. Looking down and
+-- losing the other controller must not disable drawing the wand.
+function M.readHipZone(controllers, gestures, handed)
+    if not gestures.isControllerTracked(2) or not gestures.isControllerTracked(handed) then return false end
+    local head,forward = controllers.getControllerLocation(2),controllers.getControllerDirection(2)
+    local hand = controllers.getControllerLocation(handed)
+    if not finite(head) or not finite(forward) or not finite(hand) then return false end
+    local length = math.sqrt(forward.X^2+forward.Y^2)
+    if length < 0.12 then return false end
+    local x,y,z = project(hand.X-head.X,hand.Y-head.Y,hand.Z-head.Z,forward.X/length,forward.Y/length)
+    return motion.hipZone({x=x,y=y,z=z},handed==Handed.Right)
+end
+
+local function stickSet(x,y)
+    local ax,ay = math.abs(x),math.abs(y)
+    if math.max(ax,ay) < 18000 then return end
+    if ay >= ax*1.15 then return y>0 and "set1" or "set3" end
+    if ax >= ay*1.15 then return x>0 and "set2" or "set4" end
 end
 
 function M.readPose(controllers, gestures, handed)
@@ -73,6 +93,7 @@ function M.install(deps)
     local now, inputAt = 0, -1
     local context, wand, off, controls, heldKey, blocking
     local ltOwned, ltStarted, ltUsed, leftChest
+    local stickArmed, stickCaptured, pendingSet, suppressStickUntilNeutral = false,false,nil,false
     local wandClaim, offClaim = "natural_wand", "natural_offhand"
     local ready, settling = false, 0.25
     local rawRT, rawLT, rtMatches, phase = false, false, 0, "startup"
@@ -93,6 +114,7 @@ function M.install(deps)
         individual:reset("context reset")
         nativeBlock=false
         ready, controls, ltOwned, ltStarted, ltUsed = false,nil,false,nil,false
+        stickArmed,stickCaptured,pendingSet,suppressStickUntilNeutral = false,false,nil,false
         settling = 0.25
         if deps.trail then deps.trail(false,false) end
     end
@@ -145,6 +167,7 @@ function M.install(deps)
         if user ~= 0 or not state or not state.Gamepad then return end
         local pad = state.Gamepad
         if capturePoll then pad.bRightTrigger = 0 end
+        stickCaptured = false
         if not valid() then controls=nil; return end
         local rt = rawRT
         local lt = pad.bLeftTrigger > (ltOwned and 127 or 153)
@@ -155,14 +178,35 @@ function M.install(deps)
         -- Only claim the original spell modifiers. Face buttons and movement remain native.
         pad.bRightTrigger = 0
         if not individualMode() then
-        if lt and not ltStarted then ltStarted,ltUsed = now,false end
-        ltOwned = lt
-        if lt then pad.bLeftTrigger = 0 end
-        if not lt and ltStarted then
-            if not ltUsed and now-ltStarted <= 0.30 then pad.bLeftTrigger = 255 end
-            ltStarted,ltUsed = nil,false
+            local x,y = pad.sThumbLX or 0,pad.sThumbLY or 0
+            local neutral = math.max(math.abs(x),math.abs(y)) < 8000
+            if neutral then suppressStickUntilNeutral=false end
+            if lt and not ltStarted then
+                ltStarted,ltUsed,stickArmed = now,false,false
+            end
+            ltOwned = lt
+            if lt then
+                pad.bLeftTrigger = 0
+                if neutral then stickArmed=true end
+                -- Do not steal an existing walk when LT is tapped. A
+                -- neutral stick first arms selection; returning to centre
+                -- permits another set without releasing LT.
+                if not blocked and not rt and stickArmed then
+                    local selected = stickSet(x,y)
+                    if selected then
+                        pendingSet,ltUsed,stickArmed,suppressStickUntilNeutral = selected,true,false,true
+                    end
+                end
+                stickCaptured = ltUsed or stickArmed
+            elseif ltStarted then
+                if not ltUsed and now-ltStarted <= 0.30 then pad.bLeftTrigger = 255 end
+                ltStarted,ltUsed,stickArmed = nil,false,false
+            end
+            stickCaptured = stickCaptured or suppressStickUntilNeutral
+            if stickCaptured then pad.sThumbLX,pad.sThumbLY=0,0 end
+        else
+            ltOwned,ltStarted,ltUsed,stickArmed,suppressStickUntilNeutral=false,nil,false,false,false
         end
-        else ltOwned,ltStarted,ltUsed=false,nil,false end
         controls = not blocked and {wandTrigger=rt,offTrigger=lt,wandGrip=wg,offGrip=og,
             basicInhibited=physicalRT>30} or nil
     end,15)
@@ -170,6 +214,7 @@ function M.install(deps)
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
         if user == 0 and state and state.Gamepad then
             if capturePoll then state.Gamepad.bRightTrigger = 0 end
+            if stickCaptured then state.Gamepad.sThumbLX,state.Gamepad.sThumbLY=0,0 end
             if valid() and nativeBlock and individualMode() then state.Gamepad.wButtons=state.Gamepad.wButtons | XINPUT_GAMEPAD_Y end
         end
     end,-160)
@@ -201,6 +246,10 @@ function M.install(deps)
         if deps.trail then deps.trail(true,controls and controls.wandTrigger==true) end
         local namedMode = individualMode()
         local action,forehead = detector:update(dt,controls,wand,off,1,heading,namedMode)
+        if pendingSet then
+            if controls and not namedMode then action=pendingSet end
+            pendingSet=nil
+        end
         if namedMode then
             local gestureContext = {}
             if controls and controls.wandTrigger and deps.gestureContext then
@@ -261,11 +310,11 @@ function M.install(deps)
         end
     end)
     return {
-        hipZone=function() return deps.enabled() and motion.hipZone(wand,deps.wandHand()==Handed.Right) or nil end,
         chestGrab=function() return leftChest end,
         reset=function() context=nil; clear() end,
     }
 end
 
 return M
+
 

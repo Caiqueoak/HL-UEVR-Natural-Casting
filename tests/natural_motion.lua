@@ -88,7 +88,7 @@ for _, hz in ipairs({30,72,120}) do
     gesture(rest,CAST,function(t,w,o) return hand(w.x+52*t,w.y,w.z),o end,"slot3",hz)
     gesture(rest,{},function(t,w,o) return w,hand(o.x,o.y,o.z+22*t) end,"",hz)
     for _, d in ipairs({{0,24,"set1"},{25,0,"set2"},{0,-24,"set3"},{-25,0,"set4"}}) do
-        gesture(rest,SET,function(t,w,o) return w,hand(o.x,o.y+d[1]*t,o.z+d[2]*t) end,d[3],hz)
+        gesture(rest,SET,function(t,w,o) return w,hand(o.x,o.y+d[1]*t,o.z+d[2]*t) end,"",hz)
     end
     for _, d in ipairs({{74,"revelio"},{-65,"compass"}}) do
         gesture(function(_,w,o) return hand(w.x,w.y,w.z,d[1]),o end,CAST,
@@ -131,5 +131,7 @@ assert(motion.chestGrab(hand(44,14,-41))==nil)
 assert(motion.hipZone(hand(10,32,-76),true))
 assert(motion.hipZone(hand(10,-32,-76),false))
 assert(not motion.hipZone(hand(10,32,-38),true))
+assert(motion.hipZone(hand(35,10,-50),true))
+assert(motion.hipZone(hand(-20,-65,-100),false))
 print("All-in-One 2.1 gesture traces passed")
 

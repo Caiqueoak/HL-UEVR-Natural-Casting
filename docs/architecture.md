@@ -20,3 +20,8 @@ Native spell delivery preserves the game's target destination when the player ha
 ## Basic Cast exclusivity (alpha.22)
 
 Both natural modes share one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, requires a visible wand below eye level, and rearms after upward wrist recovery. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.
+
+
+## VR controls and tutorial (alpha.23)
+
+The tutorial declares all 21 numbered pages, opens the individual reference at page 13 via the original eye gesture/F4, and adds X navigation between controls and individual spells. The waist holster measures the HMD and only the wand-side controller; it does not require an exact downward tip angle or the other controller to be tracked. Existing start claims, higher-priority item/ladder interactions, release-to-store, and haptics remain. Original downward holster remains optional. Stowed-wand suppression only applies in gameplay, so menu buttons are untouched. Slots mode replaces offhand swipes with four direct LT+left-stick set choices; a neutral stick arms/rearms a choice, and locomotion is suppressed through the selection until neutral. The existing LT tap pulse, named classifier, glyph and voice are retained.

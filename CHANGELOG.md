@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.23
+
+- Open the individual illustrated spell reference directly and add X navigation between guides.
+- Default to a wider, orientation-independent waist holster across modes; preserve the original point-down holster as an option.
+- Select four sets with LT plus the left thumbstick in Slots mode without accidental movement or potion wheel activation.
+- Preserve native menu buttons while the wand is stowed. Named spell patterns, voice and aim are unchanged.
+
 ## 0.1.0-alpha.22
 
 - Unify Basic Cast as a short downward wrist flick in both natural modes; reject broad arm swings, upward motion and trigger-release recovery.

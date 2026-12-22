@@ -4,7 +4,7 @@ for _, name in ipairs({
     "helpers/mounts","helpers/locomotion","libs/grip","helpers/holster",
 }) do saved[name] = package.loaded[name] or false end
 
-local pre,claim
+local pre,post,claim
 local pressed,owned,inHip = false,false,false
 local toggles = 0
 local right = 1
@@ -12,7 +12,8 @@ local noop = function() end
 package.loaded["libs/uevr_utils"] = {
     getHandedness=function() return right end,
     registerUEVRCallback=noop, registerLevelChangeCallback=noop,
-    triggerHapticVibration=noop, registerOnPostInputGetStateCallback=noop,
+    triggerHapticVibration=noop, registerOnPostInputGetStateCallback=function(fn) post=fn end,
+    unpressButton=function(state) state.Gamepad.wButtons=0 end,
     registerOnPreInputGetStateCallback=function(fn) pre=fn end,
 }
 package.loaded["libs/gestures"] = {}
@@ -47,7 +48,19 @@ update(true,true)
 assert(toggles==2 and not holster.isWandStowed(),"The same hip draws on the next press")
 update(false,true)
 assert(toggles==2,"Drawing does not immediately stow on release")
+update(true,true); update(false,true)
+local gameplay=true
+holster.setGameplayInputGuard(function() return gameplay end)
+local function menuInput()
+    local state={Gamepad={bRightTrigger=255,wButtons=0x8000}}
+    post(0,0,state)
+    return state.Gamepad
+end
+assert(menuInput().bRightTrigger==0,"Stowed wand blocks gameplay casting")
+gameplay=false
+assert(menuInput().bRightTrigger==255 and menuInput().wButtons==0x8000,"Menus retain controller buttons while wand is stowed")
 
 for name,module in pairs(saved) do package.loaded[name]=module or nil end
 delay,uevr=oldDelay,oldUevr
 print("Wand hip integration checks passed")
+

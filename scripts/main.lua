@@ -43,9 +43,26 @@ local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
 
 local tutorial = require('libs/tutorial')
--- Use a new state ID because page numbers from the previous guide changed.
+-- F4 or the eye gesture opens the individual reference directly; X
+-- switches between the general controls and the individual spell guide.
+local individualGuidePage = 13
+local controlsShortcut = {action=function(guide) guide:goTo(1) end,button="X",label="Controles"}
+local spellsShortcut = {action=function(guide) guide:goTo(individualGuidePage) end,button="X",label="Feitiços"}
+local guideNavigation = {
+    intro={{action="hideAtStartup",align="left"},spellsShortcut,{action="close",align="right"},{action="start",align="right"}},
+    first={"close","next",spellsShortcut},
+    middle={"close","back","next",spellsShortcut},
+    last={"close","back",controlsShortcut},
+}
+for page=individualGuidePage,20 do
+    guideNavigation[page] = {"close","back","next",controlsShortcut}
+end
 local t = tutorial.new({
     id = "natural_casting_dual_pt_br",
+    count = 21,
+    openGesturePage = individualGuidePage,
+    rememberPage = false,
+    navigation = guideNavigation,
     openKey = "F4",
     interactionPrompt = "Acione o gatilho esquerdo perto dos olhos ou pressione F4",
     labels = {
@@ -117,7 +134,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.22"
+local versionTxt = "v2.1.1 Natural Casting alpha.23"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -441,7 +458,7 @@ local configDefinition = {
                 { widgetType = "slider_float", id = "gesture_cast_delay", label = "Glyph Cast Delay (secs)", initialValue = 0.30, speed = 0.01, range = {0,1} },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
-                { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster", initialValue = true },
+                { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster (point down)", initialValue = false },
                 { widgetType = "combo", id = "natural_cutscene_mode", label = "Cutscene Mode",
                     selections = cutsceneMode.modes, initialValue = 1, width = 220 },
                 { widgetType = "slider_float", id = "natural_cutscene_depth", label = "Reduced Cutscene Depth",
@@ -932,13 +949,22 @@ uevrUtils.registerPostEngineTickCallback(function()
     end
 end)
 
+holster.setGameplayInputGuard(function()
+    return not uevrUtils.isGamePaused() and not uevrUtils.isInCutscene()
+        and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen()
+        and not palette.isWheelOpen()
+end)
+local inWandHolsterZone = false
+uevrUtils.registerPostEngineTickCallback(function()
+    if configui.getValue("natural_native_holster") == true then return end
+    inWandHolsterZone = naturalCasting.readHipZone(controllers,gestures,uevrUtils.getHandedness())
+end)
 holster.setHipGesture(function()
-    if not naturalEnabled() then return nil end
     if not mounts.isWalking() or uevrUtils.isInCutscene() or uevrUtils.isGamePaused()
         or ui.isRemapDisabled() or ui.isInputDisabled() or t:isOpen() or ladder.getCurrentLadder()
-        or interactions.isHoldingItem(uevrUtils.getHandedness()) then return false end
-    if configui.getValue("natural_native_holster") ~= false then return nil end
-    return naturalSession.hipZone()
+        or palette.isWheelOpen() or interactions.isHoldingItem(uevrUtils.getHandedness()) then return false end
+    if configui.getValue("natural_native_holster") == true then return nil end
+    return inWandHolsterZone
 end)
 
 palette.setClosedWheelGrab(function()
@@ -2007,4 +2033,5 @@ uevr.params.sdk.callbacks.on_script_reset(function()
 	uevr.api:dispatch_custom_event("GestureStop", "")
 	cleanup()
 end)
+
 

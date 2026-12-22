@@ -24,8 +24,8 @@ local session=casting.install({
     key=function(event,key) keys[#keys+1]=event..":"..key end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
 })
-local function frame(rt,lt,buttons)
-    local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0}}
+local function frame(rt,lt,buttons,lx,ly)
+    local state={Gamepad={bRightTrigger=rt or 0,bLeftTrigger=lt or 0,wButtons=buttons or 0,sThumbLX=lx or 0,sThumbLY=ly or 0}}
     for _,callback in ipairs(pre) do callback.f(0,0,state) end; post(0,0,state); tick(nil,1/72); return state.Gamepad
 end
 local function rest(n) for _=1,n do frame() end end
@@ -86,7 +86,20 @@ rest(42); wand.z=30; frame(); frame(255); frame(255); frame()
 assert(actions[#actions]=="Spell_Lumos","Overhead RT dispatches the original named Lumos action")
 rest(42); wand.z=-30; frame(); rest(10)
 for _=1,12 do off.y=off.y+3; frame(0,255) end
-frame(); assert(has("KeyPress:6"),"Offhand right swipe uses original keyboard set 2")
+assert(not has("KeyPress:6"),"Offhand swing no longer selects a spell set")
+for _,d in ipairs({{0,26000,"5"},{26000,0,"6"},{0,-26000,"7"},{-26000,0,"8"}}) do
+    frame(0,255)
+    for _=1,12 do
+        local pad=frame(0,255,0,d[1],d[2])
+        assert(pad.sThumbLX==0 and pad.sThumbLY==0,"Spell set selection suppresses locomotion")
+    end
+    assert(count("KeyPress:"..d[3])==1,"Each cardinal deflection selects a set exactly once")
+end
+assert(frame(0,0,0,-26000,0).sThumbLX==0,"Releasing LT before centering the stick does not move the player")
+assert(frame().bLeftTrigger==0,"A set selection never opens the wheel")
+assert(frame(0,255,0,26000,0).sThumbLX==26000,"LT pressed during an existing walk does not steal locomotion")
+frame()
+assert(count("KeyPress:6")==1,"Existing walk does not select a set")
 rest(42); frame(0,255); assert(frame().bLeftTrigger==255,"Short offhand tap still reaches the wheel")
 rest(10); enabled=false; session.reset(); local pad=frame(255,255,0x8000)
 assert(pad.bRightTrigger==255 and pad.bLeftTrigger==255 and pad.wButtons==0x8000,"Glyph mode leaves upstream native input intact")
@@ -101,7 +114,7 @@ wand.x,wand.y,wand.z=38,24,-30
 off.x,off.y,off.z=38,-24,-30
 rest(45)
 local before=#keys
-assert(frame(0,255).bLeftTrigger==255,"Individual mode preserves LT")
+assert(frame(0,255,0,26000,0).bLeftTrigger==255,"Individual mode preserves LT and stick")
 frame()
 frame(255)
 for _=1,20 do wand.x=wand.x+1.5; frame(255) end
@@ -121,3 +134,14 @@ frame(0); pitch(0); rest(25); flick(0)
 assert(basicCount()==beforeBasic+1,"Named mode dispatches the same deliberate downward wrist flick")
 print("Individual mode routes named spells separately from All-in-One")
 
+
+local head={X=0,Y=0,Z=170}
+local hand={X=20,Y=15,Z=100}
+local tracking={isControllerTracked=function(id) return id~=Handed.Left end}
+local controllers={
+    getControllerLocation=function(id) return id==2 and head or hand end,
+    getControllerDirection=function() return {X=0.5,Y=0,Z=-0.866} end,
+}
+assert(casting.readHipZone(controllers,tracking,Handed.Right),"Hip draw works when offhand untracked and looking down")
+hand.Z=140
+assert(not casting.readHipZone(controllers,tracking,Handed.Right),"Chest is not the holster")

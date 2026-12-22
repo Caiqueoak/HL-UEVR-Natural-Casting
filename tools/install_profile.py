@@ -83,6 +83,13 @@ def restore_user_settings(active, stage, baseline):
 
 
 def apply_extension_defaults(stage, version):
+    if version == "0.1.0-alpha.23":
+        settings = stage / "data/hogwarts_legacy_config.json"
+        values = read_json(settings)
+        values["natural_native_holster"] = False
+        values["natural_diagnostics_enabled"] = True
+        write_json(settings, values)
+        return
     if version in {"0.1.0-alpha.18", "0.1.0-alpha.19"}:
         settings = stage / "data/hogwarts_legacy_config.json"
         values = read_json(settings)
@@ -266,3 +273,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

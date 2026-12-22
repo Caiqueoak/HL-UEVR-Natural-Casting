@@ -1,6 +1,6 @@
-# Gesture mapping — alpha.21
+# Gesture mapping — alpha.23
 
-Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **Natural Spellcasting** (individual gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)**. Voice casting works in all three. Press F4 for the illustrated PT-BR guide.
+Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **Natural Spellcasting** (individual gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)**. Voice casting works in all three. Press F4 or pull LT near the eyes to open the individual guide directly. Press X to switch between the general controls and the individual guide.
 
 ## Natural Spellcasting
 
@@ -32,7 +32,7 @@ The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. Thi
 | Slot 2 | Hold RT, tilt the tip moderately upward and push forward/down, palm facing away. | 2 |
 | Slot 3 | Hold RT, push straight forward, tip roughly horizontal or slightly up. | 3 |
 | Slot 4 | Hold RT, tilt the tip up and pull, palm facing inward. | 4 |
-| Sets 1–4 | Hold LT, swipe the offhand up/right/down/left. | 5–8 |
+| Sets 1–4 | Hold LT, tilt the left thumbstick up/right/down/left. Centre it before selecting another set. | 5–8 |
 | Basic attack | Short downward wrist flick without trigger or grip, wand drawn and in view. | Left mouse |
 | Lumos | Hold RT with wand hand about 20 cm above the eyes. | Native named spell |
 | Revelio | Hold RT, point the tip nearly vertical up and move horizontally at moderate speed. | R |
@@ -44,7 +44,7 @@ The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. Thi
 | Imperio | Grip and pull both hands within one second. | Native named spell |
 | Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | Native named spell |
 
-Keep RT held as long as you wish: the detector continuously searches the last 300 ms for a coherent stroke. No trigger release, exact starting pose, or deliberate hand reset is needed. A change in travel direction or a brief pause separates strokes, so a right sweep, leftward return, and another right sweep casts Slot 1 twice. Small jitter and a single long stroke do not repeatedly cast. Angled paths and relaxed speeds are accepted; a sideways sweep at full arm extension is not classified as a forward thrust just because the arm is extended. Lumos retains the overhead pose. LT and grip gestures preserve their previous behavior. Both natural modes use the same deliberate downward wrist flick for Basic Cast. Ordinary arm swings, upward motion and RT release recovery do not qualify. The game uses its usual keyboard bindings and native cooldowns. Spell and basic-attack aim use the live game-highlighted actor, independently of the casting movement. When there is no selected actor, aim follows the center of the headset view. Native lock remains available, and ongoing object manipulation follows its existing controls. The mod captures the spell triggers in active natural casting, while a short LT tap opens the existing wheel. Face buttons retain their interaction functions. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules. The All-in-One archive does not provide the glyph recognizer.
+Keep RT held as long as you wish: the detector continuously searches the last 300 ms for a coherent stroke. No trigger release, exact starting pose, or deliberate hand reset is needed. A change in travel direction or a brief pause separates strokes, so a right sweep, leftward return, and another right sweep casts Slot 1 twice. Small jitter and a single long stroke do not repeatedly cast. Angled paths and relaxed speeds are accepted; a sideways sweep at full arm extension is not classified as a forward thrust just because the arm is extended. Lumos retains the overhead pose. LT and grip gestures preserve their previous behavior. Both natural modes use the same deliberate downward wrist flick for Basic Cast. Ordinary arm swings, upward motion and RT release recovery do not qualify. The game uses its usual keyboard bindings and native cooldowns. Spell and basic-attack aim use the live game-highlighted actor, independently of the casting movement. When there is no selected actor, aim follows the center of the headset view. Native lock remains available, and ongoing object manipulation follows its existing controls. The mod captures the spell triggers in active natural casting, while a short LT tap opens the existing wheel. Slot mode suppresses movement during set selection until the left stick returns to centre, even if LT is released first. Ordinary offhand sweeps no longer change sets. Face buttons retain their interaction functions. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules. The All-in-One archive does not provide the glyph recognizer.
 
 ## HL_UEVR Glyph
 
@@ -74,9 +74,11 @@ The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and sta
 | LT tap / double tap | Potion wheel / mount wheel |
 | LT near eyes / ear | Tutorial / map |
 | Left grip near ear | Field Guide or collect held item |
-| Wand pointed down + grip | Draw or stow the wand |
+| Wand-hand grip near waist | Draw on press; release at the waist to stow. No required wand orientation |
+| A / B in menus | Native select / back |
+| Left stick, grips and face buttons in menus | Follow the native game menu prompts; point the right controller at the menu cursor when enabled |
 
-The targeting, cutscene, holster, inventory and graphics settings remain available. Optional feedback observes recognition and known cooldowns. The local diagnostic collector archives session traces, game/injector logs and profile settings.
+The default waist holster applies to all three modes; Original Wand Holster (point down) is an optional fallback. Menus retain native controller inputs, even while the wand is stowed. The targeting, cutscene, holster, inventory and graphics settings remain available. Optional feedback observes recognition and known cooldowns. The local diagnostic collector archives session traces, game/injector logs and profile settings.
 
 ## Cutscene Mode
 
@@ -90,4 +92,5 @@ Select the scene presentation in Hogwarts Legacy Config. The choice applies only
 | Native VR | Original profile behavior |
 
 The previous gameplay depth and UI presentation are restored on exit. Cinema 3D may show double vision with Virtual Desktop; switch to Cinema 2D if that occurs.
+
 

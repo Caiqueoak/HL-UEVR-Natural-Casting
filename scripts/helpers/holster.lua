@@ -113,6 +113,11 @@ function M.updateWandHidden(wand)
 end
 
 local hipGesture
+local suppressGameplay = function() return true end
+
+function M.setGameplayInputGuard(callback)
+    suppressGameplay = callback
+end
 local hipWasPressed = false
 local hipWantsStow = false
 
@@ -153,7 +158,7 @@ end)
 
 -- A put-away wand cannot cast: hide basic cast/spell sets (RT) and Protego/Stupefy (Y) from the game.
 uevrUtils.registerOnPostInputGetStateCallback(function(retval, user_index, state)
-	if not wandStowed then return end
+	if user_index ~= 0 or not wandStowed or not suppressGameplay() then return end
 	state.Gamepad.bRightTrigger = 0
 	uevrUtils.unpressButton(state, XINPUT_GAMEPAD_Y)
 end)
@@ -161,7 +166,7 @@ end)
 -- Grip hiding (libs/grip): Ancient Magic (LB+RB) is hidden from the game while the wand is put away, when both grips still reach the
 -- game after the other systems' own hiding (state is the input as they left it).
 grip.registerHider("holster", function(hand, press, state)
-	return wandStowed and uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_LEFT_SHOULDER) and uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
+	return wandStowed and suppressGameplay() and uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_LEFT_SHOULDER) and uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
 end)
 
 -- Level change or script reset takes the wand back out and shows the actor this hid.
@@ -176,3 +181,4 @@ uevr.params.sdk.callbacks.on_script_reset(reset)
 uevrUtils.registerLevelChangeCallback(reset)
 
 return M
+
