@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.21
+
+- Restore the exact official voice grammar, settings and lifecycle.
+- Restore the distinct alpha.16 individual gesture classifier as Natural Spellcasting, alongside Glyph and All-in-One (Slots).
+- Expand the in-game illustrated guide and add a standalone diagnostic collector alongside the standalone updater.
+
 ## 0.1.0-alpha.20
 
 - Preserve the alpha.19 remote profile and restore the original HL_UEVR voice start/settings sequence without unnecessary capture restarts on level changes.

@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 from math import atan2, cos, sin, pi, hypot
 
 from build_profile import TUTORIAL_PAGE_NAMES
+import individual_tutorial
 
 ROOT = Path(__file__).resolve().parents[1] / "data/tutorial"
 WIDTH, HEIGHT = 1440, 960
@@ -343,7 +344,7 @@ GESTURE_PAGES={
     ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline a ponta para cima e puxe rápido, com a palma voltada para você."),
  ]),
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
-           "Estes movimentos usam o modo All-in-One Natural.", [
+           "Estes movimentos usam o modo All-in-One (Slots).", [
     ("Ataque básico","SEM GATILHO NEM GRIP","swing","Com a varinha sacada, faça um movimento rápido de golpe para baixo, na diagonal ou de lado."),
     ("Sacar a varinha","GRIP COM A PONTA PARA BAIXO","holster","Aponte o controle para baixo ao lado do corpo e aperte o grip."),
     ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
@@ -394,7 +395,7 @@ guide = {
         ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
     ]),
     2: revised("3.png"),
-    3: revised("2.png","All-in-One Natural: os quatro gestos acionam as teclas 1–4 do jogo."),
+    3: revised("2.png","All-in-One (Slots): os quatro gestos acionam as teclas 1–4 do jogo."),
     4: revised("12.png"),
     5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
         "Toque o gatilho esquerdo com a mão estendida para abrir a roda 3D e escolher um item.", potions),
@@ -423,7 +424,7 @@ guide = {
     ]),
     11: ("Ajustes e diagnóstico","No overlay do UEVR, abra a aba Hogwarts Legacy Config.",
          "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
-        ("Escolher o modo","CASTING MODE","adjust","All-in-One Natural usa gestos direcionais. HL_UEVR Glyph usa desenho e flick. A voz funciona nos dois."),
+        ("Escolher o modo","CASTING MODE","adjust","Natural Spellcasting: gestos (13-21). All-in-One: slots. Glyph: desenho."),
         ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
         ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Os feitiços respeitam a recarga. Quando identificada, a recarga gera duas vibrações e ícone vermelho."),
         ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),
@@ -480,7 +481,7 @@ def save_intro():
         ("5–6","Poções e exploração","Roda 3D, coleta, escalada e atalhos."),
         ("7","Montarias e barco","Vassoura, hipogrifo, Graphorn e barco."),
         ("8–9","Combate especial","Magia Antiga e maldições desbloqueadas."),
-        ("10–12","Voz, ajustes e glifos","Comandos, modos de feitiços e glifos."),
+        ("10–21","Voz e gestos","Glifos, ajustes e gestos individuais."),
     ]):
         x=53+(i%2)*675
         y=306+(i//2)*162
@@ -515,5 +516,6 @@ def save_buttons():
 if __name__ == "__main__":
     for page_number, content in guide.items():
         save_page(page_number,content)
+    individual_tutorial.render(ROOT,TUTORIAL_PAGE_NAMES,write,wrap,font,(BG,PANEL,LINE,TEXT,MUTED))
     save_intro()
     save_buttons()

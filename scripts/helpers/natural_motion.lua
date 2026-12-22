@@ -200,7 +200,7 @@ function Detector:recognizeRT(dt, wand, prior, move, scale, overhead)
     end
 end
 
-function Detector:update(dt, inputs, wand, off, scale, heading)
+function Detector:update(dt, inputs, wand, off, scale, heading, individual)
     if not inputs or not wand or not off or not (dt > 0 and dt <= 0.1) then
         self:reset()
         return nil,false
@@ -228,12 +228,12 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     local action = self:curse(inputs,right,left,wand,scale)
     local depth = dominant(right.x,right.y,right.z)
     local pull = wand.fz > 0.50 and wand.px < -0.50 and right.speed > math.sqrt(3)*100*scale
-    if inputs.offTrigger and not action then
+    if not individual and inputs.offTrigger and not action then
         action = SETS[swipe(left,off,100*scale)]
     end
-    if not inputs.wandTrigger or action then self:clearRT() end
+    if individual or not inputs.wandTrigger or action then self:clearRT() end
     if inputs.wandTrigger and not action then
-        action = self:recognizeRT(dt,wand,lastW,right,scale,overhead)
+        if not individual then action = self:recognizeRT(dt,wand,lastW,right,scale,overhead) end
     elseif inputs.wandGrip and not inputs.offGrip and not action then
         if self.armedUntil and self.time <= self.armedUntil and right.z < 0 and right.speed >= math.sqrt(15)*100*scale
             and dominant(right.z,right.x,right.y) then
@@ -242,7 +242,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         elseif pull and not (depth and right.speed >= 316*scale) then
             action = "throw"
         end
-    elseif not inputs.wandGrip and not inputs.offGrip and not inputs.wandTrigger and not inputs.offTrigger
+    elseif not individual and not inputs.wandGrip and not inputs.offGrip and not inputs.wandTrigger and not inputs.offTrigger
         and not action and not block then
         if not depth and not (math.abs(wand.fz) > 0.90 and math.abs(right.z) <= 150*scale)
             and right.speed >= math.sqrt(10)*100*scale then action = "basic" end

@@ -3,6 +3,7 @@ local casting=require("helpers/natural_casting")
 local tick,pre,post
 local actions,keys,logs={},{},{}
 local enabled,tracked,valid=true,true,true
+local individual=false
 local player={}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
@@ -11,6 +12,8 @@ local session=casting.install({
     hooks={registerOnPreInputGetStateCallback=function(f) pre=f end,
         registerOnPostInputGetStateCallback=function(f) post=f end, registerPostEngineTickCallback=function(f) tick=f end},
     grip={registerClaim=function() end,Hide={Systems=1},isPressed=function() return false end,getOwner=function() end},
+    individual=function() return individual end,
+    namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
     gripPriority=40, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
     pose=function() if tracked then return copy(wand),copy(off),0 end end, allowBlock=function() return true end,
@@ -63,3 +66,19 @@ local report=table.concat(logs,"\n")
 assert(report:match("RT pressed") and report:match("RT released") and report:match("state=ready"))
 assert(report:match("recognized slot1") and report:match("sent native keyboard/mouse input 1"))
 print("All-in-One keyboard/mouse dispatch and exclusive glyph-mode passthrough passed")
+
+-- The separate individual mode uses native spell names, even without the bridge.
+enabled=true; individual=true; session.reset()
+wand.x,wand.y,wand.z=38,24,-30
+off.x,off.y,off.z=38,-24,-30
+rest(45)
+local before=#keys
+assert(frame(0,255).bLeftTrigger==255,"Individual mode preserves LT")
+frame()
+frame(255)
+for _=1,20 do wand.x=wand.x+1.5; frame(255) end
+for _=1,30 do frame(255) end
+assert(actions[#actions]=="Spell_Depulso","Named mode must cast Depulso by name")
+assert(#keys==before,"Individual cast must not issue slot keyboard input")
+frame()
+print("Individual mode routes named spells separately from All-in-One")

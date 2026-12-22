@@ -1,10 +1,30 @@
-# Gesture mapping — alpha.19
+# Gesture mapping — alpha.21
 
-Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **All-in-One Natural** or **HL_UEVR Glyph**. Each mode has its own input rules, and voice casting works in both. Press F4 for the illustrated PT-BR guide.
+Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **Natural Spellcasting** (individual gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)**. Voice casting works in all three. Press F4 for the illustrated PT-BR guide.
 
-## All-in-One Natural
+## Natural Spellcasting
 
-The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using the original All-in-One SimInput Bridge imported from the user's archive and native spell tools. The directional slots follow the reference, with more forgiving RT recognition in alpha.19. It replaces the experimental individual shape classifier and the simulated controller spell-diamond pulses. Check the bridge readiness indicator in the overlay.
+The default individual mode restores the named-spell classifier from alpha.16. Hold RT at chest height, perform a complete gesture and briefly settle the hand. Keep RT held to perform subsequent gestures. Individual spells are dispatched by name, independent of the equipped slots. Basic Cast uses a downward wrist flick without buttons while the wand is visible. Raise your wand above your head, then press RT for Lumos. Flick upwards near eye level with RT held to cancel a continuous spell. See F4 pages 13-21 for the complete illustrated guide.
+
+| Spell | Gesture |
+| --- | --- |
+| Accio / Depulso | Pull toward chest / push forward |
+| Descendo / Levioso | Lower / lift forearm |
+| Flipendo | Down then up in a scoop |
+| Diffindo | Horizontal slash |
+| Expelliarmus / Bombarda | Outward diagonal up / down |
+| Incendio / Glacius | Forward diagonal up, palm up / forward diagonal down, palm down |
+| Confringo | Forward wrist snap |
+| Arresto Momentum | Tip upright, briefly hold |
+| Transformation | Forward push with axial twist |
+| Wingardium Leviosa | Side then lift, palm up |
+| Reparo | Vertical circle |
+| Revelio / Compass | Horizontal circle, tip up / down |
+| Disillusionment | Across chest, tip inward |
+
+## All-in-One (Slots)
+
+The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using the original All-in-One SimInput Bridge imported from the user's archive and native spell tools. The directional slots follow the reference, with more forgiving RT recognition in alpha.19. It uses keyboard/mouse slots through the bridge. Check the bridge readiness indicator in the overlay.
 
 | Action | Movement | Game input |
 | --- | --- | --- |
@@ -35,11 +55,11 @@ This mode restores the official v2.1.1 glyph recognizer DLL, model, assets, trai
 - Flick up to cancel Lumos, Accio or Wingardium Leviosa when active.
 - Native RT casting and ordinary controller inputs follow the original base profile.
 
-Both systems are selectable because the All-in-One set-switching LT and bare swing would conflict with glyph capture and flick repetition if active together.
+The modes are selectable because the All-in-One set-switching LT and bare swing would conflict with glyph capture and flick repetition if active together.
 
 ## Voice casting
 
-The official HL_UEVR v2.1.1 voice DLL and Vosk acoustic model are retained. Alpha.20 restores the additional PT-BR phonetic phrases previously used in alpha.12 while preserving every original command. Enable Spell Voice Detection and use Vosk with confidence 0.40. Select **Check Level** and speak to check the microphone indicator, then disable the check. **Restart Voice Recognition** explicitly restarts the recognizer with current settings. WakeWord remains an upstream alternative. Gesture diagnostics do not activate microphone level checking, and the original voice start lifecycle is independent of natural gesture recognition.
+The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and start/stop callbacks are restored. Enable Spell Voice Detection and use Vosk with its original confidence 0.40, or select the original WakeWord backend. Select **Check Level** and speak to check the microphone indicator, then disable the check. Toggle Spell Voice Detection to restart capture. Gesture diagnostics remain independent of the recognizer.
 
 ## Other controls
 

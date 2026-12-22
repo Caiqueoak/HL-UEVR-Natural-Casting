@@ -76,3 +76,8 @@ Highlight an enemy, keep your gaze on it, and perform a sideways or downward ges
 ## Alpha.20 voice-only acceptance
 
 The alpha.19 motion, targeting and UI runtime remain the base. The original Vosk DLL and model with the restored alpha.12 phonetic aliases recognize 35/38 local synthetic PT-BR commands (21/38 with the alpha.19 grammar) and 30/36 English sample commands. The lifecycle test verifies the upstream VoiceStart/VoiceSettings sequence, a level-change reassertion without VoiceStop, explicit restart and cancellation of stale restarts. In the headset, verify Check Level detects speech, disable it, cast Revelio, Accio and Lumos by voice, change levels, repeat the commands, then test the explicit restart button. Collect the diagnostic archive before updating again. Sample results do not establish headset microphone accuracy.
+
+
+## Alpha.21 acceptance
+
+Original Vosk vocabulary validation covers 95 phrases and 36 commands. The individual classifier is tested at 30, 72 and 120 Hz, including mirrored and contextual gestures. The adapter test verifies that individual Depulso dispatches by name without keyboard slot input and preserves LT. Test all three modes with a headset, including native spell availability, cooldown, cancellation, targeting, voice capture and feedback. Use the standalone diagnostic collector to capture failed attempts.

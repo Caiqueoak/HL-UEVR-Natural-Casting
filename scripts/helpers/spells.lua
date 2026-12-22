@@ -1048,6 +1048,28 @@ function M.castNaturalSpell(pawn, name)
     return "unknown spell record"
 end
 
+function M.getIndividualGestureContext(caster)
+    local context = {}
+    local wand = getWand(caster)
+    local active = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
+    local record = active and active.GetSpellToolRecord and active:GetSpellToolRecord()
+    local name = record and record.LookupName:to_string()
+    context.cancel = name == "Spell_Lumos" or name == "Spell_Accio" or name == "Spell_Wingardium"
+    context.room = isInRoomOfRequirement() and not caster.bInCombatMode
+    context.beast = not caster.bInCombatMode and (status.capturableCreatureInRange == true)
+    local target = uevrUtils.getValid(caster, {"Controller", "CurrentInteractTarget"})
+    if target then
+        local class = target:get_class()
+        local full = class and class:get_full_name():lower() or ""
+        context.beast = context.beast or (not caster.bInCombatMode and full:find("creature",1,true) ~= nil)
+        context.lock = not caster.bInCombatMode and
+            (full:find("alohomora",1,true) ~= nil or full:find("lockpick",1,true) ~= nil or full:find("lockeddoor",1,true) ~= nil)
+    end
+    local osi = caster.GetObjectStateInfo and caster:GetObjectStateInfo()
+    context.stealth = osi ~= nil and osi.IsDisillusioned and osi:IsDisillusioned() == true
+    return context
+end
+
 function M.getWandTrailMesh()
 	return wandTrailMesh
 end

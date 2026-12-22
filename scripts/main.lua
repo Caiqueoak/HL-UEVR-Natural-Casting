@@ -29,7 +29,6 @@ local widgetModule = require('libs/widget')
 local naturalCasting = require('helpers/natural_casting')
 local gestureTrainer = require('libs/config/gesture_trainer')
 local allInOneInput = require('helpers/all_in_one_input')
-local voiceRecognition = require('helpers/voice_recognition')
 local cutsceneMode = require('helpers/cutscene_mode')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
@@ -118,7 +117,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.20"
+local versionTxt = "v2.1.1 Natural Casting alpha.21"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -435,7 +434,7 @@ local configDefinition = {
 			{ widgetType = "end_group", },
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
-                { widgetType = "combo", id = "spell_casting_mode", label = "Casting Mode", selections = {"All-in-One Natural", "HL_UEVR Glyph"}, initialValue = 1, width = 220 },
+                { widgetType = "combo", id = "spell_casting_mode", label = "Casting Mode", selections = {"Natural Spellcasting", "HL_UEVR Glyph", "All-in-One (Slots)"}, initialValue = 1, width = 220 },
                 { widgetType = "text", id = "all_in_one_bridge_status", label = "All-in-One bridge status" },
                 { widgetType = "checkbox", id = "use_gesture_detection", label = "Enable Glyph Recognition", initialValue = true },
                 { widgetType = "slider_float", id = "gesture_min_confidence", label = "Glyph Confidence", initialValue = 0.60, speed = 0.01, range = {0,1} },
@@ -562,7 +561,6 @@ local configDefinition = {
 						label = "",
 						color = "#AAAAAAFF",
 					},
-					{ widgetType = "button", id = "restart_voice_recognition", label = "Restart Voice Recognition" },
 				{ widgetType = "unindent", width = 20 },{ widgetType = "end_group", },
 			{ widgetType = "end_rect", additionalSize = 12, rounding = 5 }, { widgetType = "unindent", width = 20 },
 			{ widgetType = "new_line" },
@@ -746,8 +744,11 @@ local function setMicLevelStatus(active, peak)
 end
 
 local bridgeAvailable = allInOneInput.available()
+local function individualEnabled()
+    return (tonumber(configui.getValue("spell_casting_mode")) or 1)==1
+end
 local function naturalEnabled()
-    return bridgeAvailable and tonumber(configui.getValue("spell_casting_mode")) ~= 2
+    return individualEnabled() or (bridgeAvailable and tonumber(configui.getValue("spell_casting_mode"))==3)
 end
 local function glyphEnabled()
     return not naturalEnabled() and configui.getValue("use_gesture_detection") ~= false
@@ -861,6 +862,13 @@ local naturalSession = naturalCasting.install({
     grip = grip,
     gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
     enabled = naturalEnabled,
+    individual = individualEnabled,
+    trace = recordGestureTrace,
+    gestureContext = spells.getIndividualGestureContext,
+    namedSpell = function(caster,name) return spells.castSpell(caster,name,false) end,
+    cancelSpell = spells.cancelContinuousActiveSpells,
+    wristFlick = gestures.getFlickGestures,
+    resetWristFlick = gestures.resetFlickGesture,
     key = allInOneInput.setInput,
     sharedFrame = recordSharedFrame,
     diagnostics = function() return configui.getValue("natural_diagnostics_enabled") == true end,
@@ -944,7 +952,7 @@ local function updateCastingMode()
     gestures.autoDetectGesture(gestures.Gesture.FLICK_UP,left,Handed.Left)
     configui.setHidden("flick_gesture_group",not flick)
     configui.setHidden("enable_stick_casting",naturalEnabled())
-    configui.setLabel("all_in_one_bridge_status",bridgeAvailable and "All-in-One bridge: ready" or "All-in-One bridge missing or unavailable (Glyph fallback)")
+    configui.setLabel("all_in_one_bridge_status",bridgeAvailable and "All-in-One bridge: ready" or "All-in-One bridge unavailable (Glyph fallback for Slots mode)")
     uevr.api:dispatch_custom_event(glyphEnabled() and "GestureStart" or "GestureStop", "")
 end
 
@@ -967,7 +975,7 @@ setInterval(1000,function()
     local available=allInOneInput.available()
     if available~=bridgeAvailable then
         bridgeAvailable=available
-        naturalSession.reset()
+        if not individualEnabled() then naturalSession.reset() end
         updateCastingMode()
         castingDiagnostic("[All-in-One] input bridge ready="..tostring(available))
     end
@@ -987,16 +995,13 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 			end
 		end
     end
-	if eventName == "VoiceRecognize" and configui.getValue("use_voice_detection") then
+	if eventName == "VoiceRecognize" then
 		print("VoiceRecognize ", eventName, tostring(eventData))
-		local decoded,data = pcall(json.load_string,eventData)
-		if decoded and type(data)=="table" and type(data.word)=="string" and data.word~="" then
+		local data = json.load_string(eventData)
+		if data ~= nil then
 			local spellName = data.word
-			castingDiagnostic("[Voice] recognized " .. tostring(spellName) .. " confidence=" .. tostring(data.confidence))
-            local ok, result = pcall(onSpellRecognize, pawn, spellName, true)
-            castingDiagnostic("[Voice] dispatch " .. (ok and tostring(result) or "error: " .. tostring(result)))
-		else
-			castingDiagnostic("[Voice] invalid recognition event")
+			castingDiagnostic("[Voice] recognized "..tostring(spellName).." confidence="..tostring(data.confidence))
+			onSpellRecognize(pawn, spellName, true)
 		end
     end
 	if eventName == "VoiceRecognizePeak" then
@@ -1022,7 +1027,7 @@ local function dispatchVoiceSettings()
 		agc_target = configui.getValue("agc_target"),
 		agc_max_gain = configui.getValue("agc_max_gain"),
 		microphone_volume = configui.getValue("microphone_volume"),
-		check_level = configui.getValue("check_mic_level") == true,
+		check_level = configui.getValue("check_mic_level"),
 		min_confidence = configui.getValue("voice_min_confidence"),
 		backend = tonumber(configui.getValue("voice_backend")) == 2 and "vosk" or "wakeword",
 		override_voices = {
@@ -1051,14 +1056,6 @@ local function dispatchVoiceSettings()
         .. " check_level=" .. tostring(params.check_level) .. " volume=" .. tostring(params.microphone_volume))
     uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
 end
-
-local voiceControl=voiceRecognition.new({
-    enabled=function() return configui.getValue("use_voice_detection")==true end,
-    dispatch=function(event,data) uevr.api:dispatch_custom_event(event,data) end,
-    settings=dispatchVoiceSettings,
-    delay=delay,
-    log=castingDiagnostic,
-})
 
 local function regenerateHands(value)
 	accessories.attachHandToTargetAccessory(Handed.Right, nil)
@@ -1697,7 +1694,7 @@ on_level_change = function(level, levelName)
 
 	naturalSession.reset()
 	updateCastingMode()
-	voiceControl.sync("level change",true)
+	uevr.api:dispatch_custom_event(configui.getValue("use_voice_detection") and "VoiceStart" or "VoiceStop", "")
 end
 
 ui.registerWidgetChangeCallback("UI_BP_GadgetWheel_C", function(active, widget)
@@ -1793,9 +1790,10 @@ end)
 configui.onCreateOrUpdate("use_voice_detection", function(value)
 	--TODO if value is false then send VoiceStop but if true should check that we're in
 	--a place where spells can be cast
-	if value then voiceControl.sync("configuration",false)
-	else voiceControl.stop("configuration",true) end
+	uevr.api:dispatch_custom_event(value and "VoiceStart" or "VoiceStop", "")
 	configui.setHidden("use_voice_detection_group", not value)
+
+	dispatchVoiceSettings()
 end)
 
 configui.onCreateOrUpdate("no_flight_restrictions", function(value)
@@ -1862,10 +1860,6 @@ configui.onUpdate("voice_backend", function(value)
 	dispatchVoiceSettings()
 end)
 
-configui.onUpdate("restart_voice_recognition", function()
-    voiceControl.restart("manual restart")
-end)
-
 configui.onCreateOrUpdate("check_mic_level", function(value)
 	if value then
 		setMicLevelStatus(false)
@@ -1923,7 +1917,6 @@ configui.create(configDefinition)
 castingDiagnostic("[Startup] bridge=" .. tostring(bridgeAvailable) .. " mode=" .. tostring(configui.getValue("spell_casting_mode"))
     .. " voice=" .. tostring(configui.getValue("use_voice_detection")))
 diagnostics.flush()
-voiceControl.sync("startup",false)
 configui.onUpdate("natural_diagnostics_enabled", function(value)
     if value then
         castingDiagnostic("[Diagnostics] enabled")
@@ -2007,6 +2000,5 @@ uevr.params.sdk.callbacks.on_script_reset(function()
     diagnostics.flush()
     naturalSession.reset()
 	uevr.api:dispatch_custom_event("GestureStop", "")
-	voiceControl.stop("script reset",true)
 	cleanup()
 end)

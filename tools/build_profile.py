@@ -13,7 +13,7 @@ UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
-VERSION = "0.1.0-alpha.20"
+VERSION = "0.1.0-alpha.21"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 DOCS = ("gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
@@ -24,13 +24,11 @@ REQUIRED = {
     "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
     "scripts/libs/config/gesture_trainer.lua", "data/dev/gesture_trainer_parameters.json",
     "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl",
-    "scripts/helpers/all_in_one_input.lua",
-    "scripts/helpers/voice_recognition.lua",
+    "scripts/helpers/all_in_one_input.lua", "scripts/helpers/individual_casting.lua",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
-                         "plugins/voice/vosk/model/am/final.mdl")
-VOICE_GRAMMAR = "plugins/voice/vosk/keywords.txt"
+                         "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl")
 TUTORIAL_ROOT = "data/tutorial/"
 TUTORIAL_PAGE_NAMES = (
     "00-capa.png",
@@ -46,6 +44,15 @@ TUTORIAL_PAGE_NAMES = (
     "10-feiticos-por-voz.png",
     "11-ajustes-e-diagnostico.png",
     "12-glifos.png",
+    "13-forca-individual.png",
+    "14-dano-natural.png",
+    "15-formas.png",
+    "16-controle-individual.png",
+    "17-luz-e-percepcao.png",
+    "18-feiticos-contextuais.png",
+    "19-sala-e-criaturas.png",
+    "20-captura-e-defesa.png",
+    "21-magia-antiga-e-maldicoes.png",
 )
 # Source filenames are descriptive; the existing image loader expects numbered PNGs.
 TUTORIAL_FILES = {
@@ -152,9 +159,6 @@ def build(source, output):
                 for name in ORIGINAL_SPELL_ASSETS:
                     if archive.read(name) != upstream.read(name):
                         raise ValueError(f"Original spell asset changed: {name}")
-                original_phrases = upstream.read(VOICE_GRAMMAR).splitlines()
-                if archive.read(VOICE_GRAMMAR).splitlines()[:len(original_phrases)] != original_phrases:
-                    raise ValueError("The original Vosk grammar must remain intact before additional aliases")
             target.replace(output)
         finally:
             target.unlink(missing_ok=True)

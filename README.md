@@ -13,7 +13,7 @@ An experimental Hogwarts Legacy VR profile based on JBusfield's HL_UEVR v2.1.1.
 - Full first person 6DOF motion controls
 - Optional IK arms or visible hands
 - Full body support
-- All-in-One-style natural spellcasting and original HL_UEVR glyph casting
+- Individual natural spellcasting, All-in-One slot casting and original HL_UEVR glyph casting
 - Optional built in low latency voice casting
 - Smooth Cutscene transitions
 - Physically controlled mounts
@@ -45,9 +45,13 @@ See this video for a demonstration
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/m4a_sXA0ZbU/maxresdefault.jpg)](https://www.youtube.com/watch?v=m4a_sXA0ZbU)
 
+### Standalone Windows scripts
+
+Download and run [Update-UEVR-Standalone.bat](Update-UEVR-Standalone.bat) to install the latest published release, or [Collect-Diagnostics-Standalone.bat](Collect-Diagnostics-Standalone.bat) to create a local diagnostics ZIP. Both scripts fetch their current implementation from this repository. The repository-local equivalents are Update-UEVR.bat and Collect-Diagnostics.bat.
+
 ### Natural Spellcasting
 
-Open Hogwarts Legacy Config and select **All-in-One Natural** or **HL_UEVR Glyph** in Casting Mode. Both use the original voice recognition option. The [gesture mapping](docs/gesture-mapping.md) describes the directional motions, glyph drawing, flicks and diagnostic settings.
+Open Hogwarts Legacy Config and select **Natural Spellcasting** (individual named gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)** in Casting Mode. All use the original voice recognition option. The [gesture mapping](docs/gesture-mapping.md) describes the directional motions, glyph drawing, flicks and diagnostic settings.
 
 For All-in-One keyboard/mouse casting, import the original SimInput Bridge from the verified All-in-One 2.1 archive using the [installation instructions](docs/installation.md).
 

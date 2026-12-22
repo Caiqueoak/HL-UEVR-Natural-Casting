@@ -1,4 +1,5 @@
 local motion = require("helpers/natural_motion")
+local individualCasting = require("helpers/individual_casting")
 local M = {}
 
 -- The All-in-One 2.1 bindings use the game's keyboard slots and mouse attack.
@@ -6,7 +7,11 @@ local keys = {slot1="1", slot2="2", slot3="3", slot4="4",
     set1="5", set2="6", set3="7", set4="8", revelio="R", compass="V",
     throw="Z", ancient="X", basic="LCLICK"}
 local names = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_Imperius", avada="Spell_Avadakedavra"}
+local individualNames = {basic="Spell_PewPew", lumos="Spell_Lumos", revelio="Spell_Revelio",
+    compass="Spell_Viaspecto", throw="Spell_Oppugno", ancient="Spell_Tormentum",
+    crucio="Spell_Crucio", imperio="Spell_Imperius", avada="Spell_Avadakedavra"}
 M.reference = {
+    "Natural Spellcasting: hold RT, make the named gesture, then briefly settle. See F4 pages 13-21. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One: hold RT and sweep right (1), push with palm forward and tip moderately up (2), thrust straight forward (3), or pull with palm inward and tip up (4).",
     "LT plus offhand swipe up/right/down/left switches sets 1/2/3/4. A short LT tap still opens the wheel.",
     "RT plus a quick horizontal motion with tip pointing up/down casts Revelio/compass. RT above the head casts Lumos. Keep RT held between strokes; no neutral pose is required.",
@@ -15,7 +20,7 @@ M.reference = {
     "Both grips: shake both hands for Crucio, pull both for Imperio, or pull offhand and thrust wand for Avada Kedavra.",
     "Select Glyph mode to draw the original glyphs with LT and repeat a selected spell by flicking down. Flick up cancels continuous spells.",
 }
-M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Revelio", "Lumos", "Compass", "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra"}
+M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Revelio", "Lumos", "Compass", "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra", "Accio", "Depulso", "Descendo", "Flipendo", "Diffindo", "Expelliarmus", "Confringo", "Bombarda", "Incendio", "Glacius", "Levioso", "Arresto Momentum", "Transformation", "Wingardium Leviosa", "Reparo", "Disillusionment", "Alohomora", "Cancel", "Petrificus Totalus", "Conjuring", "Altering", "Evanesco", "Beast Feed", "Beast Brush", "Nab-Sack"}
 
 local function finite(v)
     return v and math.abs(v.X) < math.huge and math.abs(v.Y) < math.huge and math.abs(v.Z) < math.huge
@@ -62,6 +67,12 @@ end
 function M.install(deps)
     local hooks, grip = deps.hooks, deps.grip
     local detector = motion.new()
+    local individual = individualCasting.new(deps.trace)
+    local function individualMode() return deps.individual and deps.individual() end
+    local lastTriggerRelease, flickHand, nativeBlock = -1, nil, false
+    local function stopFlick()
+        if flickHand then deps.resetWristFlick(flickHand); flickHand=nil end
+    end
     local now, inputAt = 0, -1
     local context, wand, off, controls, heldKey, blocking
     local rtOwned, ltOwned, ltStarted, ltUsed, leftChest
@@ -69,7 +80,7 @@ function M.install(deps)
     local ready, settling = false, 0.25
     local rawRT, rawLT, rtMatches, phase = false, false, 0, "startup"
     local function log(message)
-        if deps.diagnostics() then deps.log("[All-in-One] " .. message) end
+        if deps.diagnostics() then deps.log((individualMode() and "[Individual] " or "[All-in-One] ") .. message) end
     end
     local function releaseKey()
         if heldKey then deps.key("KeyUp", heldKey); heldKey = nil end
@@ -81,6 +92,9 @@ function M.install(deps)
         releaseKey()
         releaseBlock()
         detector:reset()
+        individual:reset("context reset")
+        stopFlick()
+        nativeBlock=false
         ready, controls, rtOwned, ltOwned, ltStarted, ltUsed = false,nil,false,false,nil,false
         settling = 0.25
         if deps.trail then deps.trail(false,false) end
@@ -108,7 +122,7 @@ function M.install(deps)
         local pad = state.Gamepad
         local nextRT, nextLT = pad.bRightTrigger > 153, pad.bLeftTrigger > 153
         if nextRT ~= rawRT then
-            if nextRT then rtMatches = 0 end
+            if nextRT then rtMatches = 0 else lastTriggerRelease=now end
             log("RT " .. (nextRT and "pressed" or "released") .. " phase=" .. phase
                 .. " matches=" .. tostring(rtMatches))
             rawRT = nextRT
@@ -127,6 +141,7 @@ function M.install(deps)
         -- Only claim the original spell modifiers. Face buttons and movement remain native.
         rtOwned = rt
         pad.bRightTrigger = 0
+        if not individualMode() then
         if lt and not ltStarted then ltStarted,ltUsed = now,false end
         ltOwned = lt
         if lt then pad.bLeftTrigger = 0 end
@@ -134,11 +149,15 @@ function M.install(deps)
             if not ltUsed and now-ltStarted <= 0.30 then pad.bLeftTrigger = 255 end
             ltStarted,ltUsed = nil,false
         end
+        else ltOwned,ltStarted,ltUsed=false,nil,false end
         controls = not blocked and {wandTrigger=rt,offTrigger=lt,wandGrip=wg,offGrip=og} or nil
     end,15)
 
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
-        if user == 0 and state and state.Gamepad and valid() and rtOwned then state.Gamepad.bRightTrigger = 0 end
+        if user == 0 and state and state.Gamepad and valid() then
+            if rtOwned then state.Gamepad.bRightTrigger = 0 end
+            if nativeBlock and individualMode() then state.Gamepad.wButtons=state.Gamepad.wButtons | XINPUT_GAMEPAD_Y end
+        end
     end,-160)
 
     hooks.registerPostEngineTickCallback(function(_,dt)
@@ -165,10 +184,27 @@ function M.install(deps)
         if not ready and settling==0 and not grip.isPressed(Handed.Left) and not grip.isPressed(Handed.Right) then ready=true end
         if not ready then return end
         if deps.trail then deps.trail(true,controls and controls.wandTrigger==true) end
-        local action,forehead = detector:update(dt,controls,wand,off,1,heading)
+        local namedMode = individualMode()
+        local action,forehead = detector:update(dt,controls,wand,off,1,heading,namedMode)
+        if namedMode then
+            local gestureContext = {}
+            if controls and controls.wandTrigger and deps.gestureContext then
+                local ok,value=pcall(deps.gestureContext,context)
+                if ok and value then gestureContext=value end
+            end
+            local named,reason=individual:update(dt,controls,wand,off,heading,deps.wandHand()==Handed.Right,1,gestureContext)
+            if named then action=named elseif reason then log("rejected "..reason) end
+            local bare=controls and not controls.wandTrigger and not controls.offTrigger and not controls.wandGrip and not controls.offGrip
+            if bare and not forehead and wand.visible and wand.z<0 and now-lastTriggerRelease>0.12 and deps.wristFlick then
+                local hand=deps.wandHand()
+                if flickHand~=hand then stopFlick(); deps.resetWristFlick(hand); flickHand=hand end
+                if deps.wristFlick(dt,hand) then action="basic" end
+            else stopFlick() end
+        end
         local active = detector.lastAction
         if deps.sharedFrame then deps.sharedFrame(dt,controls,wand,off,heading,action,forehead,1,deps.wandHand()==Handed.Right) end
-        if forehead and deps.allowBlock(context) then
+        nativeBlock=namedMode and forehead and deps.allowBlock(context)
+        if not namedMode and forehead and deps.allowBlock(context) then
             if not blocking then
                 blocking=deps.key("KeyDown","Q")~=false
                 log(blocking and "recognized protego" or "bridge failed protego")
@@ -184,7 +220,19 @@ function M.install(deps)
             end
             if action:sub(1,3)=="set" then ltUsed=true end
             local key=keys[action]
-            if names[action] then
+            if namedMode then
+                if action=="cancel" then
+                    local ok,result=pcall(deps.cancelSpell,context)
+                    log("cancel request "..tostring(ok and result or "error"))
+                else
+                    local name=individualNames[action] or (action:match("^Spell_") and action)
+                    if name then
+                        local ok,result=pcall(deps.namedSpell,context,name)
+                        log("native spell "..name.." result="..(ok and tostring(result or "request returned") or "error: "..tostring(result)))
+                        if ok and (result=="native cast requested" or result==nil) and deps.feedback then deps.feedback(name,"gesture") end
+                    end
+                end
+            elseif names[action] then
                 local ok,result=pcall(deps.spell,context,names[action])
                 log("native spell " .. names[action] .. " result=" .. (ok and tostring(result) or "error: " .. tostring(result)))
             elseif key then
