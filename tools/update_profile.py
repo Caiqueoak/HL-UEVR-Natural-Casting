@@ -22,6 +22,7 @@ PREVIEW_RUNS = {
     "v0.1.0-alpha.16": "50703218147",
     "v0.1.0-alpha.18": "50846545964",
     "v0.1.0-alpha.19": "50849244120",
+    "v0.1.0-alpha.22": "51042084654",
 }
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?")
 ZIP = "HogwartsLegacy.zip"
@@ -207,3 +208,4 @@ if __name__ == "__main__":
         if os.environ.get("HL_UEVR_UPDATER_DEBUG") == "1":
             raise
         sys.exit(1)
+

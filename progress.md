@@ -41,3 +41,5 @@ Alpha.20 is a voice-only change on the remote alpha.19 base. Restore the origina
 
 
 Alpha.22 addresses the alpha.21 headset report of unwanted Basic Cast during ordinary movements and RT holds. The Dec 22 diagnostic session records 21 recognized basic attacks (12 Individual, 9 All-in-One), all with RT reported released; it also records 30 RT presses during settling/context-blocked states, where the previous adapter did not capture RT. These logs do not directly establish the cause of each in-game shot. Unify both natural modes around deliberate downward wrist rotation and latch physical RT capture independently of recognition readiness. Local syntax and synthetic motion/adapter tests pass; physical acceptance is pending.
+
+Alpha.22 [packaged CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/51042084654) passed deterministic build, exact packaged Lua integration, settings migration and artifact upload. The standalone updater points to this verified preview.
