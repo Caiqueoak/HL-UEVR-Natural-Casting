@@ -23,6 +23,7 @@ PREVIEW_RUNS = {
     "v0.1.0-alpha.18": "50846545964",
     "v0.1.0-alpha.19": "50849244120",
     "v0.1.0-alpha.22": "51042084654",
+    "v0.1.0-alpha.23": "51046925646",
 }
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?")
 ZIP = "HogwartsLegacy.zip"

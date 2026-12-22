@@ -46,3 +46,5 @@ Alpha.22 [packaged CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/acti
 
 
 Alpha.23 adds direct individual tutorial navigation, broad waist holster and LT+left thumbstick set selection based on the user's confirmed preferences. Latest alpha.21 archive confirms all 21 tutorial pages in the installed manifest, a saved general-guide page 7, Glyph mode selected and the original 60-degree downward holster enabled. The new build preserves the selected casting mode and migrates the holster default. Menu buttons no longer get suppressed solely because the wand is stowed. Local adapter, holster, named motion and migration tests pass; headset acceptance and any new dedicated menu shortcuts remain pending.
+
+Alpha.23 [packaged CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/51046925646) passed deterministic build, packaged Lua and integration, settings migration and artifact upload. Standalone updater points to this verified preview.
