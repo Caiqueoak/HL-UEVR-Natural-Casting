@@ -25,7 +25,9 @@ REQUIRED = {
     "scripts/libs/config/gesture_trainer.lua", "data/dev/gesture_trainer_parameters.json",
     "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl",
     "scripts/helpers/all_in_one_input.lua", "scripts/helpers/individual_casting.lua",
-    "scripts/helpers/gesture_catalog.lua",
+    "scripts/helpers/gesture_catalog.lua", "scripts/helpers/gesture_vector.lua", "scripts/helpers/gesture_pose.lua",
+    "scripts/helpers/gesture_features.lua", "scripts/helpers/gesture_classifier.lua",
+    "scripts/helpers/gesture_capture.lua", "scripts/helpers/gesture_dispatch.lua",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",

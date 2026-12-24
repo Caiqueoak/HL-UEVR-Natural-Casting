@@ -1,15 +1,9 @@
 local motion = require("helpers/natural_motion")
 local individualCasting = require("helpers/individual_casting")
-local M = {}
+local pose = require("helpers/gesture_pose")
+local dispatch = require("helpers/gesture_dispatch")
+local M = {readPose=pose.readPose, inView=pose.inView}
 
--- The All-in-One 2.1 bindings use the game's keyboard slots and mouse attack.
-local keys = {slot1="1", slot2="2", slot3="3", slot4="4",
-    set1="5", set2="6", set3="7", set4="8", revelio="R", compass="V",
-    throw="Z", ancient="X", basic="LCLICK"}
-local names = {lumos="Spell_Lumos", crucio="Spell_Crucio", imperio="Spell_Imperius", avada="Spell_Avadakedavra"}
-local individualNames = {basic="Spell_PewPew", lumos="Spell_Lumos", revelio="Spell_Revelio",
-    compass="Spell_Viaspecto", throw="Spell_Oppugno", ancient="Spell_Tormentum",
-    crucio="Spell_Crucio", imperio="Spell_Imperius", avada="Spell_Avadakedavra"}
 M.reference = {
     "Natural Spellcasting: hold RT, make the named gesture, then briefly settle. See F4 pages 13-21. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One: hold RT and sweep right (1), push with palm forward and tip moderately up (2), thrust straight forward (3), or pull with palm inward and tip up (4).",
@@ -22,33 +16,16 @@ M.reference = {
 }
 M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Revelio", "Lumos", "Compass", "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra", "Accio", "Depulso", "Descendo", "Flipendo", "Diffindo", "Expelliarmus", "Confringo", "Bombarda", "Incendio", "Glacius", "Levioso", "Arresto Momentum", "Transformation", "Wingardium Leviosa", "Reparo", "Disillusionment", "Alohomora", "Cancel", "Petrificus Totalus", "Conjuring", "Altering", "Evanesco", "Beast Feed", "Beast Brush", "Nab-Sack"}
 
-local function finite(v)
-    return v and math.abs(v.X) < math.huge and math.abs(v.Y) < math.huge and math.abs(v.Z) < math.huge
-end
-
-local function project(x,y,z,forwardX,forwardY)
-    return forwardX*x+forwardY*y, -forwardY*x+forwardX*y, z
-end
-
--- Conservative gaze cone in head-relative space, including actual head pitch.
--- This approximates visibility; it does not query rendered wand occlusion.
-function M.inView(x,y,z,headHorizontal,headVertical)
-    local distance = math.sqrt(x*x+y*y+z*z)
-    local forward = x*headHorizontal+z*headVertical
-    return x > 10 and distance > 0 and forward/distance >= 0.62
-        and math.abs(y) <= forward*1.25
-end
-
 -- Holstering only needs the wand controller and HMD. Looking down and
 -- losing the other controller must not disable drawing the wand.
 function M.readHipZone(controllers, gestures, handed)
     if not gestures.isControllerTracked(2) or not gestures.isControllerTracked(handed) then return false end
     local head,forward = controllers.getControllerLocation(2),controllers.getControllerDirection(2)
     local hand = controllers.getControllerLocation(handed)
-    if not finite(head) or not finite(forward) or not finite(hand) then return false end
+    if not pose.finite(head) or not pose.finite(forward) or not pose.finite(hand) then return false end
     local length = math.sqrt(forward.X^2+forward.Y^2)
     if length < 0.12 then return false end
-    local x,y,z = project(hand.X-head.X,hand.Y-head.Y,hand.Z-head.Z,forward.X/length,forward.Y/length)
+    local x,y,z = pose.project(hand.X-head.X,hand.Y-head.Y,hand.Z-head.Z,forward.X/length,forward.Y/length)
     return motion.hipZone({x=x,y=y,z=z},handed==Handed.Right)
 end
 
@@ -59,31 +36,6 @@ local function stickSet(x,y)
     if ax >= ay*1.15 then return x>0 and "set2" or "set4" end
 end
 
-function M.readPose(controllers, gestures, handed)
-    if not gestures.isControllerTracked(2) or not gestures.isControllerTracked(0)
-        or not gestures.isControllerTracked(1) then return end
-    local head,forward = controllers.getControllerLocation(2),controllers.getControllerDirection(2)
-    if not finite(head) or not finite(forward) then return end
-    local length = math.sqrt(forward.X^2+forward.Y^2)
-    if length < 0.45 then return end
-    local fx,fy = forward.X/length,forward.Y/length
-    local function sample(hand)
-        local p,d,r = controllers.getControllerLocation(hand),controllers.getControllerDirection(hand),
-            controllers.getControllerRightVector(hand)
-        if not finite(p) or not finite(d) or not finite(r) then return end
-        local x,y,z = project(p.X-head.X,p.Y-head.Y,p.Z-head.Z,fx,fy)
-        if x*x+y*y+z*z > 120^2 then return end
-        local ax,ay,az = project(d.X,d.Y,d.Z,fx,fy)
-        local sign = hand == Handed.Right and -1 or 1
-        local px,py,pz = project(sign*r.X,sign*r.Y,sign*r.Z,fx,fy)
-        local norm = math.sqrt(length*length+forward.Z*forward.Z)
-        return {x=x,y=y,z=z,fx=ax,fy=ay,fz=az,px=px,py=py,pz=pz,
-            visible=M.inView(x,y,z,length/norm,forward.Z/norm)}
-    end
-    local off = handed == Handed.Right and Handed.Left or Handed.Right
-    return sample(handed),sample(off),math.atan(fy,fx)
-end
-
 function M.install(deps)
     local hooks, grip = deps.hooks, deps.grip
     local detector = motion.new()
@@ -91,7 +43,7 @@ function M.install(deps)
     local function individualMode() return deps.individual and deps.individual() end
     local nativeBlock = false
     local now, inputAt = 0, -1
-    local context, wand, off, controls, heldKey, blocking
+    local context, wand, off, controls
     local ltOwned, ltStarted, ltUsed, leftChest
     local stickArmed, stickCaptured, pendingSet, suppressStickUntilNeutral = false,false,nil,false
     local wandClaim, offClaim = "natural_wand", "natural_offhand"
@@ -101,15 +53,9 @@ function M.install(deps)
     local function log(message)
         if deps.diagnostics() then deps.log((individualMode() and "[Individual] " or "[All-in-One] ") .. message) end
     end
-    local function releaseKey()
-        if heldKey then deps.key("KeyUp", heldKey); heldKey = nil end
-    end
-    local function releaseBlock()
-        if blocking then deps.key("KeyUp", "Q"); blocking = false end
-    end
+    local output = dispatch.new(deps, log)
     local function clear()
-        releaseKey()
-        releaseBlock()
+        output.release()
         detector:reset()
         individual:reset("context reset")
         nativeBlock=false
@@ -263,50 +209,14 @@ function M.install(deps)
         local active = detector.lastAction
         if deps.sharedFrame then deps.sharedFrame(dt,controls,wand,off,heading,action,forehead,1,deps.wandHand()==Handed.Right) end
         nativeBlock=namedMode and forehead and deps.allowBlock(context)
-        if not namedMode and forehead and deps.allowBlock(context) then
-            if not blocking then
-                blocking=deps.key("KeyDown","Q")~=false
-                log(blocking and "recognized protego" or "bridge failed protego")
-            end
-        else releaseBlock() end
-        if heldKey and (not active or keys[active] ~= heldKey) then releaseKey() end
+        output.block(not namedMode and forehead and deps.allowBlock(context))
+        output.releaseFinishedKey(active)
         if action then
             if rawRT then rtMatches = rtMatches + 1 end
             local evidence = action=="basic" and detector.basicEvidence or detector.rtEvidence
             log("recognized "..action .. (evidence and " " .. evidence or ""))
-            if deps.aim and not action:match("^set") then
-                local ok, target = pcall(deps.aim,context)
-                if ok then log("cast aim="..tostring(target)) end
-            end
             if action:sub(1,3)=="set" then ltUsed=true end
-            local key=keys[action]
-            if namedMode then
-                if action=="cancel" then
-                    local ok,result=pcall(deps.cancelSpell,context)
-                    log("cancel request "..tostring(ok and result or "error"))
-                else
-                    local name=individualNames[action] or (action:match("^Spell_") and action)
-                    if name then
-                        local ok,result=pcall(deps.namedSpell,context,name)
-                        log("native spell "..name.." result="..(ok and tostring(result or "request returned") or "error: "..tostring(result)))
-                        if ok and (result=="native cast requested" or result==nil) and deps.feedback then deps.feedback(name,"gesture") end
-                    end
-                end
-            elseif names[action] then
-                local ok,result=pcall(deps.spell,context,names[action])
-                log("native spell " .. names[action] .. " result=" .. (ok and tostring(result) or "error: " .. tostring(result)))
-            elseif key then
-                local sent
-                if action=="basic" or action=="slot3" or action:sub(1,3)=="set" then
-                    sent=deps.key("KeyPress",key)~=false
-                else
-                    releaseKey()
-                    sent=deps.key("KeyDown",key)~=false
-                    if sent then heldKey=key end
-                end
-                if sent and deps.feedback then deps.feedback(nil,"gesture") end
-                log((sent and "sent native keyboard/mouse input " or "bridge failed input ")..key)
-            end
+            output.cast(action,context,namedMode)
         end
     end)
     return {

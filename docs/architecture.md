@@ -34,3 +34,18 @@ The tutorial declares all 21 numbered pages, opens the individual reference at p
 
 Adapter limits (pose reading, view test, grip zones, stick set selection) remain outside the catalog. Three conditions cannot bind when raised by 15%: `circle.closeDistance` and `circle.efficiency` are covered by `circle.travel` and `closeRatio`, and `crucio.maxDepthSpeed` by `curse.depthSpeed`.
 
+
+## Recognition modules
+
+| Module | Responsibility |
+| --- | --- |
+| `gesture_catalog.lua` | Thresholds. |
+| `gesture_vector.lua` | Vector helpers. |
+| `gesture_pose.lua` | Reads tracked controllers as head-relative poses, and keeps a stroke in its starting heading. |
+| `gesture_features.lua` | Measures a hand path. |
+| `gesture_classifier.lua` | Evaluates the named-spell rules, ranks them and rejects ambiguous results. |
+| `gesture_capture.lua` | Finds strokes while RT is held. |
+| `gesture_dispatch.lua` | Turns an action into a native spell or a bridge key. |
+| `individual_casting.lua` | Joins capture and classifier for Natural Spellcasting. |
+| `natural_motion.lua` | Shared detector: slots, Basic Cast, Protego, Ancient Magic and curses. |
+| `natural_casting.lua` | Adapter: input capture, context gates and orchestration. |
