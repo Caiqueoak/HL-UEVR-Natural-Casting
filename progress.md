@@ -50,3 +50,29 @@ Alpha.23 adds direct individual tutorial navigation, broad waist holster and LT+
 Alpha.23 [packaged CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/51046925646) passed deterministic build, packaged Lua and integration, settings migration and artifact upload. Standalone updater points to this verified preview.
 
 Recognition phase 2 moves the thresholds of `individual_casting.lua` and `natural_motion.lua` into `scripts/helpers/gesture_catalog.lua` with no intended behaviour change. On Windows, the characterization hashes and boundary cases pass with identical expectations on alpha.23 (`8414c24`) and on the refactor. Raising each of the 35 rechecked thresholds by 15% is detected except for the three redundant limits listed in [architecture](docs/architecture.md#gesture-catalog). Installer tests, two byte-identical builds and the packaged Lua tests pass. No version was published; headset acceptance remains pending.
+
+## Gesture platform (branch `gesture-platform`, 2026-12-24)
+
+Not published or installed; headset acceptance is pending. Tests ran on Linux with Python 3.14 and lupa 2.8.
+
+- **Architecture.** The named recognizer and adapter were split into modules without a behaviour change: 8,801 characterization lines and every side effect of 180,000 random adapter frames were identical before and after.
+- **Continuous RT.** Replaces the previous capture, which failed 43 of the new checks. Classifier, slot and curse characterization hashes are unchanged; the capture hash changed deliberately.
+- **Studio.** 53 references (28 named or contextual gestures, shared actions in both modes, slots and sets) cast only their own action at 30, 72 and 120 Hz with either hand.
+
+Simulated recognition of 17 gestures, 300 noisy variations each (size, curvature, tremor, 30/72/120 Hz):
+
+| Condition | Before | After |
+| --- | --- | --- |
+| Normal tempo | 91–100% | 99.7–100% |
+| Slow (1–2.5 s) | 0–69% | 94–100% |
+| After unrelated motion | 40–100% | 79–100% |
+
+Ordered pairs of 18 gestures with RT held, the second starting where the first ended: 306 of 324 correct at 0.35 s and 317 at 0.7 s. The rest are mostly returns and down-then-up movements.
+
+Costs and known limits:
+
+- The recognizer takes 0.01 ms in a typical frame and 0.35 ms at the 99th percentile; the slowest frame took 3 ms on the test server. The previous capture peaked at 0.1 ms in a comparable run.
+- Depulso is cast 75–170 ms after the hand stops, about as before, except very slow movements (from 0 to 75 ms). A slow Descendo waits up to 0.45 s for a possible Flipendo.
+- Aimless waving of 6–12 cm with RT held casts 21–27 spells per minute, against 0.5–9 before. Aiming drift up to 1.5 cm casts nothing. This is the main risk to check in the headset.
+- After unrelated motion, Incendio is read as Depulso in 20% of the simulated cases.
+- Existing behaviour, not changed: lowering a raised wand quickly after releasing RT can cast Basic Cast; Slot 1 is a sweep to the right even for left-handed players; shaking for more than 0.5 s repeats Crucio.

@@ -4,7 +4,7 @@ Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → 
 
 ## Natural Spellcasting
 
-The default individual mode restores the named-spell classifier from alpha.16. Hold RT at chest height, perform a complete gesture and briefly settle the hand. Keep RT held to perform subsequent gestures. Individual spells are dispatched by name, independent of the equipped slots. Basic Cast uses a downward wrist flick without buttons while the wand is visible. Raise your wand above your head, then press RT for Lumos. Flick upwards near eye level with RT held to cancel a continuous spell. See F4 pages 13-21 for the complete illustrated guide.
+The default individual mode restores the named-spell classifier from alpha.16. Hold RT at chest height and perform a gesture. Keep RT held to cast more: change direction, close the circle or stop the hand, then start the next gesture from where you are. Speed does not matter. Moving straight back within half a second counts as returning the hand, so pause before casting Accio after Depulso. See [the capture rules](architecture.md#continuous-natural-spellcasting). Individual spells are dispatched by name, independent of the equipped slots. Basic Cast uses a downward wrist flick without buttons while the wand is visible. Raise your wand above your head, then press RT for Lumos. Flick upwards near eye level with RT held to cancel a continuous spell. See F4 pages 13-21 for the complete illustrated guide.
 
 | Spell | Gesture |
 | --- | --- |

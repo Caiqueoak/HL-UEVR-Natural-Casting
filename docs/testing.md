@@ -3,7 +3,7 @@
 ```powershell
 python -m pip install lupa==2.8
 python -B tools/test_profile.py
-python -B -m unittest discover -s tools -p test_install_profile.py
+python -B -m unittest discover -s tools -p "test_*.py"
 python -B tools/build_profile.py --source .\official-HogwartsLegacy.zip --output .\dist\HogwartsLegacy.zip
 python -B tools/test_profile.py --archive .\dist\HogwartsLegacy.zip
 ```
@@ -90,3 +90,27 @@ In both natural modes, cast three deliberate short downward wrist flicks with no
 ## Tutorial, waist holster and set switching (alpha.23)
 
 Open the guide with F4 and also with LT near the eyes: page 13/21 should show individual spells. Press X to jump to controls and X again to return; navigate to page 21. Test the waist holster in all three modes at a comfortable grip height and angle, including looking downward and with the offhand out of tracking. Stow by pressing and releasing at the waist; draw with one grip press; no accidental holster while gripping a carried item or ladder. In Slots mode test LT with each cardinal thumbstick deflection, hold a direction for one second, centre and choose another direction without releasing LT; releasing LT before centring does not move you. Verify LT tap/double tap, normal walking, individual and Glyph controls. Open the Field Guide/map with the wand stowed; check native A/B, Y, RT, navigation, map zoom and settings; actual menu behavior and VR overlay interaction need physical acceptance.
+
+## Studio
+
+```powershell
+python -m pip install lupa==2.8
+cd studio
+npm install
+npm run start
+```
+
+The browser opens by itself. The first run checks every reference motion, then samples tolerances in the background at idle priority; later runs reuse the result. Set `PYTHON` if `python` is not on the path. `npm run generate -- --check` fails when a reference motion does not cast its own spell.
+
+## Continuous Natural Spellcasting acceptance (pending)
+
+Software tests use synthetic motion. They do not establish comfort, real tracking noise or in-game response. In a safe area with diagnostics enabled:
+
+1. **Axes.** Hold each controller level with the palm facing inward, then palm up. Cast Incendio (palm up) and Glacius (palm down) with each hand. A swap means the palm sign is wrong; the Studio would then also be wrong.
+2. **Chains.** With RT held, cast Diffindo then Depulso, Levioso then Depulso, and Revelio then Diffindo without pausing.
+3. **Returns.** Push and bring the hand back at once: only Depulso. Push, wait half a second and pull: Depulso, then Accio.
+4. **Tempo.** Cast Depulso, Flipendo and Reparo quickly, normally and very slowly.
+5. **Prefixes.** Compare Descendo with Flipendo, a palm-up sideways slash with Wingardium Leviosa, and Depulso with Transformation. Note any delay that feels wrong.
+6. **Unwanted casts.** Hold RT while aiming, walking and turning for two minutes. Record every cast.
+7. **After release.** Finish Arresto Momentum or Cancel, release RT and lower the wand quickly. This can cast Basic Cast; report whether it bothers you.
+8. **Arms.** Repeat a few gestures with the other wand hand, seated and standing.

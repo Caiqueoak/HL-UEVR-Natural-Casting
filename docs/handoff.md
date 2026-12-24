@@ -1,5 +1,7 @@
 # Handoff — HL_UEVR Natural Casting
 
+> Atualização 24/12/2026: a branch `gesture-platform` reúne a arquitetura modular, o RT contínuo e o Studio. Veja a [arquitetura](architecture.md#continuous-natural-spellcasting), a [aceitação pendente no headset](testing.md#continuous-natural-spellcasting-acceptance-pending) e as evidências no [progresso](../progress.md).
+
 > Atualização alpha.17: o estado e os gestos abaixo são históricos. A versão atual restaura os modos All-in-One Natural e HL_UEVR Glyph, com a voz original. Consulte o [mapa de controles atual](gesture-mapping.md).
 
 ## Estado para retomar

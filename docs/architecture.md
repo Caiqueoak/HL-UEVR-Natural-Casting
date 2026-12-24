@@ -1,6 +1,6 @@
 # Architecture
 
-Alpha.21 provides three exclusive casting modes on HL_UEVR v2.1.1. Natural Spellcasting restores the alpha.16 named gesture classifier, with full-stroke capture, ambiguity rejection, native named dispatch and buttonless wrist flick. All-in-One (Slots) uses the existing independent motion detector and local SimInput Bridge. HL_UEVR Glyph uses the original gesture plugin, model and flick callbacks. The bridge is required only for the slots mode; Glyph is its fallback when unavailable.
+The profile provides three exclusive casting modes on HL_UEVR v2.1.1. Natural Spellcasting restores the alpha.16 named gesture classifier, with full-stroke capture, ambiguity rejection, native named dispatch and buttonless wrist flick. All-in-One (Slots) uses the existing independent motion detector and local SimInput Bridge. HL_UEVR Glyph uses the original gesture plugin, model and flick callbacks. The bridge is required only for the slots mode; Glyph is its fallback when unavailable.
 
 Voice recognition uses the exact official DLL, Vosk model, grammar, settings and lifecycle callbacks. The movement detector never controls voice capture.
 
@@ -44,8 +44,42 @@ Adapter limits (pose reading, view test, grip zones, stick set selection) remain
 | `gesture_pose.lua` | Reads tracked controllers as head-relative poses, and keeps a stroke in its starting heading. |
 | `gesture_features.lua` | Measures a hand path. |
 | `gesture_classifier.lua` | Evaluates the named-spell rules, ranks them and rejects ambiguous results. |
-| `gesture_capture.lua` | Finds strokes while RT is held. |
+| `gesture_path.lua` | Keeps the hand path and finds corners, stops, wrist turns, loops and straight ends. |
+| `gesture_prefix.lua` | Decides whether a finished gesture may still become a longer one. |
+| `gesture_capture.lua` | Finds strokes while RT is held and casts them in order. |
 | `gesture_dispatch.lua` | Turns an action into a native spell or a bridge key. |
 | `individual_casting.lua` | Joins capture and classifier for Natural Spellcasting. |
 | `natural_motion.lua` | Shared detector: slots, Basic Cast, Protego, Ancient Magic and curses. |
 | `natural_casting.lua` | Adapter: input capture, context gates and orchestration. |
+
+## Continuous Natural Spellcasting
+
+`gesture_capture.lua` follows the hand for as long as RT is held. These events end a stroke:
+
+- the hand rests; "rest" is relative to the stroke's own peak speed, so tempo does not choose the spell;
+- a sharp turn in the path;
+- a closed, round loop;
+- the hand stops while the wrist keeps turning, or the wrist cocks and snaps back.
+
+The longest movement that forms a gesture wins. Next to other motion, a straight gesture needs at least 12 cm and a fairly straight path. An isolated stroke keeps the classifier's own limits.
+
+**Prefixes.** Some gestures begin with another complete gesture. The shorter one waits only while the hand still moves toward the longer one:
+
+| Finished movement | Waits for | While |
+| --- | --- | --- |
+| Down | Flipendo | the hand turns up |
+| Sideways, palm up | Wingardium Leviosa | the hand turns up |
+| Lift, palm up (room) | Conjuration | the hand turns forward |
+| Sideways, palm forward (room) | Evanesco | the hand turns down |
+| Push that started to twist | Transformation | the wrist still turns |
+| Any corner | A circle | corners keep turning the same way |
+
+**Duplicates.** Each part of the path belongs to at most one cast. There is no general cooldown between named spells. Moving straight back over the last gesture within 0.5 s is its return, not a new spell. To cast Accio after Depulso, wait half a second or pull past the starting point.
+
+**Limits.** Moving the hand to a new starting position is itself a movement: with RT held, lowering the hand and then lifting it is Flipendo. Start the next gesture where the last one ended, or release RT to reposition.
+
+## Studio
+
+`studio/` is a development tool and is not part of the ZIP. `generator/references.py` defines one motion per gesture, sized from the catalog. `generator/production.lua` plays its frames through the installed adapter, substituting only UEVR and game callbacks. The browser renders those recorded frames without interpolation and contains no recognition rules. `server/gesture-data.mjs` runs one generator at a time and restarts it when `scripts/helpers/*.lua` or `studio/generator/*` change; files are replaced only when complete.
+
+UEVR uses x forward, y right, z up; Three.js uses x right, y up, -z forward. The palm is minus the UEVR right vector on the right hand and plus on the left, as in `gesture_pose.lua`. That sign, and the angle between the reported direction and the physical controller, still need a headset check.
