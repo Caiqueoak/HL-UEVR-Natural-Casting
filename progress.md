@@ -76,3 +76,5 @@ Costs and known limits:
 - Aimless waving of 6–12 cm with RT held casts 21–27 spells per minute, against 0.5–9 before. Aiming drift up to 1.5 cm casts nothing. This is the main risk to check in the headset.
 - After unrelated motion, Incendio is read as Depulso in 20% of the simulated cases.
 - Existing behaviour, not changed: lowering a raised wand quickly after releasing RT can cast Basic Cast; Slot 1 is a sweep to the right even for left-handed players; shaking for more than 0.5 s repeats Crucio.
+
+Scaling each capture value by 0.7 and 1.4 is noticed by the tests in 97 of 100 cases; `quietDecay`, `wristTurn` and `wristTravel` at 1.4 are not. About half of the detected cases are caught only by the capture hash. Two builds of `9f98c5a` are byte-identical (`8bad3af1…2239`), the archive tests pass and [CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/51686083061) passed.
