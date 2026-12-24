@@ -18,3 +18,28 @@ tutorial_state.json
 sim_input_bridge.status
 sim_input_bridge.queue
 sim_input_bridge_UE.dll
+
+# Local editor state and temporary baseline script
+/imgui.ini
+/phase-1-baseline.ps1
+
+# Generated source archive
+/natural-casting-source.zip
+
+# Studio dependencies and build output
+node_modules/
+/studio/dist/
+/studio/release/
+/studio/.gesture-cache
+/studio/.npm-cache
+/studio-backup-*/
+
+# Temporary files and editor backups
+*.pre-browser.bak
+*.bak
+*.tmp
+*.temp
+*.swp
+*~
+.DS_Store
+Thumbs.db
