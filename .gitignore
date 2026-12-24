@@ -25,6 +25,7 @@ sim_input_bridge_UE.dll
 
 # Generated source archive
 /natural-casting-source.zip
+/cache/sdk_discovery.json
 
 # Studio dependencies and build output
 node_modules/
