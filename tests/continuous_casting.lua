@@ -108,6 +108,19 @@ for _, seconds in ipairs({0.6, 1.2, 3}) do
     expect(("tip-down circle in %.1fs"):format(seconds), ring(12, seconds, "horizontal", 1), "compass", {pitch=-80})
 end
 
+-- The wrist prepares the next gesture without a pause or a neutral pose.
+local function after(steps, ...)
+    local all = {table.unpack(steps)}
+    for _, step in ipairs({...}) do all[#all+1] = step end
+    return all
+end
+expect("cock the wrist, then snap", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo")
+expect("tip-up circle, level the tip, push", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,-80}, {0.3,25,0,0}), "revelio,Depulso", {pitch=80})
+expect("tip-down circle, level the tip, slash", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,80}, {0.3,0,25,0}), "compass,Diffindo", {pitch=-80})
+expect("palm-up diagonal, turn the palm back, push", {{0.3,18,0,15}, {0.3,0,0,0,0,-80}, {0.3,25,0,0}}, "Incendio,Depulso", {roll=80})
+expect("strike down, then circle", after({{0.25,0,0,-25}, {0.3,0,0,0,80}}, table.unpack(ring(12, 0.9, "horizontal", 1))), "Descendo,revelio")
+expect("raise the tip, hold, lower it", {{0.25,0,0,0,75}, rest(0.4), {0.25,0,0,0,-75}}, "ArrestoMomentum")
+
 -- Things that must not cast.
 expect("rest with jitter", {rest(2)}, "", {jitter=0.25})
 expect("push with jitter", {{0.4,25,0,0}}, "Depulso", {jitter=0.25})

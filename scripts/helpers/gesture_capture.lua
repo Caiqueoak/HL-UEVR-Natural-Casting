@@ -118,25 +118,30 @@ function Capture:measureRest(dt, sample)
     end
     local speed = math.max(speedOf("wand"), beast and speedOf("off") or 0)
     if changed(sample.wand, self.anchor.wand, self.scale) or beast and changed(sample.off, self.anchor.off, self.scale) then
+        if not self.moving then self.quiet = 0 end
         self.moving = true
     end
     if self.moving then self.peakSpeed = math.max(self.peakSpeed, speed) end
     local limit = CAPTURE.settled
     local still = speed <= math.max(limit.minSpeed*self.scale, math.min(limit.maxSpeed*self.scale, self.peakSpeed*limit.peakFraction))
-    self.quiet = still and self.quiet+dt or 0
-    if not still then self.nextTry = CAPTURE.endQuiet end
+    -- Tremor may exceed the limit for a frame without restarting the wait.
+    self.quiet = still and self.quiet+dt or math.max(0, self.quiet-CAPTURE.quietDecay*dt)
+    if self.quiet == 0 then self.nextTry = CAPTURE.endQuiet end
     self.speed = speed
+    self.handSpeed = length(sub(sample.wand,first.wand))/elapsed
 end
 
 function Capture:startPathAtRest(sample)
     self.path = pathOf.new(sample, self.scale)
 end
 
--- The rest of a circle that was already recognized is not a new stroke.
+-- The rest of a circle that was already recognized is not a new stroke. It
+-- ends when the hand stops, even if the wrist already turns to the next gesture.
 function Capture:ignoring(sample)
     local limit = self.ignoreUntil
     if not limit then return false end
-    if self.quiet >= CAPTURE.endQuiet or self.path:last().travel >= limit then
+    local stopped = self.handSpeed <= CAPTURE.settled.minSpeed*self.scale
+    if stopped or self.quiet >= CAPTURE.endQuiet or self.path:last().travel >= limit then
         self.ignoreUntil = nil
         self:startPath(sample)
     end
@@ -152,7 +157,7 @@ function Capture:splitStrokes()
         self:resolve("corner")
         return
     end
-    local stop = self.path:findStop()
+    local stop = self.path:findStop() or self.path:findWristTurn()
     if stop then
         table.insert(self.path.starts, stop)
         self:resolve("stop")
@@ -164,10 +169,25 @@ function Capture:closeLoop(start)
     local audit = self:newAudit()
     local name = self.classify(stroke, self.context, self.scale, audit)
     if not LOOPS[name] then return false end
+    self:nameStrokesBefore(start)
     self:accept(name, stroke, audit)
     self:startPath(self.path:last())
     self.moving, self.ignoreUntil = true, FLOW.loop.ignoreAfter*self.scale
     return true
+end
+
+-- A stroke that led into the loop was waiting to see whether it was part of it.
+function Capture:nameStrokesBefore(loopStart)
+    local path, earlier = self.path, {}
+    for _, start in ipairs(path.starts) do
+        if start.travel <= loopStart.travel+FLOW.cornerLeg*self.scale then earlier[#earlier+1] = start end
+    end
+    path.starts = earlier
+    while path.starts[2] do
+        local name, stroke, finish, audit = self:longestGesture(path.starts[1], false)
+        if name then self:accept(name, stroke, audit) end
+        path:restartAt(finish or path.starts[2])
+    end
 end
 
 -- First try as soon as the hand settles; then allow a held pose to complete.
@@ -233,10 +253,21 @@ function Capture:longestGesture(start, atRest)
         local name, reason = self.classify(stroke, self.context, self.scale, audit)
         audit.reason = reason
         firstAudit = firstAudit or audit
-        local isolated = #path.starts == 1 and atRest and not start.afterStroke
+        local isolated = #path.starts == 1 and atRest
+        if STRAIGHT[name] and start.afterCast then name, stroke, audit = self:withoutWristReset(start, ends[i], name, stroke, audit) end
         if name and (isolated or self:clearlyDrawn(name, audit)) then return name, stroke, ends[i], audit end
     end
     return nil, nil, nil, firstAudit
+end
+
+-- Turning the wrist back after a cast is not part of the next stroke.
+function Capture:withoutWristReset(start, finish, name, stroke, audit)
+    local launch = self.path:launch(start)
+    if not launch then return name, stroke, audit end
+    local trimmed, trimmedAudit = self.path:between(launch, finish), self:newAudit()
+    local trimmedName = self.classify(trimmed, self.context, self.scale, trimmedAudit)
+    if not trimmedName then return name, stroke, audit end
+    return trimmedName, trimmed, trimmedAudit
 end
 
 function Capture:clearlyDrawn(name, audit)
@@ -249,7 +280,7 @@ function Capture:mayGrow(name, stroke, moment)
     if moment == "corner" then
         return prefix.mayContinue(stroke, self.path.starts, self.path:last(), self.context, self.scale)
     end
-    if prefix.firstHalf(name, self.path:last(), self.context) and self.quiet < self:turnPause() then
+    if moment == "settling" and prefix.firstHalf(name, self.path:last(), self.context) and self.quiet < self:turnPause() then
         self.nextTry = self:turnPause()
         return true
     end
@@ -278,6 +309,7 @@ function Capture:accept(name, stroke, audit)
         return
     end
     self.lastCast = {from=stroke[1].wand, to=stroke[#stroke].wand, time=self.time}
+    stroke[#stroke].afterCast = true
     self:report(stroke, name, nil, audit)
     self.pending[#self.pending+1] = {name=name, time=stroke[#stroke].time}
 end
@@ -289,12 +321,20 @@ function Capture:returnsFromLastCast(stroke)
     if not last or stroke[1].time-last.time > RETURN.window then return false end
     local gesture, back = sub(last.to,last.from), sub(stroke[#stroke].wand,stroke[1].wand)
     local extent = length(gesture)
+    if length(back) < CAPTURE.movedDistance*2*self.scale then return self:turnsBack(last, stroke) end
     if extent < RETURN.minExtent*self.scale
         or dot(gesture,back) > -RETURN.opposition*extent*length(back) then return false end
     local fromStart = sub(stroke[#stroke].wand,last.from)
     local progress = dot(fromStart,gesture)/(extent*extent)
     local aside = math.sqrt(math.max(0,dot(fromStart,fromStart)-(progress*extent)^2))
     return progress > -RETURN.slack and progress < RETURN.progress and aside <= RETURN.slack*extent
+end
+
+-- The wrist only undoes the turn of the previous gesture.
+function Capture:turnsBack(last, stroke)
+    local turned = angle(forward(last.from),forward(last.to))
+    return turned >= FLOW.wristTurn
+        and angle(forward(last.from),forward(stroke[#stroke].wand)) <= RETURN.slack*turned
 end
 
 -- One cast per tick, in the order the gestures were drawn.

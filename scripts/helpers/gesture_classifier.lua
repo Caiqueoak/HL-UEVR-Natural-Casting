@@ -8,7 +8,8 @@ function M.classify(samples,context,scale,audit)
     if #samples<SHAPE.minSamples then return nil,"short" end
     scale=scale or 1
     local f=features.measure(samples,"wand",scale)
-    local o=features.measure(samples,"off",scale)
+    -- Only beast gestures use the free hand; its ends are enough for diagnostics.
+    local o=features.measure(context and context.beast and samples or {samples[1],samples[#samples]},"off",scale)
     local candidates=M.candidates(f,o,context or {},scale)
     local best,runnerUp=M.rank(candidates)
     if audit then

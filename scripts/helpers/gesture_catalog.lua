@@ -77,6 +77,7 @@ M.individual = {
         -- to minSpeed, so speed does not decide whether a movement is a gesture.
         settled={minSpeed=7, maxSpeed=28, peakFraction=0.23},
         endQuiet=0.10,
+        quietDecay=4,         -- how fast renewed motion cancels accumulated rest
         maxQuiet=0.24,        -- keep waiting this long for a longer gesture
         turnPause={share=0.25, max=0.45}, -- a slow two-part gesture also turns slowly
         sampleDistance=1.2,   -- closer samples replace each other
@@ -86,6 +87,7 @@ M.individual = {
     },
     -- Finding gestures inside a movement that does not pause.
     flow = {
+        wristTurn=0.47, wristTravel=6,          -- cocking the wrist before a snap
         cornerLeg=6, cornerCosine=0.5,          -- a sharp turn separates strokes
         stoppedDistance=1.0, stoppedTime=0.10, stoppedTurn=0.10, -- the hand stopped but still rotates
         minDistance=12, minEfficiency=0.80,     -- evidence required next to other motion

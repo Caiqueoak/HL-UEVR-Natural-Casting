@@ -39,6 +39,25 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(len(index["gestures"]), len(self.gestures))
             self.assertEqual(events[-1]["stage"], "published")
 
+    def test_gestures_chain_with_rt_held(self):
+        """Every ordered pair, the second starting where the first ended, 0.35 s apart."""
+        chained = [g for g in self.gestures if g.mode == "natural" and not g.context
+                   and g.group in ("Directional", "Shaped") and g.id != "natural/lumos"]
+        failed = [f"{a.title} > {b.title}: {outputs}" for a in chained for b in chained
+                  if (outputs := self.chain(a, b, 0.35)) != [a.expected, b.expected]]
+        # The rest are deliberate: moving straight back is a return, and down then up is Flipendo.
+        self.assertLessEqual(len(failed) / len(chained) ** 2, 0.07, "\n".join(failed))
+
+    def chain(self, first, second, gap):
+        end, start = first.wand[-1].pose, second.wand[0].pose
+        offset = {c: end[c] - start[c] for c in "xyz"}
+        begin = first.span[1] + gap
+        moved = [references.Key(k.time + begin, {**k.pose, **{c: k.pose[c] + offset[c] for c in "xyz"}}, k.stop) for k in second.wand]
+        both = references.Gesture("chain", "", "", "natural", "", "", "", wand=[*first.wand, *moved],
+                                  inputs=references.held(), span=(0, begin + second.span[1]))
+        frames = generate.build_frames(both, references.OFF_REST, with_return=False)
+        return [o["output"] for o in self.recognizer.play(both, frames)]
+
     def test_shown_frames_are_the_validated_frames(self):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
         shown = json.loads(json.dumps(generate.describe(self.recognizer, gesture, references.OFF_REST)))
