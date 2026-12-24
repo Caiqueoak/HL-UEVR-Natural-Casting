@@ -83,4 +83,42 @@ M.individual = {
     },
 }
 
+-- Gestures shared by the natural modes and the All-in-One slot strokes.
+M.shared = {
+    cooldowns = {
+        basic=0.20, slot1=0.15, slot2=0.15, slot3=0.15, slot4=0.15,
+        revelio=1, compass=1, lumos=0.35, ancient=0.40, throw=0.20,
+        crucio=0.50, imperio=0.50, avada=0.50,
+    },
+    tracking={maxJump=42, minHeadingCosine=0.985},
+    overhead={enter=20, stay=10},
+    -- Squared distance from the free hand to a point in front of the forehead.
+    protego={x=15, z=5, enterSquared=200, staySquared=400},
+    chestGrab={minX=-8, maxX=32, minZ=-62, maxZ=-27, minSide=4, maxSide=34},
+    hipZone={minSide=8, maxSide=70, minX=-25, maxX=42, minZ=-112, maxZ=-48},
+    dominance=1.5,            -- one axis against the sum of the other two
+    voteWindow=1,             -- both halves of a curse must land within this
+    curse={depthSpeed=100, pullSpeed=283, thrustSpeed=316, thrustMinTip=-0.30},
+    crucio={afterDepth=0.5, maxDepthSpeed=100, startSpeed=100, keepSpeed=80, maxStartSpeed=300},
+    ancient={armed=2, speed=math.sqrt(15)*100},
+    throw={minTip=0.50, maxPalm=-0.50, speed=math.sqrt(3)*100, thrustSpeed=316},
+    stroke={                  -- continuous trigger strokes (All-in-One)
+        window=0.30, minDuration=0.045, minDistance=8, minSpeed=65, minStraightness=0.72,
+        axisDominance=1.15, quietSpeed=35, quietTime=0.05, minAlignment=0.30,
+    },
+    slots={
+        explore={planeRatio=1.2, revelioTip=0.85, compassTip=-0.73},
+        slot1={maxTip=0.80},
+        slot2={minTip=0.32, maxTip=0.85, minPalm=0.30, forward=0.25, downward=-0.45},
+        slot3={minTip=-0.50, maxTip=0.80},
+        slot4={minTip=0.32, maxPalm=-0.30, backward=-0.35},
+    },
+    basic={
+        rearmDelay=0.18, window=0.22, minDuration=0.035,
+        minDrop=math.rad(18), minRate=math.rad(110), maxPitch=math.rad(30),
+        minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
+        recovery=math.rad(12), repeatDelay=0.20,
+    },
+}
+
 return M

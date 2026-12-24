@@ -4,11 +4,8 @@ local M = {}
 local Detector = {}
 Detector.__index = Detector
 
-local COOLDOWNS = {
-    basic=0.20, slot1=0.15, slot2=0.15, slot3=0.15, slot4=0.15,
-    revelio=1, compass=1, lumos=0.35, ancient=0.40, throw=0.20,
-    crucio=0.50, imperio=0.50, avada=0.50,
-}
+local catalog = require("helpers/gesture_catalog").shared
+local CHEST, HIP, STROKE, SLOT, BASIC = catalog.chestGrab, catalog.hipZone, catalog.stroke, catalog.slots, catalog.basic
 
 local function velocity(position, prior, dt)
     local x,y,z = (position.x-prior.x)/dt,(position.y-prior.y)/dt,(position.z-prior.z)/dt
@@ -16,20 +13,20 @@ local function velocity(position, prior, dt)
 end
 
 local function dominant(primary, second, third)
-    return math.abs(primary) > 1.5*(math.abs(second)+math.abs(third))
+    return math.abs(primary) > catalog.dominance*(math.abs(second)+math.abs(third))
 end
 
 function M.chestGrab(left)
-    if not left or left.x < -8 or left.x > 32 or left.z > -27 or left.z < -62 then return end
+    if not left or left.x < CHEST.minX or left.x > CHEST.maxX or left.z > CHEST.maxZ or left.z < CHEST.minZ then return end
     local side = math.abs(left.y)
-    if side >= 4 and side <= 34 then return left.y < 0 and "heal" or "selected" end
+    if side >= CHEST.minSide and side <= CHEST.maxSide then return left.y < 0 and "heal" or "selected" end
 end
 
 function M.hipZone(pose, wandOnRight)
     if not pose then return false end
     local side = wandOnRight and pose.y or -pose.y
-    return side >= 8 and side <= 70 and pose.x >= -25 and pose.x <= 42
-        and pose.z >= -112 and pose.z <= -48
+    return side >= HIP.minSide and side <= HIP.maxSide and pose.x >= HIP.minX and pose.x <= HIP.maxX
+        and pose.z >= HIP.minZ and pose.z <= HIP.maxZ
 end
 
 function M.new()
@@ -43,17 +40,18 @@ function Detector:reset()
     self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
     self.leftDepth,self.rightDepth,self.forehead = nil,nil,false
     self.rtHistory,self.rtStroke,self.rtEvidence,self.rtQuiet = nil,nil,nil,0
-    self.basicHistory,self.basicEvidence,self.basicBlockedUntil,self.basicLow = nil,nil,self.time+0.18,nil
+    self.basicHistory,self.basicEvidence,self.basicBlockedUntil,self.basicLow = nil,nil,self.time+BASIC.rearmDelay,nil
 end
 
 local function recent(time, event)
-    return event ~= nil and time-event <= 1
+    return event ~= nil and time-event <= catalog.voteWindow
 end
 
 function Detector:curse(inputs, right, left, wand, scale)
     local time = self.time
-    if math.abs(right.x) >= 100*scale then self.rightDepth = time end
-    if math.abs(left.x) >= 100*scale then self.leftDepth = time end
+    local curse, shake = catalog.curse, catalog.crucio
+    if math.abs(right.x) >= curse.depthSpeed*scale then self.rightDepth = time end
+    if math.abs(left.x) >= curse.depthSpeed*scale then self.leftDepth = time end
 
     -- Keep the last valid pull or thrust for one second, including after the
     -- first grip is released. Either hand can finish the pair.
@@ -61,12 +59,12 @@ function Detector:curse(inputs, right, left, wand, scale)
         if active and not self[key] then self.pending[key] = time end
         self[key] = active
     end
-    sample("leftBack", inputs.offGrip and left.x < 0 and left.speed >= 283*scale
+    sample("leftBack", inputs.offGrip and left.x < 0 and left.speed >= curse.pullSpeed*scale
         and dominant(left.x,left.y,left.z))
-    sample("rightBack", inputs.wandGrip and right.x < 0 and right.speed >= 316*scale
+    sample("rightBack", inputs.wandGrip and right.x < 0 and right.speed >= curse.thrustSpeed*scale
         and dominant(right.x,right.y,right.z))
-    sample("rightForward", inputs.wandGrip and right.x > 0 and right.speed >= 316*scale
-        and wand.fz > -0.30 and dominant(right.x,right.y,right.z))
+    sample("rightForward", inputs.wandGrip and right.x > 0 and right.speed >= curse.thrustSpeed*scale
+        and wand.fz > curse.thrustMinTip and dominant(right.x,right.y,right.z))
 
     local votes = self.pending
     for _, key in ipairs({"leftBack","rightBack","rightForward"}) do
@@ -81,10 +79,10 @@ function Detector:curse(inputs, right, left, wand, scale)
     -- A fast motion in depth belongs to a pull/thrust. Its deceleration
     -- should not start Crucio as the two controllers slow down.
     local function shaking(move, lastDepth, previous)
-        return (lastDepth == nil or time-lastDepth > 0.5)
-            and math.abs(move.x) < 100*scale
-            and move.speed >= (previous and 80 or 100)*scale
-            and (previous or move.speed < 300*scale)
+        return (lastDepth == nil or time-lastDepth > shake.afterDepth)
+            and math.abs(move.x) < shake.maxDepthSpeed*scale
+            and move.speed >= (previous and shake.keepSpeed or shake.startSpeed)*scale
+            and (previous or move.speed < shake.maxStartSpeed*scale)
     end
     self.leftShake = inputs.offGrip and shaking(left,self.leftDepth,self.leftShake)
     self.rightShake = inputs.wandGrip and shaking(right,self.rightDepth,self.rightShake)
@@ -97,11 +95,6 @@ end
 -- Rt gestures are recognized from a short rolling path, not from one fast
 -- frame or the position of an extended arm. A coherent suffix can match
 -- even if the earlier movement was unrelated.
-local RT_WINDOW = 0.30
-local RT_MIN_DURATION = 0.045
-local RT_MIN_DISTANCE = 8  -- centimetres
-local RT_MIN_SPEED = 65    -- centimetres per second
-
 local function direction(x, y, z)
     local length = math.sqrt(x*x+y*y+z*z)
     if length == 0 then return nil, 0 end
@@ -109,23 +102,25 @@ local function direction(x, y, z)
 end
 
 local function dominantAxis(primary, second, third)
-    return math.abs(primary) >= 1.15*math.max(math.abs(second),math.abs(third))
+    return math.abs(primary) >= STROKE.axisDominance*math.max(math.abs(second),math.abs(third))
 end
 
 local function classifyStroke(move, wand)
     local horizontal = math.sqrt(move.x^2+move.y^2)
     -- Steep wand orientation separates exploration sweeps from slot casts.
-    if horizontal >= math.abs(move.z)*1.2 and wand.fz >= 0.85 then return "revelio" end
-    if horizontal >= math.abs(move.z)*1.2 and wand.fz <= -0.73 then return "compass" end
-    if move.y > 0 and dominantAxis(move.y,move.x,move.z) and math.abs(wand.fz) < 0.80 then
+    local explore, slot2, slot3, slot4 = SLOT.explore, SLOT.slot2, SLOT.slot3, SLOT.slot4
+    local level = horizontal >= math.abs(move.z)*explore.planeRatio
+    if level and wand.fz >= explore.revelioTip then return "revelio" end
+    if level and wand.fz <= explore.compassTip then return "compass" end
+    if move.y > 0 and dominantAxis(move.y,move.x,move.z) and math.abs(wand.fz) < SLOT.slot1.maxTip then
         return "slot1"
     end
     -- Palm orientation distinguishes the angled push/pull from a straight
     -- thrust. Require compatible travel, not a precise wrist angle.
-    if wand.fz > 0.32 and wand.fz < 0.85 and wand.px > 0.30
-        and (move.x > 0.25 or move.z < -0.45) then return "slot2" end
-    if wand.fz > 0.32 and wand.px < -0.30 and move.x < -0.35 then return "slot4" end
-    if move.x > 0 and dominantAxis(move.x,move.y,move.z) and wand.fz > -0.50 and wand.fz < 0.80 then
+    if wand.fz > slot2.minTip and wand.fz < slot2.maxTip and wand.px > slot2.minPalm
+        and (move.x > slot2.forward or move.z < slot2.downward) then return "slot2" end
+    if wand.fz > slot4.minTip and wand.px < slot4.maxPalm and move.x < slot4.backward then return "slot4" end
+    if move.x > 0 and dominantAxis(move.x,move.y,move.z) and wand.fz > slot3.minTip and wand.fz < slot3.maxTip then
         return "slot3"
     end
 end
@@ -152,10 +147,10 @@ function Detector:recognizeRT(dt, wand, prior, move, scale, overhead)
             -- A short pause also ends it, but no pause is required.
             local aligned = travel and (travel.x*active.direction.x+travel.y*active.direction.y+travel.z*active.direction.z)
             local kind = travel and classifyStroke(travel,wand)
-            if move.speed < 35*scale then
+            if move.speed < STROKE.quietSpeed*scale then
                 self.rtQuiet = self.rtQuiet+dt
-                if self.rtQuiet < 0.05 then return active.action end
-            elseif aligned > 0.30 and (not kind or kind == active.action) then
+                if self.rtQuiet < STROKE.quietTime then return active.action end
+            elseif aligned > STROKE.minAlignment and (not kind or kind == active.action) then
                 self.rtQuiet = 0
                 return active.action
             end
@@ -166,7 +161,7 @@ function Detector:recognizeRT(dt, wand, prior, move, scale, overhead)
     local history = self.rtHistory or {{time=self.time-dt,pose=prior}}
     self.rtHistory = history
     history[#history+1] = {time=self.time,pose=wand}
-    while #history>1 and self.time-history[1].time>RT_WINDOW do
+    while #history>1 and self.time-history[1].time>STROKE.window do
         table.remove(history,1)
     end
     local distanceTraveled = 0
@@ -178,8 +173,9 @@ function Detector:recognizeRT(dt, wand, prior, move, scale, overhead)
         distanceTraveled = distanceTraveled+step
         local duration = self.time-history[i].time
         local axis, displacement = direction(wand.x-before.x,wand.y-before.y,wand.z-before.z)
-        if axis and duration >= RT_MIN_DURATION and displacement >= RT_MIN_DISTANCE*scale
-            and displacement/duration >= RT_MIN_SPEED*scale and displacement >= 0.72*distanceTraveled then
+        if axis and duration >= STROKE.minDuration and displacement >= STROKE.minDistance*scale
+            and displacement/duration >= STROKE.minSpeed*scale
+            and displacement >= STROKE.minStraightness*distanceTraveled then
             local action = classifyStroke(axis,wand)
             if action then
                 self.rtStroke = {action=action,direction=axis}
@@ -198,20 +194,20 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
     if inputs.wandTrigger or inputs.basicInhibited or inputs.offTrigger or inputs.wandGrip
         or inputs.offGrip or block or wand.visible == false or wand.z >= 0 then
         self.basicHistory,self.basicEvidence = nil,nil
-        self.basicBlockedUntil = self.time+0.18
+        self.basicBlockedUntil = self.time+BASIC.rearmDelay
         return
     end
     local pitch = math.asin(math.max(-1,math.min(1,wand.fz)))
     if self.basicLow then
         self.basicLow = math.min(self.basicLow,pitch)
-        if pitch-self.basicLow < math.rad(12) then return end
+        if pitch-self.basicLow < BASIC.recovery then return end
         self.basicLow = nil
     end
     if self.time < (self.basicBlockedUntil or 0) then return end
     local history = self.basicHistory or {}
     self.basicHistory = history
     history[#history+1] = {time=self.time,pose=wand}
-    while #history>1 and self.time-history[1].time>0.22 do table.remove(history,1) end
+    while #history>1 and self.time-history[1].time>BASIC.window do table.remove(history,1) end
     for i=#history-1,1,-1 do
         local first = history[i].pose
         local elapsed = self.time-history[i].time
@@ -219,13 +215,13 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
         local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
         local _, distance = direction(wand.x-first.x,wand.y-first.y,wand.z-first.z)
-        if elapsed >= 0.035 and drop >= math.rad(18) and drop/elapsed >= math.rad(110)
-            and pitch <= math.rad(30) and wand.fx > 0.20
-            and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(math.rad(35))
-            and distance <= 28*scale then
+        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and drop/elapsed >= BASIC.minRate
+            and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward
+            and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
+            and distance <= BASIC.maxTravel*scale then
             self.basicHistory = nil
             self.basicLow = pitch
-            self.basicBlockedUntil = self.time+0.20
+            self.basicBlockedUntil = self.time+BASIC.repeatDelay
             self.basicEvidence = string.format("downward wrist pitch=%.1fdeg duration=%.0fms hand=%.1fcm",
                 math.deg(drop),elapsed*1000,distance)
             return "basic"
@@ -242,34 +238,37 @@ function Detector:update(dt, inputs, wand, off, scale, heading, individual)
     self.pending = self.pending or {}
     local lastW,lastO,lastHeading = self.priorWand,self.priorOff,self.heading
     self.priorWand,self.priorOff,self.heading = wand,off,heading
-    local overhead = wand.z >= (self.above and 10 or 20)
-    if overhead and not self.above then self.armedUntil = self.time+2 end
+    local overhead = wand.z >= (self.above and catalog.overhead.stay or catalog.overhead.enter)
+    if overhead and not self.above then self.armedUntil = self.time+catalog.ancient.armed end
     self.above = overhead
     if not lastW then return nil,false end
 
     local right,left = velocity(wand,lastW,dt),velocity(off,lastO,dt)
-    if right.speed*dt > 42 or left.speed*dt > 42 or math.cos(heading-lastHeading) < 0.985 then
+    if right.speed*dt > catalog.tracking.maxJump or left.speed*dt > catalog.tracking.maxJump
+        or math.cos(heading-lastHeading) < catalog.tracking.minHeadingCosine then
         self:reset()
         return nil,false
     end
 
-    local foreheadDistance = (off.x-15)^2 + off.y^2 + (off.z-5)^2
-    local block = foreheadDistance < (self.forehead and 400 or 200)
+    local protego = catalog.protego
+    local foreheadDistance = (off.x-protego.x)^2 + off.y^2 + (off.z-protego.z)^2
+    local block = foreheadDistance < (self.forehead and protego.staySquared or protego.enterSquared)
         and not inputs.wandTrigger and not inputs.offTrigger
     self.forehead = block
 
     local action = self:curse(inputs,right,left,wand,scale)
     local depth = dominant(right.x,right.y,right.z)
-    local pull = wand.fz > 0.50 and wand.px < -0.50 and right.speed > math.sqrt(3)*100*scale
+    local throw = catalog.throw
+    local pull = wand.fz > throw.minTip and wand.px < throw.maxPalm and right.speed > throw.speed*scale
     if individual or not inputs.wandTrigger or action then self:clearRT() end
     if inputs.wandTrigger and not action then
         if not individual then action = self:recognizeRT(dt,wand,lastW,right,scale,overhead) end
     elseif inputs.wandGrip and not inputs.offGrip and not action then
-        if self.armedUntil and self.time <= self.armedUntil and right.z < 0 and right.speed >= math.sqrt(15)*100*scale
+        if self.armedUntil and self.time <= self.armedUntil and right.z < 0 and right.speed >= catalog.ancient.speed*scale
             and dominant(right.z,right.x,right.y) then
             self.armedUntil = nil
             action = "ancient"
-        elseif pull and not (depth and right.speed >= 316*scale) then
+        elseif pull and not (depth and right.speed >= throw.thrustSpeed*scale) then
             action = "throw"
         end
     end
@@ -279,7 +278,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading, individual)
     local entered = action and action ~= self.lastAction
     self.lastAction = action
     if entered and self.time >= (self.cooldown[action] or 0) then
-        self.cooldown[action] = self.time+COOLDOWNS[action]
+        self.cooldown[action] = self.time+catalog.cooldowns[action]
         return action,block
     end
     return nil,block
