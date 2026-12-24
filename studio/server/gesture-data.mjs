@@ -1,0 +1,118 @@
+// Serves the generated gesture data and rebuilds it when the Lua rules or the
+// reference motions change. Only one generator runs at a time.
+import { spawn } from 'node:child_process';
+import { createReadStream, existsSync } from 'node:fs';
+import { basename, extname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const STUDIO = fileURLToPath(new URL('..', import.meta.url));
+const GENERATOR = resolve(STUDIO, 'generator');
+const RULES = resolve(STUDIO, '../scripts/helpers');
+const DATA = resolve(STUDIO, 'data');
+const DEBOUNCE_MS = 400;
+
+export function gestureData() {
+  return {
+    name: 'gesture-data',
+    configureServer(server) {
+      const generation = createGeneration(status => server.ws.send('studio:status', status));
+      let timer;
+
+      server.middlewares.use('/data', (request, response) => serveData(request, response));
+      server.ws.on('studio:hello', (_, client) => client.send('studio:status', generation.status));
+      server.ws.on('studio:selected', ({ id }) => generation.prefer(id));
+      server.watcher.add([RULES, GENERATOR]);
+      server.watcher.on('all', (_, file) => {
+        if (!isDefinition(file)) return;
+        clearTimeout(timer);
+        timer = setTimeout(generation.restart, DEBOUNCE_MS);
+      });
+      server.httpServer?.once('close', () => { clearTimeout(timer); generation.stop(); });
+      generation.restart();
+    },
+  };
+}
+
+function isDefinition(file) {
+  const path = resolve(file);
+  const inside = folder => !relative(folder, path).startsWith('..');
+  return (inside(RULES) && extname(path) === '.lua') || (inside(GENERATOR) && ['.lua', '.py'].includes(extname(path)));
+}
+
+function serveData(request, response) {
+  const file = resolve(DATA, basename(new URL(request.url, 'http://studio').pathname));
+  if (extname(file) !== '.json' || !existsSync(file)) {
+    response.statusCode = 404;
+    response.end();
+    return;
+  }
+  response.setHeader('Content-Type', 'application/json');
+  response.setHeader('Cache-Control', 'no-store');
+  createReadStream(file).pipe(response);
+}
+
+function createGeneration(publish) {
+  let child, again = false, stopped = false, preferred, lastError = '';
+  const generation = { status: { stage: 'starting' }, restart, stop, prefer: id => { preferred = id; } };
+
+  function setStatus(status) {
+    generation.status = status;
+    publish(status);
+  }
+
+  // A change during a run cancels it; the next run starts after it has exited.
+  function restart() {
+    if (stopped) return;
+    if (child) { again = true; child.kill(); return; }
+    start();
+  }
+
+  function start() {
+    lastError = '';
+    setStatus({ stage: 'starting' });
+    const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+    const args = ['-u', '-B', resolve(GENERATOR, 'generate.py'), ...(preferred ? ['--first', preferred] : [])];
+    child = spawn(python, args, { cwd: STUDIO, windowsHide: true });
+    readLines(child.stdout, line => {
+      const status = parse(line);
+      if (status?.stage === 'error') lastError = status.message;
+      else if (status) setStatus(status);
+    });
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
+    child.once('error', error => finish(`Could not start ${python}: ${error.message}`));
+    child.once('close', code => finish(code === 0 ? '' : lastError || stderr.trim() || `The generator stopped with code ${code}`));
+  }
+
+  function finish(error) {
+    if (!child) return;
+    child = undefined;
+    if (stopped) return;
+    if (again) { again = false; start(); return; }
+    if (error) {
+      console.error(`[studio] ${error}`);
+      setStatus({ stage: 'error', message: error });
+    }
+  }
+
+  function stop() {
+    stopped = true;
+    child?.kill();
+  }
+
+  return generation;
+}
+
+function readLines(stream, onLine) {
+  let buffer = '';
+  stream.on('data', chunk => {
+    buffer += chunk;
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    lines.filter(Boolean).forEach(onLine);
+  });
+}
+
+function parse(line) {
+  try { return JSON.parse(line); } catch { return undefined; }
+}

@@ -1,1 +1,37 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Natural Casting Studio</title><style>*{box-sizing:border-box}body{margin:0;background:#10141c;color:#e2e8f0;font:14px system-ui}header{padding:16px 24px;border-bottom:1px solid #334155}h1{font-size:22px;margin:0}main{display:flex;height:calc(100vh - 65px)}#viewport{flex:1;min-width:0}aside{width:310px;padding:20px;background:#18202c;overflow:auto}button,select{background:#334155;color:white;border:0;padding:9px;border-radius:5px;cursor:pointer}input[type=range]{width:100%}p{line-height:1.5}label{display:block;margin:8px 0}small{color:#94a3b8}</style></head><body><header><h1>Natural Casting Studio</h1></header><main><div id="viewport"></div><aside><h2>Transformation</h2><p style="color:#4ade80">Classifier validated at 30, 72, 120 Hz</p><p>25 cm push · 60° twist · 650 ms reference</p><button id="play">Pause</button> <button id="reset">Restart</button> <select id="speed"><option value=".1">0.1x</option><option value=".25" selected>0.25x</option><option value="1">1x</option></select><input id="timeline" type="range" min="0" value="0"><p id="metrics"></p><hr><h3>Sampled margins</h3><label><input id="accepted" type="checkbox" checked> Accepted endpoints</label><label><input id="rejected" type="checkbox"> Rejected endpoints</label><label><input id="angular" type="checkbox"> Angular tolerance</label><p id="counts"></p><hr><button id="front">Front</button> <button id="side">Side</button> <button id="top">Top</button><p><button id="zoom">Hand close-up</button></p><p style="color:#fbbf24">Yellow: palm normal</p><p style="color:#60a5fa">Blue: trajectory / wand direction</p><small>Sampled classifier results, not full capture validation. Body and hand anatomy are estimated.</small></aside></main><script type="module" src="/scene.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Natural Casting Studio</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <nav id="library" aria-label="Gestures">
+    <h1>Natural Casting Studio</h1>
+    <div class="segmented" id="mode" role="group" aria-label="Casting mode">
+      <button data-mode="natural">Natural</button><button data-mode="slots">All-in-One</button>
+    </div>
+    <div id="gestures"></div>
+    <p class="quiet">HL_UEVR Glyph and voice casting use other recognizers and are not shown.</p>
+  </nav>
+  <main>
+    <div id="viewport"></div>
+    <div id="status" role="status"></div>
+    <div id="views" role="group" aria-label="Camera">
+      <button data-view="orbit">3D</button><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="top">Top</button>
+      <button data-hand="wand">Wand hand</button><button data-hand="off">Free hand</button>
+    </div>
+    <div id="transport">
+      <button id="play">Pause</button><button id="replay">Replay</button>
+      <input id="timeline" type="range" min="0" step="1" aria-label="Time">
+      <output id="clock"></output>
+      <select id="speed" aria-label="Speed"><option>0.1</option><option>0.25</option><option selected>0.5</option><option>1</option></select>
+      <label><input id="loop" type="checkbox" checked> Loop</label>
+      <label><input id="lefty" type="checkbox"> Left-handed</label>
+    </div>
+  </main>
+  <aside id="details" aria-label="Gesture details"></aside>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

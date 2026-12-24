@@ -1,0 +1,86 @@
+"""Check the Studio's reference motions and data generation against the shipped rules."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "studio" / "generator"))
+import generate
+import references
+
+
+def quietly(run, *args, **options):
+    with contextlib.redirect_stdout(io.StringIO()) as output:
+        result = run(*args, **options)
+    return result, [json.loads(line) for line in output.getvalue().splitlines()]
+
+
+class StudioTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.recognizer = generate.Recognizer()
+        cls.gestures = references.references(cls.recognizer.catalog)
+
+    def test_every_catalog_action_has_a_reference(self):
+        catalog = self.recognizer.catalog
+        names = {g.id.split("/")[1] for g in self.gestures}
+        features = {"wristTwist", "roomDismiss", "offhand"}  # shared rule parts, not spells
+        self.assertEqual(set(catalog["individual"]["spells"]) - features - names, set())
+        self.assertEqual(set(catalog["shared"]["cooldowns"]) - names, set())
+
+    def test_references_cast_only_their_spell(self):
+        with TemporaryDirectory() as folder:
+            index, events = quietly(generate.generate, False, Path(folder))
+            self.assertEqual([g["id"] for g in index["gestures"] if not g["passed"]], [])
+            self.assertEqual(len(index["gestures"]), len(self.gestures))
+            self.assertEqual(events[-1]["stage"], "published")
+
+    def test_shown_frames_are_the_validated_frames(self):
+        gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
+        shown = json.loads(json.dumps(generate.describe(self.recognizer, gesture, references.OFF_REST)))
+        clip = shown["clips"]["right"]
+        frames = [{**f, "wand": f["wand"], "off": f["off"]} for f in clip["frames"]]
+        self.assertEqual(self.recognizer.play(gesture, frames), clip["casts"])
+
+    def test_axes_match_the_adapter(self):
+        """Forward, outward and up in a reference reach the rules with the same meaning."""
+        pose = dict(references.WAND_REST, pitch=30, yaw=20, roll=90)
+        read = self.recognizer.lua.execute('''
+            local pose, Handed = require("helpers/gesture_pose"), {Left=0, Right=1}
+            return function(right, left, head)
+                local by = {[0]=left, [1]=right, [2]=head}
+                local function v(t) return {X=t[1], Y=t[2], Z=t[3]} end
+                return (pose.readPose({
+                    getControllerLocation=function(i) return v(by[i].location) end,
+                    getControllerDirection=function(i) return v(by[i].direction) end,
+                    getControllerRightVector=function(i) return v(by[i].right) end,
+                }, {isControllerTracked=function() return true end}, Handed.Right))
+            end''')
+        table = self.recognizer.table
+        head = dict(location=generate.HEAD, direction=(1, 0, 0), right=(0, 1, 0))
+        wand = read(table(generate.controller(pose, True)), table(generate.controller(references.OFF_REST, False)), table(head))
+        for axis in "xyz":
+            self.assertAlmostEqual(wand[axis], pose[axis])
+        self.assertGreater(wand.fz, 0.4, "a raised tip points up")
+        self.assertGreater(wand.fy, 0.2, "an outward tip points right on the right hand")
+        self.assertGreater(wand.pz, 0.8, "roll 90 turns the palm up")
+
+    def test_a_failed_run_keeps_the_last_data(self):
+        with TemporaryDirectory() as folder:
+            index = Path(folder) / "index.json"
+            index.write_text('{"source":"old","complete":true,"gestures":[]}', encoding="utf-8")
+            with mock.patch.object(generate, "Recognizer", side_effect=RuntimeError("broken rule")), \
+                    mock.patch.object(sys, "argv", ["generate.py", "--output", folder]), \
+                    mock.patch.object(generate, "yield_to_other_programs"):
+                code, events = quietly(generate.main)
+            self.assertEqual(code, 1)
+            self.assertEqual(events[-1], {"stage": "error", "message": "RuntimeError: broken rule"})
+            self.assertEqual(json.loads(index.read_text(encoding="utf-8"))["source"], "old")
+
+
+if __name__ == "__main__":
+    unittest.main()

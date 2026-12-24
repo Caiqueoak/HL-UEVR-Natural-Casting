@@ -31,6 +31,7 @@ sim_input_bridge_UE.dll
 node_modules/
 /studio/dist/
 /studio/release/
+/studio/data/
 /studio/.gesture-cache
 /studio/.npm-cache
 /studio-backup-*/
