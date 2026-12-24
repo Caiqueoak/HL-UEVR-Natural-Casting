@@ -74,16 +74,13 @@ check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0
 
 -- Individual capture --------------------------------------------------------
 
-local function timeoutFrame()
-    local capture, rest = individual.new(), pose(30,0,-30)
-    capture:update(0.004, {}, rest, IDLE_OFFHAND, 0, true, 1, {})
-    for frame = 1, 700 do
-        local sweep = pose(30, 15*math.sin(frame*0.1), -30)
-        local _, reason = capture:update(0.004, {wandTrigger=true}, sweep, IDLE_OFFHAND, 0, true, 1, {})
-        if reason == "stroke timeout" then return frame end
-    end
+-- Endless movement keeps a bounded path instead of growing or timing out.
+local function longestPath()
+    local path = require("helpers/gesture_path").new({wand=pose(0,0,0), off=IDLE_OFFHAND, time=0}, 1)
+    for i = 1, 700 do path:append({wand=pose(i,0,0), off=IDLE_OFFHAND, time=i*0.01}, false) end
+    return #path.samples
 end
-check("capture.maxSamples", timeoutFrame(), 502)
+check("capture.maxSamples", longestPath(), 110)
 
 -- Shared detector -----------------------------------------------------------
 

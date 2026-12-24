@@ -1,114 +1,319 @@
-local CAPTURE = require("helpers/gesture_catalog").individual.capture
+-- Finds gestures while RT is held. The trigger only arms the capture: a pause,
+-- a sharp turn, a closed loop or a stopped hand ends a stroke.
+local catalog = require("helpers/gesture_catalog").individual
 local pose = require("helpers/gesture_pose")
+local pathOf = require("helpers/gesture_path")
+local prefix = require("helpers/gesture_prefix")
 local V = require("helpers/gesture_vector")
-local vec,sub,dot,length,angle,forward,palm = V.vec,V.sub,V.dot,V.length,V.angle,V.forward,V.palm
+local CAPTURE, FLOW, RETURN = catalog.capture, catalog.flow, catalog.returnStroke
+local sub, dot, length, angle, forward, palm = V.sub, V.dot, V.length, V.angle, V.forward, V.palm
+local LOOPS = {revelio=true, compass=true, Spell_Reparo=true}
+-- Gestures drawn as one straight line. Next to other motion they need more evidence.
+local STRAIGHT = {Spell_Accio=true, Spell_Depulso=true, Spell_TransformationOverland=true, Spell_Levioso=true,
+    Spell_Descendo=true, Spell_Diffindo=true, Spell_Expelliarmus=true, Spell_Expulso=true, Spell_Incendio=true,
+    Spell_Glacius=true, Spell_Disillusionment=true}
 local M = {}
 
--- RT arms the detector; movement, not trigger release, delimits a stroke.
-local function changed(a,b,scale)
-    return length(sub(a,b))>=CAPTURE.movedDistance*scale
-        or dot(vec(a.fx,a.fy,a.fz),vec(b.fx,b.fy,b.fz))<CAPTURE.movedOrientationCosine
-        or dot(vec(a.px,a.py,a.pz),vec(b.px,b.py,b.pz))<CAPTURE.movedOrientationCosine
+local function changed(a, b, scale)
+    return length(sub(a,b)) >= CAPTURE.movedDistance*scale
+        or dot(forward(a),forward(b)) < CAPTURE.movedOrientationCosine
+        or dot(palm(a),palm(b)) < CAPTURE.movedOrientationCosine
 end
 
-function M.new(classify,onTrace)
-    local capture={waiting=true}
-    function capture:report(result,reason,audit)
-        if self.samples and onTrace and (self.moving or result) then
-            onTrace({samples=self.samples,result=result or "",reason=reason or "recognized",
-                context=self.context,scale=self.scale,rightHand=self.rightHand,audit=audit or {}})
-        end
-    end
-    function capture:reset(reason)
-        if reason then self:report(nil,reason) end
-        self.samples,self.heading,self.time,self.used=nil,nil,0,false
-        self.moving,self.anchor,self.quiet=false,nil,0
-        self.triggerDown=false
-        self.speedWindow={}; self.peakSpeed=0
-        self.waiting=true
-    end
-    function capture:update(dt,inputs,wand,off,heading,rightHand,scale,context)
-        if not inputs or not wand or not off or heading==nil then self:reset("tracking lost"); return end
-        local solo=inputs.wandTrigger and not inputs.offTrigger and not inputs.wandGrip and not inputs.offGrip
-        if not solo then
-            self:reset(inputs.wandTrigger and "competing input" or "trigger released before completion")
-            self.waiting=inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip
-            return
-        end
-        if self.waiting then return end
-        local pressed=not self.triggerDown
-        self.triggerDown=true
-        self.heading=self.heading or heading
-        self.time=self.time+dt
-        self.context,self.scale,self.rightHand=context,scale,rightHand
-        local mirror=rightHand and 1 or -1
-        local p=pose.inStrokeFrame(wand,heading,self.heading,mirror)
-        local o=pose.inStrokeFrame(off,heading,self.heading,mirror)
-        local sample={wand=p,off=o,time=self.time}
-        local prior=self.samples and self.samples[#self.samples]
-        if prior and (length(sub(p,prior.wand))>CAPTURE.trackingJump or (context.beast and length(sub(o,prior.off))>CAPTURE.trackingJump)) then
-            self:reset("tracking jump"); return nil,"tracking jump"
-        end
-        if not self.anchor then self.anchor=sample end
-        -- Compare over a short time window, not one frame. A broad
-        -- deceleration gate tolerates controller drift and continued aiming.
-        local window=self.speedWindow
-        window[#window+1]=sample
-        while #window>2 and sample.time-window[2].time>=CAPTURE.speedWindow do table.remove(window,1) end
-        local first=window[1]
-        local function equivalentSpeed(a,b)
-            local elapsed=math.max(sample.time-first.time,0.001)
-            return math.max(length(sub(a,b)),CAPTURE.angleToDistance*angle(forward(a),forward(b)),
-                CAPTURE.angleToDistance*angle(palm(a),palm(b)))/elapsed
-        end
-        local speed=equivalentSpeed(p,first.wand)
-        if context.beast then speed=math.max(speed,equivalentSpeed(o,first.off)) end
-        local moved=changed(p,self.anchor.wand,scale) or
-            (context.beast and changed(o,self.anchor.off,scale))
-        if moved then self.anchor=sample end
-        if moved or self.moving then self.peakSpeed=math.max(self.peakSpeed,speed) end
-        local limit=CAPTURE.settled
-        local settled=speed<=math.max(limit.minSpeed*scale,
-            math.min(limit.maxSpeed*scale,self.peakSpeed*limit.peakFraction))
-        if settled then self.quiet=self.quiet+dt else self.quiet=0 end
+local Capture = {}
+Capture.__index = Capture
 
-        if self.used then
-            -- A settled hand rearms without requiring a new trigger press.
-            if self.quiet>=CAPTURE.rearmQuiet then
-                self.used=false; self.peakSpeed=0
-                self.samples={sample}; self.anchor=sample
-            end
-            return
-        end
-        self.samples=self.samples or {sample}
-        if pressed and p.z>=CAPTURE.overheadHeight then
-            self:report("lumos")
-            self.used=true; self.samples=nil; self.quiet=0
-            return "lumos"
-        end
-        if not self.moving and not moved then
-            self.samples={sample}; return
-        end
-        self.moving=true
-        self.samples[#self.samples+1]=sample
-        local duration=self.time-self.samples[1].time
-        if duration>CAPTURE.maxDuration or #self.samples>CAPTURE.maxSamples then
-            self:report(nil,"stroke timeout")
-            self.samples=nil; self.moving=false; self.used=true; self.quiet=0
-            return nil,"stroke timeout"
-        end
-        if self.quiet>=CAPTURE.endQuiet and #self.samples>=CAPTURE.minSamples then
-            local audit={peakSpeed=self.peakSpeed,endSpeed=speed,quiet=self.quiet}
-            local action,reason=classify(self.samples,context,scale,onTrace and audit or nil)
-            -- Stationary wrist poses may need a longer dwell (Arresto).
-            if not action and self.quiet<CAPTURE.maxQuiet then return end
-            self:report(action,reason,audit)
-            self.samples=nil; self.moving=false; self.used=true; self.quiet=0
-            return action,reason
-        end
-    end
+function M.new(classify, onTrace)
+    local capture = setmetatable({classify=classify, onTrace=onTrace}, Capture)
     capture:reset()
     return capture
+end
+
+function Capture:update(dt, inputs, wand, off, heading, rightHand, scale, context)
+    if not inputs or not wand or not off or heading == nil then self:reset("tracking lost"); return end
+    if not self:armed(inputs) then return end
+    local pressed = not self.triggerDown
+    self.triggerDown = true
+    self.time = self.time+dt
+    self.context, self.scale, self.rightHand = context, scale, rightHand
+    self.heading = self.heading or heading
+    if not self.moving and math.abs(heading-self.heading) > CAPTURE.headingRebase then
+        self.heading, self.path = heading, nil
+    end
+    local sample = self:sample(wand, off, heading)
+    if self.path and self:jumped(sample) then
+        self:reset("tracking jump")
+        return nil, "tracking jump"
+    end
+    if pressed and sample.wand.z >= CAPTURE.overheadHeight then return self:castLumos(sample) end
+    return self:follow(dt, sample)
+end
+
+function Capture:reset(reason)
+    if reason and self.path and self.moving then self:report(self.path.samples, nil, reason) end
+    self.path, self.heading, self.time = nil, nil, 0
+    self.moving, self.triggerDown, self.waiting = false, false, true
+    self.pending, self.lastCast, self.ignoreUntil = {}, nil, nil
+end
+
+-- A competing input must be released before RT captures again.
+function Capture:armed(inputs)
+    if inputs.wandTrigger and not (inputs.offTrigger or inputs.wandGrip or inputs.offGrip) then return not self.waiting end
+    self:reset(inputs.wandTrigger and "competing input" or "trigger released before completion")
+    self.waiting = inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip
+    return false
+end
+
+function Capture:sample(wand, off, heading)
+    local mirror = self.rightHand and 1 or -1
+    return {wand=pose.inStrokeFrame(wand, heading, self.heading, mirror),
+        off=pose.inStrokeFrame(off, heading, self.heading, mirror), time=self.time}
+end
+
+function Capture:jumped(sample)
+    local prior = self.path:last()
+    return length(sub(sample.wand,prior.wand)) > CAPTURE.trackingJump
+        or self.context.beast and length(sub(sample.off,prior.off)) > CAPTURE.trackingJump
+end
+
+-- Lumos needs a new press above the head; the raised hand then starts from rest.
+function Capture:castLumos(sample)
+    self:report({sample}, "lumos")
+    self:startPath(sample)
+    return "lumos"
+end
+
+function Capture:startPath(sample)
+    self.path = pathOf.new(sample, self.scale)
+    self.anchor, self.moving = sample, false
+    self.quiet, self.peakSpeed, self.speedWindow, self.nextTry = 0, 0, {sample}, CAPTURE.endQuiet
+end
+
+function Capture:follow(dt, sample)
+    if not self.path then self:startPath(sample) end
+    self:measureRest(dt, sample)
+    if not self.moving then
+        self:startPathAtRest(sample)
+        return self:nextCast()
+    end
+    local grew = self.path:append(sample, self.context.beast)
+    if self:ignoring(sample) then return self:nextCast() end
+    if grew then self:splitStrokes() end
+    if self.moving and self.quiet >= CAPTURE.endQuiet then self:endOfMovement() end
+    return self:nextCast()
+end
+
+-- Speed is compared over a short window, relative to the stroke's own peak, so
+-- controller drift and continued aiming still count as rest.
+function Capture:measureRest(dt, sample)
+    local window, beast = self.speedWindow, self.context.beast
+    window[#window+1] = sample
+    while #window > 2 and sample.time-window[2].time >= CAPTURE.speedWindow do table.remove(window, 1) end
+    local first = window[1]
+    local elapsed = math.max(sample.time-first.time, 0.001)
+    local function speedOf(hand)
+        local a, b = sample[hand], first[hand]
+        return math.max(length(sub(a,b)), CAPTURE.angleToDistance*angle(forward(a),forward(b)),
+            CAPTURE.angleToDistance*angle(palm(a),palm(b)))/elapsed
+    end
+    local speed = math.max(speedOf("wand"), beast and speedOf("off") or 0)
+    if changed(sample.wand, self.anchor.wand, self.scale) or beast and changed(sample.off, self.anchor.off, self.scale) then
+        self.moving = true
+    end
+    if self.moving then self.peakSpeed = math.max(self.peakSpeed, speed) end
+    local limit = CAPTURE.settled
+    local still = speed <= math.max(limit.minSpeed*self.scale, math.min(limit.maxSpeed*self.scale, self.peakSpeed*limit.peakFraction))
+    self.quiet = still and self.quiet+dt or 0
+    if not still then self.nextTry = CAPTURE.endQuiet end
+    self.speed = speed
+end
+
+function Capture:startPathAtRest(sample)
+    self.path = pathOf.new(sample, self.scale)
+end
+
+-- The rest of a circle that was already recognized is not a new stroke.
+function Capture:ignoring(sample)
+    local limit = self.ignoreUntil
+    if not limit then return false end
+    if self.quiet >= CAPTURE.endQuiet or self.path:last().travel >= limit then
+        self.ignoreUntil = nil
+        self:startPath(sample)
+    end
+    return true
+end
+
+function Capture:splitStrokes()
+    local loopStart = self.path:findLoop()
+    if loopStart and self:closeLoop(loopStart) then return end
+    local corner = self.path:findCorner()
+    if corner then
+        table.insert(self.path.starts, corner)
+        self:resolve("corner")
+        return
+    end
+    local stop = self.path:findStop()
+    if stop then
+        table.insert(self.path.starts, stop)
+        self:resolve("stop")
+    end
+end
+
+function Capture:closeLoop(start)
+    local stroke = self.path:between(start, self.path:last())
+    local audit = self:newAudit()
+    local name = self.classify(stroke, self.context, self.scale, audit)
+    if not LOOPS[name] then return false end
+    self:accept(name, stroke, audit)
+    self:startPath(self.path:last())
+    self.moving, self.ignoreUntil = true, FLOW.loop.ignoreAfter*self.scale
+    return true
+end
+
+-- First try as soon as the hand settles; then allow a held pose to complete.
+function Capture:endOfMovement()
+    if self.quiet >= math.max(CAPTURE.maxQuiet, self:turnPause()) then
+        self:resolve("end")
+        self:startPath(self.path:last())
+    elseif self.quiet >= self.nextTry then
+        self.nextTry = math.huge
+        self:resolve("settling")
+        if not self.path.starts[1] then self:startPath(self.path:last()) end
+    end
+end
+
+-- The hand slows down between the halves of a slowly drawn gesture.
+function Capture:turnPause()
+    local start = self.path.starts[1]
+    local duration = self.time-self.quiet-(start and start.time or self.time)
+    return math.min(CAPTURE.turnPause.max, CAPTURE.turnPause.share*duration)
+end
+
+-- Names the pending strokes in order. The longest movement from each start
+-- wins, so a gesture made of two strokes is not cast as two shorter ones.
+function Capture:resolve(moment)
+    local path = self.path
+    local starts, atRest = path.starts, moment == "end" or moment == "settling"
+    if moment == "corner" and prefix.mayCloseLoop(starts, path:last()) then return end
+    while starts[1] do
+        local start = starts[1]
+        local name, stroke, finish, audit = self:longestGesture(start, atRest)
+        local newest = finish == (atRest and path:last() or starts[#starts])
+        if name and newest and self:mayGrow(name, stroke, moment) then return end
+        if name then
+            self:accept(name, stroke, audit)
+            if finish == path:last() then path.starts = {}; return end
+            path:restartAt(finish)
+        elseif not atRest then
+            if #starts < 2 or self:mayGrow(nil, path:between(start, starts[#starts]), moment) then return end
+            path:restartAt(self:cleanStart(start, starts[2]))
+        elseif moment == "settling" then
+            return
+        else
+            if #starts == 1 then self:finishUnmatched(start, audit); return end
+            path:restartAt(self:cleanStart(start, starts[2]))
+        end
+        starts = path.starts
+    end
+end
+
+-- Drops unrelated motion from the start of a stroke, or the stroke itself.
+function Capture:cleanStart(start, corner)
+    local tail = self.path:straightTail(corner)
+    return tail and tail.time > start.time and tail or corner
+end
+
+function Capture:longestGesture(start, atRest)
+    local path = self.path
+    local ends = {table.unpack(path.starts, 2)}
+    if atRest then ends[#ends+1] = path:last() end
+    local firstAudit
+    for i = #ends, 1, -1 do
+        local stroke, audit = path:between(start, ends[i]), self:newAudit()
+        local name, reason = self.classify(stroke, self.context, self.scale, audit)
+        audit.reason = reason
+        firstAudit = firstAudit or audit
+        local isolated = #path.starts == 1 and atRest and not start.afterStroke
+        if name and (isolated or self:clearlyDrawn(name, audit)) then return name, stroke, ends[i], audit end
+    end
+    return nil, nil, nil, firstAudit
+end
+
+function Capture:clearlyDrawn(name, audit)
+    local f = audit.features
+    return not STRAIGHT[name] or f.dist >= FLOW.minDistance*self.scale and f.efficiency >= FLOW.minEfficiency
+end
+
+function Capture:mayGrow(name, stroke, moment)
+    if moment == "end" then return false end
+    if moment == "corner" then
+        return prefix.mayContinue(stroke, self.path.starts, self.path:last(), self.context, self.scale)
+    end
+    if prefix.firstHalf(name, self.path:last(), self.context) and self.quiet < self:turnPause() then
+        self.nextTry = self:turnPause()
+        return true
+    end
+    return name ~= nil and prefix.twisting(name, self.path:between(self.path.starts[1], self.path:last()), self.scale)
+end
+
+-- Nothing matched as a whole: a clear straight end may follow unrelated motion.
+function Capture:finishUnmatched(start, audit)
+    local tail = self.path:straightTail(self.path:last())
+    if tail and tail.time > start.time then
+        local stroke, tailAudit = self.path:between(tail, self.path:last()), self:newAudit()
+        local name = self.classify(stroke, self.context, self.scale, tailAudit)
+        if STRAIGHT[name] and self:clearlyDrawn(name, tailAudit) then
+            self:accept(name, stroke, tailAudit)
+            return
+        end
+    end
+    self:report(self.path.samples, nil, audit and audit.reason or "no match", audit)
+    self.pending[#self.pending+1] = {rejected=audit and audit.reason or "no match", time=self.time}
+end
+
+function Capture:accept(name, stroke, audit)
+    if self:returnsFromLastCast(stroke) then
+        self.lastCast = nil
+        self:report(stroke, nil, "return stroke", audit)
+        return
+    end
+    self.lastCast = {from=stroke[1].wand, to=stroke[#stroke].wand, time=self.time}
+    self:report(stroke, name, nil, audit)
+    self.pending[#self.pending+1] = {name=name, time=stroke[#stroke].time}
+end
+
+-- True when the hand goes straight back over the previous gesture. A pull that
+-- starts after a longer rest, or continues past the start, is deliberate.
+function Capture:returnsFromLastCast(stroke)
+    local last = self.lastCast
+    if not last or stroke[1].time-last.time > RETURN.window then return false end
+    local gesture, back = sub(last.to,last.from), sub(stroke[#stroke].wand,stroke[1].wand)
+    local extent = length(gesture)
+    if extent < RETURN.minExtent*self.scale
+        or dot(gesture,back) > -RETURN.opposition*extent*length(back) then return false end
+    local fromStart = sub(stroke[#stroke].wand,last.from)
+    local progress = dot(fromStart,gesture)/(extent*extent)
+    local aside = math.sqrt(math.max(0,dot(fromStart,fromStart)-(progress*extent)^2))
+    return progress > -RETURN.slack and progress < RETURN.progress and aside <= RETURN.slack*extent
+end
+
+-- One cast per tick, in the order the gestures were drawn.
+function Capture:nextCast()
+    while self.pending[1] do
+        local cast = table.remove(self.pending, 1)
+        if cast.rejected then return nil, cast.rejected end
+        if self.time-cast.time <= FLOW.maxAge then return cast.name end
+    end
+end
+
+function Capture:newAudit()
+    return {peakSpeed=self.peakSpeed, endSpeed=self.speed, quiet=self.quiet}
+end
+
+function Capture:report(samples, result, reason, audit)
+    if not self.onTrace then return end
+    self.onTrace({samples=samples, result=result or "", reason=reason or "recognized", context=self.context,
+        scale=self.scale, rightHand=self.rightHand, audit=audit or {}})
 end
 
 return M

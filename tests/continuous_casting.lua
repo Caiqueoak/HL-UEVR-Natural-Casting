@@ -1,0 +1,118 @@
+-- Continuous Natural Spellcasting while RT stays held: consecutive, embedded,
+-- slow and prefix-sharing gestures. Poses use the adapter's palm convention
+-- (the right palm faces left when the controller is level).
+local individual = require("helpers/individual_casting")
+
+local OFF = {x=35,y=-25,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
+local RATES = {30, 72, 120}
+
+local function pose(s)
+    local p, r = math.rad(s.pitch), math.rad(s.roll)
+    return {x=s.x, y=s.y, z=s.z, fx=math.cos(p), fy=0, fz=math.sin(p),
+        px=-math.sin(p)*math.sin(r), py=-math.cos(r), pz=math.cos(p)*math.sin(r), visible=true}
+end
+
+-- A step is {seconds, dx, dy, dz, dpitch, droll}; eased steps accelerate and brake.
+local function play(hz, steps, options)
+    options = options or {}
+    local capture = individual.new()
+    local s = {x=32, y=20, z=-35, pitch=options.pitch or 0, roll=options.roll or 0}
+    local casts, clock = {}, 0
+    local function frame(held)
+        clock = clock+1/hz
+        local shake = options.jitter or 0
+        local seen = {x=s.x+shake*math.sin(clock*71), y=s.y+shake*math.cos(clock*83), z=s.z+shake*math.sin(clock*97),
+            pitch=s.pitch, roll=s.roll}
+        local action = capture:update(1/hz, {wandTrigger=held}, pose(seen), OFF, 0, true, 1, options.context or {})
+        if action then casts[#casts+1] = action:gsub("^Spell_", "") end
+    end
+    frame(false)
+    for _ = 1, math.ceil(0.1*hz) do frame(true) end
+    for _, step in ipairs(steps) do
+        local n, from = math.max(1, math.floor(step[1]*hz+0.5)), {x=s.x,y=s.y,z=s.z,pitch=s.pitch,roll=s.roll}
+        for i = 1, n do
+            local t = i/n
+            if step.eased then t = t*t*(3-2*t) end
+            s.x, s.y, s.z = from.x+(step[2] or 0)*t, from.y+(step[3] or 0)*t, from.z+(step[4] or 0)*t
+            s.pitch, s.roll = from.pitch+(step[5] or 0)*t, from.roll+(step[6] or 0)*t
+            frame(true)
+        end
+    end
+    for _ = 1, math.ceil(0.5*hz) do frame(true) end
+    return table.concat(casts, ",")
+end
+
+local failures = {}
+local function expect(name, steps, expected, options)
+    for _, hz in ipairs(RATES) do
+        local actual = play(hz, steps, options)
+        if actual ~= expected then
+            failures[#failures+1] = ("%s at %d Hz: expected [%s], got [%s]"):format(name, hz, expected, actual)
+        end
+    end
+end
+
+local function rest(seconds) return {seconds} end
+local function eased(step) step.eased = true return step end
+
+-- Consecutive gestures without a pause, trigger release or neutral pose.
+expect("side then push", {{0.25,0,25,0}, {0.25,25,0,0}}, "Diffindo,Depulso")
+expect("lift then push", {{0.25,0,0,25}, {0.25,25,0,0}}, "Levioso,Depulso")
+expect("push then slash then push", {{0.25,20,0,0}, {0.25,0,22,0}, {0.25,20,0,0}}, "Depulso,Diffindo,Depulso")
+expect("same spell repeated", {{0.25,25,0,0}, {0.25,-25,0,0}, {0.25,25,0,0}, {0.25,-25,0,0}, {0.25,25,0,0}},
+    "Depulso,Depulso,Depulso")
+
+-- Bringing the hand back is not a second spell; a deliberate pull is.
+expect("push, short pause, return", {{0.25,25,0,0}, rest(0.25), {0.3,-25,0,0}}, "Depulso")
+expect("push and immediate return", {{0.25,25,0,0}, {0.3,-25,0,0}}, "Depulso")
+expect("partial return", {{0.25,28,0,0}, rest(0.2), {0.3,-16,0,0}}, "Depulso")
+expect("lift and return", {{0.25,0,0,25}, rest(0.2), {0.3,0,0,-25}}, "Levioso")
+expect("push, hold, deliberate pull", {{0.25,25,0,0}, rest(0.9), {0.3,-25,0,0}}, "Depulso,Accio")
+expect("push then pull past the start", {{0.25,16,0,0}, rest(0.2), {0.3,-30,0,0}}, "Depulso,Accio")
+expect("return only absorbs one stroke", {{0.25,25,0,0}, rest(0.2), {0.3,-25,0,0}, rest(0.2), {0.25,0,25,0}}, "Depulso,Diffindo")
+
+-- Speed never decides the spell.
+for _, seconds in ipairs({0.12, 0.25, 0.6, 1.25, 2.5}) do
+    local label = (" in %.2fs"):format(seconds)
+    expect("push"..label, {{seconds,25,0,0}}, "Depulso")
+    expect("eased pull"..label, {eased({seconds,-25,0,0})}, "Accio")
+    expect("twisting push"..label, {{seconds,25,0,0,0,60}}, "TransformationOverland")
+    expect("slash"..label, {{seconds,0,25,0}}, "Diffindo")
+    expect("scoop"..label, {{seconds/2,6,0,-12}, {seconds/2,6,0,24}}, "Flipendo")
+end
+
+-- Shared prefixes wait for the longer gesture only while it is still possible.
+expect("down alone", {{0.25,0,0,-25}}, "Descendo")
+expect("down then up", {{0.25,0,0,-16}, {0.25,6,0,32}}, "Flipendo")
+expect("down and immediate return", {{0.25,0,0,-16}, {0.25,0,0,16}}, "Descendo")
+expect("side then lift, palm up", {{0.25,0,18,0}, {0.25,0,0,18}}, "Wingardium", {roll=60})
+expect("push, then twist in place", {{0.25,25,0,0}, {0.3,0,0,0,0,60}}, "TransformationOverland")
+expect("squared vertical circle", {{0.2,0,20,0}, {0.2,0,0,-20}, {0.2,0,-20,0}, {0.2,0,0,20}}, "Reparo")
+
+-- Gestures inside unrelated motion.
+expect("wiggle then push", {{0.1,0,4,2}, {0.1,0,-4,-2}, {0.1,0,3,-3}, {0.25,25,0,0}}, "Depulso")
+expect("translation, then tip up and hold", {{0.3,0,-10,0}, {0.25,0,0,0,80}, rest(0.3)}, "ArrestoMomentum")
+
+local function ring(radius, seconds, plane, turns)
+    local steps, n = {}, 24*turns
+    for i = 1, n do
+        local a, b = 2*math.pi*(i-1)/24, 2*math.pi*i/24
+        local u, v = radius*(math.sin(b)-math.sin(a)), radius*(math.cos(b)-math.cos(a))
+        steps[i] = plane == "vertical" and {seconds/24,0,u,v} or {seconds/24,u,v,0}
+    end
+    return steps
+end
+for _, seconds in ipairs({0.6, 1.2, 3}) do
+    expect(("vertical circle in %.1fs"):format(seconds), ring(12, seconds, "vertical", 1), "Reparo")
+    expect(("tip-up circle in %.1fs"):format(seconds), ring(12, seconds, "horizontal", 1), "revelio", {pitch=80})
+    expect(("tip-down circle in %.1fs"):format(seconds), ring(12, seconds, "horizontal", 1), "compass", {pitch=-80})
+end
+
+-- Things that must not cast.
+expect("rest with jitter", {rest(2)}, "", {jitter=0.25})
+expect("push with jitter", {{0.4,25,0,0}}, "Depulso", {jitter=0.25})
+expect("small adjustments", {{0.2,3,0,0}, {0.2,-2,2,0}, {0.2,0,-3,2}}, "")
+expect("continuous push does not repeat", {{1.2,55,0,0}}, "Depulso")
+
+assert(#failures == 0, #failures.." continuous casting failures:\n  "..table.concat(failures, "\n  "))
+print("Continuous, embedded, slow and prefix-sharing gestures passed")

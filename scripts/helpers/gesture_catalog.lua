@@ -65,22 +65,42 @@ M.individual = {
         Spell_ArrestoMomentum={score=0.9, tipUp=0.75, hold=0.22, tipRise=0.3},
         Spell_Confringo={score=0.9, tipForward=0.6, forwardGain=0.24},
     },
-    -- When a stroke starts and ends while the trigger is held.
+    -- How a stroke is followed while the trigger is held.
     capture = {
         overheadHeight=20,
         trackingJump=35,
         speedWindow=0.075,
-        angleToDistance=8,    -- centimetres equivalent to one radian
+        angleToDistance=20,   -- centimetres equivalent to one radian
         movedDistance=2.0,
         movedOrientationCosine=0.988,
-        settled={minSpeed=13, maxSpeed=28, peakFraction=0.23},
-        rearmQuiet=0.15,
+        -- Slower than this counts as still. Slow gestures only lower the limit
+        -- to minSpeed, so speed does not decide whether a movement is a gesture.
+        settled={minSpeed=7, maxSpeed=28, peakFraction=0.23},
         endQuiet=0.10,
-        maxQuiet=0.24,        -- keep waiting this long for a match
-        minSamples=3,
-        maxDuration=2.25,
-        maxSamples=500,
+        maxQuiet=0.24,        -- keep waiting this long for a longer gesture
+        turnPause={share=0.25, max=0.45}, -- a slow two-part gesture also turns slowly
+        sampleDistance=1.2,   -- closer samples replace each other
+        sampleAngle=0.05,
+        maxSamples=110,       -- the oldest movement is forgotten beyond this
+        headingRebase=0.15,   -- a resting hand follows the player turning around
     },
+    -- Finding gestures inside a movement that does not pause.
+    flow = {
+        cornerLeg=6, cornerCosine=0.5,          -- a sharp turn separates strokes
+        stoppedDistance=1.0, stoppedTime=0.10, stoppedTurn=0.10, -- the hand stopped but still rotates
+        minDistance=12, minEfficiency=0.80,     -- evidence required next to other motion
+        tail={distance=12, efficiency=0.97},    -- a straight end after a curved movement
+        loop={travel=34, closure=0.12, roundness=0.55, checkEvery=4, ignoreAfter=20},
+        maxAge=0.6,                             -- an older pending cast is dropped
+    },
+    -- Movements that start another gesture. The shorter one waits only while
+    -- the hand is still moving toward the longer one.
+    prefix = {
+        rise=0.30, sideRise=0.50, extend=0.30, fall=0.30, twist=0.30,
+        loop={axis=0.80, steepTip=0.60, levelTip=0.30, maxCorners=8, reversal=-0.85},
+    },
+    -- Moving back to where the last gesture began is not a new gesture.
+    returnStroke = {window=0.5, minExtent=8, opposition=0.5, slack=0.35, progress=0.70},
 }
 
 -- Gestures shared by the natural modes and the All-in-One slot strokes.
