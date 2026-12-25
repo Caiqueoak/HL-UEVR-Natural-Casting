@@ -80,7 +80,7 @@ function M.new(deps)
         host = widget
         local scale = imageWidth / definitions.pageWidth
         for _, picture in ipairs(pictures) do
-            add(picture, math.max(definitions.width, definitions.height)*scale, {
+            add(picture, (picture.width or definitions.width)*scale, {
                 align=deps.CENTER, alignment=deps.vector(0, 0), zOrder=Z_ORDER,
                 offset=deps.vector(-imageWidth/2+picture.x*scale, top+picture.y*scale),
             })

@@ -19,7 +19,6 @@ PICTURE = (372, 286)              # page pixels
 FOLDER = "motion"                 # inside data/tutorial
 ANIMATIONS = "animations.json"    # read by scripts/helpers/tutorial_animation.lua
 EVIDENCE = REPO / "studio" / "guide.json"  # what the pictures were drawn from
-VIEWS = {"behind": "Visto de trás", "side": "Visto de lado", "above": "Visto de cima"}
 LEGEND = "Setas: azul, varinha   •   roxa, mão livre   •   verde, ponta   •   laranja, palma"
 DRAWING = ("arrow", "colors", "end-poses", "guide", "guide-view", "hand", "layers", "mannequin", "motion-path", "overlays", "shapes", "space", "stage")
 SAMPLE_EVERY = 6                  # frames between the poses kept as evidence
@@ -34,17 +33,20 @@ class Pictures:
         self.pages, self.frames = {}, {}
         (root / FOLDER).mkdir(exist_ok=True)
 
-    def place(self, image, page, corner, gestures):
+    def place(self, image, page, corner, gestures, size=PICTURE):
         """Puts the last frame on the page and remembers the animation over it."""
         files = [name for gesture in gestures for name in self.files(gesture)]
         with Image.open(self.root / FOLDER / files[self.captures[gestures[0]]["frames"] - 1]) as still:
-            image.paste(still, corner)
+            image.paste(still.resize(size, Image.Resampling.LANCZOS), corner)
         ends, total = [], 0
         for gesture in gestures:
             total += self.captures[gesture]["frames"]
             ends.append(total)
-        self.pages.setdefault(str(page), []).append(dict(x=corner[0], y=corner[1], files=files, ends=ends))
-        return VIEWS[self.captures[gestures[0]]["view"]]
+        self.pages.setdefault(str(page), []).append(dict(x=corner[0], y=corner[1], width=size[0], files=files, ends=ends))
+
+    def only_in_menu(self, gestures):
+        """The game's spell menu plays these; no page shows them."""
+        self.pages["menu"] = [dict(files=self.files(name), ends=[self.captures[name]["frames"]]) for name in gestures]
 
     def files(self, gesture):
         if gesture not in self.frames:
@@ -68,8 +70,9 @@ class Pictures:
         write_json(EVIDENCE, evidence(sorted(self.frames)))
 
 
-def plan(gestures):
-    return dict(width=PICTURE[0], height=PICTURE[1], gestures=sorted(gestures))
+def plan():
+    known = references.references(generate.Recognizer().catalog)
+    return dict(width=PICTURE[0], height=PICTURE[1], gestures=sorted(gesture.id for gesture in known))
 
 
 def evidence(ids):

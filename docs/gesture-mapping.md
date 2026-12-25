@@ -1,6 +1,6 @@
 # Gesture mapping — alpha.23
 
-Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **Natural Spellcasting** (individual gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)**. Voice casting works in all three. Press F4 or pull LT near the eyes to open the individual guide directly. Press X to switch between the general controls and the individual guide.
+Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **Natural Spellcasting** (individual gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)**. Voice casting works in all three. Press F4 or pull LT near the eyes to open the guide.
 
 ## Natural Spellcasting
 
@@ -82,24 +82,9 @@ The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and sta
 
 ## Other controls
 
-| Input | Action |
-| --- | --- |
-| Left stick / L3 | Move / sprint |
-| Right stick forward/back | Jump / dodge with movement direction |
-| R3 | Native manual target lock during combat |
-| Right stick left/right while locked | Change native target |
-| L3 + R3 | UEVR menu |
-| X | Interaction |
-| RT + A/B/X/Y | The game's own cast of that slot, in every mode. No movement needed |
-| Right thumbrest touch + left stick | Directional pad (UEVR's D-pad shifting) |
-| LT tap / double tap | Potion wheel / mount wheel |
-| LT near eyes / ear | Tutorial / map |
-| Left grip near ear | Field Guide or collect held item |
-| Wand-hand grip near waist | Draw on press; release at the waist to stow. No required wand orientation |
-| A / B in menus | Native select / back |
-| Left stick, grips and face buttons in menus | Follow the native game menu prompts; point the right controller at the menu cursor when enabled |
+See [controls](controls.md), generated from the same list as the guide inside the game.
 
-The default waist holster applies to all three modes; Original Wand Holster (point down) is an optional fallback. Menus retain native controller inputs, even while the wand is stowed. So do shops, wand and appearance choices, the lesson that teaches a spell and lockpicking, which the game runs without pausing. The targeting, cutscene, holster, inventory and graphics settings remain available. Optional feedback observes recognition and known cooldowns. The local diagnostic collector archives session traces, game/injector logs and profile settings.
+The waist, hip and chest zones apply to all three modes. Menus keep the game's own inputs, even while the wand is stowed. So do shops, wand and appearance choices, the lesson that teaches a spell and lockpicking, which the game runs without pausing. The targeting, cutscene, inventory and graphics settings remain available. The local diagnostic collector archives session traces, game/injector logs and profile settings.
 
 ## Cutscene Mode
 

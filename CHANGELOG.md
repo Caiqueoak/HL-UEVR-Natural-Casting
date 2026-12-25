@@ -3,11 +3,14 @@
 ## Unreleased
 
 - All-in-One (Slots) recognizes the movements of the original 2.1 mod: the same speeds, directions, hand poses and pauses, read from the same controller pose.
-- In that mode sets are selected with LT and the movement stick, and Basic Cast is a fast swing instead of a wrist flick. Natural Spellcasting is unchanged.
+- In that mode sets are selected with LT and the movement stick, and Basic Cast is a fast swing instead of a wrist flick.
 - The in-game guide plays every movement, with its path, direction, start and end, drawn from the same reference motions that are tested against the rules.
 - The game's spell menu plays the movement of the spell under the cursor instead of its glyph, except in Glyph mode.
 - Shops, wand and appearance choices, the lesson that teaches a spell and lockpicking keep the game's own controls.
-- RT with a face button casts that slot as the game does, in every mode, so no fight or lesson depends on a movement.
+- Natural Spellcasting recognizes what a movement resembles instead of an exact shape, among the equipped spells only. Several movements now resemble their effect: Glacius pushes a wall, Wingardium glides and lifts, Flipendo hooks from below, Confringo throws over the shoulder. No named spell or curse needs speed, and Avada Kedavra accepts both hands together or in turn.
+- The wand is taken from the waist, the spell menu from the other hip and potions from the chest, each inside a zone that follows the body, gives a pulse and can be calibrated. A grip elsewhere takes nothing, and a drawn wand shows at once.
+- RT with a face button and the directional pad on the thumbrest repeat gestures, so both are options and off by default.
+- The guide has eight pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
 
 ## 0.1.0-alpha.23
 

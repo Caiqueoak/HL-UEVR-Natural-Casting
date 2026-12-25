@@ -1,4 +1,4 @@
-"""Render the original PT-BR tutorial using Pillow and Windows Segoe UI fonts.
+"""Render the PT-BR guide inside the game from studio/controls.json (Pillow, Segoe UI).
 
 Run it with `npm run guide` in studio/, which first draws the movements.
 """
@@ -7,482 +7,178 @@ from functools import lru_cache
 import json
 from pathlib import Path
 import os
+
 from PIL import Image, ImageDraw, ImageFont
-from math import atan2, cos, sin, pi, hypot
 
 from build_profile import TUTORIAL_PAGE_NAMES
-import individual_tutorial
+import controls
 from tutorial_motion import LEGEND, PICTURE, Pictures, plan
 
 ROOT = Path(__file__).resolve().parents[1] / "data/tutorial"
 WIDTH, HEIGHT = 1440, 960
-BG, PANEL, INSET = "#101926", "#1a2838", "#152231"
+BG, PANEL = "#101926", "#1a2838"
 LINE, TEXT, MUTED = "#38516a", "#f2f5fa", "#b9cadd"
-MOTION, START, END = "#ffd078", "#829bb5", "#83e2d8"
+ACCENT, KEY = "#ffd078", "#83e2d8"
 FONT = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+# Where the numbers of the body page go on the figure, for a right-handed player seen from the front.
+SPOTS = dict(waist=(212, 545), book=(368, 545), heal=(328, 370), item=(252, 370), mouth=(290, 246), ear=(354, 212), eyes=(290, 190), rightear=(226, 212))
 
 
 @lru_cache
 def font(size, bold=False):
     return ImageFont.truetype(str(FONT / ("segoeuib.ttf" if bold else "segoeui.ttf")), size)
 
+
 def write(draw, xy, value, size=30, fill=TEXT, bold=False, anchor=None):
-    draw.text(xy, value, fill=fill, font=font(size,bold), anchor=anchor)
-
-def arrow(draw, points, color=MOTION, width=9, head=22):
-    draw.line(points, fill=color, width=width, joint="curve")
-    a,b = points[-2:]
-    angle = atan2(b[1]-a[1],b[0]-a[0])
-    draw.polygon([b,(b[0]-head*cos(angle-0.55),b[1]-head*sin(angle-0.55)),
-                    (b[0]-head*cos(angle+0.55),b[1]-head*sin(angle+0.55))],fill=color)
-
-def dashed(draw, start, end):
-    dist = hypot(end[0]-start[0],end[1]-start[1])
-    for i in range(0,int(dist),14):
-        a,b=i/dist,min(i+7,dist)/dist
-        draw.line([(start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t) for t in (a,b)],
-                  fill=START,width=4)
-
-def controller(draw, center, color, angle=0, ghost=False):
-    x,y=center
-    # A tracked controller with an aim tip and the grip beneath it.
-    def at(u,v):
-        return (x+u*cos(angle)-v*sin(angle),y+u*sin(angle)+v*cos(angle))
-    shape = [at(-21,-10),at(16,-10),at(22,-4),at(22,7),at(6,10),at(-2,25),at(-13,25),at(-16,9),at(-22,5)]
-    draw.polygon(shape,fill=INSET if ghost else color)
-    draw.line(shape+shape[:1],fill=color,width=3,joint="curve")
-    dot = at(10,-1)
-    draw.ellipse((dot[0]-3,dot[1]-3,dot[0]+3,dot[1]+3),fill=color if ghost else INSET)
-
-def player(draw, root, front=False):
-    x,y=root
-    draw.ellipse((x-24,y-24,x+24,y+24),fill="#344a61",outline="#607c95",width=3)
-    if front:
-        draw.rounded_rectangle((x-27,y-9,x+27,y+5),radius=4, fill=START)
-        draw.line((x,y+24,x,y+53),fill="#5b748d",width=6)
-        draw.line((x-50,y+57,x+50,y+57),fill="#5b748d",width=7)
-    else:
-        draw.rounded_rectangle((x+5,y-9,x+29,y+5),radius=4, fill=START)
-        draw.line((x,y+24,x-4,y+78),fill="#5b748d",width=7)
-
-def path(draw,start,end,heading=0,initial=None):
-    if start != end:
-        vx,vy=end[0]-start[0],end[1]-start[1]
-        length=hypot(vx,vy)
-        ux,uy=vx/length,vy/length
-        if length >= 70:
-            arrow(draw,[(start[0]+25*ux,start[1]+25*uy),(end[0]-23*ux,end[1]-23*uy)])
-        else:
-            offset = (27*uy,-27*ux)
-            shifted = [(x+offset[0],y+offset[1]) for x,y in (start,end)]
-            arrow(draw,shifted,width=6,head=16)
-    controller(draw,start,START,heading if initial is None else initial,True)
-    controller(draw,end,END,heading)
-
-FEATURE_KINDS = {
-    "menu", "status", "hands", "inject", "adjust", "report", "mute", "walk", "dodge",
-    "wheel", "mountwheel", "toss", "pickup", "holster", "ladder", "flight", "boat",
-    "map", "ear", "voice", "compass_voice", "wand_voice", "cinema",
-}
+    draw.text(xy, value, fill=fill, font=font(size, bold), anchor=anchor)
 
 
-def diagram(draw, area, kind):
-    if kind in FEATURE_KINDS:
-        feature(draw, area, kind)
-        return
-    lx,ty,rx,by=area
-    mid=(lx+rx)//2
-    def dx(x,y): return lx+x,ty+y
-    w=rx-lx
-    if kind=="set":
-        cx,cy=mid,(ty+by)//2
-        draw.ellipse((cx-30,cy-30,cx+30,cy+30),outline=END,width=5)
-        draw.ellipse((cx-9,cy-9,cx+9,cy+9),fill=END)
-        for (dx_,dy_),number in zip(((0,-1),(1,0),(0,1),(-1,0)),"1234"):
-            far=68 if dy_ else 118
-            arrow(draw,[(cx+36*dx_,cy+36*dy_),(cx+far*dx_,cy+far*dy_)],width=7,head=16)
-            write(draw,(cx+(far+22)*dx_+(20 if dy_ else 0),cy+(far-8)*dy_),number,25,MOTION,True,"mm")
-        return
-    if kind in {"chest_heal","chest_gadget"}:
-        player(draw,dx(115,47),True)
-        write(draw,(lx+15,by-30),"Eixos em relação a você",20,MUTED)
-        side = -1 if kind=="chest_heal" else 1
-        target = dx(115+side*42,107)
-        draw.ellipse((target[0]-13,target[1]-13,target[0]+13,target[1]+13),
-                     outline=MOTION,width=3)
-        path(draw,dx(195,125),target,-0.50)
-        write(draw,dx(278,65),"PEITO ESQUERDO" if side < 0 else "PEITO DIREITO",23,END,True)
-        return
-
-    # The profile silhouette faces right. The vertical axis is height.
-    player(draw, dx(83,51))
-    write(draw,dx(w-120,14),"FRENTE →",20,MUTED,True)
-    write(draw,(lx+15,by-29),"Vista lateral",20,MUTED)
-    layouts={
-        "swing": ((w-285,45),(w-215,122),0.55,-0.15),
-        "cancel": ((275,113),(287,74),-0.95,0.0),
-        "drink": ((w-132,136),(137,75),-0.62,-0.13),
-    }
-    start,end,heading,initial=layouts[kind]
-    path(draw,dx(*start),dx(*end),heading,initial)
-    if kind == "cancel":
-        write(draw,dx(334,75),"PULSO PARA CIMA",21,MOTION,True)
-        write(draw,dx(334,103),"PALMA DE LADO",19,END,True)
-
-def wrap(draw, xy, value, width, fs=26, fill=MUTED, bold=False, step=35):
-    x,y=xy
-    lines=[]
-    current=""
+def wrapped(draw, value, width, size, bold=False):
+    lines = [""]
     for word in value.split():
-        combined=f"{current} {word}".strip()
-        if current and draw.textlength(combined,font=font(fs,bold))>width:
-            lines.append(current)
-            current=word
+        longer = f"{lines[-1]} {word}".strip()
+        if lines[-1] and draw.textlength(longer, font=font(size, bold)) > width:
+            lines.append(word)
         else:
-            current=combined
-    if current:
-        lines.append(current)
-    for n,line in enumerate(lines):
-        write(draw,(x,y+n*step),line,fs,fill,bold)
-    return len(lines)
-
-# A tuple of Studio gestures in place of a diagram name shows their movement.
-def motion_card(image, box, item, page, pictures):
-    x,y,r,b=box
-    title,modifier,gestures,desc=item
-    draw=ImageDraw.Draw(image)
-    draw.rounded_rectangle(box,radius=20,fill=PANEL,outline=LINE,width=2)
-    write(draw,(x+20,y+8),title,34,TEXT,True)
-    corner=(x+14,y+53)
-    view=pictures.place(image,page,corner,gestures)
-    column=corner[0]+PICTURE[0]+18
-    width=r-column-14
-    lines=wrap(draw,(column,y+56),modifier,width,21,END,True,28) if modifier else 0
-    lines=wrap(draw,(column,y+62+lines*28),desc,width,24,step=31)*31+lines*28
-    assert lines <= 240, title
-    write(draw,(column,y+312),view,20,MUTED)
+            lines[-1] = longer
+    return lines
 
 
-def card(draw, box, item):
-    x,y,r,b=box
-    title,modifier,kind,desc=item
-    draw.rounded_rectangle(box,radius=20,fill=PANEL,outline=LINE,width=2)
-    write(draw,(x+23,y+13),title,36,TEXT,True)
-    write(draw,(x+24,y+59),modifier,22,END,True)
-    area=(x+16,y+97,r-16,y+258)
-    draw.rounded_rectangle(area,radius=12,fill=INSET)
-    diagram(draw,area,kind)
-    assert wrap(draw,(x+24,y+272),desc,r-x-47) <= 2, title
+def paragraph(draw, x, y, value, width, size, fill, bold=False, limit=2):
+    """Writes the text and returns the height below it. Too much text is an error, not a smaller font."""
+    lines = wrapped(draw, value, width, size, bold) if value else []
+    if len(lines) > limit:
+        raise ValueError(f"Too long for the page: {value}")
+    for line in lines:
+        write(draw, (x, y), line, size, fill, bold)
+        y += round(size * 1.28)
+    return y
 
 
-def feature(draw, area, kind):
-    lx,ty,rx,by = area
-    cx,cy = (lx+rx)//2, (ty+by)//2
-    def absolute(x,y):
-        return cx+x,cy+y
-    def line(points, color=MOTION, width=7):
-        draw.line([absolute(x,y) for x,y in points],fill=color,width=width,joint="curve")
-    def box(x0,y0,x1,y1,rest=0):
-        draw.rounded_rectangle((*absolute(x0,y0),*absolute(x1,y1)),radius=rest,outline=END,width=6)
-    def circle(x,y,r,color=END,width=6):
-        draw.ellipse((*absolute(x-r,y-r),*absolute(x+r,y+r)),outline=color,width=width)
-    def move(*points):
-        arrow(draw,[absolute(x,y) for x,y in points],width=7)
-    def label(txt,x,y):
-        write(draw,absolute(x,y),txt,22,MUTED,True,"mm")
-
-    if kind=="cinema":
-        box(-140,-50,-8,35,8)
-        label("2D",-74,54)
-        line([(34,-35),(149,-56),(149,34),(34,50),(34,-35)],END,6)
-        line([(34,-35),(19,-47),(134,-66),(149,-56)],MUTED,4)
-        label("3D",92,61)
-    elif kind in {"menu","status","hands","inject","adjust","report","mute"}:
-        box(-80,-50,80,47,10)
-        line([(-80,-26),(80,-26)],END,5)
-        if kind=="menu":
-            for i,w in enumerate((66,86,48)):
-                y=i*21-9
-                line([(-55,y),(-55+w,y)], MUTED,5)
-            move((106,43),(55,10))
-        elif kind=="status":
-            line([(-55,31),(-29,0),(-10,15),(10,-12),(33,7),(59,-12)])
-            label("FPS",113,0)
-        elif kind=="hands":
-            controller(draw,absolute(-35,11),END,-0.15)
-            controller(draw,absolute(35,11),END,-0.15)
-            label("IK",123,0)
-        elif kind=="inject":
-            move((-44,12),(45,12))
-            label("UEVR",146,8)
-        elif kind=="adjust":
-            for off,position in ((-9,-16),(15,30),(36,0)):
-                line([(-57,off),(57,off)],MUTED,4)
-                circle(position,off,6,MOTION,4)
-        elif kind=="report":
-            for i in range(3):
-                y=i*20-10
-                line([(-53,y),(-40,y)],MOTION,5)
-                line([(-29,y),(52,y)],MUTED,5)
-        else:
-            line([(-38,20),(-12,20),(12,36),(12,-11),(-12,4),(-38,4),(-38,20)],END,5)
-            line([(31,-6),(62,30)],MOTION,5)
-            line([(31,30),(62,-6)],MOTION,5)
-    elif kind in {"walk","dodge"}:
-        circle(-50,0,30)
-        circle(-50,0,7,MUTED,4)
-        move((-6,0),(77,0))
-        label("ANALÓGICO" if kind=="walk" else "PULO / ESQUIVA",106,39)
-        if kind=="dodge":
-            move((-50,40),(-50,67))
-            move((-50,-40),(-50,-67))
-    elif kind in {"wheel","mountwheel"}:
-        circle(0,0,56,LINE,5)
-        for angle in [i*pi/3 for i in range(6)]:
-            circle(round(56*cos(angle)),round(56*sin(angle)),9,END,5)
-        controller(draw,absolute(0,-2),END,-pi/3)
-        label("1 TOQUE" if kind=="wheel" else "2 TOQUES",151,0)
-    elif kind in {"toss","pickup","holster","ladder","flight"}:
-        if kind=="toss":
-            controller(draw,absolute(-105,31),START,-0.2,True)
-            move((-72,15),(-36,-10),(11,-23),(92,-29))
-            circle(114,-29,12,END)
-        elif kind=="pickup":
-            box(-122,-30,-71,21,7)
-            move((-58,-6),(32,-6))
-            controller(draw,absolute(70,-9),END)
-            label("OBJETO", -96,46)
-        elif kind=="holster":
-            player(draw,absolute(-62,-38))
-            box(-20,13,64,72,15)
-            controller(draw,absolute(20,41),END,0.35)
-            label("GRIP",129,22)
-            label("CINTURA",129,48)
-        elif kind=="ladder":
-            line([(-62,-62),(-62,62)],END)
-            line([(42,-62),(42,62)],END)
-            for y in (-51,-20,11,42):
-                line([(-62,y),(42,y)],END,6)
-            controller(draw,absolute(-13,-28),MOTION)
-            move((84,40),(84,-45))
-        else:
-            line([(-80,24),(71,-25)],END,11)
-            controller(draw,absolute(-17,2),END,-0.3)
-            move((95,30),(136,-34))
-            move((-109,-37),(-148,26))
-    elif kind=="boat":
-        line([(-100,-8),(-65,33),(61,33),(104,-8),(-100,-8)],END,7)
-        line([(5,-55),(5,8)],END,6)
-        line([(5,-55),(54,-15),(5,-15)],MOTION,5)
-        for x in (-106,-38,30,98):
-            line([(x,50),(x+16,57),(x+35,50)],MUTED,4)
-    elif kind in {"map","ear"}:
-        player(draw,absolute(-31,-26),True)
-        controller(draw,absolute(-84,-19),END,0)
-        if kind=="map":
-            line([(40,-39),(83,-49),(130,-31),(130,31),(83,15),(40,31),(40,-39)],END)
-            line([(83,-47),(83,15)],END,4)
-        else:
-            box(45,-38,128,37,7)
-            for y in (-13,8,26):
-                line([(63,y),(110,y)],MUTED,4)
-    elif kind in {"voice","compass_voice","wand_voice"}:
-        if kind=="voice":
-            box(-30,-60,30,15,20)
-            line([(-51,-8),(-46,28),(-24,43),(24,43),(46,28),(51,-8)],MOTION,6)
-            line([(0,43),(0,66)],END,5)
-        elif kind=="compass_voice":
-            circle(0,-1,55)
-            move((-25,23),(28,-29))
-        else:
-            controller(draw,absolute(0,25),END,-pi/4)
-            line([(-1,-58),(-1,-26)])
-            line([(-16,-42),(15,-42)])
-            line([(56,-38),(72,-19)],END,5)
+def new_page(title, subtitle):
+    image = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((44, 32, 51, 118), fill=ACCENT)
+    write(draw, (74, 22), title, 56, TEXT, True)
+    paragraph(draw, 76, 92, subtitle, 1310, 25, MUTED, limit=1)
+    draw.line([(42, 138), (1398, 138)], fill=LINE, width=2)
+    return image, draw
 
 
-GESTURE_PAGES={
- "2.png": ("Feitiços equipados","Movimentos rápidos, como no mod All-in-One original. O cabo do controle dá a inclinação.",
-           "Mais gestos nas páginas 5, 10 e 12–14.", [
-    ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA",("slots/slot1",),"Com o cabo do controle na horizontal, varra rápido para a direita."),
-    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA",("slots/slot2",),"Com o cabo inclinado para cima e a palma à frente, empurre rápido para a frente e para baixo."),
-    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA",("slots/slot3",),"Faça uma estocada rápida e reta para a frente, sem apontar a varinha para baixo."),
-    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA",("slots/slot4",),"Incline o cabo para cima e puxe rápido, com a palma voltada para você."),
- ]),
- "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
-           "Estes movimentos usam o modo All-in-One (Slots).", [
-    ("Ataque básico","SEM GATILHO NEM GRIP",("slots/basic",),"Dê um golpe rápido com o braço em qualquer direção, menos reto para a frente ou para trás."),
-    ("Sacar a varinha","GRIP PERTO DA CINTURA","holster","Aproxime a mão da varinha da cintura e aperte o grip. Não precisa apontar para baixo."),
-    ("Lumos","SEGURE O GATILHO",("slots/lumos",),"Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
-    ("Protego","SEM BOTÃO",("slots/protego",),"Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
- ]),
- "10.png": ("Poções e controles","Use o grip para segurar ou apertar com o dedo médio.",
-            "Inventário  •  grip esquerdo junto à orelha     Pulo  •  analógico direito para frente     Esquiva  •  direito para trás e esquerdo na direção", [
-    ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
-    ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
- ]),
- "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e o analógico para trocar conjuntos.",
-            "Para o flick de cancelamento original, selecione o modo HL_UEVR Glyph (página 12).", [
-    ("Revelio","SEGURE O GATILHO DA VARINHA",("slots/revelio",),"Com o cabo apontado para cima, mova a mão na horizontal em velocidade moderada."),
-    ("Bússola mágica","SEGURE O GATILHO DA VARINHA",("slots/compass",),"Com o cabo apontado para baixo, mova a mão na horizontal em velocidade moderada."),
-    ("Trocar o conjunto de feitiços","SEGURE LT E EMPURRE O ANALÓGICO DE ANDAR","set","Para cima (1), direita (2), baixo (3) ou esquerda (4). Volte ao centro para trocar de novo."),
-    ("Modo glifo","HL_UEVR GLYPH","adjust","Troque Casting Mode no overlay para usar o desenho de glifos e o flick original."),
- ]),
- "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",
-            "A ação exige um objeto disponível para arremessar ou carga de Magia Antiga, conforme o feitiço.", [
-    ("Arremesso de Magia Antiga","SEGURE O GRIP DA VARINHA",("slots/throw",),"Com a palma voltada para você e a ponta inclinada para cima, puxe a mão rápido."),
-    ("Magia Antiga","SEGURE O GRIP DA VARINHA",("slots/ancient",),"Erga a varinha acima da cabeça. Em até dois segundos, segure o grip e bata para baixo."),
- ]),
- "14.png": ("Maldições imperdoáveis","Use as duas mãos na altura do peito. As maldições precisam estar desbloqueadas.",
-            "Combine os dois movimentos de Imperio ou Avada Kedavra em até um segundo.", [
-    ("Crucio","SEGURE OS DOIS GRIPS",("slots/crucio",),"Sacuda as duas mãos juntas, indo e voltando. Evite puxar ou empurrar em linha reta."),
-    ("Imperio","SEGURE OS DOIS GRIPS",("slots/imperio",),"Puxe as duas mãos para trás juntas."),
-    ("Avada Kedavra","SEGURE OS DOIS GRIPS",("slots/avada",),"Puxe a mão livre para trás e empurre a mão da varinha para a frente."),
- ]),
-}
+def row(draw, box, control, number=None):
+    x, y, right, bottom = box
+    draw.rounded_rectangle(box, radius=16, fill=PANEL, outline=LINE, width=2)
+    left = x + 22
+    if number:
+        badge(draw, (x + 42, (y + bottom) // 2), number)
+        left = x + 82
+    top = y + 10
+    write(draw, (left, top), control["title"], 31, TEXT, True)
+    top = paragraph(draw, left, top + 42, control["how"], right - left - 14, 20, KEY, True, limit=1)
+    end = paragraph(draw, left, top + 2, control["text"], right - left - 14, 22, MUTED)
+    if end > bottom:
+        raise ValueError(f"Too long for its card: {control['title']}")
 
 
-def revised(page, footer=None):
-    title, subtitle, old_footer, items = GESTURE_PAGES[page]
-    return title, subtitle, footer or old_footer, items
+def badge(draw, center, number):
+    x, y = center
+    draw.ellipse((x - 24, y - 24, x + 24, y + 24), fill=ACCENT)
+    write(draw, (x, y - 2), str(number), 29, BG, True, "mm")
 
 
-potions = list(GESTURE_PAGES["10.png"][3])
-potions += [
-    ("Pegar o item selecionado","GRIP ESQUERDO","chest_gadget","Aperte o grip perto do peito direito com a mão esquerda para pegar o item selecionado."),
-    ("Arremessar uma planta","MÃO ESQUERDA","toss","Pegue uma planta, jogue a mão para a frente e solte o grip durante o movimento."),
-]
-guide = {
-    1: ("Começar e navegar","Use os controles do Quest. O cursor do mod ajuda a navegar pelas telas do jogo.",
-        "Abra o overlay do UEVR com Insert ou clicando os dois analógicos.", [
-        ("Entrar no jogo","UEVR DELUXE","inject","Abra o jogo, espere o carregamento e use Inject into running game no Deluxe."),
-        ("Mover e mirar","ANALÓGICOS","walk","Ande com o esquerdo. Mire no inimigo e clique R3; mova o direito para trocar."),
-        ("Pular e esquivar","ANALÓGICO DIREITO","dodge","Empurre para a frente para pular. Puxe para trás e indique a direção com o esquerdo para esquivar."),
-        ("Menus do jogo","CURSOR COM O CONTROLE","menu","Equipe feitiços e roupas nos menus. Use o Guia de Campo para mapa, missões e talentos."),
-    ]),
-    2: revised("3.png"),
-    3: revised("2.png","All-in-One (Slots): os quatro gestos acionam as teclas 1–4 do jogo."),
-    4: revised("12.png"),
-    5: ("Poções e roda 3D","Escolha a roda 3D em Potion Wheel. Ative Left Grip Creates Selected Gadget in Hand para sair com o item na mão.",
-        "Toque o gatilho esquerdo com a mão estendida para abrir a roda 3D e escolher um item.", potions),
-    6: ("Explorar e interagir","Com a opção Physical Item Grab ativa, a mão esquerda pode pegar objetos quando aparece a indicação.",
-        "A coleta e a escalada dependem dos objetos, apoios e interações disponíveis.", [
-        ("Pegar ou guardar","GRIP ESQUERDO","pickup","Aperte perto do item indicado. Solte para largar ou solte junto à orelha esquerda para coletar."),
-        ("Escalar","GRIPS NOS DEGRAUS","ladder","Entre na escada, agarre um degrau e puxe com a mão. Alterne as mãos para subir."),
-        ("Guardar a varinha","GRIP PERTO DA CINTURA","holster","Aperte e solte o grip com a mão perto da cintura para guardar. Aponte como preferir."),
-        ("Abrir mapa ou menu","CONTROLE ESQUERDO NA ORELHA","map","Puxe o gatilho junto à orelha para o mapa. Aperte o grip com a mão vazia para abrir o menu."),
-    ]),
-    7: ("Montarias e barco","A roda usa o gatilho esquerdo. As montarias precisam estar disponíveis no seu save.",
-        "Os controles físicos das montarias podem ser ativados em Hogwarts Legacy Config.", [
-        ("Roda de montarias","DOIS TOQUES NO GATILHO ESQUERDO","mountwheel","Abra a roda com dois toques. Agarre com grip uma montaria disponível para montar."),
-        ("Vassoura e hipogrifo","CONTROLE FÍSICO","flight","Agarre os pontos de apoio. Incline as mãos para subir, descer ou virar, conforme a montaria."),
-        ("Graphorn","CONTROLE FÍSICO","flight","Agarre os apoios e use os controles de direção em terra."),
-        ("Barco","VOZ E BOTÃO X","boat","Diga Navigato perto da água para chamar o barco. Use X para assumir ou soltar o controle."),
-    ]),
-    8: revised("13.png"),
-    9: revised("14.png"),
-    10: ("Feitiços por voz","Ative a detecção de voz em Hogwarts Legacy Config e fale o nome do feitiço.",
-         "Aponte para o feitiço no menu do jogo para consultar a palavra usada pelo perfil.", [
-        ("Reconhecimento de voz","VOSK ORIGINAL","voice","Pronuncie o nome, como Revelio. Use Spell Voice Detection e Check Level para testar o microfone."),
-        ("Palavras especiais","ALGUNS EXEMPLOS","compass_voice","Viaspecto abre a bússola. Navigato chama o barco. Upbroom chama a vassoura."),
-        ("Mais comandos","FEITIÇOS E MONTARIAS","wand_voice","Oppugno arremessa e Tormentum usa Magia Antiga. Uphippogriff e Upgraphorn chamam as montarias."),
-        ("Fala do personagem","COMANDO DE VOZ OU GESTO","mute","O perfil silencia a fala do personagem ao usar a voz e permite a fala normal ao lançar por gesto."),
-    ]),
-    11: ("Ajustes e diagnóstico","No overlay do UEVR, abra a aba Hogwarts Legacy Config.",
-         "Teste em pé, a pé e com a varinha sacada. Os gestos ainda precisam de validação no Quest.", [
-        ("Escolher o modo","CASTING MODE","adjust","Natural Spellcasting: gestos (13-21). All-in-One: slots. Glyph: desenho."),
-        ("Mãos, IK e HUD","VISUAL","hands","Escolha mãos ou braços com IK. Enable Hand Placement permite levar indicadores às mãos."),
-        ("Feitiço em recarga","FEEDBACK VISUAL E TÁTIL","report","Os feitiços respeitam a recarga. Quando identificada, a recarga gera duas vibrações e ícone vermelho."),
-        ("Modos de cutscene","CUTSCENE MODE","cinema","Escolha cinema 2D, cinema 3D, VR com profundidade reduzida ou VR nativo."),
-    ]),
-    12: ("Glifos do HL_UEVR","Selecione HL_UEVR Glyph em Casting Mode. A detecção original de glifos precisa estar ativa.",
-         "Consulte o símbolo de cada feitiço no menu de feitiços do jogo.", [
-        ("Desenhar o glifo","SEGURE LT E DESENHE COM A VARINHA","adjust","Segure o gatilho esquerdo, desenhe o símbolo com a mão da varinha e solte LT para reconhecer."),
-        ("Ver o resultado","ÍCONE NA MÃO","status","O ícone aparece após o reconhecimento. O feitiço precisa estar aprendido; não precisa estar equipado."),
-        ("Repetir o feitiço","FLICK ORIGINAL PARA BAIXO","swing","Dê uma chicotada de pulso para baixo para repetir o feitiço ativo."),
-        ("Cancelar feitiço contínuo","FLICK ORIGINAL PARA CIMA","cancel","Vire o pulso rapidamente para cima para cancelar Lumos, Accio ou Wingardium ativos."),
-    ]),
-}
+def rows_page(draw, items):
+    """Two columns of cards. An odd last card takes the whole width."""
+    lines = -(-len(items) // 2)
+    step = (HEIGHT - 156 - 24) // lines
+    for i, item in enumerate(items):
+        x, y = 43 + i % 2 * 684, 156 + i // 2 * step
+        right = 1397 if i == len(items) - 1 and i % 2 == 0 else x + 670
+        row(draw, (x, y, right, y + step - 12), item)
 
 
-def save_page(number, page, pictures):
-    title,subtitle,footer,items=page
-    image=Image.new("RGB",(WIDTH,HEIGHT),BG)
-    draw=ImageDraw.Draw(image)
-    draw.rectangle((44,36,51,107),fill=MOTION)
-    write(draw,(74,30),title,58,TEXT,True)
-    assert wrap(draw,(74,105),subtitle,1300,25) == 1, title
-    draw.line([(42,155),(1398,155)],fill=LINE,width=2)
-    write(draw,(43,894),footer,22,MUTED)
-    if any(isinstance(item[2],tuple) for item in items):
-        write(draw,(43,924),LEGEND,22,MUTED)
-    elif any(item[2] not in FEATURE_KINDS for item in items):
-        draw.ellipse((43,931,55,943),outline=START,width=2)
-        write(draw,(64,922),"Início",22,START)
-        arrow(draw,[(164,937),(209,937)],width=4,head=10)
-        write(draw,(224,922),"Movimento",22,MOTION)
-        draw.ellipse((392,931,404,943),fill=END)
-        write(draw,(415,922),"Fim",22,END)
-    for index,item in enumerate(items):
-        y=173+(index//2)*359
-        x=43+(index%2)*684
-        if index==2 and len(items)==3:
-            x,right=43,1397
-        else:
-            right=x+670
-        if len(items)==2:
-            y=287
-        box=(x,y,right,y+350)
-        if isinstance(item[2],tuple):
-            motion_card(image,box,item,number,pictures)
-        else:
-            card(draw,box,item)
-    image.save(ROOT/TUTORIAL_PAGE_NAMES[number],optimize=True)
+def body_page(draw, items):
+    """A figure with a number at each place, and the list beside it."""
+    skin = dict(fill="#22354a", outline="#5b7a99", width=4)
+    draw.rounded_rectangle((190, 285, 390, 565), radius=52, **skin)            # trunk
+    draw.rounded_rectangle((138, 297, 184, 605), radius=22, **skin)            # arms
+    draw.rounded_rectangle((396, 297, 442, 605), radius=22, **skin)
+    draw.rounded_rectangle((200, 571, 284, 868), radius=30, **skin)            # legs
+    draw.rounded_rectangle((296, 571, 380, 868), radius=30, **skin)
+    draw.rectangle((190, 531, 390, 549), fill="#5b7a99")                       # belt
+    draw.ellipse((226, 153, 354, 283), **skin)                                    # head
+    numbers = {}
+    for control in items:
+        numbers.setdefault(control["spot"], len(numbers) + 1)
+    for spot, number in numbers.items():
+        badge(draw, SPOTS[spot], number)
+    write(draw, (290, 893), "Você, visto de frente.", 22, MUTED, anchor="mm")
+    write(draw, (290, 922), "Canhoto: varinha e livro trocam de lado.", 22, MUTED, anchor="mm")
+    step = (HEIGHT - 150 - 14) // len(items)
+    for i, control in enumerate(items):
+        x, y = 536, 150 + i * step
+        draw.rounded_rectangle((x, y, 1397, y + step - 8), radius=14, fill=PANEL, outline=LINE, width=2)
+        badge(draw, (x + 40, y + (step - 8) // 2), numbers[control["spot"]])
+        write(draw, (x + 80, y + 5), control["title"], 28, TEXT, True)
+        at = x + 92 + draw.textlength(control["title"], font=font(28, True))
+        write(draw, (at, y + 14), control["how"], 18, KEY, True)
+        if at + draw.textlength(control["how"], font=font(18, True)) > 1385:
+            raise ValueError(f"Too long for the page: {control['title']}")
+        paragraph(draw, x + 80, y + 43, control["text"], 770, 22, MUTED, limit=1)
 
 
-def save_intro():
-    image=Image.new("RGB",(WIDTH,HEIGHT),BG)
-    draw=ImageDraw.Draw(image)
-    draw.rectangle((50,53,57,210),fill=MOTION)
-    write(draw,(87,44),"Guia de Hogwarts em VR",73,TEXT,True)
-    write(draw,(90,143),"Gestos, controles e atalhos do Natural Casting.",37,MUTED)
-    write(draw,(90,217),"Pressione A para começar.",35,END,True)
-    for i,(range_,heading,desc) in enumerate([
-        ("1–2","Controles e defesa","Andar, abrir os menus, lançar e bloquear."),
-        ("3–4","Feitiços e conjuntos","Equipar, trocar e lançar com a varinha."),
-        ("5–6","Poções e exploração","Roda 3D, coleta, escalada e atalhos."),
-        ("7","Montarias e barco","Vassoura, hipogrifo, Graphorn e barco."),
-        ("8–12","Magia e voz","Magia Antiga, maldições, voz, ajustes e glifos."),
-        ("13–21","Feitiços individuais","Pressione X para ir direto aos gestos."),
-    ]):
-        x=53+(i%2)*675
-        y=306+(i//2)*162
-        draw.rounded_rectangle((x,y,x+659,y+144),radius=19,fill=PANEL,outline=LINE,width=2)
-        write(draw,(x+21,y+15),range_,27,MOTION,True)
-        write(draw,(x+115,y+12),heading,35,TEXT,True)
-        assert wrap(draw,(x+115,y+67),desc,519,25) <= 2
-    write(draw,(56,826),"Grip direito avança  •  Grip esquerdo volta  •  X alterna guias  •  B fecha",28,TEXT,True)
-    write(draw,(56,878),"F4 ou LT perto dos olhos: abre diretamente o guia de feitiços individuais.",26,MUTED)
-    image.save(ROOT/TUTORIAL_PAGE_NAMES[0],optimize=True)
+def motion_page(image, draw, items, page, pictures):
+    """Up to six movements, three in a row."""
+    lines = -(-len(items) // 3)
+    top = 146 if lines == 2 else 300
+    for i, control in enumerate(items):
+        x, y = 43 + i % 3 * 456, top + i // 3 * 388
+        draw.rounded_rectangle((x, y, x + 442, y + 380), radius=16, fill=PANEL, outline=LINE, width=2)
+        write(draw, (x + 14, y + 4), control["title"], 27, TEXT, True)
+        paragraph(draw, x + 14, y + 38, control["how"], 420, 17, KEY, True, limit=1)
+        if "gesture" in control:
+            pictures.place(image, page, (x + 61, y + 62), [control["gesture"]], (320, 246))
+        paragraph(draw, x + 14, y + 312, control["text"], 420, 21, MUTED)
+    write(draw, (43, 928), LEGEND, 20, MUTED)
 
 
-def save_buttons():
-    buttons=ROOT/"buttons"
-    buttons.mkdir(exist_ok=True)
-    for name in ("A","B","LB","LT","RB","RT","X","Y","failure","success"):
-        status=name in {"failure","success"}
-        image=Image.new("RGBA",(128,128))
-        draw=ImageDraw.Draw(image)
-        color=("#ff9e9e" if name=="failure" else END) if status else MOTION
-        draw.rounded_rectangle((8,8,120,120),radius=26,fill=PANEL,outline=color,width=6)
-        if name=="success":
-            draw.line([(33,67),(56,88),(96,42)],fill=color,width=11,joint="curve")
-        elif name=="failure":
-            draw.line([(37,37),(91,91)],fill=color,width=10)
-            draw.line([(91,37),(37,91)],fill=color,width=10)
-        else:
-            write(draw,(64,61),name,54 if len(name)==1 else 45,TEXT,True,"mm")
-        image.save(buttons/(f"status_{name}.png" if status else f"btn_{name}.png"),optimize=True)
+def save_page(number, page, items, pictures):
+    image, draw = new_page(page["title"], page["subtitle"])
+    if page["id"] == "body":
+        body_page(draw, items)
+    elif any("gesture" in item for item in items):
+        moving = [item for item in items if "gesture" in item]
+        still = [item for item in items if "gesture" not in item]
+        if still:  # one control without a movement goes in the subtitle's place
+            draw.rectangle((70, 90, WIDTH, 132), fill=BG)
+            text = "   ".join(f"{item['title']}: {item['how'].lower()}. {item['text']}" for item in still)
+            paragraph(draw, 76, 92, text, 1310, 25, ACCENT, limit=1)
+        motion_page(image, draw, moving, number, pictures)
+    else:
+        rows_page(draw, items)
+    image.save(ROOT / TUTORIAL_PAGE_NAMES[number], optimize=True)
+
+
+def save_intro(pages):
+    image = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((50, 53, 57, 210), fill=ACCENT)
+    write(draw, (87, 44), "Guia de Hogwarts em VR", 73, TEXT, True)
+    write(draw, (90, 143), "Os feitiços ficam no menu de feitiços do jogo. Aqui estão os controles.", 34, MUTED)
+    write(draw, (90, 207), "Pressione A para começar.", 35, KEY, True)
+    for i, page in enumerate(pages):
+        x, y = 53 + i % 2 * 675, 290 + i // 2 * 128
+        draw.rounded_rectangle((x, y, x + 659, y + 114), radius=19, fill=PANEL, outline=LINE, width=2)
+        badge(draw, (x + 52, y + 57), i + 1)
+        write(draw, (x + 100, y + 57), page["title"], 32, TEXT, True, "lm")
+    write(draw, (56, 838), "Grip direito avança  •  Grip esquerdo volta  •  B fecha", 28, TEXT, True)
+    write(draw, (56, 886), "F4 ou gatilho esquerdo nos olhos abre este guia de novo.", 26, MUTED)
+    image.save(ROOT / TUTORIAL_PAGE_NAMES[0], optimize=True)
+
+
+def shown(known):
+    """The movements of the guide's pages, then those that only the game's spell menu plays."""
+    on_pages = [control["gesture"] for control in controls.load()["controls"] if "gesture" in control]
+    return on_pages, sorted(set(known) - set(on_pages))
 
 
 def main():
@@ -491,17 +187,17 @@ def main():
     wanted.add_argument("--plan", action="store_true", help="print which movements to draw")
     wanted.add_argument("--captures", help="folder with the drawn movements")
     options = parser.parse_args()
+    known = plan()
     if options.plan:
-        shown = {name for page in guide.values() for item in page[3] if isinstance(item[2],tuple) for name in item[2]}
-        print(json.dumps(plan(shown | individual_tutorial.gestures())))
+        print(json.dumps(known))
         return
+    content = controls.load()
     pictures = Pictures(options.captures, ROOT)
-    for page_number, content in guide.items():
-        save_page(page_number,content,pictures)
-    individual_tutorial.render(ROOT,TUTORIAL_PAGE_NAMES,write,motion_card,pictures,(BG,TEXT,MUTED))
-    pictures.finish((WIDTH,HEIGHT))
-    save_intro()
-    save_buttons()
+    for number, page in enumerate(content["pages"], 1):
+        save_page(number, page, controls.on_page(content, page["id"]), pictures)
+    pictures.only_in_menu(shown(known["gestures"])[1])
+    pictures.finish((WIDTH, HEIGHT))
+    save_intro(content["pages"])
 
 
 if __name__ == "__main__":

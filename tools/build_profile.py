@@ -8,6 +8,8 @@ import tempfile
 from urllib.request import urlretrieve
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+import controls
+
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
@@ -15,7 +17,7 @@ UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
 VERSION = "0.1.0-alpha.23"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
-DOCS = ("gesture-mapping", "installation", "testing", "upstream")
+DOCS = ("controls", "gesture-mapping", "installation", "testing", "upstream")
 REQUIRED = {
     "scripts/main.lua", "scripts/helpers/natural_casting.lua", "scripts/helpers/natural_motion.lua",
     "scripts/helpers/cutscene_mode.lua", "scripts/helpers/casting_diagnostics.lua", "scripts/helpers/spell_targeting.lua",
@@ -40,27 +42,7 @@ ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/mode
 TUTORIAL_ROOT = "data/tutorial/"
 TUTORIAL_PAGE_NAMES = (
     "00-capa.png",
-    "01-controles-e-menus.png",
-    "02-varinha-e-defesa.png",
-    "03-feiticos-equipados.png",
-    "04-circulos-e-conjuntos.png",
-    "05-pocoes-e-roda-3d.png",
-    "06-exploracao-e-interacoes.png",
-    "07-montarias-e-barco.png",
-    "08-magia-antiga.png",
-    "09-maldicoes-imperdoaveis.png",
-    "10-feiticos-por-voz.png",
-    "11-ajustes-e-diagnostico.png",
-    "12-glifos.png",
-    "13-forca-individual.png",
-    "14-dano-natural.png",
-    "15-formas.png",
-    "16-controle-individual.png",
-    "17-luz-e-percepcao.png",
-    "18-feiticos-contextuais.png",
-    "19-sala-e-criaturas.png",
-    "20-captura-e-defesa.png",
-    "21-magia-antiga-e-maldicoes.png",
+    *(f"{number:02}-{page['file']}.png" for number, page in enumerate(controls.load()["pages"], 1)),
 )
 # Source filenames are descriptive; the existing image loader expects numbered PNGs.
 TUTORIAL_FILES = {

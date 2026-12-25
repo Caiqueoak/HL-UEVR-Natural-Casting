@@ -28,9 +28,13 @@ Native spell delivery preserves the game's target destination when the player ha
 Both natural modes share one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, requires a visible wand below eye level, and rearms after upward wrist recovery. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.
 
 
-## VR controls and tutorial (alpha.23)
+## Controls and body zones
 
-The tutorial declares all 21 numbered pages, opens the individual reference at page 13 via the original eye gesture/F4, and adds X navigation between controls and individual spells. The waist holster measures the HMD and only the wand-side controller; it does not require an exact downward tip angle or the other controller to be tracked. Existing start claims, higher-priority item/ladder interactions, release-to-store, and haptics remain. Original downward holster remains optional. Stowed-wand suppression only applies in gameplay, so menu buttons are untouched. Slots mode replaces offhand swipes with four direct LT+left-stick set choices; a neutral stick arms/rearms a choice, and locomotion is suppressed through the selection until neutral. The existing LT tap pulse, named classifier, glyph and voice are retained.
+`studio/controls.json` is the only list of what the player can do. `render_tutorial.py` draws the guide's pages from it, `tools/controls.py` writes [controls.md](controls.md) and the training simulation takes its texts from it. Every entry names its inputs as a place, a press and a situation; `tools/test_controls.py` fails when two entries share all three. Named spells are not on the pages, because the game's spell menu plays their movements.
+
+`body_zones.lua` places the waist, the other hip and the chest relative to the base of the neck, estimated from the headset, and to the direction of the body. The body follows the head only beyond 40 degrees or slowly, so looking down or around does not move the zones. A hand that enters a zone gets a short pulse, and a grip up to 0.15 s after leaving still counts. The calibration moves a zone by up to 15 cm per axis. `holster.lua` keeps a wand the player drew visible while the game still hides it. The grip priorities are in `grip_priority.lua`; an item in hand and the ladder come before the zones.
+
+RT with a face button and UEVR's directional pad on the right thumbrest repeat what gestures do, so both are options and off by default.
 
 ## Gesture catalog
 

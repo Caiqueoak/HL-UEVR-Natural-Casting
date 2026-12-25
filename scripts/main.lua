@@ -43,27 +43,11 @@ local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
 
 local tutorial = require('libs/tutorial')
--- F4 or the eye gesture opens the individual reference directly; X
--- switches between the general controls and the individual spell guide.
-local individualGuidePage = 13
-local controlsShortcut = {action=function(guide) guide:goTo(1) end,button="X",label="Controles"}
-local spellsShortcut = {action=function(guide) guide:goTo(individualGuidePage) end,button="X",label="Feitiços"}
-local guideNavigation = {
-    intro={{action="hideAtStartup",align="left"},spellsShortcut,{action="close",align="right"},{action="start",align="right"}},
-    first={"close","next",spellsShortcut},
-    middle={"close","back","next",spellsShortcut},
-    last={"close","back",controlsShortcut},
-}
-for page=individualGuidePage,20 do
-    guideNavigation[page] = {"close","back","next",controlsShortcut}
-end
 local guideAnimation = require('helpers/tutorial_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
-    id = "natural_casting_dual_pt_br",
-    count = 21,
-    openGesturePage = individualGuidePage,
+    id = "natural_casting_short_pt_br",
+    count = 8, -- the pages of studio/controls.json
     rememberPage = false,
-    navigation = guideNavigation,
     onPageChanged = guideAnimation.onPageChanged,
     onClose = guideAnimation.onClose,
     openKey = "F4",
