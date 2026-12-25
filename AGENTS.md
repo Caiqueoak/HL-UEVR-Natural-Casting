@@ -4,7 +4,7 @@ Read [progress](progress.md) and [architecture](docs/architecture.md) before edi
 
 ## Code principles (mandatory)
 
-Every change to code, tests, tools or the Studio follows [oak-code-best-practices](https://github.com/Caiqueoak/skills/tree/main/skills/oak-code-best-practices). Load the skill when it is installed; otherwise the rules below apply on their own. A change that breaks one of them is not finished, unless the commit message says why the exception is right.
+Every change to code, tests, tools or the Studio follows the skill [oak-code-best-practices](.claude/skills/oak-code-best-practices/SKILL.md), kept in this repository as an unedited copy of [its source](https://github.com/Caiqueoak/skills/tree/05730a3347ce90b23bc6c4df8835f7c0d672f4dc/skills/oak-code-best-practices). Load it before you change code, and read the references it names for the task. The rules below are its summary for this project. A change that breaks one of them is not finished, unless the commit message says why the exception is right.
 
 1. **Priorities, in this order.** Correct and safe behaviour and kept contracts; readability; one owner per rule; the smallest solution for a need that exists today; performance only with a measurement.
 2. **Intent First.** A function that coordinates work reads as a sequence of named steps at one level of abstraction. Move meaningful decisions, calculations and mechanics into functions named after their purpose, even when used once. Keep branches, order, side effects and failures visible. Put the public operation first and its helpers below it. Do not add wrappers that only forward a call, and do not split code to meet a line count.
