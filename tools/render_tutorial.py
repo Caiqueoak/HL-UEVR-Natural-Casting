@@ -1,5 +1,10 @@
-"""Render the original PT-BR tutorial using Pillow and Windows Segoe UI fonts."""
+"""Render the original PT-BR tutorial using Pillow and Windows Segoe UI fonts.
+
+Run it with `npm run guide` in studio/, which first draws the movements.
+"""
+import argparse
 from functools import lru_cache
+import json
 from pathlib import Path
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -7,6 +12,7 @@ from math import atan2, cos, sin, pi, hypot
 
 from build_profile import TUTORIAL_PAGE_NAMES
 import individual_tutorial
+from tutorial_motion import LEGEND, PICTURE, Pictures, plan
 
 ROOT = Path(__file__).resolve().parents[1] / "data/tutorial"
 WIDTH, HEIGHT = 1440, 960
@@ -88,61 +94,15 @@ def diagram(draw, area, kind):
     mid=(lx+rx)//2
     def dx(x,y): return lx+x,ty+y
     w=rx-lx
-    if kind in {"set","sky","floor"}:
-        if kind=="set":
-            cx,cy=mid,ty+78
-            directions=[((cx,cy-31),(cx,cy-61),"1",cx+16,cy-74),
-                        ((cx+28,cy),(cx+118,cy),"2",cx+143,cy),
-                        ((cx,cy+27),(cx,cy+63),"3",cx+18,cy+69),
-                        ((cx-29,cy),(cx-116,cy),"4",cx-144,cy)]
-            for a,b,n,x,y in directions:
-                arrow(draw,[a,b],width=7,head=18)
-                write(draw,(x,y),n,25,MOTION,True,"mm")
-            controller(draw,(cx,cy),END)
-            write(draw,(lx+15,by-29),"Mão livre, vista de frente",21,MUTED)
-        else:
-            cx,cy=mid-38,ty+85
-            arrow(draw,[(cx-96,cy),(cx+96,cy)],width=7,head=22)
-            controller(draw,(cx,cy-23),END,-pi/2 if kind=="sky" else pi/2)
-            write(draw,(cx+165,cy-14),"CABO",21,MUTED,True,"mm")
-            write(draw,(cx+165,cy+13),"PARA CIMA" if kind=="sky" else "PARA BAIXO",20,END,True,"mm")
-            write(draw,(lx+15,by-28),"Trajeto visto de cima",21,MUTED)
-        return
-
-    if kind in {"swipe","block","chest_heal","chest_gadget","shake","imperio","avada","hip"}:
+    if kind in {"chest_heal","chest_gadget"}:
         player(draw,dx(115,47),True)
-        write(draw,(lx+15,by-30),"Vista de frente" if kind in {"block","heal","shake"} else "Eixos em relação a você",20,MUTED)
-        if kind=="swipe":
-            path(draw,dx(238,83),dx(w-73,83))
-            write(draw,dx(w-112,25),"DIREITA",20,MOTION,True)
-        elif kind=="block":
-            path(draw,dx(63,108),dx(104,34),-0.15)
-            write(draw,dx(180,51),"MÃO LIVRE",24,END,True)
-            write(draw,dx(180,84),"Pare à frente da testa",22,MUTED)
-        elif kind in {"chest_heal","chest_gadget"}:
-            side = -1 if kind=="chest_heal" else 1
-            target = dx(115+side*42,107)
-            draw.ellipse((target[0]-13,target[1]-13,target[0]+13,target[1]+13),
-                         outline=MOTION,width=3)
-            path(draw,dx(195,125),target,-0.50)
-            write(draw,dx(278,65),"PEITO ESQUERDO" if side < 0 else "PEITO DIREITO",23,END,True)
-        elif kind=="hip":
-            path(draw,dx(260,79),dx(159,125),0.4)
-            write(draw,dx(278,63),"QUADRIL DA VARINHA",23,END,True)
-        else:
-            left, right = lx+w//2, lx+w*4//5
-            write(draw,(left,ty+20),"MÃO LIVRE",21,TEXT,True,"mm")
-            write(draw,(right,ty+20),"VARINHA",21,TEXT,True,"mm")
-            if kind=="shake":
-                for xx in (left,right):
-                    controller(draw,(xx,ty+94),END,-pi/2)
-                    arrow(draw,[(xx-40,ty+133),(xx-40,ty+57)],width=6,head=17)
-                    arrow(draw,[(xx+38,ty+57),(xx+38,ty+133)],width=6,head=17)
-            else:
-                for xx,thrust in ((left,False),(right,kind=="avada")):
-                    path(draw,(xx,ty+126 if thrust else ty+49),(xx,ty+49 if thrust else ty+126),-pi/2)
-                write(draw,(lx+200,ty+34),"FRENTE ↑",20,MOTION,True)
-            return
+        write(draw,(lx+15,by-30),"Eixos em relação a você",20,MUTED)
+        side = -1 if kind=="chest_heal" else 1
+        target = dx(115+side*42,107)
+        draw.ellipse((target[0]-13,target[1]-13,target[0]+13,target[1]+13),
+                     outline=MOTION,width=3)
+        path(draw,dx(195,125),target,-0.50)
+        write(draw,dx(278,65),"PEITO ESQUERDO" if side < 0 else "PEITO DIREITO",23,END,True)
         return
 
     # The profile silhouette faces right. The vertical axis is height.
@@ -150,52 +110,23 @@ def diagram(draw, area, kind):
     write(draw,dx(w-120,14),"FRENTE →",20,MUTED,True)
     write(draw,(lx+15,by-29),"Vista lateral",20,MUTED)
     layouts={
-        "push": ((211,46),(301,115),-0.60,-0.60),
-        "thrust": ((165,90),(w-100,90),0.0,0.0),
-        "slot3_up": ((245,124),(245,55),0.0,0.0),
-        "pull": ((313,112),(223,49),-0.66,-0.55),
         "swing": ((w-285,45),(w-215,122),0.55,-0.15),
-        "lumos": ((200,121),(w-244,34),-1.40,-0.10),
         "cancel": ((275,113),(287,74),-0.95,0.0),
-        "throw": ((319,111),(227,51),-0.66,-0.55),
-        "smash": ((w-236,37),(w-194,124),0.63,-0.65),
         "drink": ((w-132,136),(137,75),-0.62,-0.13),
     }
-    if kind=="basic_flick":
-        center=dx(255,96)
-        controller(draw,center,START,-0.25,True)
-        controller(draw,center,END,0.60)
-        points=[(center[0]+61*cos(a),center[1]+61*sin(a)) for a in (-0.25,0,0.25,0.50,0.75)]
-        arrow(draw,points,width=6,head=16)
-        write(draw,dx(340,70),"PULSO PARA BAIXO",21,MOTION,True)
-        write(draw,dx(340,104),"BRAÇO RELAXADO",19,END,True)
-        return
     start,end,heading,initial=layouts[kind]
     path(draw,dx(*start),dx(*end),heading,initial)
     if kind == "cancel":
         write(draw,dx(334,75),"PULSO PARA CIMA",21,MOTION,True)
         write(draw,dx(334,103),"PALMA DE LADO",19,END,True)
-    if kind in {"push","pull","throw"}:
-        cx,cy=dx(w-120,95)
-        # Palm orientation cue independent of the controller's aim direction.
-        thumb_side = 1 if kind=="push" else -1
-        def palm_point(u,v):
-            return cx+u*thumb_side,cy+v
-        shape = [(u,v) for u,v in [
-            (-13,17),(-17,8),(-21,-3),(-21,-9),(-17,-10),(-12,-4),
-            (-12,-21),(-8,-23),(-5,-21),(-5,-31),(-1,-33),(3,-30),
-            (3,-25),(7,-28),(11,-25),(11,-17),(15,-20),(19,-17),(19,6),(13,17),
-        ]]
-        draw.polygon([palm_point(u,v) for u,v in shape],fill=END)
-        write(draw,(cx,cy+40),"PALMA À FRENTE" if kind=="push" else "PALMA PARA VOCÊ",19,END,True,"mm")
 
-def wrap(draw, xy, value, width, fs=26):
+def wrap(draw, xy, value, width, fs=26, fill=MUTED, bold=False, step=35):
     x,y=xy
     lines=[]
     current=""
     for word in value.split():
         combined=f"{current} {word}".strip()
-        if current and draw.textlength(combined,font=font(fs))>width:
+        if current and draw.textlength(combined,font=font(fs,bold))>width:
             lines.append(current)
             current=word
         else:
@@ -203,8 +134,25 @@ def wrap(draw, xy, value, width, fs=26):
     if current:
         lines.append(current)
     for n,line in enumerate(lines):
-        write(draw,(x,y+n*35),line,fs,MUTED)
+        write(draw,(x,y+n*step),line,fs,fill,bold)
     return len(lines)
+
+# A tuple of Studio gestures in place of a diagram name shows their movement.
+def motion_card(image, box, item, page, pictures):
+    x,y,r,b=box
+    title,modifier,gestures,desc=item
+    draw=ImageDraw.Draw(image)
+    draw.rounded_rectangle(box,radius=20,fill=PANEL,outline=LINE,width=2)
+    write(draw,(x+20,y+8),title,34,TEXT,True)
+    corner=(x+14,y+53)
+    view=pictures.place(image,page,corner,gestures)
+    column=corner[0]+PICTURE[0]+18
+    width=r-column-14
+    lines=wrap(draw,(column,y+56),modifier,width,21,END,True,28) if modifier else 0
+    lines=wrap(draw,(column,y+62+lines*28),desc,width,24,step=31)*31+lines*28
+    assert lines <= 240, title
+    write(draw,(column,y+312),view,20,MUTED)
+
 
 def card(draw, box, item):
     x,y,r,b=box
@@ -347,17 +295,17 @@ def feature(draw, area, kind):
 GESTURE_PAGES={
  "2.png": ("Feitiços equipados","Movimentos rápidos, como no mod All-in-One original. O cabo do controle dá a inclinação.",
            "Mais gestos nas páginas 5, 10 e 12–14.", [
-    ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Com o cabo do controle na horizontal, varra rápido para a direita."),
-    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Com o cabo inclinado para cima e a palma à frente, empurre rápido para a frente e para baixo."),
-    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","thrust","Faça uma estocada rápida e reta para a frente, sem apontar a varinha para baixo."),
-    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline o cabo para cima e puxe rápido, com a palma voltada para você."),
+    ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA",("slots/slot1",),"Com o cabo do controle na horizontal, varra rápido para a direita."),
+    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA",("slots/slot2",),"Com o cabo inclinado para cima e a palma à frente, empurre rápido para a frente e para baixo."),
+    ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA",("slots/slot3",),"Faça uma estocada rápida e reta para a frente, sem apontar a varinha para baixo."),
+    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA",("slots/slot4",),"Incline o cabo para cima e puxe rápido, com a palma voltada para você."),
  ]),
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
            "Estes movimentos usam o modo All-in-One (Slots).", [
-    ("Ataque básico","SEM GATILHO NEM GRIP","swing","Dê um golpe rápido com o braço em qualquer direção, menos reto para a frente ou para trás."),
+    ("Ataque básico","SEM GATILHO NEM GRIP",("slots/basic",),"Dê um golpe rápido com o braço em qualquer direção, menos reto para a frente ou para trás."),
     ("Sacar a varinha","GRIP PERTO DA CINTURA","holster","Aproxime a mão da varinha da cintura e aperte o grip. Não precisa apontar para baixo."),
-    ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
-    ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
+    ("Lumos","SEGURE O GATILHO",("slots/lumos",),"Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
+    ("Protego","SEM BOTÃO",("slots/protego",),"Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
  ]),
  "10.png": ("Poções e controles","Use o grip para segurar ou apertar com o dedo médio.",
             "Inventário  •  grip esquerdo junto à orelha     Pulo  •  analógico direito para frente     Esquiva  •  direito para trás e esquerdo na direção", [
@@ -366,21 +314,21 @@ GESTURE_PAGES={
  ]),
  "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e a mão livre para trocar conjuntos.",
             "Para o flick de cancelamento original, selecione o modo HL_UEVR Glyph (página 12).", [
-    ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Com o cabo apontado para cima, mova a mão na horizontal em velocidade moderada."),
-    ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Com o cabo apontado para baixo, mova a mão na horizontal em velocidade moderada."),
-    ("Trocar o conjunto de feitiços","SEGURE LT E MOVA A MÃO LIVRE","set","Com o cabo na horizontal, varra para cima (1), direita (2), baixo (3) ou esquerda (4)."),
+    ("Revelio","SEGURE O GATILHO DA VARINHA",("slots/revelio",),"Com o cabo apontado para cima, mova a mão na horizontal em velocidade moderada."),
+    ("Bússola mágica","SEGURE O GATILHO DA VARINHA",("slots/compass",),"Com o cabo apontado para baixo, mova a mão na horizontal em velocidade moderada."),
+    ("Trocar o conjunto de feitiços","SEGURE LT E MOVA A MÃO LIVRE",("slots/set1","slots/set2","slots/set3","slots/set4",),"Com o cabo na horizontal, varra para cima (1), direita (2), baixo (3) ou esquerda (4)."),
     ("Modo glifo","HL_UEVR GLYPH","adjust","Troque Casting Mode no overlay para usar o desenho de glifos e o flick original."),
  ]),
  "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",
             "A ação exige um objeto disponível para arremessar ou carga de Magia Antiga, conforme o feitiço.", [
-    ("Arremesso de Magia Antiga","SEGURE O GRIP DA VARINHA","throw","Com a palma voltada para você e a ponta inclinada para cima, puxe a mão rápido."),
-    ("Magia Antiga","SEGURE O GRIP DA VARINHA","smash","Erga a varinha acima da cabeça. Em até dois segundos, segure o grip e bata para baixo."),
+    ("Arremesso de Magia Antiga","SEGURE O GRIP DA VARINHA",("slots/throw",),"Com a palma voltada para você e a ponta inclinada para cima, puxe a mão rápido."),
+    ("Magia Antiga","SEGURE O GRIP DA VARINHA",("slots/ancient",),"Erga a varinha acima da cabeça. Em até dois segundos, segure o grip e bata para baixo."),
  ]),
  "14.png": ("Maldições imperdoáveis","Use as duas mãos na altura do peito. As maldições precisam estar desbloqueadas.",
             "Combine os dois movimentos de Imperio ou Avada Kedavra em até um segundo.", [
-    ("Crucio","SEGURE OS DOIS GRIPS","shake","Sacuda as duas mãos juntas, indo e voltando. Evite puxar ou empurrar em linha reta."),
-    ("Imperio","SEGURE OS DOIS GRIPS","imperio","Puxe as duas mãos para trás juntas."),
-    ("Avada Kedavra","SEGURE OS DOIS GRIPS","avada","Puxe a mão livre para trás e empurre a mão da varinha para a frente."),
+    ("Crucio","SEGURE OS DOIS GRIPS",("slots/crucio",),"Sacuda as duas mãos juntas, indo e voltando. Evite puxar ou empurrar em linha reta."),
+    ("Imperio","SEGURE OS DOIS GRIPS",("slots/imperio",),"Puxe as duas mãos para trás juntas."),
+    ("Avada Kedavra","SEGURE OS DOIS GRIPS",("slots/avada",),"Puxe a mão livre para trás e empurre a mão da varinha para a frente."),
  ]),
 }
 
@@ -448,7 +396,7 @@ guide = {
 }
 
 
-def save_page(number, page):
+def save_page(number, page, pictures):
     title,subtitle,footer,items=page
     image=Image.new("RGB",(WIDTH,HEIGHT),BG)
     draw=ImageDraw.Draw(image)
@@ -457,7 +405,9 @@ def save_page(number, page):
     assert wrap(draw,(74,105),subtitle,1300,25) == 1, title
     draw.line([(42,155),(1398,155)],fill=LINE,width=2)
     write(draw,(43,894),footer,22,MUTED)
-    if any(item[2] not in FEATURE_KINDS for item in items):
+    if any(isinstance(item[2],tuple) for item in items):
+        write(draw,(43,924),LEGEND,22,MUTED)
+    elif any(item[2] not in FEATURE_KINDS for item in items):
         draw.ellipse((43,931,55,943),outline=START,width=2)
         write(draw,(64,922),"Início",22,START)
         arrow(draw,[(164,937),(209,937)],width=4,head=10)
@@ -473,7 +423,11 @@ def save_page(number, page):
             right=x+670
         if len(items)==2:
             y=287
-        card(draw,(x,y,right,y+350),item)
+        box=(x,y,right,y+350)
+        if isinstance(item[2],tuple):
+            motion_card(image,box,item,number,pictures)
+        else:
+            card(draw,box,item)
     image.save(ROOT/TUTORIAL_PAGE_NAMES[number],optimize=True)
 
 
@@ -522,10 +476,24 @@ def save_buttons():
         image.save(buttons/(f"status_{name}.png" if status else f"btn_{name}.png"),optimize=True)
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    wanted = parser.add_mutually_exclusive_group(required=True)
+    wanted.add_argument("--plan", action="store_true", help="print which movements to draw")
+    wanted.add_argument("--captures", help="folder with the drawn movements")
+    options = parser.parse_args()
+    if options.plan:
+        shown = {name for page in guide.values() for item in page[3] if isinstance(item[2],tuple) for name in item[2]}
+        print(json.dumps(plan(shown | individual_tutorial.gestures())))
+        return
+    pictures = Pictures(options.captures, ROOT)
     for page_number, content in guide.items():
-        save_page(page_number,content)
-    individual_tutorial.render(ROOT,TUTORIAL_PAGE_NAMES,write,wrap,font,(BG,PANEL,LINE,TEXT,MUTED))
+        save_page(page_number,content,pictures)
+    individual_tutorial.render(ROOT,TUTORIAL_PAGE_NAMES,write,motion_card,pictures,(BG,TEXT,MUTED))
+    pictures.finish((WIDTH,HEIGHT))
     save_intro()
     save_buttons()
 
+
+if __name__ == "__main__":
+    main()

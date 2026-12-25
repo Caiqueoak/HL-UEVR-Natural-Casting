@@ -29,6 +29,7 @@ REQUIRED = {
     "scripts/helpers/gesture_features.lua", "scripts/helpers/gesture_classifier.lua",
     "scripts/helpers/gesture_capture.lua", "scripts/helpers/gesture_path.lua", "scripts/helpers/gesture_prefix.lua",
     "scripts/helpers/gesture_dispatch.lua", "scripts/helpers/all_in_one_motion.lua",
+    "scripts/helpers/tutorial_animation.lua", "data/tutorial/animations.json",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
@@ -72,6 +73,14 @@ TUTORIAL_FILES.update({
 })
 
 
+def animation_files():
+    """The animated movements of the guide keep their names in the profile."""
+    listing = f"{TUTORIAL_ROOT}animations.json"
+    pages = json.loads((ROOT / listing).read_text(encoding="utf-8"))["pages"]
+    names = {f"{TUTORIAL_ROOT}motion/{name}" for cards in pages.values() for card in cards for name in card["files"]}
+    return {name: name for name in names | {listing}}
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -112,9 +121,10 @@ def build(source, output):
         # This directory is wholly owned by the profile, including release-only upstream pages.
         original = {name: item for name, item in original.items() if not name.startswith(TUTORIAL_ROOT)}
         tutorial = set(git("ls-tree", "-r", "--name-only", head, "--", TUTORIAL_ROOT).splitlines())
-        if tutorial != TUTORIAL_FILES.keys():
-            raise ValueError(f"Unexpected tutorial inventory: {sorted(tutorial ^ TUTORIAL_FILES.keys())}")
-        overlays = {TUTORIAL_FILES[name]: ROOT / name for name in tutorial}
+        files = TUTORIAL_FILES | animation_files()
+        if tutorial != files.keys():
+            raise ValueError(f"Unexpected tutorial inventory: {sorted(tutorial ^ files.keys())}")
+        overlays = {files[name]: ROOT / name for name in tutorial}
         for change in changes.splitlines():
             operation, name = change.split("\t", 1)
             if name.startswith(TUTORIAL_ROOT):

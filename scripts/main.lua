@@ -57,12 +57,15 @@ local guideNavigation = {
 for page=individualGuidePage,20 do
     guideNavigation[page] = {"close","back","next",controlsShortcut}
 end
+local guideAnimation = require('helpers/tutorial_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
     id = "natural_casting_dual_pt_br",
     count = 21,
     openGesturePage = individualGuidePage,
     rememberPage = false,
     navigation = guideNavigation,
+    onPageChanged = guideAnimation.onPageChanged,
+    onClose = guideAnimation.onClose,
     openKey = "F4",
     interactionPrompt = "Acione o gatilho esquerdo perto dos olhos ou pressione F4",
     labels = {

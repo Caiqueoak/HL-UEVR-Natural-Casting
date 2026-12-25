@@ -6,7 +6,13 @@ Voice recognition uses the exact official DLL, Vosk model, grammar, settings and
 
 The optional local diagnostic session records recognition events and bounded controller trajectories. The collector packages local logs and settings without sending them to the repository. The existing independent lock, cutscene presentation, holster and device configuration migration remain intact.
 
-The ZIP builder overlays committed changes on the official release. The build replaces the entire upstream tutorial directory with the authored Brazilian Portuguese guide and button artwork. Regenerate the PNGs on Windows with `python tools/render_tutorial.py` using Pillow and the installed Segoe UI fonts.
+The ZIP builder overlays committed changes on the official release. The build replaces the entire upstream tutorial directory with the authored Brazilian Portuguese guide and button artwork. Every movement in the guide is drawn from the Studio's reference motions, the same frames that are checked against the shipped rules; the pages hold only text. `npm run guide` in `studio/` renders them on Windows (Pillow, Segoe UI and an installed Chrome or Edge):
+
+1. `render_tutorial.py --plan` lists the gestures on the pages.
+2. `server/render-guide.mjs` opens `guide.html` in a hidden browser, which draws each movement with the Studio's scene, path and camera.
+3. `render_tutorial.py --captures` puts the last frame on the page and writes the frames to `data/tutorial/motion/` and their places to `data/tutorial/animations.json`.
+
+`scripts/helpers/tutorial_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. `tools/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
 
 ## Continuous RT recognition (alpha.19)
 
@@ -91,4 +97,6 @@ The longest movement that forms a gesture wins. Next to other motion, a straight
 
 UEVR uses x forward, y right, z up; Three.js uses x right, y up, -z forward. The palm is minus the UEVR right vector on the right hand and plus on the left, as in `gesture_pose.lua`. This agrees with the OpenXR aim pose, whose x axis points right: a level right controller has its palm to the left.
 
-The **simulator** sends live poses to the same adapter. `src/live/` reads the mouse or, through WebXR, the real controllers; `server/live-session.mjs` passes each frame to `generator/live.py`, which keeps one adapter session and reports every cast and rejected stroke. As UEVR does for attached components, it takes the position from the grip pose and the orientation from the aim pose. The head is the headset, or a fixed point set by holding the wand controller at the brow. While the headset is worn, `live/headset.js` draws the same scene in it with a renderer of its own. The scene is moved so that the mannequin's head is where the player's was when they last centred it; the recognizer still receives the live head. `layers.js` keeps the mannequin's body and arms on the page and the text panel in the headset. The selected gesture supplies the mode and context.
+The **simulator** sends live poses to the same adapter. `src/live/` reads the mouse or, through WebXR, the real controllers; `server/live-session.mjs` passes each frame to `generator/live.py`, which keeps one adapter session and reports every cast and rejected stroke. As UEVR does for attached components, it takes the position from the grip pose and the orientation from the aim pose. The head is the headset, or a fixed point set by holding the wand controller at the brow. While the headset is worn, `live/headset.js` draws the same scene in it with a renderer of its own. The scene is moved so that the mannequin's head is where the player's was when they last centred it; the recognizer still receives the live head. `layers.js` keeps the mannequin's body and arms on the page and the text panel in the headset. The selected gesture supplies the mode and context. A headset that stands in front of the player gives the player's direction as the opposite of its own, and the hands or the brow give the place of the head.
+
+`motion-path.js` decides what to trace: the hand, and the wand tip or the palm where they turn. `guide-view.js` picks, from fixed directions around the player, the camera that foreshortens those lines least. The Studio's **Best view** and the guide inside the game use both.

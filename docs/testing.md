@@ -91,6 +91,8 @@ In both natural modes, cast three deliberate short downward wrist flicks with no
 
 Open the guide with F4 and also with LT near the eyes: page 13/21 should show individual spells. Press X to jump to controls and X again to return; navigate to page 21. Test the waist holster in all three modes at a comfortable grip height and angle, including looking downward and with the offhand out of tracking. Stow by pressing and releasing at the waist; draw with one grip press; no accidental holster while gripping a carried item or ladder. In Slots mode test LT with each cardinal thumbstick deflection, hold a direction for one second, centre and choose another direction without releasing LT; releasing LT before centring does not move you. Verify LT tap/double tap, normal walking, individual and Glyph controls. Open the Field Guide/map with the wand stowed; check native A/B, Y, RT, navigation, map zoom and settings; actual menu behavior and VR overlay interaction need physical acceptance.
 
+The pictures of the movements must play: each card holds the start, moves along the path in the direction of the arrows and holds the end. Check their place over the page, that opening a page does not stall the headset, and that changing the page, closing the guide and changing the level leave no picture behind.
+
 ## Studio
 
 ```powershell
@@ -101,6 +103,8 @@ npm run start
 ```
 
 The browser opens by itself. The first run checks every reference motion, then samples tolerances in the background at idle priority; later runs reuse the result. Set `PYTHON` if `python` is not on the path. `npm run generate -- --check` fails when a reference motion does not cast its own spell.
+
+After changing a gesture, its reference motion or the drawing code, run `npm run guide` and commit `data/tutorial/` and `studio/guide.json`. `python -B -m unittest discover -s tools -p test_guide.py` fails until this is done.
 
 ### Simulator
 

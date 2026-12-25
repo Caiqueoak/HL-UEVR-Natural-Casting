@@ -4,6 +4,7 @@
 
 - All-in-One (Slots) recognizes the movements of the original 2.1 mod: the same speeds, directions, hand poses and pauses, read from the same controller pose.
 - In that mode sets are selected with LT and a sweep of the free hand instead of the left thumbstick, and Basic Cast is a fast swing instead of a wrist flick. Natural Spellcasting is unchanged.
+- The in-game guide plays every movement, with its path, direction, start and end, drawn from the same reference motions that are tested against the rules.
 
 ## 0.1.0-alpha.23
 
