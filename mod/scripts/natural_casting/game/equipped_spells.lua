@@ -1,0 +1,49 @@
+-- The spells in the player's sets, so that a movement is only compared with what can be meant.
+local uevrUtils = require("libs/uevr_utils")
+local EQUIPPED = require("natural_casting/gestures/spells/classifier").EQUIPPED
+
+local SETS, SLOTS, REFRESH_SECONDS = 4, 4, 1
+local M = {}
+
+local names = {} -- the game's letter case varies
+for name in pairs(EQUIPPED) do names[name:lower()] = name end
+
+local quickActions
+local latest = {readAt=-math.huge}
+
+local function nameAt(set, a, b)
+    local out = {}
+    quickActions:GetItemName(set, a, b, out)
+    return out.result and names[out.result:to_string():lower()]
+end
+
+-- The game does not document the order of the slot arguments, so both are read. An answer that only fills the first
+-- slot of each set is not trusted: nil then allows every spell.
+local function read()
+    quickActions = uevrUtils.getValid(quickActions) or uevrUtils.find_first_of("Class /Script/Phoenix.QuickActionManager", false)
+    if quickActions == nil then return end
+    local all, active, trusted, activeSet = {}, {}, false, quickActions:GetActiveGroupIndex()
+    for set = 0, SETS-1 do
+        for slot = 0, SLOTS-1 do
+            for _, name in ipairs({nameAt(set, slot, 0) or false, nameAt(set, 0, slot) or false}) do
+                if name then
+                    all[name] = true
+                    if set == activeSet then active[name] = true end
+                    trusted = trusted or slot > 0
+                end
+            end
+        end
+    end
+    if trusted then return all, active end
+end
+
+-- Returns the spells of every set and those of the selected one, or nil when the game did not tell.
+function M.get()
+    if os.clock() - latest.readAt >= REFRESH_SECONDS then
+        local ok, all, active = pcall(read)
+        latest = {readAt=os.clock(), all=ok and all or nil, active=ok and active or nil}
+    end
+    return latest.all, latest.active
+end
+
+return M

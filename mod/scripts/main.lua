@@ -28,7 +28,6 @@ local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
 local naturalCasting = require('natural_casting/casting/session')
 local gestureTrainer = require('libs/config/gesture_trainer')
-local allInOneInput = require('natural_casting/casting/keyboard')
 local cutsceneMode = require('natural_casting/screens/cutscenes')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
@@ -752,333 +751,39 @@ local function setMicLevelStatus(active, peak)
 	end
 end
 
-local bridgeAvailable = allInOneInput.available()
-local function individualEnabled()
-    return (tonumber(configui.getValue("spell_casting_mode")) or 1)==1
-end
-local function naturalEnabled()
-    return individualEnabled() or (bridgeAvailable and tonumber(configui.getValue("spell_casting_mode"))==3)
-end
--- The game's spell menu shows the movement of the active mode, or the glyph
-spells.setMovementGuide({ menu = guideAnimation.menu, mode = function()
-    if not naturalEnabled() then return nil end
-    return individualEnabled() and "natural" or "slots"
-end })
-local function glyphEnabled()
-    return not naturalEnabled() and configui.getValue("use_gesture_detection") ~= false
-end
-
--- Keep a small local trace even when the injector filters Lua info logs.
--- No microphone audio or unrelated game data is recorded.
-local diagnostics = require("natural_casting/casting/diagnostics").new({
-    session = os.date("!%Y%m%dT%H%M%SZ") .. "-" .. tostring(math.floor(os.clock()*1000)),
+-- Movements, body grips and their diagnostics; see docs/architecture.md.
+local casting = require("natural_casting/game/install").install({
     version = versionTxt,
-    enabled = function() return configui.getValue("natural_diagnostics_enabled") == true end,
-    write = json.dump_file,
-    read = json.load_file,
-    status = function(message)
-        print("[Diagnostics] " .. message)
-        pcall(uevrUtils.log_info, "[Diagnostics] " .. message)
-        pcall(configui.setLabel, "natural_diagnostics_status", message)
-    end,
+    guide = t,
+    guideMenu = guideAnimation.menu,
+    spellIcon = {
+        ready = function() createHandSpellIcon(); return status.handSpellIcon end,
+        current = function() return status.handSpellIcon end,
+    },
 })
-local function intendedSpell()
-    return naturalCasting.testSpells[tonumber(configui.getValue("natural_test_spell")) or 1] or "Unspecified"
-end
-local function recordGestureTrace(trace)
-    if configui.getValue("natural_diagnostics_enabled") ~= true then return end
-    trace.time=os.clock()
-    trace.intended=trace.intended or intendedSpell()
-    diagnostics.trace(trace)
-end
--- The shared detector is buttonless or grip-based, so RT attempts alone
--- cannot explain failed curse, defence and basic casts. Sample only while
--- the tester explicitly labels one of these actions.
-local sharedTrace,sharedElapsed
-local function flushSharedTrace()
-    if sharedTrace and #sharedTrace.samples>0 then recordGestureTrace(sharedTrace) end
-    sharedTrace,sharedElapsed=nil,0
-end
-local function recordSharedFrame(dt,inputs,wand,off,heading,detected,forehead,scale,rightHand)
-    if configui.getValue("natural_diagnostics_enabled") ~= true then return end
-    local intended=intendedSpell()
-    local recording = intended ~= "Unspecified" or inputs and (inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip) or detected ~= nil
-    if not recording or sharedTrace and sharedTrace.intended~=intended then
-        flushSharedTrace()
-        if not recording then return end
-    end
-    sharedTrace=sharedTrace or {kind="shared-motion-window",intended=intended,samples={},scale=scale,rightHand=rightHand}
-    sharedElapsed=(sharedElapsed or 0)+dt
-    if sharedElapsed>=1/30 or detected then
-        sharedElapsed=0
-        local sample={time=os.clock(),wand=wand,off=off,heading=heading,inputs=inputs or {},
-            detected=detected or "",forehead=forehead==true}
-        sharedTrace.samples[#sharedTrace.samples+1]=sample
-    end
-    if #sharedTrace.samples>=60 then flushSharedTrace() end
-end
-
-local function castingDiagnostic(message)
-    if configui.getValue("natural_diagnostics_enabled") ~= true then return end
-    diagnostics.event(message, intendedSpell())
-    pcall(uevrUtils.log_info,message)
-end
-setInterval(2000,function()
-    if sharedTrace and #sharedTrace.samples>0 then flushSharedTrace() end
-    diagnostics.flush()
-end)
-
-local feedbackSerial = 0
-local function naturalFeedback(name, reason)
-    if configui.getValue("natural_spell_feedback") == false then return end
-    feedbackSerial = feedbackSerial + 1
-    local serial = feedbackSerial
-    local hand = uevrUtils.getHandedness()
-    -- Same OpenXR vibration call and frequency as the original working holster.
-    local function pulse()
-        if serial == feedbackSerial then pcall(uevrUtils.triggerHapticVibration,hand,0,0.05,1000,0.3) end
-    end
-    if reason == "cooldown" then
-        pulse()
-        delay(140,pulse)
-    elseif reason == "unavailable" then
-        uevrUtils.triggerHapticVibration(hand,0,0.15,1000,0.3)
-    elseif reason == "gesture" then
-        pulse()
-    end
-    if name then
-        createHandSpellIcon()
-        local icon = status.handSpellIcon
-        if icon then
-            local iconName = name:gsub("^Spell_", "")
-            if iconName == "Expulso" then iconName = "Bombarda" end
-            icon:setTexture(iconName .. ".png")
-            icon:setColor(reason == "cooldown" and "#FF4545FF" or reason == "ready" and "#65E897FF" or "#FFFFFFFF")
-            delay(850,function()
-                if serial == feedbackSerial and status.handSpellIcon == icon then pcall(function() icon:setColor("#FFFFFFFF") end) end
-            end)
-        end
-    end
-    if configui.getValue("natural_diagnostics_enabled") then
-        castingDiagnostic("[Natural Casting] feedback " .. tostring(name) .. " " .. reason)
-    end
-end
-
-local function safeNaturalFeedback(name, reason)
-    local ok, err = pcall(naturalFeedback,name,reason)
-    if not ok then castingDiagnostic("[Natural Casting] feedback error: " .. tostring(err)) end
-end
-spells.setSpellFeedback(safeNaturalFeedback)
-spells.setAimDiagnostic(castingDiagnostic)
-
--- Screens and minigames that need the game's own buttons while the world keeps running.
-local nativeScreens = require("natural_casting/screens/native_screens").new(ui.registerWidgetChangeCallback, castingDiagnostic)
-
--- The waist, the other hip and the chest, where a grip takes the wand, the spell book and the potions.
-local bodyZones
-local function readTrackedPose(hand)
-    return naturalCasting.readRaw(uevr.params.vr, uevrUtils.getControllerIndex(hand))
-end
-local function canReachBody()
-    return mounts.isWalking() and not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused()
-        and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen() and not ladder.getCurrentLadder()
-        and not palette.isWheelOpen() and not nativeScreens.active()
-end
-bodyZones = require("natural_casting/gestures/body_zones").new(readTrackedPose, function(_, hand)
-    if canReachBody() and not grip.isPressed(hand) then uevrUtils.triggerHapticVibration(hand, 0, 0.03, 1000, 0.25) end
-end)
-
-local naturalSession = naturalCasting.install({
-    hooks = uevrUtils,
-    grip = grip,
-    gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
-    enabled = naturalEnabled,
-    individual = individualEnabled,
-    trace = recordGestureTrace,
-    gestureContext = spells.getIndividualGestureContext,
-    namedSpell = function(caster,name) return spells.castSpell(caster,name,false) end,
-    cancelSpell = spells.cancelContinuousActiveSpells,
-    triggerCaptured = spells.setNaturalTriggerCaptured,
-    key = allInOneInput.setInput,
-    sharedFrame = recordSharedFrame,
-    diagnostics = function() return configui.getValue("natural_diagnostics_enabled") == true end,
-    log = castingDiagnostic,
-    aim = spells.describeAim,
-    wandHand = uevrUtils.getHandedness,
-    pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
-    gripPoses = function()
-        return naturalCasting.readGripPoses(readTrackedPose, uevrUtils.getHandedness())
-    end,
-    chestItem = bodyZones.chestItem,
-    slotButtons = function() return configui.getValue("button_slot_cast") == true end,
-    captureRT = function()
-        return not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() and not ui.isRemapDisabled()
-            and not ui.isInputDisabled() and not t:isOpen() and mounts.isWalking()
-            and not nativeScreens.active()
-            and not palette.isWheelOpen() and not palette.getActiveMesh() and not ladder.getCurrentLadder()
-            and not holster.isWandStowed() and uevrUtils.getValid(pawn) ~= nil and spells.isWandDrawn(pawn)
-    end,
-    context = function()
-        if uevrUtils.isInCutscene() or uevrUtils.isGamePaused() or ui.isRemapDisabled()
-            or ui.isInputDisabled() or t:isOpen() or not mounts.isWalking()
-            or nativeScreens.active()
-            or palette.isWheelOpen() or palette.getActiveMesh()
-            or ladder.getCurrentLadder() or holster.isWandStowed()
-            or grip.isHandBusy(Handed.Left) or grip.isHandBusy(Handed.Right)
-            or interactions.isHoldingItem(Handed.Left) or interactions.isHoldingItem(Handed.Right) then return end
-        if uevrUtils.getValid(pawn) ~= nil and spells.isWandDrawn(pawn) then return pawn end
-    end,
-    allowBlock = function(caster)
-        return configui.getValue("left_arm_block") and
-            (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
-    end,
-    spell = spells.castNaturalSpell,
-    feedback = safeNaturalFeedback,
-    trail = spells.setNaturalWandTrail,
-})
-
--- Observe glyph drawing without capturing or modifying the original plugin's input.
-local glyphDrawing = false
-uevrUtils.registerOnPreInputGetStateCallback(function(_,user,state)
-    if user == 0 and state and state.Gamepad then
-        local drawing = glyphEnabled() and state.Gamepad.bLeftTrigger > 128
-        if drawing ~= glyphDrawing then
-            castingDiagnostic("[Glyph] LT " .. (drawing and "pressed" or "released"))
-        end
-        glyphDrawing = drawing
-    end
-end,25)
-uevrUtils.registerPostEngineTickCallback(function(_,dt)
-    if not glyphEnabled() or not glyphDrawing or configui.getValue("natural_diagnostics_enabled") ~= true then return end
-    local wand,off,heading = naturalCasting.readPose(controllers,gestures,uevrUtils.getHandedness())
-    if wand and off then
-        recordSharedFrame(dt,{offTrigger=true,glyph=true},wand,off,heading,nil,false,1,uevrUtils.getHandedness()==Handed.Right)
-    end
-end)
-
-local lastNativeLock
-uevrUtils.registerPostEngineTickCallback(function()
-    local locked = spells.isNativeTargetLocked()
-    locomotion.setNativeTargetingActive(spells.isNativeTargetingActive())
-    input.setStickTurnDisabled(locked, "native_target_lock")
-    if locked ~= lastNativeLock then
-        if lastNativeLock ~= nil then safeNaturalFeedback(nil,"gesture") end
-        lastNativeLock = locked
-        if configui.getValue("natural_diagnostics_enabled") then
-            castingDiagnostic("[Natural Casting] native lock target " .. (locked and "present" or "released"))
-        end
-    end
-end)
-
-holster.setGameplayInputGuard(function()
-    return not uevrUtils.isGamePaused() and not uevrUtils.isInCutscene()
-        and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen()
-        and not palette.isWheelOpen() and not nativeScreens.active()
-end)
-holster.setHipGesture(function()
-    return bodyZones.inside("wand") and canReachBody() and not interactions.isHoldingItem(uevrUtils.getHandedness())
-end)
-palette.setClosedWheelGrab(bodyZones.chestItem)
-
--- A grip with the free hand at the other hip opens the game's spell menu, as if taking out a book.
-grip.registerClaim("spell_book", function(hand)
-    if hand ~= uevrUtils.getHandedness() and bodyZones.inside("book") and canReachBody()
-        and not interactions.isHoldingItem(hand) then return GRIP_PRIORITY.SPELL_BOOK end
-end, {hide=grip.Hide.Systems})
-local bookHeld, bookUntil = false, 0
-uevrUtils.registerOnPreInputGetStateCallback(function(_, user, state)
-    if user ~= 0 then return end
-    local free = uevrUtils.getHandedness() == Handed.Right and Handed.Left or Handed.Right
-    local held = grip.isOwner(free, "spell_book")
-    if held and not bookHeld then bookUntil = os.clock()+0.15 end
-    bookHeld = held
-    if os.clock() < bookUntil then uevrUtils.pressButton(state, XINPUT_GAMEPAD_DPAD_RIGHT) end
-end)
-
--- UEVR turns the left stick into the directional pad while a thumb rests on the right thumbrest. Walking with a
--- resting thumb then drinks potions and opens menus, so gestures replace it unless the player asks for it.
-configui.onCreateOrUpdate("thumbrest_dpad", function(value)
-    uevrUtils.setUEVRParam("VR_DPadShifting", value == true and "true" or "false")
-end)
-
--- Calibration: the next grips mark where this player's waist and chest are.
-local calibrating, calibrationHeld = nil, false
-local function toArray(v) return {v.X or v.x or v[1] or 0, v.Y or v.y or v[2] or 0, v.Z or v.z or v[3] or 0} end
-for _, name in ipairs({"waist", "chest"}) do
-    configui.onCreateOrUpdate("body_zone_"..name, function(value) if value then bodyZones.offsets[name] = toArray(value) end end)
-end
-configui.onUpdate("body_zones_calibrate", function() calibrating, calibrationHeld = "waist", true end)
-uevrUtils.registerPostEngineTickCallback(function(_, dt)
-    local handed = uevrUtils.getHandedness()
-    bodyZones.update(dt, handed)
-    if not calibrating then return end
-    local hand = calibrating == "waist" and handed or Handed.Left
-    local held = grip.isPressed(hand)
-    if held and not calibrationHeld then
-        local side = calibrating == "waist" and handed == Handed.Right and 1 or -1
-        local offset = bodyZones.calibrate(calibrating, side, hand)
-        if offset then
-            configui.setValue("body_zone_"..calibrating, offset)
-            uevrUtils.triggerHapticVibration(hand, 0, 0.15, 1000, 0.6)
-            castingDiagnostic(("[Body] %s calibrated %.1f %.1f %.1f"):format(calibrating, offset[1], offset[2], offset[3]))
-            calibrating = calibrating == "waist" and "chest" or nil
-            calibrationHeld = true
-            return
-        end
-    end
-    calibrationHeld = held
-end)
-
-local function updateCastingMode()
-    local hand = uevrUtils.getHandedness()
-    local flick = not naturalEnabled() and configui.getValue("enable_flick_casting") ~= false
-    local right = flick and hand == Handed.Right
-    local left = flick and hand == Handed.Left
-    gestures.autoDetectGesture(gestures.Gesture.FLICK,right,Handed.Right)
-    gestures.autoDetectGesture(gestures.Gesture.FLICK,left,Handed.Left)
-    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP,right,Handed.Right)
-    gestures.autoDetectGesture(gestures.Gesture.FLICK_UP,left,Handed.Left)
-    configui.setHidden("flick_gesture_group",not flick)
-    configui.setHidden("enable_stick_casting",naturalEnabled())
-    configui.setLabel("all_in_one_bridge_status",bridgeAvailable and "All-in-One bridge: ready" or "All-in-One bridge unavailable (Glyph fallback for Slots mode)")
-    uevr.api:dispatch_custom_event(glyphEnabled() and "GestureStart" or "GestureStop", "")
-end
+local castingModes, castingLog = casting.modes, casting.recorder.event
 
 gestures.registerFlickCallback(function(_,hand)
-    if naturalEnabled() or hand ~= uevrUtils.getHandedness() or uevrUtils.isInCutscene() then return end
+    if castingModes.natural() or hand ~= uevrUtils.getHandedness() or uevrUtils.isInCutscene() then return end
     delay(200,function()
-        if not naturalEnabled() and not uevrUtils.isInCutscene() then spells.castCurrentFlickSpell(getSpellPawn()) end
+        if not castingModes.natural() and not uevrUtils.isInCutscene() then spells.castCurrentFlickSpell(getSpellPawn()) end
     end)
 end,false,false)
 gestures.registerFlickUpCallback(function(_,hand)
-    if not naturalEnabled() and hand == uevrUtils.getHandedness() then spells.cancelContinuousActiveSpells(getSpellPawn()) end
+    if not castingModes.natural() and hand == uevrUtils.getHandedness() then spells.cancelContinuousActiveSpells(getSpellPawn()) end
 end,false,false)
-configui.onCreateOrUpdate("spell_casting_mode",function()
-    naturalSession.reset()
-    updateCastingMode()
-end)
-configui.onCreateOrUpdate("enable_flick_casting",updateCastingMode)
-configui.onCreateOrUpdate("use_gesture_detection",updateCastingMode)
-setInterval(1000,function()
-    local available=allInOneInput.available()
-    if available~=bridgeAvailable then
-        bridgeAvailable=available
-        if not individualEnabled() then naturalSession.reset() end
-        updateCastingMode()
-        castingDiagnostic("[All-in-One] input bridge ready="..tostring(available))
-    end
-end)
+casting.start()
 
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
-    if eventName == "GestureRecognize" and glyphEnabled() then
+    if eventName == "GestureRecognize" and castingModes.glyph() then
         print("GestureRecognize ", eventName, tostring(eventData))
 		local data = json.load_string(eventData)
 		if data ~= nil and data.confidence ~= nil then
-			castingDiagnostic("[Glyph] " .. tostring(data.spell) .. " confidence=" .. tostring(data.confidence))
+			castingLog("[Glyph] " .. tostring(data.spell) .. " confidence=" .. tostring(data.confidence))
 			if data.confidence >= configui.getValue("gesture_min_confidence") then
 				local spellName = data.spell --spellMap[data.spell]
 				delay(configui.getValue("gesture_cast_delay") * 1000, function()
-					if glyphEnabled() then onSpellRecognize(pawn, spellName) end
+					if castingModes.glyph() then onSpellRecognize(pawn, spellName) end
 				end)
 			end
 		end
@@ -1088,7 +793,7 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 		local data = json.load_string(eventData)
 		if data ~= nil then
 			local spellName = data.word
-			castingDiagnostic("[Voice] recognized "..tostring(spellName).." confidence="..tostring(data.confidence))
+			castingLog("[Voice] recognized "..tostring(spellName).." confidence="..tostring(data.confidence))
 			onSpellRecognize(pawn, spellName, true)
 		end
     end
@@ -1103,7 +808,7 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
             if status.lastMicActive ~= data.active or now - (status.lastMicDiagnostic or 0) >= 10 then
                 status.lastMicDiagnostic = now
 				status.lastMicActive = data.active
-				castingDiagnostic("[Voice] microphone active=" .. tostring(data.active) .. " peak=" .. tostring(data.peak))
+				castingLog("[Voice] microphone active=" .. tostring(data.active) .. " peak=" .. tostring(data.peak))
 			end
 		end
 	end
@@ -1140,7 +845,7 @@ local function dispatchVoiceSettings()
 		silence_voices = { "Lumos", "Depulso" },
 		show_debug = false
 	}
-    castingDiagnostic("[Voice] settings backend=" .. params.backend .. " confidence=" .. tostring(params.min_confidence)
+    castingLog("[Voice] settings backend=" .. params.backend .. " confidence=" .. tostring(params.min_confidence)
         .. " check_level=" .. tostring(params.check_level) .. " volume=" .. tostring(params.microphone_volume))
     uevr.api:dispatch_custom_event("VoiceSettings", json.dump_string(params))
 end
@@ -1360,7 +1065,7 @@ end)
 
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	--stick casting implementation
-	if not naturalEnabled() and configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
+	if not castingModes.natural() and configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
 		if state.Gamepad.bRightTrigger > 128 then
 			if state.Gamepad.sThumbRY > 22000 then
 				uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
@@ -1382,7 +1087,7 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		end
 	end
 
-	if not naturalEnabled() and configui.getValue("left_arm_block") and status.isBlocking and (not configui.getValue("left_arm_block_combat_only") or (pawn and pawn.bInCombatMode)) then
+	if not castingModes.natural() and configui.getValue("left_arm_block") and status.isBlocking and (not configui.getValue("left_arm_block_combat_only") or (pawn and pawn.bInCombatMode)) then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
 	end
 
@@ -1683,7 +1388,7 @@ local function hookLevelFunctions()
 		function(fn, obj, locals, result)
 			print("Alohomora:ReceiveExecute")
 			status.isInAlohomora = true
-			nativeScreens.set("Lockpicking", true)
+			casting.screens.set("Lockpicking", true)
 			mounts.hideViewableMesh(pawn, false)
 		end
 	, nil, true)
@@ -1692,7 +1397,7 @@ local function hookLevelFunctions()
 		function(fn, obj, locals, result)
 			print("Alohomora:ExitTask")
 			status.isInAlohomora = false
-			nativeScreens.set("Lockpicking", false)
+			casting.screens.set("Lockpicking", false)
 			delay(2000, function()
 				mounts.hideViewableMesh(pawn, true)
 			end)
@@ -1769,7 +1474,7 @@ local function cleanup()
 		end
 	end
     status = {}
-    nativeScreens.reset()
+    casting.screens.reset()
 	updatePaletteEnabled()
 	uevrUtils.setIsInCutsceneOverride(nil)
 end
@@ -1783,8 +1488,7 @@ on_level_change = function(level, levelName)
 	spells.activateAutoTargetSense(configui.getValue("use_auto_targeting"))
 	fixFlicker()
 
-	naturalSession.reset()
-	updateCastingMode()
+	casting.restart()
 	uevr.api:dispatch_custom_event(configui.getValue("use_voice_detection") and "VoiceStart" or "VoiceStop", "")
 end
 
@@ -2005,13 +1709,13 @@ configui.onCreateOrUpdate("use_volumetric_fog", function(value)
 end)
 
 configui.create(configDefinition)
-castingDiagnostic("[Startup] bridge=" .. tostring(bridgeAvailable) .. " mode=" .. tostring(configui.getValue("spell_casting_mode"))
+castingLog("[Startup] bridge=" .. tostring(castingModes.bridgeReady()) .. " mode=" .. tostring(configui.getValue("spell_casting_mode"))
     .. " voice=" .. tostring(configui.getValue("use_voice_detection")))
-diagnostics.flush()
+casting.recorder.flush()
 configui.onUpdate("natural_diagnostics_enabled", function(value)
     if value then
-        castingDiagnostic("[Diagnostics] enabled")
-        diagnostics.flush()
+        castingLog("[Diagnostics] enabled")
+        casting.recorder.flush()
     else
         configui.setLabel("natural_diagnostics_status", "Diagnostics disabled")
     end
@@ -2086,10 +1790,8 @@ end)
 
 
 uevr.params.sdk.callbacks.on_script_reset(function()
-    castingDiagnostic("[Shutdown] script reset")
-    flushSharedTrace()
-    diagnostics.flush()
-    naturalSession.reset()
+    castingLog("[Shutdown] script reset")
+    casting.stop()
 	uevr.api:dispatch_custom_event("GestureStop", "")
 	cleanup()
 end)

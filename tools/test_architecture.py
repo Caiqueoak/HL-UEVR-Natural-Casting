@@ -9,12 +9,13 @@ ALLOWED = {
     "gestures": {"gestures"},             # pure rules: they know nothing of the game
     "casting": {"gestures", "casting"},
     "screens": {"screens"},
+    "game": {"gestures", "casting", "screens", "game"},  # the only part that also uses HL_UEVR's modules
 }
 
 
 def forbidden(part, source):
     """The modules that a script of `part` requires from outside what its part may use."""
-    allowed = tuple(f"natural_casting/{name}/" for name in ALLOWED[part])
+    allowed = tuple(f"natural_casting/{name}/" for name in ALLOWED[part]) + (("libs/", "helpers/") if part == "game" else ())
     return [module for module in REQUIRE.findall(source) if not module.startswith(allowed)]
 
 

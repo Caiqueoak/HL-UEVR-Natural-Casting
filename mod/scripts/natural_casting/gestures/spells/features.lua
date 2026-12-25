@@ -8,80 +8,106 @@ local HEAD = {x=-4, y=0, z=6}          -- the middle of the head, from the eyes
 
 function M.measure(samples,hand,scale)
     local first,last=samples[1][hand],samples[#samples][hand]
-    local previous=first
-    local travel,maxDistance=0,0
-    local min,max=vec(first.x,first.y,first.z),vec(first.x,first.y,first.z)
-    local lowAt,up,down=1,0,0
-    local peakAt,tipAt,backAt,frontAt=1,1,1,1
-    local lateral,forwardAt,sideAt,upAt=0,nil,nil,nil
-    local left,right=0,0
-    local roll,mostRoll=0,0
-    local maxAim=0
-    local lastDirection,turns=nil,0
-    for i,s in ipairs(samples) do
-        local p=s[hand]
-        maxDistance=math.max(maxDistance,length(sub(p,first)))
-        for _,axis in ipairs({"x","y","z"}) do
-            min[axis]=math.min(min[axis],p[axis]); max[axis]=math.max(max[axis],p[axis])
-        end
-        if p.z<=samples[lowAt][hand].z then lowAt=i end
-        if p.z>samples[peakAt][hand].z then peakAt=i end
-        if p.fz>samples[tipAt][hand].fz then tipAt=i end
-        if p.x<samples[backAt][hand].x then backAt,frontAt=i,i end
-        if p.x>samples[frontAt][hand].x then frontAt=i end
-        if not forwardAt and p.x-first.x>=FEATURE.onsetDistance*scale then forwardAt=i end
-        if not sideAt and math.abs(p.y-first.y)>=FEATURE.onsetDistance*scale then sideAt=i end
-        if not upAt and p.z-first.z>=FEATURE.onsetDistance*scale then upAt=i end
-        maxAim=math.max(maxAim,angle(forward(first),forward(p)))
-        if i>1 then
-            local a=samples[i-1][hand]
-            local f=forward(a)
-            local np=palm(p)
-            local proj=sub(np,vec(f.x*dot(np,f),f.y*dot(np,f),f.z*dot(np,f)))
-            roll=roll+math.atan(dot(cross(palm(a),proj),f),dot(palm(a),proj))
-            mostRoll=math.max(mostRoll,math.abs(roll))
-        end
-        local d=sub(p,previous)
+    local delta=sub(last,first)
+    local f={first=first,last=last,delta=delta,dist=length(delta)}
+    M.addTravel(f,samples,hand,scale)
+    M.addExtremes(f,samples,hand)
+    M.addOnsets(f,samples,hand,scale)
+    M.addWrist(f,samples,hand)
+    f.efficiency=f.dist/math.max(f.travel,0.01)
+    f.riseBySide=M.riseBySide(f,samples,hand)
+    f.still=M.stillTime(last,samples,hand,scale)
+    f.tipToHead=length(sub(vec(last.x+WAND_LENGTH*last.fx,last.y+WAND_LENGTH*last.fy,last.z+WAND_LENGTH*last.fz),HEAD))
+    return f
+end
+
+-- The way the hand went, ignoring trembling below one step.
+function M.addTravel(f,samples,hand,scale)
+    local previous,lastDirection=f.first,nil
+    f.travel,f.up,f.down,f.lateral,f.left,f.right,f.turns=0,0,0,0,0,0,0
+    for _,s in ipairs(samples) do
+        local d=sub(s[hand],previous)
         local step=length(d)
         if step>=FEATURE.stepDistance*scale then
-            travel=travel+step
-            up=up+math.max(d.z,0); down=down+math.max(-d.z,0)
-            lateral=lateral+math.abs(d.y)
-            left=left+math.max(-d.y,0); right=right+math.max(d.y,0)
-            if lastDirection and dot(lastDirection,d)<FEATURE.turnCosine*length(lastDirection)*step then turns=turns+1 end
-            lastDirection=d
-            previous=p
+            f.travel=f.travel+step
+            f.up=f.up+math.max(d.z,0); f.down=f.down+math.max(-d.z,0)
+            f.lateral=f.lateral+math.abs(d.y)
+            f.left=f.left+math.max(-d.y,0); f.right=f.right+math.max(d.y,0)
+            if lastDirection and dot(lastDirection,d)<FEATURE.turnCosine*length(lastDirection)*step then f.turns=f.turns+1 end
+            lastDirection,previous=d,s[hand]
         end
     end
-    local delta=sub(last,first)
-    local dist=length(delta)
-    local low=samples[lowAt][hand]
-    local peak,raised=samples[peakAt][hand],samples[tipAt][hand]
-    local back,swing=samples[backAt][hand],0
-    for i=backAt,1,-1 do swing=math.max(swing,angle(forward(samples[i][hand]),forward(last))) end
-    -- How much of the lift was already done when most of the sideways way was.
-    local riseBySide=1
+end
+
+-- How far the hand and the tip went, and the movements that turn back at such a point.
+function M.addExtremes(f,samples,hand)
+    local first,last=f.first,f.last
+    local min,max=vec(first.x,first.y,first.z),vec(first.x,first.y,first.z)
+    local peak,raised,back,front,backAt=first,first,first,first,1
+    f.maxDistance=0
+    for i,s in ipairs(samples) do
+        local p=s[hand]
+        f.maxDistance=math.max(f.maxDistance,length(sub(p,first)))
+        min.x,min.y,min.z=math.min(min.x,p.x),math.min(min.y,p.y),math.min(min.z,p.z)
+        max.x,max.y,max.z=math.max(max.x,p.x),math.max(max.y,p.y),math.max(max.z,p.z)
+        if p.z>peak.z then peak=p end
+        if p.fz>raised.fz then raised=p end
+        if p.x<back.x then back,front,backAt=p,p,i end -- the release counts from the furthest back
+        if p.x>front.x then front=p end
+    end
+    f.span=sub(max,min)
+    f.dip,f.rise=first.z-min.z,last.z-min.z
+    f.climb,f.fall,f.strike=peak.z-first.z,peak.z-last.z,sub(last,peak) -- raised, then struck
+    f.tipDrop,f.raised=raised.fz-last.fz,raised.fz                      -- cocked, then snapped
+    f.drawBack,f.release,f.swing=first.x-back.x,front.x-back.x,0        -- drawn back, then thrown
+    for i=backAt,1,-1 do f.swing=math.max(f.swing,angle(forward(samples[i][hand]),forward(last))) end
+end
+
+-- The first sample that is clearly forward, aside or up.
+function M.addOnsets(f,samples,hand,scale)
+    local first,distance=f.first,FEATURE.onsetDistance*scale
+    for i,s in ipairs(samples) do
+        local p=s[hand]
+        if not f.forwardAt and p.x-first.x>=distance then f.forwardAt=i end
+        if not f.sideAt and math.abs(p.y-first.y)>=distance then f.sideAt=i end
+        if not f.upAt and p.z-first.z>=distance then f.upAt=i end
+    end
+end
+
+-- How far the tip turned away and how far the palm rolled around the wand.
+function M.addWrist(f,samples,hand)
+    local start,roll=forward(f.first),0
+    f.aim,f.roll=angle(start,start),0
+    for i=2,#samples do
+        local before,p=samples[i-1][hand],samples[i][hand]
+        local axis,nextPalm=forward(before),palm(p)
+        local along=dot(nextPalm,axis)
+        local across=sub(nextPalm,vec(axis.x*along,axis.y*along,axis.z*along))
+        f.aim=math.max(f.aim,angle(start,forward(p)))
+        roll=roll+math.atan(dot(cross(palm(before),across),axis),dot(palm(before),across))
+        f.roll=math.max(f.roll,math.abs(roll))
+    end
+end
+
+-- How much of the lift was already done when most of the sideways way was.
+function M.riseBySide(f,samples,hand)
     for _,s in ipairs(samples) do
-        if math.abs(s[hand].y-first.y)>=0.8*math.abs(delta.y) then
-            riseBySide=delta.z~=0 and (s[hand].z-first.z)/delta.z or 1
-            break
+        if math.abs(s[hand].y-f.first.y)>=0.8*math.abs(f.delta.y) then
+            return f.delta.z~=0 and (s[hand].z-f.first.z)/f.delta.z or 1
         end
     end
-    local tip=vec(last.x+WAND_LENGTH*last.fx,last.y+WAND_LENGTH*last.fy,last.z+WAND_LENGTH*last.fz)
+    return 1
+end
+
+-- How long the hand has been where it ends.
+function M.stillTime(last,samples,hand,scale)
     local still=0
     for i=#samples,1,-1 do
         local p=samples[i][hand]
         if length(sub(p,last))>FEATURE.stillDistance*scale or angle(forward(p),forward(last))>FEATURE.stillAngle then break end
         still=samples[#samples].time-samples[i].time
     end
-    return {first=first,last=last,delta=delta,dist=dist,travel=travel,maxDistance=maxDistance,
-        span=sub(max,min),efficiency=dist/math.max(travel,0.01),roll=mostRoll,aim=maxAim,
-        up=up,down=down,dip=first.z-low.z,rise=last.z-low.z,lateral=lateral,left=left,right=right,
-        forwardAt=forwardAt,sideAt=sideAt,upAt=upAt,turns=turns,still=still,
-        climb=peak.z-first.z,fall=peak.z-last.z,strike=sub(last,peak),       -- raised, then struck
-        tipDrop=raised.fz-last.fz,raised=raised.fz,                          -- cocked, then snapped
-        drawBack=first.x-back.x,release=samples[frontAt][hand].x-back.x,swing=swing, -- drawn back, then thrown
-        riseBySide=riseBySide,tipToHead=length(sub(tip,HEAD))}
+    return still
 end
 
 return M

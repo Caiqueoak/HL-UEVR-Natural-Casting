@@ -8,6 +8,7 @@ local particles = require('libs/particles')
 local boats = require('helpers/boats')
 local holster = require('helpers/holster')
 local remap = require('libs/remap')
+local equippedSpells = require('natural_casting/game/equipped_spells')
 
 -- Spell icons are re-imported on every hover otherwise (~21 ms each). Module-wide setting.
 widgetModule.enableTextureCache = true
@@ -1054,49 +1055,12 @@ function M.castNaturalSpell(pawn, name)
     return "unknown spell record"
 end
 
--- The spells in the player's sets, so that a movement is only compared with what can be meant. The game does not
--- document the order of the slot arguments, so both are read. An answer that only fills the first slot of each set
--- is not trusted: nil then allows every spell.
-local equipped = { readAt = -math.huge }
-local spellNames = {}
-for name in pairs(require("natural_casting/gestures/spells/classifier").EQUIPPED) do spellNames[name:lower()] = name end
-
-local function readEquippedSpells()
-    status.quickActions = uevrUtils.getValid(status.quickActions) or uevrUtils.find_first_of("Class /Script/Phoenix.QuickActionManager", false)
-    local qa = status.quickActions
-    if qa == nil then return end
-    local function nameAt(group, a, b)
-        local out = {}
-        qa:GetItemName(group, a, b, out)
-        return out.result and spellNames[out.result:to_string():lower()]
-    end
-    local all, active, trusted, current = {}, {}, false, qa:GetActiveGroupIndex()
-    for group = 0, 3 do
-        for slot = 0, 3 do
-            for _, name in ipairs({ nameAt(group, slot, 0) or false, nameAt(group, 0, slot) or false }) do
-                if name then
-                    all[name] = true
-                    if group == current then active[name] = true end
-                    trusted = trusted or slot > 0
-                end
-            end
-        end
-    end
-    if trusted then return all, active end
-end
-
-local function refreshEquippedSpells()
-    if os.clock() - equipped.readAt < 1 then return end
-    local ok, all, active = pcall(readEquippedSpells)
-    equipped = { readAt = os.clock(), all = ok and all or nil, active = ok and active or nil }
-end
-
 function M.getIndividualGestureContext(caster)
-    refreshEquippedSpells()
-    local context = { spells = equipped.all, activeSpells = equipped.active }
+    local all, active = equippedSpells.get()
+    local context = { spells = all, activeSpells = active }
     local wand = getWand(caster)
-    local active = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
-    local record = active and active.GetSpellToolRecord and active:GetSpellToolRecord()
+    local tool = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
+    local record = tool and tool.GetSpellToolRecord and tool:GetSpellToolRecord()
     local name = record and record.LookupName:to_string()
     context.cancel = name == "Spell_Lumos" or name == "Spell_Accio" or name == "Spell_Wingardium"
     context.room = isInRoomOfRequirement() and not caster.bInCombatMode
