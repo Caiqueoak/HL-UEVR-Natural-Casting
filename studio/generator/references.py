@@ -186,7 +186,7 @@ def references(catalog):
             seconds=seconds, expected="spell:Spell_PewPew", inputs=[], input_text="No buttons",
            wand=stroke(shifted(rest, x=38, z=-22, pitch=drop - 6), shifted(rest, x=40, z=-24, pitch=-6), seconds))
     guard = s["protego"]
-    natural("protego", "Protego / Stupefy", combat, "Hold the free hand in front of your forehead.", "Any direction; the reference shows the palm outward.",
+    natural("protego", "Protego / Stupefy", combat, "Hold the free hand in front of your forehead.", "Palm away from you.",
             seconds=0.40, expected="button:Y", inputs=[], input_text="No buttons", probe="off", anchor="pose",
            wand=[Key(0, rest)], off=stroke(OFF_REST, dict(x=guard["x"] + 3, y=2, z=guard["z"], pitch=62, yaw=0, roll=-75), 0.40))
     throw = s["throw"]

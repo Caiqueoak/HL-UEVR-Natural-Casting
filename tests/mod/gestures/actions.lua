@@ -54,6 +54,20 @@ for _, hz in ipairs({30,72,120}) do
         {0.3,{},rest},
     },"")
 
+    -- Protego: the free hand at the forehead with the palm turned away; once up, the palm may turn a little.
+    local function guard(palm, before)
+        local detector, block = motion.new(), nil
+        for _, turned in ipairs({before or palm, palm}) do
+            for _=1,10 do _, block = detector:update(1/hz,{},hand(37,22,-27),hand(15,0,5,60,turned),1,0) end
+        end
+        return block
+    end
+    assert(guard(0.8), "The palm away from the body blocks")
+    assert(not guard(-0.8), "The palm toward the face does not block")
+    assert(not guard(0.1), "A hand edge on does not block")
+    assert(guard(0.1, 0.8), "A raised block stays while the palm turns a little")
+    assert(not guard(-0.3, 0.8), "Turning the palm away ends the block")
+
     -- Ancient Magic goes by how far the raised hand falls, not by its speed.
     local function smash(from, fall, seconds, forward)
         return {{0.12,{},function(_,w,o) return hand(w.x,w.y,from,65),o end}, {0.28,{},rest},

@@ -273,7 +273,7 @@ end
 local EXPECTED = {
     {"classifier", classifierCase, 6000, "6b25253c"},
     {"capture", captureCase, 500, "8e5829a2"},
-    {"shared", sharedCase, 1500, "0ad6d720"},
+    {"shared", sharedCase, 1500, "36baa401"},
     {"combos", comboCase, 800, "a23bdf84"},
     {"all-in-one", allInOneCase, 500, "f117451d"},
 }

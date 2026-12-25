@@ -118,6 +118,14 @@ local function throws(path, wand, scale)
     end)
 end
 
+-- The free hand is at the forehead with the palm away from the body. A raised block is easier to keep.
+local function guards(off, raised)
+    local protego = catalog.protego
+    local toForehead = (off.x-protego.x)^2 + off.y^2 + (off.z-protego.z)^2
+    return toForehead < (raised and protego.staySquared or protego.enterSquared)
+        and off.px > (raised and protego.stayPalm or protego.palmForward)
+end
+
 -- What the wand's grip alone does.
 function Detector:grabbed(inputs, wand, scale)
     if not inputs.wandGrip or inputs.offGrip or self.gripSpent then return nil end
@@ -194,10 +202,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         return nil,false
     end
 
-    local protego = catalog.protego
-    local foreheadDistance = (off.x-protego.x)^2 + off.y^2 + (off.z-protego.z)^2
-    local block = foreheadDistance < (self.forehead and protego.staySquared or protego.enterSquared)
-        and not inputs.wandTrigger and not inputs.offTrigger
+    local block = guards(off,self.forehead) and not inputs.wandTrigger and not inputs.offTrigger
     self.forehead = block
 
     -- A grip that took hold of something together with RT does nothing else until the hand opens.
