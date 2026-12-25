@@ -10,6 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "studio" / "generator"))
 import generate
+import live
 import references
 
 
@@ -55,7 +56,7 @@ class StudioTest(unittest.TestCase):
         moved = [references.Key(k.time + begin, {**k.pose, **{c: k.pose[c] + offset[c] for c in "xyz"}}, k.stop) for k in second.wand]
         both = references.Gesture("chain", "", "", "natural", "", "", "", wand=[*first.wand, *moved],
                                   inputs=references.held(), span=(0, begin + second.span[1]))
-        frames = generate.build_frames(both, references.OFF_REST, with_return=False)
+        frames = generate.build_frames(both, references.OFF_REST)
         return [o["output"] for o in self.recognizer.play(both, frames)]
 
     def test_shown_frames_are_the_validated_frames(self):
@@ -64,6 +65,34 @@ class StudioTest(unittest.TestCase):
         clip = shown["clips"]["right"]
         frames = [{**f, "wand": f["wand"], "off": f["off"]} for f in clip["frames"]]
         self.assertEqual(self.recognizer.play(gesture, frames), clip["casts"])
+
+    def test_the_shown_motion_ends_in_the_final_pose(self):
+        for gesture in self.gestures:
+            last = generate.build_frames(gesture, references.OFF_REST)[-1]
+            self.assertEqual(last["wand"], generate.controller(gesture.wand[-1].pose, True), gesture.id)
+
+    def test_live_frames_cast_like_the_reference(self):
+        for gesture in self.gestures:
+            for right_handed in (True, False):
+                frames = generate.build_frames(gesture, references.OFF_REST, right_handed=right_handed)
+                wand, off = ("right", "left") if right_handed else ("left", "right")
+                session = live.Session(self.recognizer, dict(mode=gesture.mode, context=gesture.context, rightHanded=right_handed))
+                head = dict(location=generate.HEAD, direction=(1, 0, 0))
+                casts = [e["cast"] for f in frames for e in session.step(json.loads(json.dumps(
+                    dict(dt=1 / generate.RATE, head=head, tracked=True, inputs=f["inputs"], **{wand: f["wand"], off: f["off"]}))))
+                    if "cast" in e]
+                self.assertTrue(generate.casts_itself(gesture, casts), f"{gesture.id}: {casts}")
+
+    def test_live_strokes_that_cast_nothing_are_explained(self):
+        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        events = []
+        for i in range(120):
+            pose = dict(references.WAND_REST, x=33 + min(4, max(0, i - 40)))
+            events += session.step(dict(dt=1 / 72, head=dict(location=generate.HEAD, direction=(1, 0, 0)), tracked=True,
+                                        inputs=dict(wandTrigger=30 < i < 90), right=generate.controller(pose, True),
+                                        left=generate.controller(references.OFF_REST, False)))
+        self.assertTrue(events)
+        self.assertTrue(all("miss" in e for e in events), events)
 
     def test_axes_match_the_adapter(self):
         """Forward, outward and up in a reference reach the rules with the same meaning."""

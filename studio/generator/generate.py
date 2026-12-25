@@ -8,7 +8,6 @@ import hashlib
 import json
 import math
 import os
-from collections import Counter
 from pathlib import Path
 import sys
 
@@ -20,8 +19,6 @@ DATA = HERE.parent / "data"
 HEAD = (0.0, 0.0, 165.0)
 RATE = 72                      # the frames shown by the Studio
 RATES = (30, 72, 120)
-TEMPOS = (0.5, 0.75, 1, 1.5, 2, 3, 5)
-SIZES = (0.25, 0.4, 0.6, 0.8, 1, 1.25, 1.5, 2)
 PREROLL, HOLD, RETURN = 0.5, 0.6, 1.0
 PRESS_LEAD = 0.15              # buttons are pressed shortly before the motion
 GRID_STEP, GRID_SIDE = 6, 9    # centimetres, samples per axis
@@ -81,35 +78,29 @@ def controller(pose, right_hand):
         right=tuple(-side * v for v in palm))
 
 
-def resized(keys, size):
-    first = keys[0].pose
-    return [type(k)(k.time, {**k.pose, **{c: first[c] + (k.pose[c] - first[c]) * size for c in "xyz"}}, k.stop) for k in keys]
-
-
-def build_frames(gesture, rest, rate=RATE, tempo=1.0, size=1.0, right_handed=True, with_return=True):
+def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False):
+    """From the starting pose to the final one; `with_return` then brings the hands back."""
     end = gesture.span[1]
     wand = gesture.wand if right_handed or not gesture.left_wand else gesture.left_wand
     off = gesture.off or [type(gesture.wand[0])(0, rest)]
-    if size != 1:
-        wand, off = resized(wand, size), resized(off, size)
-    finish = end * tempo + HOLD
+    finish = end + HOLD
     count = round((PREROLL + finish + (RETURN if with_return else 0)) * rate)
     frames = []
     for i in range(count + 1):
         t = i / rate - PREROLL
-        leaving = min(1, max(0, (t - finish) / RETURN))
+        leaving = min(1, max(0, (t - finish) / RETURN)) if with_return else 0
         ease = leaving * leaving * (3 - 2 * leaving)
 
         def sample(keys):
-            now, first = pose_at(keys, t / tempo), keys[0].pose
+            now, first = pose_at(keys, t), keys[0].pose
             return {c: now[c] + (first[c] - now[c]) * ease for c in now}
         inputs = {}
         if t <= finish:
             for begin, until, values in gesture.inputs:
                 lead = PRESS_LEAD if begin == 0 else 0
-                if begin * tempo - lead <= t <= until * tempo:
+                if begin - lead <= t <= until:
                     inputs.update(values)
-        moved = min(1, max(0, t / max(end * tempo, 0.001)))
+        moved = min(1, max(0, t / max(end, 0.001)))
         progress = 1.0 if gesture.anchor == "pose" else moved * moved * (3 - 2 * moved)
         wand_pose, off_pose = controller(sample(wand), right_handed), controller(sample(off), not right_handed)
         frames.append(dict(time=round(t, 5), progress=progress, inputs=inputs,
@@ -173,19 +164,12 @@ def validate(recognizer, gesture, rest, clips):
     for right_handed in (True, False):
         for rate in RATES:
             hand = "right" if right_handed else "left"
-            outputs = clips[hand]["casts"] if rate == RATE else recognizer.play(
-                gesture, build_frames(gesture, rest, rate, right_handed=right_handed), rate, right_handed)
-            checks.append(dict(rate=rate, hand=hand, outputs=[o["output"] for o in outputs],
-                               passed=casts_itself(gesture, [o["output"] for o in outputs])))
+            # Bringing the hands back afterwards must not cast anything either.
+            outputs = recognizer.play(gesture, build_frames(gesture, rest, rate, right_handed, with_return=True), rate, right_handed)
+            shown = clips[hand]["casts"]
+            passed = all(casts_itself(gesture, [o["output"] for o in run]) for run in (outputs, shown))
+            checks.append(dict(rate=rate, hand=hand, outputs=[o["output"] for o in outputs], passed=passed))
     return checks
-
-
-def accepted_values(recognizer, gesture, rest, name, values):
-    result = []
-    for value in values:
-        outputs = recognizer.play(gesture, build_frames(gesture, rest, with_return=False, **{name: value}))
-        result.append(dict(value=value, accepted=casts_itself(gesture, [o["output"] for o in outputs])))
-    return result
 
 
 def describe(recognizer, gesture, rest):
@@ -196,32 +180,26 @@ def describe(recognizer, gesture, rest):
     checks = validate(recognizer, gesture, rest, clips)
     return dict(
         id=gesture.id, title=gesture.title, group=gesture.group, mode=gesture.mode, expected=gesture.expected,
-        movement=gesture.movement, orientation=gesture.orientation, inputs=gesture.input_text, context=gesture.context_text, notes=gesture.notes,
+        movement=gesture.movement, orientation=gesture.orientation, inputs=gesture.input_text, context=gesture.context_text, conditions=gesture.context, notes=gesture.notes,
         probe=gesture.probe, anchor=gesture.anchor, span=gesture.span, rate=RATE, head=HEAD, clips=clips, checks=checks,
         passed=all(c["passed"] for c in checks))
 
 
 def tolerances(recognizer, gesture, rest):
-    frames = build_frames(gesture, rest, with_return=False)
+    frames = build_frames(gesture, rest)
     accepted = lambda result: casts_itself(gesture, result.split(","))
     middle = GRID_SIDE // 2
     offsets = [[(i - middle) * GRID_STEP for i in index] for index in
                ((x, y, z) for z in range(GRID_SIDE) for y in range(GRID_SIDE) for x in range(GRID_SIDE))]
     results = recognizer.sweep(gesture, frames, [dict(offset=o) for o in offsets])
-    neighbours = Counter(r for r in results if r and not accepted(r))
     rad = math.radians
     tilts = [(pitch, yaw) for pitch in TILTS for yaw in TILTS]
     tilted = recognizer.sweep(gesture, frames, [dict(pitch=rad(p), yaw=rad(y)) for p, y in tilts])
     rolled = recognizer.sweep(gesture, frames, [dict(roll=rad(r)) for r in ROLLS])
-    moves = any(k.pose[c] != keys[0].pose[c] for keys in (gesture.wand, gesture.off) if keys for k in keys for c in "xyz")
     return dict(
-        tempo=accepted_values(recognizer, gesture, rest, "tempo", TEMPOS),
-        size=accepted_values(recognizer, gesture, rest, "size", SIZES) if moves else [],
         position=dict(step=GRID_STEP, side=GRID_SIDE, accepted=[int(accepted(r)) for r in results]),
         tilt=[dict(pitch=p, yaw=y, accepted=accepted(r)) for (p, y), r in zip(tilts, tilted)],
-        roll=[dict(roll=a, accepted=accepted(r)) for a, r in zip(ROLLS, rolled)],
-        neighbours=[dict(output=o, share=n / len(results)) for o, n in neighbours.most_common(6)],
-        nothing=results.count("") / len(results))
+        roll=[dict(roll=a, accepted=accepted(r)) for a, r in zip(ROLLS, rolled)])
 
 
 def write_json(path, value):
@@ -269,7 +247,7 @@ def generate(with_tolerances, output=DATA, first=None):
             report(stage="references", done=number, total=len(gestures), title=gesture.title)
         for item in described:
             write_json(output / file_name(item["id"]), item)
-            entries.append({k: item[k] for k in ("id", "title", "group", "mode", "passed")} | dict(file=file_name(item["id"]), sampled=False))
+            entries.append({k: item[k] for k in ("id", "title", "group", "mode", "expected", "passed")} | dict(file=file_name(item["id"]), sampled=False))
         index = dict(source=source, complete=False, gestures=entries)
         write_json(output / "index.json", index)
         report(stage="published", source=source)

@@ -1,4 +1,4 @@
--- Runs recorded controller frames through the shipped adapter and reports what
+-- Runs recorded or live controller frames through the shipped adapter and reports what
 -- it sends to the game. Only the UEVR and game callbacks are substituted here;
 -- pose reading, recognition and dispatch are the production modules.
 XINPUT_GAMEPAD_Y = 0x8000
@@ -17,7 +17,7 @@ local function install(gesture, current, outputs)
         getControllerDirection=function(hand) return vector(current.frame[hand].direction) end,
         getControllerRightVector=function(hand) return vector(current.frame[hand].right) end,
     }
-    local tracking = {isControllerTracked=function() return true end}
+    local tracking = {isControllerTracked=function() return current.frame.tracked ~= false end}
     local function output(kind, value) outputs[#outputs+1] = {frame=current.index, kind=kind, value=value} end
     local function gripOf(hand) return hand == wandHand and current.frame.inputs.wandGrip or hand ~= wandHand and current.frame.inputs.offGrip end
     casting.install({
@@ -39,6 +39,7 @@ local function install(gesture, current, outputs)
         individual=function() return gesture.mode == "natural" end,
         diagnostics=function() return false end,
         log=function() end,
+        trace=gesture.trace,
         wandHand=function() return wandHand end,
         context=function() return pawn end,
         captureRT=function() return true end,
@@ -53,8 +54,10 @@ local function install(gesture, current, outputs)
     return callbacks
 end
 
+local function trigger(value) return value == true and 255 or math.floor((value or 0)*255) end
+
 local function gamepad(inputs)
-    return {Gamepad={wButtons=0, bRightTrigger=inputs.wandTrigger and 255 or 0, bLeftTrigger=inputs.offTrigger and 255 or 0,
+    return {Gamepad={wButtons=0, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger),
         sThumbLX=math.floor((inputs.stickX or 0)*32767), sThumbLY=math.floor((inputs.stickY or 0)*32767)}}
 end
 
@@ -86,25 +89,34 @@ local function varied(pose, frame, change)
     return {location=location, direction=direction, right=right}
 end
 
-local function play(gesture, frames, rate, change)
-    local current, outputs = {}, {}
+-- Returns a function that advances the adapter by one frame and the list to
+-- which everything it sends to the game is added.
+local function start(gesture)
+    local current, outputs = {index=0}, {}
     local callbacks = install(gesture, current, outputs)
     local blockHeld = false
-    for index, frame in ipairs(frames) do
-        if change then
-            local moved = {[0]=frame[0], [1]=frame[1], [2]=frame[2], inputs=frame.inputs}
-            moved[change.hand] = varied(frame[change.hand], frame, change)
-            current.frame = moved
-        else current.frame = frame end
-        current.index = index
+    return function(frame, dt)
+        current.frame, current.index = frame, current.index+1
         local state = gamepad(frame.inputs)
         for _, hook in ipairs(callbacks.pre) do hook.run(0, 0, state) end
         callbacks.post(0, 0, state)
         -- Natural Spellcasting blocks with the game's native Y button.
         local block = state.Gamepad.wButtons & XINPUT_GAMEPAD_Y ~= 0
-        if block and not blockHeld then outputs[#outputs+1] = {frame=index, kind="button", value="Y"} end
+        if block and not blockHeld then outputs[#outputs+1] = {frame=current.index, kind="button", value="Y"} end
         blockHeld = block
-        callbacks.tick(nil, 1/rate)
+        callbacks.tick(nil, dt)
+    end, outputs
+end
+
+local function play(gesture, frames, rate, change)
+    local step, outputs = start(gesture)
+    for _, frame in ipairs(frames) do
+        if change then
+            local moved = {[0]=frame[0], [1]=frame[1], [2]=frame[2], inputs=frame.inputs}
+            moved[change.hand] = varied(frame[change.hand], frame, change)
+            frame = moved
+        end
+        step(frame, 1/rate)
     end
     return outputs
 end
@@ -117,6 +129,19 @@ end
 
 return {
     play=play,
+    -- `step` returns what the frame sent and why a finished stroke cast nothing.
+    live=function(gesture)
+        local misses = {}
+        gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
+        local step, outputs = start(gesture)
+        return function(frame, dt)
+            local sent, missed = #outputs, #misses
+            step(frame, dt)
+            local new = {}
+            for i = sent+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
+            return table.concat(new, ","), table.concat(misses, ",", missed+1)
+        end
+    end,
     -- Runs many variations of the same frames; returns one description for each.
     sweep=function(gesture, frames, rate, changes)
         local results = {}
