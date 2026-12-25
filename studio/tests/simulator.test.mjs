@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import source from '../controls.json' with { type: 'json' };
 import { createRecordings } from '../server/recordings.mjs';
-import { Attempts, reach } from '../src/simulator/attempts.js';
+import { Attempts, holdsSomething, reach } from '../src/simulator/attempts.js';
 import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
@@ -102,7 +102,7 @@ test('two spells with the trigger held do not share frames', () => {
   assert.equal(finished.length, 2);
 });
 
-const tried = (result, { moved = 20 } = {}) => ({ result, frames: [frame(30), frame(30 + moved)] });
+const tried = (result, { moved = 20, extra = false } = {}) => ({ result, extra, frames: [frame(30), frame(30 + moved)] });
 
 test('the streak wants the spell several times in a row and a miss starts over', () => {
   const streak = new Streak(), hit = () => streak.add(tried({ cast: 'x' }), 'a');
@@ -172,15 +172,35 @@ test('every command says what reaches the game and how to do it', () => {
   assert.equal(outputTitle('button:RB'), 'Botão do jogo: RB'); // a grip that no movement took
 });
 
-test('something else right after the last one takes the spell back', () => {
+test('a second spell from the last press takes the spell back, a new movement does not', () => {
   const streak = new Streak();
   streak.setNeeded(1);
   streak.aim('a');
   assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'done');
   assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'done');
   assert.equal(streak.count, 1);
-  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'miss');
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'ignored');
+  assert.equal(streak.isDone('a'), true);
+  assert.equal(streak.add(tried({ cast: 'y' }, { extra: true }), 'b'), 'miss');
   assert.equal(streak.isDone('a'), false);
+});
+
+test('an attempt knows that its press had already given something', () => {
+  const { attempts, finished, run } = recorder();
+  run(20, i => 30 + i, { wandTrigger: 1 });
+  attempts.finish({ cast: 'x' });
+  run(5, 40, { wandTrigger: 1 });
+  attempts.finish({ cast: 'y' });
+  run(40, 40);
+  run(20, i => 30 + i, { wandTrigger: 1 });
+  attempts.finish({ cast: 'z' });
+  assert.deepEqual(finished.map(({ extra }) => extra), [false, true, false]);
+});
+
+test('a half pressed trigger still holds, a finger resting on it does not', () => {
+  assert.ok(holdsSomething({ ...NO_INPUT, wandTrigger: 0.52 }));
+  assert.ok(holdsSomething({ ...NO_INPUT, offGrip: true }));
+  assert.ok(!holdsSomething({ ...NO_INPUT, wandTrigger: 0.1 }));
 });
 
 test('an attempt that does not count says why', () => {

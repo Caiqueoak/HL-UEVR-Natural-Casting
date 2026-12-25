@@ -1,6 +1,7 @@
 // A training room for the gestures, without the game: live hand poses go to the
 // mod's own recognizer and the spell it casts acts on the room.
 import { directionToScene, toScene, WAND_LENGTH } from '../scene/space.js';
+import { holdsSomething } from './attempts.js';
 import * as connection from './connection.js';
 import { Microphone } from './input/microphone.js';
 import { MouseInput } from './input/mouse.js';
@@ -24,6 +25,7 @@ const REPORTED_SECONDS = 4; // of movement kept when the player says that nothin
 const EMPTY_BODY = { inside: [], yaw: 0, stowed: false, holding: null };
 
 const pulled = trigger => trigger > 0.6;
+const OPEN_HANDS = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: false };
 
 export class Simulator {
   // `onPose` draws a frame seen from the mannequin's head, `onSelect` and `onMode`
@@ -78,6 +80,7 @@ export class Simulator {
   restart() {
     this.context = this.goal?.conditions ?? {};
     this.body = EMPTY_BODY;
+    this.waitingForRelease = true;
     this.review.attempts.clear();
     this.room.setTarget(this.goal?.sends[0]);
     this.showGuide();
@@ -167,12 +170,12 @@ export class Simulator {
     if (item && pulled(inputs.wandTrigger) && !this.triggerHeld) this.choose(item);
   }
 
-  // The trigger that chose something in the menu must be released before it can cast.
+  // What was held when something was chosen or the next spell began must be released before it counts.
   inputsForCasting(inputs, choosing) {
     this.triggerHeld = pulled(inputs.wandTrigger);
     if (choosing) this.waitingForRelease = true;
-    else if (!this.triggerHeld) this.waitingForRelease = false;
-    return this.waitingForRelease ? { ...inputs, wandTrigger: 0 } : inputs;
+    else if (!holdsSomething(inputs)) this.waitingForRelease = false;
+    return this.waitingForRelease ? { ...inputs, ...OPEN_HANDS } : inputs;
   }
 
   sendToRecognizer({ wand, off, head, tracked }, inputs, dt, paused) {

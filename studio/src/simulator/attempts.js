@@ -43,14 +43,16 @@ export class Attempts {
   }
 
   // `result` is { cast } or { miss }. `seconds` are kept of a movement without buttons.
+  // An attempt is `extra` when its press had already given something.
   finish(result, seconds = BUTTONLESS) {
     const from = Math.max(this.start ?? this.time - seconds, this.last ?? 0);
     const frames = this.frames.filter(({ time }) => time >= from).map(({ frame }) => frame);
+    const extra = this.start !== undefined && this.answered;
     this.last = this.time;
     this.answered = true;
     this.reason = undefined;
     if (!frames.length) return undefined;
-    const attempt = { id: `${Date.now().toString(36)}-${(this.count += 1)}`, result, frames };
+    const attempt = { id: `${Date.now().toString(36)}-${(this.count += 1)}`, result, frames, extra };
     this.onAttempt(attempt);
     return attempt;
   }
@@ -67,6 +69,12 @@ export class Attempts {
   label(id, asked, meant) {
     this.save({ type: 'intent', id, at: new Date().toISOString(), intent: meant === asked ? INTENT.confirmed : INTENT.other, meant });
   }
+}
+
+// Whether a trigger or grip is pressed, even halfway. A finger that only rests on a trigger holds nothing.
+const RESTING = 0.3;
+export function holdsSomething({ wandTrigger, offTrigger, wandGrip, offGrip }) {
+  return wandGrip || offGrip || wandTrigger > RESTING || offTrigger > RESTING;
 }
 
 // How far either hand went from where it began, in centimetres. Turning the wrist counts as far as a point beside it moves.

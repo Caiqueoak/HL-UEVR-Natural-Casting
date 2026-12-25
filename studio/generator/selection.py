@@ -1,7 +1,8 @@
 """Chooses what the debug sequence asks for: what changed since the version the player approved.
 
 A gesture or command is chosen when its definition changed, when the recorded movements give another
-result now, when it is mistaken for one that changed or when it uses the same button. `wanted-logs.json`
+result now, when it is mistaken for one that changed or when it uses the same button. A command is also
+chosen until the player completed it once, because the generator never tries a command by itself. `wanted-logs.json`
 adds what somebody wants recorded. Every entry says why it is there.
 Usage: python studio/generator/selection.py [--approve]
 """
@@ -88,7 +89,12 @@ def current_state(recognizer, recorded):
     owners = {(g.mode, g.expected): g.id for g in reversed(gestures)}
     asked = [a for a in recorded if a["selected"] in movements and a["activity"] != "body"]
     return dict(definitions=definitions, movements=movements, buttons=buttons,
-                results={a["id"]: result_of(recognizer, a, owners) for a in asked})
+                results={a["id"]: result_of(recognizer, a, owners) for a in asked}, completed=completed(recorded))
+
+
+def completed(recorded):
+    """The commands that the player did as often as the sequence asked for."""
+    return sorted({a["selected"] for a in recorded if (a["selected"] or "").startswith("command/") and a.get("streak", {}).get("verdict") == "done"})
 
 
 def limits(catalog, gesture_id):
@@ -139,6 +145,9 @@ def choose(state, approved, wanted):
                 reasons[other].append(dict(text="conflita com", other=item))
     for item, other in same_button(changed, state["buttons"]):
         reasons[other].append(dict(text="usa o mesmo botão que", other=item))
+    for item in state["definitions"]:
+        if item.startswith("command/") and item not in state["completed"]:
+            reasons[item].append(dict(text="ainda sem gravação sua completa"))
     for entry in wanted:
         reasons[entry["id"]].append(dict(text=entry["reason"]))
     return [dict(id=item, reasons=why) for item, why in reasons.items() if item in state["definitions"]]

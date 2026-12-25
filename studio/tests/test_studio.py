@@ -266,7 +266,7 @@ class StudioTest(unittest.TestCase):
             ids = ("g/a", "g/b", "g/c", "g/d", "command/x", "command/y")
             return dict(definitions={**dict.fromkeys(ids, "same"), "g/a": rules}, movements={**dict.fromkeys(ids[:4], "same"), "g/a": movement},
                         buttons={"g/a": ["wand grip"], "g/b": [], "g/c": [], "g/d": [], "command/x": ["wand grip"], "command/y": ["free grip"]},
-                        results={str(i): dict(asked="g/a", movement=None, gave=result) for i in range(3)})
+                        results={str(i): dict(asked="g/a", movement=None, gave=result) for i in range(3)}, completed=["command/x", "command/y"])
 
         def chosen(now, wanted=()):
             return {c["id"]: [r["text"] + r.get("other", "") for r in c["reasons"]] for c in selection.choose(now, approved, wanted)}
@@ -278,6 +278,14 @@ class StudioTest(unittest.TestCase):
         # What was recorded for another movement says nothing about the new one.
         self.assertEqual(chosen(state("new", "new", "g/b")), {"g/a": ["movimento novo"], "command/x": ["usa o mesmo botão queg/a"]})
         self.assertEqual(chosen(state(), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
+
+    def test_a_command_is_asked_for_until_the_player_completed_it(self):
+        state = dict(definitions={"command/x": "same", "command/y": "same", "g/a": "same"}, movements={"g/a": "same"}, buttons={}, results={}, completed=["command/x"])
+        chosen = selection.choose(state, {**state, "first": {}}, [])
+        self.assertEqual(chosen, [dict(id="command/y", reasons=[dict(text="ainda sem gravação sua completa")])])
+        attempt = lambda verdict, item: dict(selected=item, activity="debug", streak=dict(verdict=verdict))
+        self.assertEqual(selection.completed([attempt("done", "command/x"), attempt("hit", "command/y"), attempt("done", "g/a"),
+                                              dict(selected="command/y", activity="free")]), ["command/x"])
 
     def test_the_approved_version_is_the_one_compared_with(self):
         with TemporaryDirectory() as folder:
