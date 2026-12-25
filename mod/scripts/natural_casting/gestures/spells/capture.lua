@@ -5,6 +5,7 @@ local catalog = require("natural_casting/gestures/catalog").individual
 local pose = require("natural_casting/gestures/pose")
 local pathOf = require("natural_casting/gestures/spells/path")
 local prefix = require("natural_casting/gestures/spells/prefix")
+local shakeOf = require("natural_casting/gestures/spells/shake")
 local V = require("natural_casting/gestures/vector")
 local CAPTURE, FLOW = catalog.capture, catalog.flow
 local sub, dot, length, angle, forward, palm = V.sub, V.dot, V.length, V.angle, V.forward, V.palm
@@ -47,7 +48,11 @@ function Capture:update(dt, inputs, wand, off, heading, rightHand, scale, contex
         self:reset("tracking jump")
         return nil, "tracking jump"
     end
-    self:follow(dt, sample)
+    if context.cancel and self:shaken(sample) then
+        self:accept("cancel", self.path and self.path.samples or {sample})
+    else
+        self:follow(dt, sample)
+    end
     return self:answer()
 end
 
@@ -56,7 +61,7 @@ function Capture:reset(reason)
     self.path, self.heading, self.time = nil, nil, 0
     self.moving, self.triggerDown, self.waiting = false, false, true
     self.spent, self.name, self.rejected = false, nil, nil
-    self.grab = false
+    self.grab, self.shake, self.turnsBack = false, shakeOf.new(), 0
 end
 
 -- The grip at any time of the press means that the wand takes hold of something.
@@ -93,6 +98,12 @@ function Capture:armed(inputs)
     self:reset(inputs.wandTrigger and "competing input" or nil)
     self.waiting = inputs.wandTrigger or competing
     return false
+end
+
+-- A spell that stays active ends when the wrist shakes.
+function Capture:shaken(sample)
+    self.turnsBack = self.shake:follow(sample, self.scale)
+    return self.turnsBack >= catalog.spells.cancel.turns
 end
 
 function Capture:sample(wand, off, heading)
@@ -208,6 +219,7 @@ end
 -- Names the first pending stroke that is a spell. The longest movement from each
 -- start wins, so a gesture made of two strokes is not cast as its first half.
 function Capture:resolve(moment)
+    if self.turnsBack > 0 and moment ~= "end" then return end -- the wrist may go on shaking
     local path = self.path
     local starts, atRest = path.starts, moment == "end" or moment == "settling"
     if moment == "corner" and prefix.mayCloseLoop(starts, path:last()) then return end

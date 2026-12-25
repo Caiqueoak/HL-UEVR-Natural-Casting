@@ -55,7 +55,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Lumos | Hold the wand trigger, tip up, and turn the wrist as if lighting a lamp |
 | Revelio | Hold the wand trigger, horizontal circle, tip up |
 | Charmed compass | Hold the wand trigger, horizontal circle, tip down |
-| End Lumos, Accio or Wingardium | Hold the wand trigger and flick the tip up at eye level |
+| End Lumos, Accio or Wingardium | Hold the wand trigger and shake the wrist in place |
 
 ## Ancient Magic, curses and keys
 

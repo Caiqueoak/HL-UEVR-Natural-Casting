@@ -95,6 +95,19 @@ expect("a small turn of the upright wand", {{0.25,0,0,0,0,25}}, "", {pitch=75})
 expect("push the upright wand while turning it", {{0.4,24,0,1,0,40}}, "Glacius", {pitch=70})
 expect("press above the head and strike down", {{0.05,0,0,60,open=true}, {0.3,0,0,-30}}, "Descendo")
 
+-- Shaking the wrist ends an active Lumos, Accio or Wingardium.
+local ACTIVE = {context={cancel=true}}
+for _, angle in ipairs({30, 60}) do
+    local shake = {{0.12,0,0,0,angle}, {0.12,0,0,0,-angle}, {0.12,0,0,0,angle}, {0.12,0,0,0,-angle}}
+    expect(("shake the wrist by %d degrees"):format(angle), shake, "cancel", ACTIVE)
+    expect(("shake the upright wrist by %d degrees"):format(angle), shake, "cancel", {pitch=40, context={cancel=true}})
+end
+expect("shake the wrist with nothing active", {{0.12,0,0,0,15}, {0.12,0,0,0,-15}, {0.12,0,0,0,15}, {0.12,0,0,0,-15}}, "")
+expect("one flick up with a spell active", {{0.2,0,0,0,40}}, "", ACTIVE)
+expect("cock and snap with a spell active", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo", ACTIVE)
+expect("push with a spell active", {{0.25,25,0,0}}, "Depulso", ACTIVE)
+expect("shake the whole arm with a spell active", {{0.2,0,0,25,30}, {0.2,0,0,-25,-30}, {0.2,0,0,25,30}, {0.2,0,0,-25,-30}}, "Levioso", ACTIVE)
+
 -- With the grip held too, the wand takes hold of something: only lifting it means a spell.
 local GRAB = {grip=true}
 expect("grab and lift", {{0.25,0,0,20}}, "Wingardium", GRAB)

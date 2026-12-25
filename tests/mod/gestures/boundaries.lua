@@ -45,13 +45,6 @@ check("forward.ratio", (classify(line(7.3,0,18, nil, {0,0,1}), {room=true})), "S
 check("circle.travel", (classify({pose(0,0,0,{0.6,0,0.8}), pose(6.6,0,0,{0.6,0,0.8}),
     pose(3.3,6.6,0,{0.6,0,0.8}), pose(0,0,0,{0.6,0,0.8})})), "revelio")
 
-local function flick(fromZ, toZ, from, to)
-    return classify({pose(0,0,fromZ,from), pose(0,0,(fromZ+toZ)/2,to), pose(0,0,toZ,to)}, {cancel=true})
-end
-check("cancel.eyeStartLevel", (flick(25.5, 18.7, {1,0,0}, {0.8,0,0.6})), nil)
-check("cancel.tipRise", (flick(0, 0, {1,0,0}, {0.83,0.4,0.39})), "cancel")
-check("cancel.tipUp", (flick(0, 0, {0.97,0,-0.25}, {0.92,0.35,0.16})), "cancel")
-
 local key = {0.27,0.9629,0}
 check("wristTwist.minForward", (classify({pose(0,0,0,key,{0,0,1}), pose(0,0,0,key,{0.81,-0.227,0.54}),
     pose(0,0,0,key,{0.81,-0.227,0.54})}, {lock=true})), "Spell_Alohomora")
@@ -100,6 +93,24 @@ check("capture.maxSamples", longestPath(), 110)
 local prefix = require("natural_casting/gestures/spells/prefix")
 
 local function sample(p, time) return {wand=p, off=IDLE_OFFHAND, time=time} end
+
+-- How many times a wrist turned back while the hand moved by `travel` in all.
+local function turnsBack(degrees, seconds, travel)
+    local shake = require("natural_casting/gestures/spells/shake").new()
+    local count
+    for i = 0, 40 do
+        local turn = i%10 < 5 and i%5/5 or i%10 >= 5 and 1-i%5/5
+        local pitch = math.rad(degrees*turn)
+        count = shake:follow(sample(pose(0,travel*i/40,0,{math.cos(pitch),0,math.sin(pitch)}), i/40*seconds*8), 1)
+    end
+    return count
+end
+check("shake.turn below", turnsBack(18, 0.1, 0), 0)
+check("shake.turn above", turnsBack(23, 0.1, 0) >= 3, true)
+check("shake.window within", turnsBack(40, 0.30, 0) >= 3, true)
+check("shake.window beyond", turnsBack(40, 0.36, 0) < 3, true)
+check("shake.still within", turnsBack(40, 0.1, 11) >= 3, true)
+check("shake.still beyond", turnsBack(40, 0.1, 14) < 3, true)
 local function continues(half, next, forward, palm, context)
     local start, middle = sample(pose(0,0,0,forward,palm), 0), sample(pose(half[1]/2,half[2]/2,half[3]/2,forward,palm), 0.1)
     local corner = sample(pose(half[1],half[2],half[3],forward,palm), 0.2)

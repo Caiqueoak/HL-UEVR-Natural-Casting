@@ -49,7 +49,6 @@ for _,hz in ipairs({30,72,120}) do
     traces({{0,0,0,80},{24,0,0,80}},hz,nil,"Spell_Glacius")
     traces({{0,0,0},{2,4,20}},hz,{grab=true},"Spell_Wingardium")
     traces({{0,0,0},{0,20,0},{0,20,-20},{0,0,-20},{0,0,0}},hz,nil,"Spell_Reparo")
-    traces({{0,0,40},{0,0,40,50}},hz,{cancel=true},"cancel")
     traces({{0,0,0},{0,0,0,0,60}},hz,{lock=true},"Spell_Alohomora")
     traces({{0,0,0},{0,0,0,0,60}},hz,{stealth=true},"Spell_Petrificus")
     traces({{0,0,0},{0,0,0,0,60}},hz,{},"Spell_TransformationOverland")

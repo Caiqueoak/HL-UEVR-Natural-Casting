@@ -175,9 +175,10 @@ def references(catalog):
     natural("Spell_Sanctuarium", "Nab-Sack", contextual, "Scoop down, then up toward your body.", "Any direction.",
             [Key(0, shifted(rest, x=44, z=-30)), Key(0.24, shifted(rest, x=38, z=-30 - dip), stop=False),
              Key(0.60, shifted(rest, x=30, z=-30 - dip + lift, pitch=22))], 0.60, **beast)
-    natural("cancel", "Cancel spell", contextual, "Flick the tip up near eye level.", "Tip ends pointing up; keep the hand in place.",
-            stroke(shifted(rest, x=36, z=-4, pitch=0), shifted(rest, x=35, z=-3, pitch=48), 0.24), 0.24,
-            expected="cancel:cancel", context=dict(cancel=True), context_text="Lumos, Accio or Wingardium active")
+    shaken = math.degrees(spell["cancel"]["turn"]) * 1.8
+    flicks = [Key(0.13 * i, shifted(rest, x=36, pitch=shaken * (i % 2))) for i in range(spell["cancel"]["turns"] + 2)]
+    natural("cancel", "Cancel spell", contextual, "Shake the wrist.", "Any direction; keep the hand in place.",
+            flicks, flicks[-1].time, expected="cancel:cancel", context=dict(cancel=True), context_text="Lumos, Accio or Wingardium active")
 
     combat = "Combat"
     drop = math.degrees(s["basic"]["minDrop"]) * 2.3

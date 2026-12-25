@@ -30,7 +30,7 @@ M.individual = {
     -- outranks the plain direction it contains.
     likeness = {minimum=0.5, plain=0.90, wrist=0.95, cued=1.05, shaped=1.12, activeSet=1.15},
     spells = {
-        cancel={eyeLevel=19, eyeStartLevel=25, tipRise=0.36, tipUp=0.15},
+        cancel={turns=3, turn=math.rad(20), window=0.8, still=12},  -- shaking the wrist
         wristTwist={maxAim=0.65, minForward=0.25},
         roomDismiss={palmForward=0.35},
         offhand={distance=8, travelRatio=1.35},

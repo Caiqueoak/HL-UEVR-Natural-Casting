@@ -33,7 +33,7 @@ local GESTURES = {
     Spell_Nutritio = {off={{16,0,0}}, offRoll=90, context={beast=true}, slow=0.8},
     Spell_Placato = {off={{0,14,0},{0,-14,0},{0,14,0}}, context={beast=true}},
     Spell_Sanctuarium = {steps={{-7,0,-12},{-6,0,24}}, context={beast=true}, slow=0.8},
-    cancel = {steps={{0,0,0,50}}, height=0, context={cancel=true}},
+    cancel = {steps={{0,0,0,50},{0,0,0,-50},{0,0,0,50},{0,0,0,-50}}, seconds=0.5, context={cancel=true}},
 }
 
 local function random(seed)
@@ -97,7 +97,7 @@ local function perform(name, gesture, case, mode)
         for _ = 1, 3 do move(wand, {rnd(-3.5,3.5), rnd(-3.5,3.5), rnd(-3.5,3.5)}, rnd(0.1,0.2)) end
     end
     local size = gesture.fixed and 1 or rnd(0.95,1.25)*scale
-    local seconds = mode == "slow" and rnd(1,2.5) or rnd(0.2,0.7)
+    local seconds = gesture.seconds or mode == "slow" and rnd(1,2.5) or rnd(0.2,0.7)
     if gesture.ring then ring(gesture.ring, 11*size, seconds*1.6)
     else
         local hand, steps = gesture.off and off or wand, gesture.off or gesture.steps

@@ -104,20 +104,16 @@ end
 -- Actions that only exist in some places reserve their movement there. True when this movement is reserved.
 function M.addContextual(candidate,f,shape,context)
     local lock,stealth,room=context.lock,context.stealth,context.room==true
-    local atEyes=math.abs(f.last.z)<SPELL.cancel.eyeLevel and math.abs(f.first.z)<SPELL.cancel.eyeStartLevel
-    local cancel=context.cancel and atEyes and shape.compact and shape.wrist
-        and f.last.fz-f.first.fz>SPELL.cancel.tipRise and f.last.fz>SPELL.cancel.tipUp
     local twist=shape.compact and shape.twist and not shape.lamp and f.aim<SPELL.wristTwist.maxAim and f.last.fx>SPELL.wristTwist.minForward
     local conjures=room and shape.moved and shape.palmUp and shape.extends and shape.lifts
         and f.upAt and f.forwardAt and f.upAt<=f.forwardAt
     local dismisses=room and shape.moved and shape.brushes and f.last.px>SPELL.roomDismiss.palmForward and f.delta.z<0
-    candidate("cancel",cancel,1,"active + eye-level upward tip flick")
     candidate("Spell_Alohomora",twist and lock,1,"key twist + lock")
     candidate("Spell_Petrificus",twist and stealth and not lock,1,"lock body with wrist twist + stealth")
     candidate("Spell_Transformation",twist and room and not lock and not stealth,1,"edit-object wrist twist")
     candidate("Spell_Conjuration",conjures and not twist,1,"room lift then extend")
     candidate("Spell_Vanishment",dismisses and not twist and not conjures,1,"room dismiss")
-    return cancel or conjures or dismisses or twist and (lock or stealth or room)
+    return conjures or dismisses or twist and (lock or stealth or room)
 end
 
 -- Beasts are fed and brushed with the free hand and caught with the wand. True when this movement is for a beast.
