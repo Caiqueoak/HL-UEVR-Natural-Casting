@@ -76,13 +76,5 @@ exercise(72,{
     {1.08,{},rest},
     {0.14,WAND_GRIP,function(t,w,o) return hand(w.x+49*t,w.y,w.z),o end},
 },"")
-assert(motion.chestGrab(hand(13,-14,-41))=="heal")
-assert(motion.chestGrab(hand(13,14,-41))=="selected")
-assert(motion.chestGrab(hand(44,14,-41))==nil)
-assert(motion.hipZone(hand(10,32,-76),true))
-assert(motion.hipZone(hand(10,-32,-76),false))
-assert(not motion.hipZone(hand(10,32,-38),true))
-assert(motion.hipZone(hand(35,10,-50),true))
-assert(motion.hipZone(hand(-20,-65,-100),false))
 print("Natural shared gesture traces passed")
 

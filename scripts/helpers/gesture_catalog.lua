@@ -114,8 +114,6 @@ M.shared = {
     overhead={enter=20, stay=10},
     -- Squared distance from the free hand to a point in front of the forehead.
     protego={x=15, z=5, enterSquared=200, staySquared=400},
-    chestGrab={minX=-8, maxX=32, minZ=-62, maxZ=-27, minSide=4, maxSide=34},
-    hipZone={minSide=8, maxSide=70, minX=-25, maxX=42, minZ=-112, maxZ=-48},
     dominance=1.5,            -- one axis against the sum of the other two
     voteWindow=1,             -- both halves of a curse must land within this
     curse={depthSpeed=100, pullSpeed=283, thrustSpeed=316, thrustMinTip=-0.30},

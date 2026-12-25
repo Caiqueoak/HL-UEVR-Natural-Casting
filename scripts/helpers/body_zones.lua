@@ -1,0 +1,113 @@
+-- Places on the player's body where a grip takes something: the wand at the
+-- waist, the spell book at the other hip and the potions on the chest.
+-- Poses come from the tracking space, so turning in the game does not move them,
+-- and the body follows the head only after a clear turn, so looking around or
+-- down at the waist does not move them either.
+local M = {}
+
+-- Centimetres from the base of the neck: forward, out (toward the zone's own
+-- side) and up. `stay` widens a zone while the hand is inside it.
+M.ZONES = {
+    waist={minForward=-22, maxForward=24, minOut=6,  maxOut=46, minUp=-82, maxUp=-38, stay=7},
+    chest={minForward=-4,  maxForward=21, minOut=2,  maxOut=24, minUp=-34, maxUp=-8,  stay=3},
+}
+M.LIMIT = 15               -- the furthest a calibration may move a zone, per axis
+local NECK_BACK, NECK_DOWN = 8, 10  -- from the headset to the base of the neck
+local FREE_TURN = math.rad(40)      -- the head turns this far before the body follows
+local FOLLOW = math.rad(35)         -- per second, toward the direction of the head
+local GRACE = 0.15                  -- a grip just after leaving still counts
+
+local function wrap(angle) return math.atan(math.sin(angle), math.cos(angle)) end
+local function clamp(value, limit) return math.max(-limit, math.min(limit, value)) end
+
+-- `raw(hand)` returns a pose in metres (x right, y up, -z forward) or nil; 2 is the head.
+function M.new(raw, onEnter)
+    local self = {offsets={}}
+    local yaw, hands, time = nil, {}, 0
+    local inside = {}
+
+    local function follow(head, dt)
+        -- The right vector does not change when the head tilts up or down.
+        local wanted = math.atan(head.rz, head.rx)
+        if not yaw then yaw = wanted; return end
+        local turn = wrap(wanted-yaw)
+        if math.abs(turn) > FREE_TURN then
+            yaw = wrap(wanted-(turn > 0 and FREE_TURN or -FREE_TURN))
+        else
+            yaw = wrap(yaw+clamp(turn, FOLLOW*dt))
+        end
+    end
+
+    local function place(head, hand)
+        local ux = head.ry*head.fz-head.rz*head.fy
+        local uy = head.rz*head.fx-head.rx*head.fz
+        local uz = head.rx*head.fy-head.ry*head.fx
+        local function neck(axis, forward, up) return head[axis]*100-NECK_BACK*forward-NECK_DOWN*up end
+        local x = hand.x*100-neck("x", head.fx, ux)
+        local y = hand.y*100-neck("y", head.fy, uy)
+        local z = hand.z*100-neck("z", head.fz, uz)
+        local c, s = math.cos(yaw), math.sin(yaw)
+        return {forward=s*x-c*z, right=c*x+s*z, up=y}
+    end
+
+    -- side: 1 for the right of the body, -1 for the left.
+    local function within(name, side, hand, margin)
+        local p, zone, offset = hands[hand], M.ZONES[name], self.offsets[name] or {0,0,0}
+        if not p then return false end
+        local forward, out, up = p.forward-offset[1], p.right*side-offset[2], p.up-offset[3]
+        return forward >= zone.minForward-margin and forward <= zone.maxForward+margin
+            and out >= zone.minOut-margin and out <= zone.maxOut+margin
+            and up >= zone.minUp-margin and up <= zone.maxUp+margin
+    end
+
+    local function track(key, name, side, hand)
+        local state = inside[key] or {}
+        inside[key] = state
+        local now = within(name, side, hand, state.now and M.ZONES[name].stay or 0)
+        if now and not state.now and onEnter then onEnter(key, hand) end
+        state.now = now
+        if now then state.last = time end
+    end
+
+    function self.update(dt, handed)
+        time = time+dt
+        local head, left, right = raw(2), raw(0), raw(1)
+        if not head then yaw, hands = nil, {} else
+            follow(head, dt)
+            hands = {[0]=left and place(head, left), [1]=right and place(head, right)}
+        end
+        local wandSide = handed == 1 and 1 or -1
+        track("wand", "waist", wandSide, handed)
+        track("book", "waist", -wandSide, 1-handed)
+        -- Potions are always taken with the left hand, from either side of the chest.
+        track("heal", "chest", -1, 0)
+        track("selected", "chest", 1, 0)
+    end
+
+    function self.inside(key)
+        local state = inside[key]
+        return state ~= nil and state.last ~= nil and (state.now or time-state.last <= GRACE)
+    end
+
+    function self.chestItem()
+        return self.inside("heal") and "heal" or self.inside("selected") and "selected" or nil
+    end
+
+    -- Moves a zone so that its middle is where the hand is now.
+    function self.calibrate(name, side, hand)
+        local p, zone = hands[hand], M.ZONES[name]
+        if not p then return end
+        local function middle(low, high) return (zone[low]+zone[high])/2 end
+        self.offsets[name] = {
+            clamp(p.forward-middle("minForward","maxForward"), M.LIMIT),
+            clamp(p.right*side-middle("minOut","maxOut"), M.LIMIT),
+            clamp(p.up-middle("minUp","maxUp"), M.LIMIT),
+        }
+        return self.offsets[name]
+    end
+
+    function self.reset() yaw, hands, inside = nil, {}, {} end
+    return self
+end
+
+return M

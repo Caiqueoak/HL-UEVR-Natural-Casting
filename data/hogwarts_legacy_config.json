@@ -311,7 +311,6 @@
     "widget_wheel_type": 2,
     "natural_native_target_lock": true,
     "natural_spell_feedback": true,
-    "natural_native_holster": true,
     "natural_cutscene_mode": 1,
     "natural_cutscene_depth": 0.35,
     "enable_flick_casting": true,

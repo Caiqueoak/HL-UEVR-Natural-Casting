@@ -6,10 +6,10 @@ local dispatch = require("helpers/gesture_dispatch")
 local setSelector = require("helpers/set_selector")
 local FACE_BUTTONS = 0xF000 -- A, B, X and Y
 local SLOT_BUTTON_DELAY, SLOT_BUTTON_MIN_PRESS = 0.05, 0.1 -- seconds
-local M = {readPose=pose.readPose, inView=pose.inView, readRaw=pose.readRaw, readGripPoses=pose.readGripPoses}
+local M = {readPose=pose.readPose, readRaw=pose.readRaw, readGripPoses=pose.readGripPoses}
 
 M.reference = {
-    "RT with A, B, X or Y casts that slot as the game does, in every mode. Shops, spell lessons and locks use the game's own buttons.",
+    "Shops, spell lessons and locks use the game's own buttons. Cast Slots with RT + A/B/X/Y is an option for casting without movements.",
     "Natural Spellcasting: hold RT, make the named gesture, then briefly settle. See F4 pages 13-21. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One uses the movements of the original 2.1 mod. Hold RT and sweep right with the handle level (1), move quickly with the handle raised and the palm forward (2) or toward you (4), or thrust forward (3).",
     "All-in-One: hold LT and push the movement stick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
@@ -20,19 +20,6 @@ M.reference = {
     "Select Glyph mode to draw the original glyphs with LT and repeat a selected spell by flicking down. Flick up cancels continuous spells.",
 }
 M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Revelio", "Lumos", "Compass", "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra", "Accio", "Depulso", "Descendo", "Flipendo", "Diffindo", "Expelliarmus", "Confringo", "Bombarda", "Incendio", "Glacius", "Levioso", "Arresto Momentum", "Transformation", "Wingardium Leviosa", "Reparo", "Disillusionment", "Alohomora", "Cancel", "Petrificus Totalus", "Conjuring", "Altering", "Evanesco", "Beast Feed", "Beast Brush", "Nab-Sack"}
-
--- Holstering only needs the wand controller and HMD. Looking down and
--- losing the other controller must not disable drawing the wand.
-function M.readHipZone(controllers, gestures, handed)
-    if not gestures.isControllerTracked(2) or not gestures.isControllerTracked(handed) then return false end
-    local head,forward = controllers.getControllerLocation(2),controllers.getControllerDirection(2)
-    local hand = controllers.getControllerLocation(handed)
-    if not pose.finite(head) or not pose.finite(forward) or not pose.finite(hand) then return false end
-    local length = math.sqrt(forward.X^2+forward.Y^2)
-    if length < 0.12 then return false end
-    local x,y,z = pose.project(hand.X-head.X,hand.Y-head.Y,hand.Z-head.Z,forward.X/length,forward.Y/length)
-    return motion.hipZone({x=x,y=y,z=z},handed==Handed.Right)
-end
 
 function M.install(deps)
     local hooks, grip = deps.hooks, deps.grip
@@ -45,7 +32,7 @@ function M.install(deps)
     local nativeBlock = false
     local now, inputAt = 0, -1
     local context, wand, off, controls
-    local ltOwned, ltStarted, ltUsed, leftChest
+    local ltOwned, ltStarted, ltUsed
     local wandClaim, offClaim = "natural_wand", "natural_offhand"
     local ready, settling = false, 0.25
     local rawRT, rawLT, rtMatches, phase = false, false, 0, "startup"
@@ -80,7 +67,7 @@ function M.install(deps)
     end,{hide=grip.Hide.Systems})
     grip.registerClaim(offClaim,function(hand,state)
         if hand == deps.wandHand() or not gripAvailable(state) then return end
-        if hand == Handed.Left and leftChest then return end
+        if hand == Handed.Left and deps.chestItem and deps.chestItem() then return end
         if off.x >= 21 and off.z > -56 and off.z < 25 then return deps.gripPriority end
     end,{hide=grip.Hide.Systems})
 
@@ -113,10 +100,10 @@ function M.install(deps)
         if deps.triggerCaptured then deps.triggerCaptured(capturePoll) end
     end,1000)
 
-    -- RT with a face button casts that slot as the game does, so no lesson or fight depends on a movement.
+    -- An accessibility option: RT with a face button casts that slot as the game does, without a movement.
     -- The game must see RT first, or the button alone would jump, dodge or interact.
     local function nativeSlotCast(pad)
-        if not capturePoll then slotCast = nil; return false end
+        if not capturePoll or not (deps.slotButtons and deps.slotButtons()) then slotCast = nil; return false end
         if not slotCast and rawRT and physicalFace ~= 0 then
             slotCast = {time=now,buttons=0}
             log("native slot button")
@@ -190,7 +177,6 @@ function M.install(deps)
         local namedMode = individualMode()
         local grips = wand and off and not namedMode and deps.gripPoses() or nil
         local tracked = wand and off and (namedMode or grips)
-        leftChest = wand and off and motion.chestGrab(deps.wandHand()==Handed.Right and off or wand) or nil
         local nextContext = deps.enabled() and deps.context() or nil
         captureContext = deps.enabled() and (nextContext ~= nil or (deps.captureRT and deps.captureRT()) == true)
         local nextPhase = not deps.enabled() and "mode inactive"
@@ -239,7 +225,6 @@ function M.install(deps)
         end
     end)
     return {
-        chestGrab=function() return leftChest end,
         reset=function() context=nil; clear() end,
     }
 end

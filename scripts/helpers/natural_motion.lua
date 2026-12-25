@@ -5,7 +5,7 @@ local Detector = {}
 Detector.__index = Detector
 
 local catalog = require("helpers/gesture_catalog").shared
-local CHEST, HIP, BASIC = catalog.chestGrab, catalog.hipZone, catalog.basic
+local BASIC = catalog.basic
 
 local function velocity(position, prior, dt)
     local x,y,z = (position.x-prior.x)/dt,(position.y-prior.y)/dt,(position.z-prior.z)/dt
@@ -14,19 +14,6 @@ end
 
 local function dominant(primary, second, third)
     return math.abs(primary) > catalog.dominance*(math.abs(second)+math.abs(third))
-end
-
-function M.chestGrab(left)
-    if not left or left.x < CHEST.minX or left.x > CHEST.maxX or left.z > CHEST.maxZ or left.z < CHEST.minZ then return end
-    local side = math.abs(left.y)
-    if side >= CHEST.minSide and side <= CHEST.maxSide then return left.y < 0 and "heal" or "selected" end
-end
-
-function M.hipZone(pose, wandOnRight)
-    if not pose then return false end
-    local side = wandOnRight and pose.y or -pose.y
-    return side >= HIP.minSide and side <= HIP.maxSide and pose.x >= HIP.minX and pose.x <= HIP.maxX
-        and pose.z >= HIP.minZ and pose.z <= HIP.maxZ
 end
 
 function M.new()

@@ -25,7 +25,8 @@ package.loaded["libs/grip"] = {
     isPressed=function() return pressed end,isOwner=function() return owned end,
 }
 local oldDelay,oldUevr = delay,uevr
-delay=function(_, fn) fn() end
+local later={}
+delay=function(wait, fn) if wait<=1 then fn() else later[#later+1]=fn end end
 uevr={params={sdk={callbacks={on_script_reset=noop}}}}
 package.loaded["helpers/holster"]=nil
 local holster=require("helpers/holster")
@@ -46,9 +47,20 @@ update(false,true)
 assert(toggles==1 and holster.isWandStowed(),"A release at the hip stores the wand")
 update(true,true)
 assert(toggles==2 and not holster.isWandStowed(),"The same hip draws on the next press")
+-- The game may keep the wand hidden until the next cast; a wand the player took must show at once.
+local walking={}
+package.loaded["helpers/mounts"].isWalking=function() return true end
+package.loaded["helpers/mounts"].getMountType=function() end
+package.loaded["helpers/mounts"].EMountTypes={}
+walking.IsWandEquipped=function() return true end
+assert(holster.isDrawnAfterGameHolster(walking,9),"A wand the player drew counts as drawn whatever the arm does")
+assert(#later==3,"The hand looks for the wand again shortly after")
+for _,again in ipairs(later) do again() end
+assert(toggles==5); toggles=2
 update(false,true)
 assert(toggles==2,"Drawing does not immediately stow on release")
 update(true,true); update(false,true)
+assert(not holster.isDrawnAfterGameHolster(walking,9),"Stowing hides it again")
 local gameplay=true
 holster.setGameplayInputGuard(function() return gameplay end)
 local function menuInput()

@@ -5,6 +5,7 @@ local pre={}
 local actions,keys,logs={},{},{}
 local enabled,tracked,valid=true,true,true
 local castContext=true
+local slotButtons=false
 local nativeCaptured=false
 local individual=false
 local player={}
@@ -22,6 +23,7 @@ local session=casting.install({
     namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
     gripPriority=40, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
+    slotButtons=function() return slotButtons end,
     captureRT=function() return castContext end, triggerCaptured=function(v) nativeCaptured=v end,
     pose=function() if tracked then return copy(wand),copy(off),0 end end, allowBlock=function() return true end,
     gripPoses=function() if gripsTracked then
@@ -123,7 +125,9 @@ assert(report:match("RT pressed") and report:match("RT released") and report:mat
 assert(report:match("recognized slot1") and report:match("sent native keyboard/mouse input 1"))
 enabled=true; session.reset(); rest(45)
 
--- RT with a face button is the game's own slot cast, in every mode.
+-- RT with a face button is the game's own slot cast, but only when the player turns it on.
+frame(255); assert(frame(255,0,0x4000).bRightTrigger==0,"Movements come first unless the option is on"); frame()
+slotButtons=true
 for _,named in ipairs({false,true}) do
     individual=named; session.reset(); rest(45)
     local keysBefore,actionsBefore=#keys,#actions
@@ -174,13 +178,3 @@ assert(basicCount()==beforeBasic+1,"Named mode dispatches the same deliberate do
 print("Individual mode routes named spells separately from All-in-One")
 
 
-local head={X=0,Y=0,Z=170}
-local hand={X=20,Y=15,Z=100}
-local tracking={isControllerTracked=function(id) return id~=Handed.Left end}
-local controllers={
-    getControllerLocation=function(id) return id==2 and head or hand end,
-    getControllerDirection=function() return {X=0.5,Y=0,Z=-0.866} end,
-}
-assert(casting.readHipZone(controllers,tracking,Handed.Right),"Hip draw works when offhand untracked and looking down")
-hand.Z=140
-assert(not casting.readHipZone(controllers,tracking,Handed.Right),"Chest is not the holster")

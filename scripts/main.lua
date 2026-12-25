@@ -461,7 +461,12 @@ local configDefinition = {
                 { widgetType = "slider_float", id = "gesture_cast_delay", label = "Glyph Cast Delay (secs)", initialValue = 0.30, speed = 0.01, range = {0,1} },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
-                { widgetType = "checkbox", id = "natural_native_holster", label = "Original Wand Holster (point down)", initialValue = false },
+                { widgetType = "checkbox", id = "button_slot_cast", label = "Cast Slots with RT + A/B/X/Y", initialValue = false },
+                { widgetType = "checkbox", id = "thumbrest_dpad", label = "Directional Pad on Right Thumbrest + Left Stick", initialValue = false },
+                { widgetType = "button", id = "body_zones_calibrate", label = "Calibrate Waist and Chest" },
+                { widgetType = "text", id = "body_zones_status", wrapped = true, label = "Close this menu, then grip once with the wand hand at your waist and once with the left hand on the left side of your chest." },
+                { widgetType = "drag_float3", id = "body_zone_waist", label = "Waist (forward, out, up cm)", initialValue = {0,0,0}, speed = 0.5, range = {-15,15} },
+                { widgetType = "drag_float3", id = "body_zone_chest", label = "Chest (forward, out, up cm)", initialValue = {0,0,0}, speed = 0.5, range = {-15,15} },
                 { widgetType = "combo", id = "natural_cutscene_mode", label = "Cutscene Mode",
                     selections = cutsceneMode.modes, initialValue = 1, width = 220 },
                 { widgetType = "slider_float", id = "natural_cutscene_depth", label = "Reduced Cutscene Depth",
@@ -885,6 +890,20 @@ spells.setAimDiagnostic(castingDiagnostic)
 -- Screens and minigames that need the game's own buttons while the world keeps running.
 local nativeScreens = require("helpers/native_screens").new(ui.registerWidgetChangeCallback, castingDiagnostic)
 
+-- The waist, the other hip and the chest, where a grip takes the wand, the spell book and the potions.
+local bodyZones
+local function readTrackedPose(hand)
+    return naturalCasting.readRaw(uevr.params.vr, uevrUtils.getControllerIndex(hand))
+end
+local function canReachBody()
+    return mounts.isWalking() and not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused()
+        and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen() and not ladder.getCurrentLadder()
+        and not palette.isWheelOpen() and not nativeScreens.active()
+end
+bodyZones = require("helpers/body_zones").new(readTrackedPose, function(_, hand)
+    if canReachBody() and not grip.isPressed(hand) then uevrUtils.triggerHapticVibration(hand, 0, 0.03, 1000, 0.25) end
+end)
+
 local naturalSession = naturalCasting.install({
     hooks = uevrUtils,
     grip = grip,
@@ -904,10 +923,10 @@ local naturalSession = naturalCasting.install({
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
     gripPoses = function()
-        return naturalCasting.readGripPoses(function(hand)
-            return naturalCasting.readRaw(uevr.params.vr, uevrUtils.getControllerIndex(hand))
-        end, uevrUtils.getHandedness())
+        return naturalCasting.readGripPoses(readTrackedPose, uevrUtils.getHandedness())
     end,
+    chestItem = bodyZones.chestItem,
+    slotButtons = function() return configui.getValue("button_slot_cast") == true end,
     captureRT = function()
         return not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() and not ui.isRemapDisabled()
             and not ui.isInputDisabled() and not t:isOpen() and mounts.isWalking()
@@ -972,22 +991,58 @@ holster.setGameplayInputGuard(function()
         and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen()
         and not palette.isWheelOpen() and not nativeScreens.active()
 end)
-local inWandHolsterZone = false
-uevrUtils.registerPostEngineTickCallback(function()
-    if configui.getValue("natural_native_holster") == true then return end
-    inWandHolsterZone = naturalCasting.readHipZone(controllers,gestures,uevrUtils.getHandedness())
-end)
 holster.setHipGesture(function()
-    if not mounts.isWalking() or uevrUtils.isInCutscene() or uevrUtils.isGamePaused()
-        or ui.isRemapDisabled() or ui.isInputDisabled() or t:isOpen() or ladder.getCurrentLadder()
-        or palette.isWheelOpen() or interactions.isHoldingItem(uevrUtils.getHandedness()) then return false end
-    if configui.getValue("natural_native_holster") == true then return nil end
-    return inWandHolsterZone
+    return bodyZones.inside("wand") and canReachBody() and not interactions.isHoldingItem(uevrUtils.getHandedness())
+end)
+palette.setClosedWheelGrab(bodyZones.chestItem)
+
+-- A grip with the free hand at the other hip opens the game's spell menu, as if taking out a book.
+grip.registerClaim("spell_book", function(hand)
+    if hand ~= uevrUtils.getHandedness() and bodyZones.inside("book") and canReachBody()
+        and not interactions.isHoldingItem(hand) then return GRIP_PRIORITY.SPELL_BOOK end
+end, {hide=grip.Hide.Systems})
+local bookHeld, bookUntil = false, 0
+uevrUtils.registerOnPreInputGetStateCallback(function(_, user, state)
+    if user ~= 0 then return end
+    local free = uevrUtils.getHandedness() == Handed.Right and Handed.Left or Handed.Right
+    local held = grip.isOwner(free, "spell_book")
+    if held and not bookHeld then bookUntil = os.clock()+0.15 end
+    bookHeld = held
+    if os.clock() < bookUntil then uevrUtils.pressButton(state, XINPUT_GAMEPAD_DPAD_RIGHT) end
 end)
 
-palette.setClosedWheelGrab(function()
-    if not naturalEnabled() then return "selected" end
-    return naturalSession.chestGrab()
+-- UEVR turns the left stick into the directional pad while a thumb rests on the right thumbrest. Walking with a
+-- resting thumb then drinks potions and opens menus, so gestures replace it unless the player asks for it.
+configui.onCreateOrUpdate("thumbrest_dpad", function(value)
+    uevrUtils.setUEVRParam("VR_DPadShifting", value == true and "true" or "false")
+end)
+
+-- Calibration: the next grips mark where this player's waist and chest are.
+local calibrating, calibrationHeld = nil, false
+local function toArray(v) return {v.X or v.x or v[1] or 0, v.Y or v.y or v[2] or 0, v.Z or v.z or v[3] or 0} end
+for _, name in ipairs({"waist", "chest"}) do
+    configui.onCreateOrUpdate("body_zone_"..name, function(value) if value then bodyZones.offsets[name] = toArray(value) end end)
+end
+configui.onUpdate("body_zones_calibrate", function() calibrating, calibrationHeld = "waist", true end)
+uevrUtils.registerPostEngineTickCallback(function(_, dt)
+    local handed = uevrUtils.getHandedness()
+    bodyZones.update(dt, handed)
+    if not calibrating then return end
+    local hand = calibrating == "waist" and handed or Handed.Left
+    local held = grip.isPressed(hand)
+    if held and not calibrationHeld then
+        local side = calibrating == "waist" and handed == Handed.Right and 1 or -1
+        local offset = bodyZones.calibrate(calibrating, side, hand)
+        if offset then
+            configui.setValue("body_zone_"..calibrating, offset)
+            uevrUtils.triggerHapticVibration(hand, 0, 0.15, 1000, 0.6)
+            castingDiagnostic(("[Body] %s calibrated %.1f %.1f %.1f"):format(calibrating, offset[1], offset[2], offset[3]))
+            calibrating = calibrating == "waist" and "chest" or nil
+            calibrationHeld = true
+            return
+        end
+    end
+    calibrationHeld = held
 end)
 
 local function updateCastingMode()

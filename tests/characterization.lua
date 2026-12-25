@@ -153,9 +153,6 @@ local function sharedCase(seed)
             end
         end
     end
-    local zones = at(path(between, chance, hz), 1)
-    zones.x, zones.y, zones.z = between(-40,60), between(-90,90), between(-130,0)
-    events[#events+1] = tostring((motion.chestGrab(zones))) .. tostring(motion.hipZone(zones, chance(0.5)))
     return table.concat(events, " ")
 end
 

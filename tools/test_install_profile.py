@@ -56,15 +56,15 @@ class MigrationTest(unittest.TestCase):
                 self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True,
                                                     "voice_backend": 2, "spell_casting_mode": 2})
 
-    def test_alpha23_migrates_existing_original_holster_to_waist(self):
+    def test_alpha23_turns_diagnostics_on(self):
         with tempfile.TemporaryDirectory() as directory:
             stage = Path(directory)
             (stage / "data").mkdir()
             config = stage / "data/hogwarts_legacy_config.json"
-            write_json(config, {"natural_native_holster": True, "natural_diagnostics_enabled": False,
+            write_json(config, {"natural_diagnostics_enabled": False,
                                 "spell_casting_mode": 2, "voice_backend": 2})
             apply_extension_defaults(stage, "0.1.0-alpha.23")
-            self.assertEqual(read_json(config), {"natural_native_holster": False, "natural_diagnostics_enabled": True,
+            self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True,
                                                 "spell_casting_mode": 2, "voice_backend": 2})
 
     def test_extension_upgrade_preserves_voice_and_gesture_calibration(self):

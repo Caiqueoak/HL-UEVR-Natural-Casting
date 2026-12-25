@@ -1,7 +1,5 @@
--- Holster: the holster gesture (wand-hand grip with the controller pointing down) puts the wand away and takes it out
--- again, and on foot swimming or climbing (ladders, ledges) keeps the wand away. Enabled from the config UI.
+-- Holster: a grip with the wand hand at the waist takes the wand out and puts it away, and on foot swimming or climbing (ladders, ledges) keeps the wand away. Enabled from the config UI.
 local uevrUtils = require('libs/uevr_utils')
-local gestures = require('libs/gestures')
 local attachments = require('libs/attachments')
 local mounts = require('helpers/mounts')
 local locomotion = require('helpers/locomotion')
@@ -22,10 +20,13 @@ local returnWandAfterGameHolster = true -- false = old behavior: only HoldItem, 
 -- While the wand is put away every cast the mod starts returns early. The grip update moves the wand out of or back
 -- into the hand.
 local wandStowed = false
+-- The player took the wand out: it stays in the hand even while the game itself keeps it hidden until the next cast.
+local drawnByPlayer = false
+local DRAW_RETRIES = {50, 200, 500} -- milliseconds; the game may still be hiding the wand when it is taken
 
 function M.setEnabled(value)
 	enabled = value == true
-	if not enabled then wandStowed = false end
+	if not enabled then wandStowed, drawnByPlayer = false, false end
 end
 
 function M.isWandStowed()
@@ -45,7 +46,13 @@ end
 -- A light buzz on the wand hand confirms the stow or unstow.
 local function toggleWandStowed()
 	wandStowed = not wandStowed
+	drawnByPlayer = not wandStowed
 	attachments.forceGripUpdate()
+	if drawnByPlayer then
+		for _, wait in ipairs(DRAW_RETRIES) do
+			delay(wait, function() if drawnByPlayer then attachments.forceGripUpdate() end end)
+		end
+	end
 	uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(), 0, 0.05, 1000, 0.3)
 end
 
@@ -85,6 +92,7 @@ end
 -- alone: the game also uses it to hide the wand on purpose.
 function M.isDrawnAfterGameHolster(pawn, arm)
 	if not keepsWandAfterGameHolster() or status.wandAwayForMovement then return false end
+	if drawnByPlayer and pawn.IsWandEquipped ~= nil and pawn:IsWandEquipped() then return true end
 	if arm ~= 0 and arm ~= 9 then status.hideItemAfterDismount = false end
 	if arm == 0 or (arm == 9 and status.hideItemAfterDismount) then
 		return pawn.IsWandEquipped ~= nil and pawn:IsWandEquipped()
@@ -139,12 +147,6 @@ uevrUtils.registerOnPreInputGetStateCallback(function(_, user, state)
     end
     local hand = uevrUtils.getHandedness()
     local inHip = hipGesture and hipGesture()
-    if inHip == nil then
-        if gestures.detectGestureWithState(gestures.Gesture.HOLSTER,state,hand,false) then
-            delay(1,toggleWandStowed)
-        end
-        return
-    end
     local pressed = grip.isPressed(hand)
     if pressed and not hipWasPressed and inHip and grip.isOwner(hand,"wand_hip") then
         if wandStowed then delay(1,toggleWandStowed)
@@ -174,7 +176,7 @@ local function reset()
 	local wand = uevrUtils.getValid(status.hiddenWand)
 	if wand ~= nil and wand.SetActorHiddenInGame ~= nil then wand:SetActorHiddenInGame(false) end
 	status = {}
-	wandStowed = false
+	wandStowed, drawnByPlayer = false, false
     hipWasPressed,hipWantsStow = false,false
 end
 uevr.params.sdk.callbacks.on_script_reset(reset)
