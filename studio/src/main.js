@@ -135,7 +135,7 @@ function setView(name) {
 }
 
 // From behind the player, with the hands and the target in view.
-const ROOM_VIEW = { target: new THREE.Vector3(0, 1.1, -1.2), offset: new THREE.Vector3(0.75, 0.85, 2.5) };
+const ROOM_VIEW = { target: new THREE.Vector3(0, 1.1, -1.2), offset: new THREE.Vector3(0.3, 0.95, 3.1) };
 
 function simulate(active) {
   if (!state.gesture || active === simulator.active) return;
