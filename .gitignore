@@ -33,6 +33,10 @@ node_modules/
 /studio/release/
 /studio/data/
 /studio/recordings/
+
+# The player's recorded movements are private, also when a script saves a copy
+*.jsonl
+*.pkl
 /studio/.gesture-cache
 /studio/.npm-cache
 /studio-backup-*/
