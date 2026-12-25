@@ -49,7 +49,7 @@ M.individual = {
         Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0,
             thrown=-0.3, behind=-0.2, through=0.60},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
-        Spell_ArrestoMomentum={distance=45, tipUp=0.70, hold=0.22, tipRise=0.3, back=14},
+        Spell_ArrestoMomentum={distance=45, tipUp=0.80, hold=0.22, tipRise=0.3, back=14},
         Spell_Glacius={tipUp=0.55},
     },
     -- How a stroke is followed while the trigger is held.

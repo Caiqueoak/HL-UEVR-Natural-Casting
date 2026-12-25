@@ -189,6 +189,9 @@ expect("push with an upright wand", {{0.4,24,0,1}}, "Glacius", {pitch=70})
 expect("raise and stop", {{0.3,3,0,8,75}, rest(0.4)}, "ArrestoMomentum")
 expect("raise toward the shoulder and stop", {{0.3,-11,0,6,75}, rest(0.4)}, "ArrestoMomentum")
 expect("raise the whole arm and stop", {{0.4,3,4,34,75}, rest(0.4)}, "ArrestoMomentum")
+-- Recorded lifts ended with the tip up to 50 degrees, raised wands above 60.
+expect("lift and let the tip rise with the forearm", {{0.4,-6,0,31,50}, rest(0.4)}, "Levioso")
+expect("the hand arrives first and the tip goes on up", {{0.3,-5,1,12,45}, {0.25,0,0,1,25}, rest(0.4)}, "ArrestoMomentum")
 expect("lift without raising the tip and stop", {{0.4,3,4,34}, rest(0.4)}, "Levioso")
 expect("pull and stop", {{0.3,-20,0,6,10}, rest(0.4)}, "Accio")
 

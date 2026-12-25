@@ -271,8 +271,8 @@ local function digest(name, run, cases)
 end
 
 local EXPECTED = {
-    {"classifier", classifierCase, 6000, "77ae1cce"},
-    {"capture", captureCase, 500, "05c2d4b8"},
+    {"classifier", classifierCase, 6000, "dcbbcfa6"},
+    {"capture", captureCase, 500, "729a433c"},
     {"shared", sharedCase, 1500, "36baa401"},
     {"combos", comboCase, 800, "a23bdf84"},
     {"all-in-one", allInOneCase, 500, "f117451d"},
