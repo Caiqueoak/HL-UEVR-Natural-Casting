@@ -209,11 +209,11 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(outputs(self.still(session, left=(9, 0, -9), offGrip=True)), ["body:drink"])
 
     def test_a_grip_that_nothing_takes_reaches_the_game(self):
-        """The movements only own a grip in front of the player: the first gap of the old simulator."""
+        """The movements only own a grip in front of the body: the first gap of the old simulator."""
         session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
-        near = (12, 20, -20)
-        self.still(session, right=near)
-        self.assertEqual(outputs(self.still(session, right=near, wandGrip=True)), ["button:RB"])
+        behind = (-8, 20, -30)
+        self.still(session, right=behind)
+        self.assertEqual(outputs(self.still(session, right=behind, wandGrip=True)), ["button:RB"])
 
     def test_a_paused_simulator_sends_nothing(self):
         session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))

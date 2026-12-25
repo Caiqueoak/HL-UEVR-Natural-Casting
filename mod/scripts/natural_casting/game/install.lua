@@ -17,6 +17,7 @@ local recorderOf = require("natural_casting/game/recorder")
 local feedbackOf = require("natural_casting/game/feedback")
 local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
+local headButtons = require("natural_casting/game/head_buttons")
 local equippedSpells = require("natural_casting/game/equipped_spells")
 
 local BRIDGE_CHECK_MS = 1000
@@ -87,6 +88,7 @@ function M.startSession(modes, recorder, availability, feedback, body)
         pose = readAimPoses,
         gripPoses = function() return session.readGripPoses(readTrackedPose, uevrUtils.getHandedness()) end,
         chestItem = body.zones.chestItem,
+        wandAtEar = headButtons.wandAtEar,
         slotButtons = function() return configui.getValue("button_slot_cast") == true end,
         captureRT = availability.canHoldTrigger,
         context = availability.caster,

@@ -12,6 +12,12 @@ local TRIGGER_PULLED, TRIGGER_RELEASED = 128, 30 -- of 255
 local PALETTE_WHEEL = 2 -- the potion wheel that drinks at the mouth by itself
 local M = {}
 
+-- A grip with the wand hand at the ear makes the hands anew, so it is no movement.
+function M.wandAtEar(state)
+    local _, _, _, gripEar = gestures.getHeadGestures(state, uevrUtils.getHandedness(), true)
+    return gripEar
+end
+
 -- deps.regenerateHands() makes the hands anew.
 function M.install(deps)
     local earScratchLeft, leftTriggerWasHeld, gripBelongsToHead = false, false, false

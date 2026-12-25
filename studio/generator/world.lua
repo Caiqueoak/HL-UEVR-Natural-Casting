@@ -119,7 +119,8 @@ function M.loadModules(world, options)
     world.grip, world.gestures, world.holster = load("libs/grip"), load("libs/gestures"), load("helpers/holster")
     load("libs/remap")
     world.gestures.init() -- reads the profile's thresholds
-    load("natural_casting/game/head_buttons").install({regenerateHands=function() options.report("body", "hands") end})
+    world.headButtons = load("natural_casting/game/head_buttons")
+    world.headButtons.install({regenerateHands=function() options.report("body", "hands") end})
     world.canReachBody = function() return not world.paused end
     local availability = {gameplay=world.canReachBody, canReachBody=world.canReachBody}
     world.body = load("natural_casting/game/body_grips").install(options.rawPose, availability, noop)

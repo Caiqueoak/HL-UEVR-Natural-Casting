@@ -65,6 +65,7 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
         context=function() return canHoldTrigger() and pawn or nil end,
         captureRT=canHoldTrigger,
         chestItem=world.body.zones.chestItem,
+        wandAtEar=world.headButtons.wandAtEar,
         gestureContext=function() return gesture.context end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
         gripPoses=function()

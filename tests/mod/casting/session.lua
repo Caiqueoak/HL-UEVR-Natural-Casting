@@ -9,7 +9,7 @@ local slotButtons=false
 local nativeCaptured=false
 local individual=false
 local player={}
-local claims,gripOwner={},nil
+local claims,gripOwner,wandAtEar={},nil,false
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x) local y={} for k,v in pairs(x) do y[k]=v end return y end
@@ -23,7 +23,7 @@ local session=casting.install({
         isPressed=function(hand) return hand==Handed.Right and gripOwner~=nil end,getOwner=function(hand) if hand==Handed.Right then return gripOwner end end},
     individual=function() return individual end,
     namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
-    gripPriority=40, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
+    gripPriority=40, wandAtEar=function() return wandAtEar end, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
     slotButtons=function() return slotButtons end,
     captureRT=function() return castContext end, triggerCaptured=function(v) nativeCaptured=v end,
@@ -178,13 +178,18 @@ assert(basicCount()==beforeBasic,"Named mode never casts Basic with RT pressed")
 frame(0); pitch(0); rest(25); flick(0)
 assert(basicCount()==beforeBasic+1,"Named mode dispatches the same deliberate downward wrist flick")
 local function claimsWand(rt) return claims.natural_wand(Handed.Right,{Gamepad={bRightTrigger=rt,bLeftTrigger=0}}) end
-wand.x,wand.y,wand.z=17,24,-30; pitch(0); frame(255)
-assert(claimsWand(255)==40,"With RT held a grip near the body takes hold of something")
+wand.x,wand.y,wand.z=17,24,-30; pitch(0); frame(0)
+assert(claimsWand(0)==40,"The wand's grip is for casting in front of the body, also close to it")
+wand.x,wand.z=3,-14; pitch(50); frame(0); assert(claimsWand(0)==40,"Curses often begin with the hands near the shoulders")
+wandAtEar=true; assert(claimsWand(0)==nil,"The ear keeps its own grip"); wandAtEar=false
+wand.x,wand.z=3,35; frame(0); assert(claimsWand(0)==40,"Ancient Magic begins above the head")
+wand.x,wand.z=-6,-20; frame(0); assert(claimsWand(0)==nil,"Behind the body the grip is the game's")
+wand.x,wand.z=20,-30; pitch(-50); frame(0); assert(claimsWand(0)==nil,"A wand that hangs down is not casting")
+pitch(0); wand.z=-70; frame(0); assert(claimsWand(0)==nil,"A grip at the hip belongs to the body")
+wand.z=-30; frame(255); assert(claimsWand(255)==40,"With RT held the grip takes hold of something")
 assert(claims.natural_offhand(Handed.Left,{Gamepad={bRightTrigger=255,bLeftTrigger=0}})==nil,"The free hand's grip stays the game's while RT is held")
-wand.z=-70; frame(255); assert(claimsWand(255)==nil,"A grip at the hip belongs to the body")
-frame(0); wand.z=-30; frame(0); assert(claimsWand(0)==nil,"Without RT a grip near the body is the game's")
-wand.x=38; frame(0); assert(claimsWand(0)==40)
 individual=false; frame(255); assert(claimsWand(255)==nil,"All-in-One never takes the grip together with RT"); individual=true
+wand.x=38
 session.reset(); frame(0); rest(45)
 gripOwner="natural_wand"; frame(255)
 for _=1,20 do wand.z=wand.z+1; frame(255) end
