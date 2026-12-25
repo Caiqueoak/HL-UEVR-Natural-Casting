@@ -124,3 +124,16 @@ Software tests use synthetic motion. They do not establish comfort, real trackin
 6. **Unwanted casts.** Hold RT while aiming, walking and turning for two minutes. Record every cast.
 7. **After release.** Finish Arresto Momentum or Cancel, release RT and lower the wand quickly. This can cast Basic Cast; report whether it bothers you.
 8. **Arms.** Repeat a few gestures with the other wand hand, seated and standing.
+
+## All-in-One movements
+
+This section replaces the slot, set and Basic Cast steps above for the All-in-One (Slots) mode. `tests/all_in_one_motion.lua` checks the limits of every rule and `tests/characterization.lua` pins the behaviour that was compared with the original mod.
+
+In the headset, with the bridge ready:
+
+1. Hold RT and cast slots 1–4 as in the [gesture mapping](gesture-mapping.md#all-in-one-slots), each ten times. Repeat slot 1 without releasing RT.
+2. Repeat the four movements slowly: nothing should be cast.
+3. Hold LT and sweep the free hand in the four directions. The set should change and the wheel should stay closed. Tap LT: the wheel should open. Walk with LT held.
+4. Swing without buttons for a basic attack. Walk, turn and lower the wand: no attack should occur.
+5. Test Revelio, Compass, Lumos, Protego, Ancient Magic, Ancient Magic Throw and the three curses.
+6. Return to Natural Spellcasting and confirm that Basic Cast is again the wrist flick.

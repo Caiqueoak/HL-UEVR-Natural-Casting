@@ -24,27 +24,39 @@ The default individual mode restores the named-spell classifier from alpha.16. H
 
 ## All-in-One (Slots)
 
-The original Nexus 2423 v2.1 release maps gestures to keyboard/mouse inputs. This mode independently implements that behavior using the original All-in-One SimInput Bridge imported from the user's archive and native spell tools. The directional slots follow the reference, with more forgiving RT recognition in alpha.19. It uses keyboard/mouse slots through the bridge. Check the bridge readiness indicator in the overlay.
+This mode recognizes the movements of the original All-in-One VR Mod 2.1 with the same speeds, directions, hand poses and pauses. It is an independent implementation. Actions go through the original SimInput Bridge imported from the user's archive, or the native spell tools. Check the bridge readiness indicator in the overlay.
 
-| Action | Movement | Game input |
-| --- | --- | --- |
-| Slot 1 | Hold RT, sweep right with the controller roughly horizontal. | 1 |
-| Slot 2 | Hold RT, tilt the tip moderately upward and push forward/down, palm facing away. | 2 |
-| Slot 3 | Hold RT, push straight forward, tip roughly horizontal or slightly up. | 3 |
-| Slot 4 | Hold RT, tilt the tip up and pull, palm facing inward. | 4 |
-| Sets 1–4 | Hold LT, tilt the left thumbstick up/right/down/left. Centre it before selecting another set. | 5–8 |
-| Basic attack | Short downward wrist flick without trigger or grip, wand drawn and in view. | Left mouse |
-| Lumos | Hold RT with wand hand about 20 cm above the eyes. | Native named spell |
-| Revelio | Hold RT, point the tip nearly vertical up and move horizontally at moderate speed. | R |
-| Compass | Hold RT, point the tip down and move horizontally at moderate speed. | V |
-| Protego / Stupefy | Hold the free hand in front of the forehead. | Q |
-| Ancient Magic Throw | Grip wand, tilt tip upward and pull with palm inward. | Z |
-| Ancient Magic | Raise wand overhead, then grip and smash down within two seconds. | X |
-| Crucio | Grip both controllers and shake both hands, avoiding depth-axis thrusts. | Native named spell |
-| Imperio | Grip and pull both hands within one second. | Native named spell |
-| Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | Native named spell |
+The original reads the controller's **handle** (its grip pose), which points about 45° above the wand tip on Quest controllers. "Handle level" therefore means the wand tip points down and forward.
 
-Keep RT held as long as you wish: the detector continuously searches the last 300 ms for a coherent stroke. No trigger release, exact starting pose, or deliberate hand reset is needed. A change in travel direction or a brief pause separates strokes, so a right sweep, leftward return, and another right sweep casts Slot 1 twice. Small jitter and a single long stroke do not repeatedly cast. Angled paths and relaxed speeds are accepted; a sideways sweep at full arm extension is not classified as a forward thrust just because the arm is extended. Lumos retains the overhead pose. LT and grip gestures preserve their previous behavior. Both natural modes use the same deliberate downward wrist flick for Basic Cast. Ordinary arm swings, upward motion and RT release recovery do not qualify. The game uses its usual keyboard bindings and native cooldowns. Spell and basic-attack aim use the live game-highlighted actor, independently of the casting movement. When there is no selected actor, aim follows the center of the headset view. Native lock remains available, and ongoing object manipulation follows its existing controls. The mod captures the spell triggers in active natural casting, while a short LT tap opens the existing wheel. Slot mode suppresses movement during set selection until the left stick returns to centre, even if LT is released first. Ordinary offhand sweeps no longer change sets. Face buttons retain their interaction functions. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules. The All-in-One archive does not provide the glyph recognizer.
+| Action | Movement | Fastest moment | Game input |
+| --- | --- | --- | --- |
+| Slot 1 | Hold RT, sweep right with the handle within 30° of level. | over 2 m/s | 1 |
+| Slot 2 | Hold RT, handle raised 30–53°, palm facing away; push. Any direction counts. | over 1.7 m/s | 2 |
+| Slot 3 | Hold RT, thrust straight forward, handle not pointing down. | over 3.2 m/s | 3 |
+| Slot 4 | Hold RT, handle raised over 30°, palm facing you; pull. Any direction counts. | over 1.7 m/s | 4 |
+| Sets 1–4 | Hold LT, sweep the free hand up/right/down/left with its handle within 30° of level. | over 1 m/s | 5–8 |
+| Basic attack | Swing without trigger or grip, except straight forward or back. | over 3.2 m/s | Left mouse |
+| Lumos | Hold RT with the wand hand 20 cm above the eyes. | – | Native named spell |
+| Revelio | Hold RT, handle nearly straight up, move horizontally. | 1–2 m/s | R |
+| Compass | Hold RT, handle pointing down, move horizontally. | 1–2 m/s | V |
+| Protego / Stupefy | Hold the free hand in front of the forehead. | – | Q |
+| Ancient Magic Throw | Grip the wand hand, then move as for Slot 4. | over 1.7 m/s | Z |
+| Ancient Magic | Raise the wand hand 20 cm above the eyes, then grip and smash down within two seconds. | over 3.9 m/s | X |
+| Crucio | Grip both controllers and shake both hands without pushing or pulling. | 1–3 m/s | Native named spell |
+| Imperio | Grip and pull both hands within one second. | over 3.2 m/s (free hand 2.8) | Native named spell |
+| Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | over 3.2 m/s (free hand 2.8) | Native named spell |
+
+A spell is cast during the movement, as soon as it is fast enough, and keeps its key down until the movement slows down. RT may stay held; slots 1 and 3 and the sets wait half a second before they repeat. Slow movements do nothing. Sweeps, thrusts and pulls need one axis to be 1.5 times the other two together.
+
+Differences from the original:
+
+- After Imperio or Avada, the original can keep the free hand's half and cast the curse again from one hand. Here both hands must move again.
+- The grip gestures still need the hand away from the holster and chest zones of this profile, whose grip priorities are unchanged.
+- A short LT tap still opens the wheel. The left thumbstick no longer selects sets.
+- Movements bound to other features of that mod (mounts, potions, menus) are not included.
+- Left-handed play, which the original does not offer, swaps the hands but keeps the sweep directions.
+
+Spell and basic-attack aim use the live game-highlighted actor, independently of the casting movement. When there is no selected actor, aim follows the center of the headset view. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules.
 
 ## HL_UEVR Glyph
 

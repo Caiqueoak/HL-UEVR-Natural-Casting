@@ -28,12 +28,18 @@ The tutorial declares all 21 numbered pages, opens the individual reference at p
 
 ## Gesture catalog
 
-`scripts/helpers/gesture_catalog.lua` is the single source of the recognition thresholds. `individual` configures the Natural Spellcasting classifier and capture; `shared` configures slot strokes, wrist flicks, curses, throws, zones and cooldowns used by `natural_motion.lua`. Predicates stay in the recognizers. The ZIP builder ships the catalog with them.
+`scripts/helpers/gesture_catalog.lua` is the single source of the recognition thresholds. `individual` configures the Natural Spellcasting classifier and capture; `shared` configures the wrist flick, curses, throws, zones and cooldowns that Natural Spellcasting takes from `natural_motion.lua`; `allInOne` configures `all_in_one_motion.lua`. Predicates stay in the recognizers. The ZIP builder ships the catalog with them.
 
 `tests/characterization.lua` hashes the decisions for seeded random trajectories and `tests/gesture_boundaries.lua` covers limits those trajectories do not reach. A changed expectation means recognition behaviour changed and needs headset acceptance.
 
-Adapter limits (pose reading, view test, grip zones, stick set selection) remain outside the catalog. Three conditions cannot bind when raised by 15%: `circle.closeDistance` and `circle.efficiency` are covered by `circle.travel` and `closeRatio`, and `crucio.maxDepthSpeed` by `curse.depthSpeed`.
+Adapter limits (pose reading, view test, grip zones) remain outside the catalog. Three conditions cannot bind when raised by 15%: `circle.closeDistance` and `circle.efficiency` are covered by `circle.travel` and `closeRatio`, and `crucio.maxDepthSpeed` by `curse.depthSpeed`.
 
+
+## All-in-One movements
+
+`all_in_one_motion.lua` follows the original 2.1 mod: each frame it measures speed, dominant axis and hand pose, and starts a gesture above one speed and ends it below a lower one. It supersedes the rolling-path strokes, the shared wrist flick and the thumbstick set selection described above for this mode.
+
+The measurements must match the original, so the detector does not use the head-relative aim poses of the other modes. `gesture_pose.readGripPoses` reads the raw UEVR poses with `vr.get_pose`, which returns the grip pose. Velocities are absolute in tracking space, with axes from the head's current heading. In the Studio the grip pose is derived from the aim pose with the Quest's 45° offset, or measured when real controllers are connected.
 
 ## Recognition modules
 
@@ -49,7 +55,8 @@ Adapter limits (pose reading, view test, grip zones, stick set selection) remain
 | `gesture_capture.lua` | Finds strokes while RT is held and casts them in order. |
 | `gesture_dispatch.lua` | Turns an action into a native spell or a bridge key. |
 | `individual_casting.lua` | Joins capture and classifier for Natural Spellcasting. |
-| `natural_motion.lua` | Shared detector: slots, Basic Cast, Protego, Ancient Magic and curses. |
+| `natural_motion.lua` | Natural Spellcasting outside the named classifier: Basic Cast, Protego, Ancient Magic and curses; the holster and chest zones. |
+| `all_in_one_motion.lua` | Every All-in-One movement. |
 | `natural_casting.lua` | Adapter: input capture, context gates and orchestration. |
 
 ## Continuous Natural Spellcasting
