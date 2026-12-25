@@ -149,6 +149,10 @@ The **duel** in `simulator/duel/` is a stand-in for the game around the same cas
 
 **Voice in the simulator.** `input/microphone.js` sends 40 ms pieces of plain sound to the development server, and `recognizer-session.mjs` passes them to `generator/listen.py`. That script loads the mod's own library, model, words and commit rule through `voice.py` and names the spell with `casting/spoken_words.lua`, as `main.lua` does. The sound stays on the computer and is not stored. A spoken spell is not an attempt, so it is neither recorded nor asked about. The library runs on Windows only.
 
+**Streak.** `streak.js` counts one spell at a time and decides which attempts are failures. The recording of each one carries `streak`: the run, the number asked, the count and the verdict (`hit`, `done`, `miss` or `ignored`). The spell asked for is in `selected`; it does not become a confirmed meaning.
+
+**Centring.** `input/centring.js` lets the room follow the head after entering VR, after the headset is worn again and after its own recentring, until the head rests for half a second or three seconds have passed. A head exactly at the origin is not a pose: Virtual Desktop reports it before the first real one.
+
 **Recorded attempts.** `attempts.js` cuts the frames into attempts and `server/recordings.mjs` adds them to `studio/recordings/<day>.jsonl`, which Git ignores. An `attempt` line holds the frames, the selected gesture (`selected`) and the one that came out (`recognized`), with the intent `unconfirmed`. Only an answer of the player adds an `intent` line: `confirmed` when it was the gesture the question named, `other` when it was another, and always `meant`. Neither the selection nor the result is ever taken as the meaning. `python studio/generator/attempts.py` replays every attempt through the current rules and judges only those with a meaning.
 
 `motion-path.js` decides what to trace: the hand, and the wand tip or the palm where they turn. `guide-view.js` picks, from fixed directions around the player, the camera that foreshortens those lines least. The Studio's **Best view** and the guide inside the game use both.

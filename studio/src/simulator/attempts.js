@@ -15,7 +15,7 @@ export class Attempts {
     this.clear();
   }
 
-  clear() { Object.assign(this, { frames: [], time: 0, start: undefined, released: undefined, last: undefined }); }
+  clear() { Object.assign(this, { frames: [], time: 0, start: undefined, released: undefined, last: undefined, castHeld: false }); }
 
   add(frame) {
     this.time += frame.dt;
@@ -26,7 +26,7 @@ export class Attempts {
     if (held && (this.start === undefined || this.released !== undefined)) {
       // A new press before the last one settled: that attempt gave nothing.
       if (this.released !== undefined) this.giveUp();
-      Object.assign(this, { start: this.time - BEFORE, released: undefined, answered: false });
+      Object.assign(this, { start: this.time - BEFORE, released: undefined, answered: false, castHeld: false });
     } else if (!held && this.start !== undefined) {
       this.released ??= this.time;
       if (this.time - this.released > SETTLE) { this.giveUp(); Object.assign(this, { start: undefined, released: undefined }); }
@@ -35,23 +35,21 @@ export class Attempts {
 
   giveUp() { if (!this.answered && this.moved() >= MOVED) this.finish({ miss: 'no answer' }); }
 
-  // `result` is { cast } or { miss }.
-  finish(result) {
-    const from = Math.max(this.start ?? this.time - BUTTONLESS, this.last ?? 0);
+  // `result` is { cast } or { miss }. `seconds` are kept of a movement without buttons.
+  // `afterCast` says that a spell had already come out during the same press.
+  finish(result, seconds = BUTTONLESS) {
+    const from = Math.max(this.start ?? this.time - seconds, this.last ?? 0), afterCast = this.start !== undefined && this.castHeld;
     const frames = this.frames.filter(({ time }) => time >= from).map(({ frame }) => frame);
     this.last = this.time;
     this.answered = true;
+    this.castHeld ||= Boolean(result.cast);
     if (!frames.length) return undefined;
-    const attempt = { id: `${Date.now().toString(36)}-${(this.count += 1)}`, result, frames };
+    const attempt = { id: `${Date.now().toString(36)}-${(this.count += 1)}`, result, frames, afterCast };
     this.onAttempt(attempt);
     return attempt;
   }
 
-  moved() {
-    const now = this.frames.filter(({ time }) => time >= this.start);
-    const reach = hand => Math.max(0, ...now.map(({ frame }) => Math.hypot(...frame[hand].location.map((value, i) => value - now[0].frame[hand].location[i]))));
-    return Math.max(reach('left'), reach('right'));
-  }
+  moved() { return reach(this.frames.filter(({ time }) => time >= this.start).map(({ frame }) => frame)); }
 
   store(attempt, about) {
     const { id, result, frames } = attempt;
@@ -63,6 +61,12 @@ export class Attempts {
   label(id, asked, meant) {
     this.save({ type: 'intent', id, at: new Date().toISOString(), intent: meant === asked ? INTENT.confirmed : INTENT.other, meant });
   }
+}
+
+// How far either hand went from where it began, in centimetres.
+export function reach(frames) {
+  const of = hand => frames.map(frame => Math.hypot(...frame[hand].location.map((value, i) => value - frames[0][hand].location[i])));
+  return Math.max(0, ...of('left'), ...of('right'));
 }
 
 const rounded = value => typeof value === 'number' ? Math.round(value * 1e4) / 1e4

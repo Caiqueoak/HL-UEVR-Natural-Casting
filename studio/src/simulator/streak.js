@@ -1,0 +1,56 @@
+// The streak: every spell a number of times in a row. A miss starts the spell over.
+import { reach } from './attempts.js';
+
+const MOST = 20;
+const MOVED = 5; // cm; less is a trigger pulled without a movement
+const NOT_THE_PLAYER = ['context reset', 'tracking jump'];
+export const REPORTED = 'reported'; // the player says that a movement gave nothing
+
+export class Streak {
+  constructor() { this.needed = 5; this.clear(); }
+
+  clear() { Object.assign(this, { run: Date.now().toString(36), count: 0, results: {} }); }
+
+  setNeeded(value) {
+    if (!Number.isFinite(value)) return;
+    this.needed = Math.max(1, Math.min(MOST, Math.round(value)));
+    this.count = 0;
+  }
+
+  // Another spell starts from zero.
+  aim(id) { if (id !== this.id) Object.assign(this, { id, count: 0 }); }
+
+  // Judges an attempt at the current spell: 'hit', 'done', 'miss' or 'ignored'.
+  add(attempt, recognized) {
+    if (ignored(attempt, recognized)) return 'ignored';
+    const result = this.results[this.id] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} };
+    if (recognized !== this.id) {
+      const instead = recognized ?? attempt.result.miss;
+      result.misses += 1;
+      result.instead[instead] = (result.instead[instead] ?? 0) + 1;
+      this.count = 0;
+      return 'miss';
+    }
+    this.count += 1;
+    result.hits += 1;
+    result.best = Math.max(result.best, this.count);
+    if (this.count < this.needed) return 'hit';
+    result.done = true;
+    return 'done';
+  }
+
+  isDone(id) { return Boolean(this.results[id]?.done); }
+
+  // The next spell that is still missing, or nothing when all are done.
+  next(ids) {
+    const at = ids.indexOf(this.id);
+    return [...ids.slice(at + 1), ...ids.slice(0, at + 1)].find(id => !this.isDone(id));
+  }
+}
+
+// Not a failed spell: lost tracking, a trigger without a movement, and the hand coming
+// back after a cast with the trigger still held. A wrong spell always counts.
+function ignored({ result, frames, afterCast }, recognized) {
+  if (recognized || result.miss === REPORTED) return false;
+  return NOT_THE_PLAYER.includes(result.miss) || afterCast || reach(frames) < MOVED;
+}

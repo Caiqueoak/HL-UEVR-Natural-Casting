@@ -14,6 +14,8 @@ import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
 import { useBaseLayer } from '../src/simulator/screens/headset.js';
+import { REPORTED, Streak } from '../src/simulator/streak.js';
+import { streakSummary } from '../src/simulator/screens/briefing.js';
 import { words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
@@ -70,6 +72,66 @@ test('two spells with the trigger held do not share frames', () => {
   assert.deepEqual(finished.map(({ frames }) => frames.length), [20, 16]);
   run(100, 30);
   assert.equal(finished.length, 2);
+});
+
+test('a miss after a spell in the same press is marked, a new press is not', () => {
+  const { attempts, finished, run } = recorder();
+  run(20, i => 30 + i, { wandTrigger: 1 });
+  attempts.finish({ cast: 'spell:a' });
+  run(15, i => 50 - i, { wandTrigger: 1 });
+  attempts.finish({ miss: 'no match' });
+  run(5, 35); run(20, i => 35 + i, { wandTrigger: 1 });
+  attempts.finish({ miss: 'no match' });
+  assert.deepEqual(finished.map(({ afterCast }) => afterCast), [false, true, false]);
+});
+
+const tried = (result, { moved = 20, afterCast = false } = {}) => ({ result, afterCast, frames: [frame(30), frame(30 + moved)] });
+
+test('the streak wants the spell several times in a row and a miss starts over', () => {
+  const streak = new Streak(), hit = () => streak.add(tried({ cast: 'x' }), 'a');
+  streak.setNeeded(3);
+  streak.aim('a');
+  assert.deepEqual([hit(), hit(), streak.count], ['hit', 'hit', 2]);
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'miss');
+  assert.equal(streak.count, 0);
+  assert.deepEqual([hit(), hit(), hit()], ['hit', 'hit', 'done']);
+  assert.deepEqual(streak.results.a, { hits: 5, misses: 1, best: 3, done: true, instead: { b: 1 } });
+});
+
+test('only real failures break the streak', () => {
+  const streak = new Streak();
+  streak.aim('a');
+  streak.add(tried({ cast: 'x' }), 'a');
+  assert.equal(streak.add(tried({ miss: 'trigger released before completion' }, { afterCast: true }), null), 'ignored'); // the hand coming back
+  assert.equal(streak.add(tried({ miss: 'short' }, { moved: 2 }), null), 'ignored');
+  assert.equal(streak.add(tried({ miss: 'tracking jump' }), null), 'ignored');
+  assert.equal(streak.count, 1);
+  assert.equal(streak.add(tried({ miss: 'no match' }), null), 'miss');
+  assert.equal(streak.add(tried({ miss: REPORTED }, { moved: 1, afterCast: true }), null), 'miss');
+  assert.equal(streak.add(tried({ cast: 'y' }, { afterCast: true }), 'b'), 'miss'); // an extra spell is a failure
+});
+
+test('the streak goes through every missing spell and starts another one from zero', () => {
+  const streak = new Streak(), ids = ['a', 'b', 'c'];
+  streak.setNeeded(1);
+  streak.aim('b');
+  streak.add(tried({ cast: 'x' }), 'b');
+  assert.equal(streak.next(ids), 'c');
+  streak.aim('c');
+  assert.equal(streak.count, 0);
+  streak.add(tried({ cast: 'x' }), 'c');
+  assert.equal(streak.next(ids), 'a');
+  streak.aim('a');
+  streak.add(tried({ cast: 'x' }), 'b'); streak.add(tried({ cast: 'x' }), 'a');
+  assert.equal(streak.next(ids), undefined);
+  const summary = streakSummary(streak, ids.map(id => ({ id, title: id.toUpperCase() })), name => name);
+  assert.match(summary.finished.text, /A: acertos 1, erros 1 \(1x b\)/);
+});
+
+test('the number of times stays between 1 and 20', () => {
+  const streak = new Streak();
+  assert.equal(streak.needed, 5);
+  for (const [asked, needed] of [[0, 1], [99, 20], [7, 7], [NaN, 7]]) { streak.setNeeded(asked); assert.equal(streak.needed, needed); }
 });
 
 test('recordings are added line by line and nothing else is written', () => {
@@ -163,8 +225,8 @@ test('a path is told in words', () => {
 test('menu buttons stay on the board, do not overlap and keep every gesture', () => {
   const gestures = Array.from({ length: 37 }, (_, i) => ({ id: `natural/${i}`, title: `${i}` }));
   const equipment = { sets: START, activeSet: 0, slot: [0, 1], spells: START.flat().map((id, i) => ({ id, title: `Feitiço ${i}` })) };
-  for (const [page, activity] of [['main', 'target'], ['main', 'game'], ['which', 'game'], ['equip', 'game']]) {
-    const items = layout({ page, activity, mode: 'natural', selected: 'natural/3', gestures, equipment, voice: false });
+  for (const [page, activity] of [['main', 'target'], ['main', 'streak'], ['main', 'game'], ['which', 'game'], ['equip', 'game']]) {
+    const items = layout({ page, activity, mode: 'natural', selected: 'natural/3', gestures, equipment, voice: false, needed: 5 });
     for (const [i, a] of items.entries()) {
       assert.ok(a.x >= 0 && a.x + a.w <= 1500 && a.y + a.h <= 1100, `${page} ${a.id}`);
       assert.equal(itemAt(items, a.x + a.w / 2, a.y + a.h / 2), a);

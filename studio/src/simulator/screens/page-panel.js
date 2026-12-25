@@ -9,6 +9,7 @@ export function renderPagePanel(container, view, actions) {
   container.replaceChildren(
     choice(view.activities, view.activity, actions.setActivity),
     ...assignment(view),
+    ...streak(view.streak, actions),
     ...question(view.question, actions.answer),
     element('h3', 'Controlar com'), choice(SOURCES, view.source, actions.useSource),
     ...(view.source === 'mouse' ? [mouseStatus(view.mouseEngaged)] : questControls(view.quest, actions)),
@@ -32,6 +33,17 @@ function choice(options, current, onPick) {
 
 function assignment({ assignment: { title, how, text }, detail }) {
   return [element('h2', title), element('p', how, 'quiet'), element('p', text), ...detail.map(line => element('p', line.text, line.tone))];
+}
+
+function streak(summary, { setNeeded, reportNothing, restartStreak }) {
+  if (!summary) return [];
+  const { needed, marks, progress, results, finished } = summary;
+  const label = element('label', 'Vezes seguidas ', 'layer');
+  const box = Object.assign(document.createElement('input'), { type: 'number', min: 1, max: 20, value: needed, onchange: () => setNeeded(box.valueAsNumber) });
+  label.append(box);
+  const list = element('ul', '', 'log');
+  for (const { text, done } of results) list.append(element('li', text, done ? 'good' : ''));
+  return [...(finished ? [] : [element('p', marks, 'good marks'), action('Fiz e nada saiu', reportNothing)]), label, element('h3', progress), list, action('Recomeçar a sequência', restartStreak)];
 }
 
 function question(asked, onAnswer) {

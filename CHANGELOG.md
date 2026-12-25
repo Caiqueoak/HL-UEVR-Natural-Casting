@@ -15,6 +15,7 @@
 - RT with a face button and the directional pad on the thumbrest repeat gestures, so both are options and off by default.
 - Studio: the simulator is a training room for the headset with a menu, an instructor, targets that react to each spell, and practice for the wand and potions. It records attempts on the player's computer and asks what was meant.
 - Studio: a duel in the simulator with an enemy, spell sets, an item wheel and potions. The player has a body, also seen from inside the headset, and can cast with the voice through the mod's own recognizer.
+- Studio: a streak asks for every spell several times in a row, shows the movement and records what came out instead. The room centres itself on entering VR.
 - The guide has eight pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
 
 ## 0.1.0-alpha.23

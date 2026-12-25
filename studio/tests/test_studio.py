@@ -163,14 +163,14 @@ class StudioTest(unittest.TestCase):
                                                                   inputs=f["inputs"], right=f["wand"], left=f["off"], stowed=stowed)) if "cast" in e]
             self.assertEqual(bool(casts), not stowed)
 
-    def recorded(self, folder, name, meant=None):
+    def recorded(self, folder, name, meant=None, **about):
         """One attempt as the simulator stores it, and the player's answer about it."""
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
         head = dict(location=generate.HEAD, direction=(1, 0, 0))
         frames = [dict(dt=1 / 72, head=head, tracked=True, inputs=f["inputs"], right=f["wand"], left=f["off"], stowed=False)
                   for f in generate.build_frames(gesture, references.OFF_REST)]
         records = [dict(type="attempt", id=name, mode="natural", context={}, rightHanded=True, activity="target",
-                        selected="natural/Spell_Levioso", intent="unconfirmed", frames=frames)]
+                        selected="natural/Spell_Levioso", intent="unconfirmed", frames=frames) | about]
         if meant:
             records.append(dict(type="intent", id=name, intent="other", meant=meant))
         with (Path(folder) / "day.jsonl").open("a", encoding="utf-8") as file:
@@ -188,6 +188,19 @@ class StudioTest(unittest.TestCase):
         self.assertIn("natural/Spell_Depulso: 1 of 1", text)
         self.assertIn("natural/Spell_Accio: 0 of 1", text)
         self.assertIn("natural/Spell_Levioso > spell:Spell_Depulso", text)
+
+    def test_the_streak_is_reported_per_spell(self):
+        def streak(verdict, recognized, miss=None):
+            result = dict(miss=miss) if miss else dict(cast="spell:x")
+            return dict(activity="streak", selected="natural/Spell_Depulso", recognized=recognized, result=result, streak=dict(verdict=verdict))
+        with TemporaryDirectory() as folder:
+            self.recorded(folder, "a", **streak("hit", "natural/Spell_Depulso"))
+            self.recorded(folder, "b", **streak("miss", None, "no match"))
+            self.recorded(folder, "c", **streak("ignored", None, "short"))
+            text = attempts.report(attempts.judge(attempts.read(Path(folder)), self.recognizer))
+        self.assertIn("0 attempts with a confirmed meaning, 0 without", text)
+        self.assertIn("Streak: 2 attempts, 1 ignored", text)
+        self.assertIn("natural/Spell_Depulso: 1 of 2 came out, 2 with the current rules\n  1x no match", text)
 
     def test_axes_match_the_adapter(self):
         """Forward, outward and up in a reference reach the rules with the same meaning."""

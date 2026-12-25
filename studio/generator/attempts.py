@@ -2,6 +2,7 @@
 
 Only attempts whose meaning the player confirmed are judged. The rest are listed
 apart: what was selected, and what the recognizer answered, do not say what was meant.
+The streak asks for one spell at a time, so its attempts are counted per spell.
 Usage: python studio/generator/attempts.py [folder]
 """
 from collections import Counter
@@ -38,7 +39,7 @@ def judge(attempts, recognizer):
     """Adds what the current rules cast. Grips on the body are not spells and are left out."""
     expected = {gesture.id: gesture.expected for gesture in references.references(recognizer.catalog)}
     spells = [attempt for attempt in attempts if attempt["activity"] != "body"]
-    return [dict(attempt, now=replay(recognizer, attempt), wanted=expected.get(attempt["meant"])) for attempt in spells]
+    return [dict(attempt, now=replay(recognizer, attempt), wanted=expected.get(attempt["meant"]), asked=expected.get(attempt["selected"])) for attempt in spells]
 
 
 def replay(recognizer, attempt):
@@ -47,6 +48,8 @@ def replay(recognizer, attempt):
 
 
 def report(attempts):
+    streak = [attempt for attempt in attempts if attempt["activity"] == "streak"]
+    attempts = [attempt for attempt in attempts if attempt["activity"] != "streak"]
     known = [attempt for attempt in attempts if attempt["meant"]]
     lines = [f"{len(known)} attempts with a confirmed meaning, {len(attempts) - len(known)} without."]
     for meant in sorted({attempt["meant"] for attempt in known}):
@@ -56,7 +59,20 @@ def report(attempts):
     unknown = [attempt for attempt in attempts if not attempt["meant"]]
     if unknown:
         lines.append("Without a confirmed meaning, selected and what came out" + described(unknown, selected=True))
-    return "\n".join(lines)
+    return "\n".join(lines + streak_report(streak))
+
+
+def streak_report(attempts):
+    """Per spell: how often it came out, what came out instead and what the current rules give."""
+    counted = [attempt for attempt in attempts if attempt["streak"]["verdict"] != "ignored"]
+    lines = [f"Streak: {len(counted)} attempts, {len(attempts) - len(counted)} ignored."] if attempts else []
+    for spell in dict.fromkeys(attempt["selected"] for attempt in counted):
+        own = [attempt for attempt in counted if attempt["selected"] == spell]
+        wrong = Counter(attempt["recognized"] or attempt["result"]["miss"] for attempt in own if attempt["streak"]["verdict"] == "miss")
+        right_now = sum(attempt["now"] == [attempt["asked"]] for attempt in own)
+        lines.append(f"{spell}: {len(own) - wrong.total()} of {len(own)} came out, {right_now} with the current rules"
+                     + "".join(f"\n  {count}x {name}" for name, count in wrong.most_common()))
+    return lines
 
 
 def described(attempts, selected=False):
