@@ -149,7 +149,7 @@ After changing a gesture, its reference motion or the drawing code, run `npm run
 
 ### Simulator
 
-Choose **Simulator**. The spell the mod would cast acts on the target and its name appears above it. When it is not the chosen one, the panel says what the hand did and what the spell needs. There are three activities: train one spell, free play, and the wand and potions on the body.
+Choose **Simulator**. The spell the mod would cast acts on the target and its name appears above it. When it is not the chosen one, the panel says what the hand did and what the spell needs. There are four activities: train one spell, a duel, free play, and the wand and potions on the body.
 
 After each attempt the panel asks which spell you wanted. Answer when you can: only answered attempts are used to judge the rules, and one without an answer stays unconfirmed. Attempts stay on this computer in `studio/recordings/`; delete the folder to forget them. `python studio/generator/attempts.py` shows how the current rules read them.
 
@@ -157,7 +157,10 @@ After each attempt the panel asks which spell you wanted. Answer when you can: o
 - **Quest controllers, headset not worn:** connect Virtual Desktop, open the Studio in Chrome and clear **Estou com o headset na cabeça**. Cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you: its cameras track the controllers. Press **Ligar os controles**. **O headset está de frente para mim (invertido)** takes your direction as the opposite of the headset's, so left, right, forward and back are yours. Hold both hands in front of your chest and press A or X to centre; hold the wand controller at your brow and press B or Y for the exact head height, which Lumos, Ancient Magic and Protego need. Without that option, hold the wand controller at your brow pointing straight ahead and press any face button. Centre again if you move.
 - **Quest controllers, headset worn (default):** connect Virtual Desktop, open the Studio in Chrome, choose **Controles do Quest** and press **Entrar no VR**. B or Y opens the menu; point the wand and pull its trigger. The menu also centres the room, hides the paths or the instructor and leaves VR. A or X answers "yes, that one"; B or Y after an attempt opens the list to choose another. A stick to the side changes the spell. A grip at the free hip opens the menu too, as in the game.
 
-The simulator does not run the game, so availability, cooldown and equipped sets do not apply: all spells compete, which is harder than in the game. Reading the controllers was tested with a simulated WebXR device, not with a headset.
+- **Duel:** an enemy warns with a red ring and attacks; Protego blocks. Only the spells in the four sets can be cast. A tap of the free trigger opens the items and a grip takes one; drink a potion at the mouth or let a plant go. A grip at the free hip opens the spells to equip.
+- **Voice (Windows):** press **Lançar com a voz**, or **Voz** in the headset's menu, and allow the microphone. The browser asks once. Say the spell in Portuguese or English. The sound goes only to the server on this computer.
+
+The simulator does not run the game. In training and free play all spells compete, which is harder than in the game; the duel uses the equipped ones, with approximate cooldowns. Reading the controllers, the body and the duel were tested with a simulated WebXR device, and the voice with synthetic speech, not with a headset or a person.
 
 ## Continuous Natural Spellcasting acceptance (pending)
 
