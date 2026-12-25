@@ -93,6 +93,8 @@ Open the guide with F4 and also with LT near the eyes: page 13/21 should show in
 
 The pictures of the movements must play: each card holds the start, moves along the path in the direction of the arrows and holds the end. Check their place over the page, that opening a page does not stall the headset, and that changing the page, closing the guide and changing the level leave no picture behind.
 
+In the game's spell menu, hold the cursor on a spell: its movement must play at the bottom right without covering the spells or the spoken name. Move across several spells, leave the grid, close the menu and change the casting mode; Glyph mode must show the glyph.
+
 ## Studio
 
 ```powershell

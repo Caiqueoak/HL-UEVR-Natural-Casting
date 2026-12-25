@@ -356,6 +356,12 @@ function M.setDisableSpellIcons(val)
 	status.disableSpellIcons = val == true
 end
 
+-- guide: { mode=function() returns "natural", "slots" or nil for glyphs end, menu=player from tutorial_animation }
+local movementGuide
+function M.setMovementGuide(guide)
+	movementGuide = guide
+end
+
 function M.setMuteSpellVoice(val)
 	status.muteSpellVoice = val == true
 end
@@ -1544,15 +1550,27 @@ local function onSpellHover(spell)
 	if spell ~= "" and spell ~= status.hoveredSpellName then
 		uevrUtils.print("onSpellHover " .. spell)
 		status.hoveredSpellName = spell
-		status.currentSpellIcon:setVisible(true)
-		status.currentSpellIcon:setTexture(spell .. ".png")
+		local mode = movementGuide and movementGuide.mode()
+		status.currentSpellIcon:setVisible(mode == nil)
+		if mode ~= nil then
+			-- Same corner as the glyph, above the spoken name
+			movementGuide.menu.showSpell(mode, spell, status.actionSelectionWidget, 300,
+				{ align = widgetModule.Image.ALIGN.BOTTOM_RIGHT, offset = uevrUtils.vector2D(-170, -125) })
+		else
+			status.currentSpellIcon:setTexture(spell .. ".png")
+		end
 		if status.currentSpellText ~= nil then
 			status.currentSpellText:setText(spellNameExpressions[spell] or spell)
 		end
 	end
 end
 
+local function hideMovement()
+	if movementGuide ~= nil then movementGuide.menu.stop() end
+end
+
 local function onSpellUnhover()
+	hideMovement()
 	if status.currentSpellIcon == nil then return end
 	status.hoveredSpellName = nil
 	status.currentSpellIcon:setVisible(false)
@@ -1570,6 +1588,7 @@ local function syncEssentialHoverFromSelection()
 	if status.currentSpellIcon == nil or status.actionSelectionWidget == nil then return end
 	local sel = uevrUtils.getValid(status.actionSelectionWidget)
 	if sel == nil then
+		hideMovement()
 		status.actionSelectionWidget = nil
 		return
 	end
@@ -1620,6 +1639,7 @@ ui.registerWidgetChangeCallback("UI_BP_ActionSelection_PC_C", function(active, w
 		status.currentSpellText:setFont(nil, "Regular")
 		status.hoveredSpellName = nil
 	elseif status.currentSpellIcon ~= nil then
+		hideMovement()
 		status.currentSpellIcon:remove()
 		status.currentSpellIcon = nil
 		status.currentSpellText:remove()
@@ -1637,6 +1657,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function(engine, deltaTime)
 end)
 
 M.reset = function()
+	hideMovement()
 	status = {}
 end
 uevr.params.sdk.callbacks.on_script_reset(function()

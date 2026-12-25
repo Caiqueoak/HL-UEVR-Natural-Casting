@@ -12,7 +12,7 @@ The ZIP builder overlays committed changes on the official release. The build re
 2. `server/render-guide.mjs` opens `guide.html` in a hidden browser, which draws each movement with the Studio's scene, path and camera.
 3. `render_tutorial.py --captures` puts the last frame on the page and writes the frames to `data/tutorial/motion/` and their places to `data/tutorial/animations.json`.
 
-`scripts/helpers/tutorial_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. `tools/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
+`scripts/helpers/tutorial_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. The same helper plays the hovered spell's movement in the game's spell menu, in the corner where upstream shows the glyph; Glyph mode keeps the glyph. In All-in-One only the actions with a movement of their own have a picture, because the other spells are cast by slot. `tools/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
 
 ## Continuous RT recognition (alpha.19)
 

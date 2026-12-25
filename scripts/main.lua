@@ -770,6 +770,11 @@ end
 local function naturalEnabled()
     return individualEnabled() or (bridgeAvailable and tonumber(configui.getValue("spell_casting_mode"))==3)
 end
+-- The game's spell menu shows the movement of the active mode, or the glyph
+spells.setMovementGuide({ menu = guideAnimation.menu, mode = function()
+    if not naturalEnabled() then return nil end
+    return individualEnabled() and "natural" or "slots"
+end })
 local function glyphEnabled()
     return not naturalEnabled() and configui.getValue("use_gesture_detection") ~= false
 end
