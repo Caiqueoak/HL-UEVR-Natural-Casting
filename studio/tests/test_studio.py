@@ -77,22 +77,25 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(len(index["gestures"]), len(self.gestures))
             self.assertEqual(events[-1]["stage"], "published")
 
-    def test_gestures_chain_with_rt_held(self):
-        """Every ordered pair, the second starting where the first ended, 0.35 s apart. Gestures at the head cannot be moved."""
-        chained = [g for g in self.gestures if g.mode == "natural" and not g.context
+    def test_spells_follow_each_other_with_a_new_press(self):
+        """Every ordered pair, the second starting where the first ended. Gestures at the head cannot be moved."""
+        chained = [g for g in self.gestures if g.mode == "natural" and not g.context and g.inputs == references.held()
                    and g.group in ("Directional", "Shaped") and g.id not in ("natural/lumos", "natural/Spell_Disillusionment")]
+        self.assertGreater(len(chained), 10)
         failed = [f"{a.title} > {b.title}: {outputs}" for a in chained for b in chained
-                  if (outputs := self.chain(a, b, 0.35)) != [a.expected, b.expected]]
-        # The rest are deliberate: moving straight back is a return, and down then up is Flipendo.
-        self.assertLessEqual(len(failed) / len(chained) ** 2, 0.07, "\n".join(failed))
+                  if (outputs := self.chain(a, b)) != [a.expected, b.expected]]
+        self.assertEqual(failed, [])
+        same_press = self.chain(chained[0], chained[1], open_between=False)
+        self.assertEqual(same_press, [chained[0].expected])
 
-    def chain(self, first, second, gap):
+    def chain(self, first, second, open_between=True):
         end, start = first.wand[-1].pose, second.wand[0].pose
         offset = {c: end[c] - start[c] for c in "xyz"}
-        begin = first.span[1] + gap
+        begin = first.span[1] + 0.35
         moved = [references.Key(k.time + begin, {**k.pose, **{c: k.pose[c] + offset[c] for c in "xyz"}}, k.stop) for k in second.wand]
-        both = references.Gesture("chain", "", "", "natural", "", "", "", wand=[*first.wand, *moved],
-                                  inputs=references.held(), span=(0, begin + second.span[1]))
+        trigger, last = dict(wandTrigger=True), begin + second.span[1]
+        presses = [(0, first.span[1] + 0.05, trigger), (begin - 0.1, last + 1, trigger)] if open_between else references.held()
+        both = references.Gesture("chain", "", "", "natural", "", "", "", wand=[*first.wand, *moved], inputs=presses, span=(0, last))
         frames = generate.build_frames(both, references.OFF_REST)
         return [o["output"] for o in self.recognizer.play(both, frames)]
 

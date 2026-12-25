@@ -153,7 +153,7 @@ end
 assert(result=="Spell_Diffindo")
 print("Contextual and mirrored heading traces passed")
 
--- Real gameplay can move the other hand and hold RT across strokes.
+-- Real gameplay can move the other hand and keep RT held after the spell.
 local traces={}
 local c=individual.new(function(trace) traces[#traces+1]=trace end)
 local function step(x,y,z,otherY,held)
@@ -167,12 +167,12 @@ for i=1,50 do first=step(55,20,-40,-40) or first end
 assert(first=="Spell_Depulso" and #traces==1)
 assert(traces[1].audit.offFeatures.maxDistance>9 and #traces[1].audit.candidates>0)
 for i=1,20 do assert(step(55,20+i,-40,-40)==nil) end
-local second
-for i=1,50 do second=step(55,40,-40,-40) or second end
-assert(second=="Spell_Diffindo" and #traces==2)
-for i=1,12 do step(55,40,-40+i,-40) end
-step(55,40,-28,-40,false)
-assert(#traces==3 and traces[3].reason=="trigger released before completion")
+for i=1,50 do assert(step(55,40,-40,-40)==nil) end -- the press is spent
+assert(#traces==1)
+step(55,40,-40,-40,false)
+for i=1,3 do step(55,40,-40+i,-40) end
+local late,reason=step(55,40,-36,-40,false)
+assert(late==nil and reason and #traces==2 and traces[2].reason==reason) -- a movement that is no spell is explained
 print("Continuous RT, independent offhand and diagnostic replay checks passed")
 
 for _,hz in ipairs({30,72,120}) do

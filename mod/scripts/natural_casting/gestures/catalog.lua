@@ -76,8 +76,7 @@ M.individual = {
         stoppedDistance=1.0, stoppedTime=0.10, stoppedTurn=0.10, -- the hand stopped but still rotates
         minDistance=12, minEfficiency=0.80,     -- evidence required next to other motion
         tail={distance=12, efficiency=0.97},    -- a straight end after a curved movement
-        loop={travel=34, closure=0.12, roundness=0.55, checkEvery=4, ignoreAfter=20},
-        maxAge=0.6,                             -- an older pending cast is dropped
+        loop={travel=34, closure=0.12, roundness=0.55, checkEvery=4},
     },
     -- Movements that start another gesture. The shorter one waits only while
     -- the hand is still moving toward the longer one.
@@ -85,8 +84,6 @@ M.individual = {
         rise=0.30, sideRise=0.50, extend=0.30, fall=0.30, twist=0.30, strike=0.25,
         loop={axis=0.80, steepTip=0.60, levelTip=0.30, maxCorners=8, reversal=-0.85},
     },
-    -- Moving back to where the last gesture began is not a new gesture.
-    returnStroke = {window=0.5, minExtent=8, opposition=0.5, slack=0.35, progress=0.70},
 }
 
 -- Gestures of Natural Spellcasting outside the named classifier.

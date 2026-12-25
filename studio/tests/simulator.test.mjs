@@ -72,18 +72,7 @@ test('two spells with the trigger held do not share frames', () => {
   assert.equal(finished.length, 2);
 });
 
-test('a miss after a spell in the same press is marked, a new press is not', () => {
-  const { attempts, finished, run } = recorder();
-  run(20, i => 30 + i, { wandTrigger: 1 });
-  attempts.finish({ cast: 'spell:a' });
-  run(15, i => 50 - i, { wandTrigger: 1 });
-  attempts.finish({ miss: 'no match' });
-  run(5, 35); run(20, i => 35 + i, { wandTrigger: 1 });
-  attempts.finish({ miss: 'no match' });
-  assert.deepEqual(finished.map(({ afterCast }) => afterCast), [false, true, false]);
-});
-
-const tried = (result, { moved = 20, afterCast = false } = {}) => ({ result, afterCast, frames: [frame(30), frame(30 + moved)] });
+const tried = (result, { moved = 20 } = {}) => ({ result, frames: [frame(30), frame(30 + moved)] });
 
 test('the streak wants the spell several times in a row and a miss starts over', () => {
   const streak = new Streak(), hit = () => streak.add(tried({ cast: 'x' }), 'a');
@@ -100,13 +89,12 @@ test('only real failures break the streak', () => {
   const streak = new Streak();
   streak.aim('a');
   streak.add(tried({ cast: 'x' }), 'a');
-  assert.equal(streak.add(tried({ miss: 'trigger released before completion' }, { afterCast: true }), null), 'ignored'); // the hand coming back
   assert.equal(streak.add(tried({ miss: 'short' }, { moved: 2 }), null), 'ignored');
   assert.equal(streak.add(tried({ miss: 'tracking jump' }), null), 'ignored');
   assert.equal(streak.count, 1);
   assert.equal(streak.add(tried({ miss: 'no match' }), null), 'miss');
-  assert.equal(streak.add(tried({ miss: REPORTED }, { moved: 1, afterCast: true }), null), 'miss');
-  assert.equal(streak.add(tried({ cast: 'y' }, { afterCast: true }), 'b'), 'miss'); // an extra spell is a failure
+  assert.equal(streak.add(tried({ miss: REPORTED }, { moved: 1 }), null), 'miss');
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'miss'); // an extra spell is a failure
 });
 
 test('the streak goes through every missing spell and starts another one from zero', () => {

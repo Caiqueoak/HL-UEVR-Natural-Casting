@@ -49,12 +49,10 @@ export class Streak {
   }
 }
 
-// Not a failed spell: lost tracking, a trigger without a movement, and the hand coming
-// back after a cast with the trigger still held. A wrong spell always counts.
-function whyIgnored({ result, frames, afterCast }, recognized) {
+// Not a failed spell: lost tracking and a trigger without a movement. A wrong spell always counts.
+function whyIgnored({ result, frames }, recognized) {
   if (recognized || result.miss === REPORTED) return undefined;
   if (result.miss === 'tracking jump') return 'o rastreamento da mão saltou';
   if (result.miss === 'context reset') return 'o movimento foi interrompido';
-  if (afterCast) return 'a mão voltou com o botão ainda apertado';
   return reach(frames) < MOVED ? 'a mão quase não se moveu' : undefined;
 }

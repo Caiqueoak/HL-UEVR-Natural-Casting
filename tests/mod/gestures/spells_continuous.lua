@@ -1,5 +1,5 @@
--- Continuous Natural Spellcasting while RT stays held: consecutive, embedded,
--- slow and prefix-sharing gestures. Poses use the adapter's palm convention
+-- One press of RT casts one spell: the first of consecutive, embedded, slow and
+-- prefix-sharing gestures. Letting go of RT finishes the stroke. Poses use the adapter's palm convention
 -- (the right palm faces left when the controller is level).
 local individual = require("natural_casting/gestures/spells/recognizer")
 
@@ -13,6 +13,7 @@ local function pose(s)
 end
 
 -- A step is {seconds, dx, dy, dz, dpitch, droll}; eased steps accelerate and brake.
+-- RT is open during a step marked `open`, and with `options.release` right after the last step.
 local function play(hz, steps, options)
     options = options or {}
     local capture = individual.new()
@@ -35,10 +36,10 @@ local function play(hz, steps, options)
             if step.eased then t = t*t*(3-2*t) end
             s.x, s.y, s.z = from.x+(step[2] or 0)*t, from.y+(step[3] or 0)*t, from.z+(step[4] or 0)*t
             s.pitch, s.roll = from.pitch+(step[5] or 0)*t, from.roll+(step[6] or 0)*t
-            frame(true)
+            frame(not step.open)
         end
     end
-    for _ = 1, math.ceil(0.5*hz) do frame(true) end
+    for _ = 1, math.ceil(0.5*hz) do frame(not options.release) end
     return table.concat(casts, ",")
 end
 
@@ -55,21 +56,30 @@ end
 local function rest(seconds) return {seconds} end
 local function eased(step) step.eased = true return step end
 
--- Consecutive gestures without a pause, trigger release or neutral pose.
-expect("side then push", {{0.25,0,25,0}, {0.25,25,0,0}}, "Diffindo,Depulso")
-expect("lift then push", {{0.25,0,0,25}, {0.25,25,0,0}}, "Levioso,Depulso")
-expect("push then slash then push", {{0.25,20,0,0}, {0.25,0,22,0}, {0.25,20,0,0}}, "Depulso,Diffindo,Depulso")
-expect("same spell repeated", {{0.25,25,0,0}, {0.25,-25,0,0}, {0.25,25,0,0}, {0.25,-25,0,0}, {0.25,25,0,0}},
-    "Depulso,Depulso,Depulso")
-
--- Bringing the hand back is not a second spell; a deliberate pull is.
-expect("push, short pause, return", {{0.25,25,0,0}, rest(0.25), {0.3,-25,0,0}}, "Depulso")
+-- What the hand does after the spell casts nothing, however long it takes.
+expect("side then push", {{0.25,0,25,0}, {0.25,25,0,0}}, "Diffindo")
+expect("lift then push", {{0.25,0,0,25}, {0.25,25,0,0}}, "Levioso")
+expect("same spell repeated", {{0.25,25,0,0}, {0.25,-25,0,0}, {0.25,25,0,0}}, "Depulso")
 expect("push and immediate return", {{0.25,25,0,0}, {0.3,-25,0,0}}, "Depulso")
-expect("partial return", {{0.25,28,0,0}, rest(0.2), {0.3,-16,0,0}}, "Depulso")
-expect("lift and return", {{0.25,0,0,25}, rest(0.2), {0.3,0,0,-25}}, "Levioso")
-expect("push, hold, deliberate pull", {{0.25,25,0,0}, rest(0.9), {0.3,-25,0,0}}, "Depulso,Accio")
-expect("push then pull past the start", {{0.25,16,0,0}, rest(0.2), {0.3,-30,0,0}}, "Depulso,Accio")
-expect("return only absorbs one stroke", {{0.25,25,0,0}, rest(0.2), {0.3,-25,0,0}, rest(0.2), {0.25,0,25,0}}, "Depulso,Diffindo")
+expect("push, hold, pull", {{0.25,25,0,0}, rest(0.9), {0.3,-25,0,0}}, "Depulso")
+
+-- A new press casts again.
+local function open(...)
+    local step = {...}
+    step.open = true
+    return step
+end
+expect("push, new press, pull", {{0.25,25,0,0}, open(0.05), {0.3,-25,0,0}}, "Depulso,Accio")
+expect("spells drawn one press after the other", {{0.25,0,25,0}, open(0.05), {0.25,0,0,25}, open(0.05), {0.25,25,0,0}}, "Diffindo,Levioso,Depulso")
+expect("bringing the hand back without the trigger", {{0.25,25,0,0}, open(0.3,-25,0,0), {0.25,25,0,0}}, "Depulso,Depulso")
+
+-- Letting go at the end of the movement does not lose the spell.
+expect("strike down and let go", {{0.25,0,0,-25}}, "Descendo", {release=true})
+expect("push and let go", {{0.25,25,0,0}}, "Depulso", {release=true})
+expect("swish aside, lift and let go", {{0.25,0,18,0}, {0.25,0,0,18}}, "Wingardium", {release=true})
+expect("push, settle, let go", {{0.25,25,0,0}, rest(0.4)}, "Depulso", {release=true})
+expect("a press without a movement", {rest(0.3)}, "", {release=true})
+expect("a small adjustment before letting go", {{0.2,3,0,0}}, "", {release=true})
 
 -- Speed never decides the spell.
 for _, seconds in ipairs({0.12, 0.25, 0.6, 1.25, 2.5}) do
@@ -115,10 +125,10 @@ local function after(steps, ...)
     return all
 end
 expect("cock the wrist, then snap", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo")
-expect("tip-up circle, level the tip, push", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,-80}, {0.3,25,0,0}), "revelio,Depulso", {pitch=80})
-expect("tip-down circle, level the tip, slash", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,80}, {0.3,0,25,0}), "compass,Diffindo", {pitch=-80})
-expect("palm-up fan, turn the palm back, push", {{0.3,6,20,0}, {0.3,0,0,0,0,-80}, {0.3,25,0,0}}, "Incendio,Depulso", {roll=80})
-expect("strike down, then circle", after({{0.25,0,0,-25}, {0.3,0,0,0,80}}, table.unpack(ring(12, 0.9, "horizontal", 1))), "Descendo,revelio")
+expect("tip-up circle, level the tip, push", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,-80}, {0.3,25,0,0}), "revelio", {pitch=80})
+expect("tip-down circle, level the tip, slash", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,80}, {0.3,0,25,0}), "compass", {pitch=-80})
+expect("palm-up fan, turn the palm back, push", {{0.3,6,20,0}, {0.3,0,0,0,0,-80}, {0.3,25,0,0}}, "Incendio", {roll=80})
+expect("strike down, then circle", after({{0.25,0,0,-25}, {0.3,0,0,0,80}}, table.unpack(ring(12, 0.9, "horizontal", 1))), "Descendo")
 expect("raise the tip, hold, lower it", {{0.25,0,0,0,75}, rest(0.4), {0.25,0,0,0,-75}}, "ArrestoMomentum")
 
 expect("twist and turn back", {{0.3,0,0,0,0,70}, {0.3,0,0,0,0,-70}}, "TransformationOverland")
@@ -134,4 +144,4 @@ expect("small adjustments", {{0.2,3,0,0}, {0.2,-2,2,0}, {0.2,0,-3,2}}, "")
 expect("continuous push does not repeat", {{1.2,55,0,0}}, "Depulso")
 
 assert(#failures == 0, #failures.." continuous casting failures:\n  "..table.concat(failures, "\n  "))
-print("Continuous, embedded, slow and prefix-sharing gestures passed")
+print("One spell per press: continuous, embedded, slow and prefix-sharing gestures passed")

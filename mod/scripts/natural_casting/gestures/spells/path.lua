@@ -117,18 +117,6 @@ function M:findWristTurn()
     if twist and V.angle(V.palm(twist.wand), V.palm(live.wand)) >= FLOW.wristTurn then return twist end
 end
 
--- Where the hand leaves its place after `start`, if the wrist turned there first.
-function M:launch(start)
-    local launch
-    for _, sample in ipairs(self.samples) do
-        if sample.time >= start.time then
-            if distance(sample, start) > CAPTURE.movedDistance*self.scale then break end
-            launch = sample
-        end
-    end
-    if launch and rotation(start.wand, launch.wand) >= FLOW.stoppedTurn then return launch end
-end
-
 -- Earliest-closing loop that ends at the newest sample.
 function M:findLoop()
     local live, loop = self:last(), FLOW.loop

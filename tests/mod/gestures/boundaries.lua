@@ -124,20 +124,6 @@ end
 check("prefix.maxCorners at", staysRing(8), true)
 check("prefix.maxCorners beyond", staysRing(9), false)
 
--- Return strokes: a cast from the origin to x=`extent`, then a movement back.
-local function returning(extent, rest, from, to)
-    local capture = individual.new()
-    capture.scale = 1
-    capture.lastCast = {from=pose(0,0,0), to=pose(extent,0,0), time=1}
-    return capture:returnsFromLastCast({sample(from, 1+rest), sample(to, 1.2+rest)})
-end
-check("return.window within", returning(20, 0.45, pose(20,0,0), pose(0,0,0)), true)
-check("return.window after", returning(20, 0.55, pose(20,0,0), pose(0,0,0)), false)
-check("return.minExtent below", returning(7.5, 0, pose(7.5,0,0), pose(0,0,0)), false)
-check("return.minExtent above", returning(8.5, 0, pose(8.5,0,0), pose(0,0,0)), true)
-check("return.opposition below", returning(20, 0, pose(14,0,0), pose(11,-5.4,0)), false)
-check("return.opposition above", returning(20, 0, pose(14,0,0), pose(11,-5.0,0)), true)
-
 -- A resting hand follows a turn of the player instead of keeping an old heading.
 local function headingAfterTurn(turn)
     local capture = individual.new()

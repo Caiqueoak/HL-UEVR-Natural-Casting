@@ -15,7 +15,7 @@ export class Attempts {
     this.clear();
   }
 
-  clear() { Object.assign(this, { frames: [], time: 0, start: undefined, released: undefined, last: undefined, castHeld: false }); }
+  clear() { Object.assign(this, { frames: [], time: 0, start: undefined, released: undefined, last: undefined }); }
 
   add(frame) {
     this.time += frame.dt;
@@ -26,7 +26,7 @@ export class Attempts {
     if (held && (this.start === undefined || this.released !== undefined)) {
       // A new press before the last one settled: that attempt gave nothing.
       if (this.released !== undefined) this.giveUp();
-      Object.assign(this, { start: this.time - BEFORE, released: undefined, answered: false, castHeld: false });
+      Object.assign(this, { start: this.time - BEFORE, released: undefined, answered: false });
     } else if (!held && this.start !== undefined) {
       this.released ??= this.time;
       if (this.time - this.released > SETTLE) { this.giveUp(); Object.assign(this, { start: undefined, released: undefined }); }
@@ -36,15 +36,13 @@ export class Attempts {
   giveUp() { if (!this.answered && this.moved() >= MOVED) this.finish({ miss: 'no answer' }); }
 
   // `result` is { cast } or { miss }. `seconds` are kept of a movement without buttons.
-  // `afterCast` says that a spell had already come out during the same press.
   finish(result, seconds = BUTTONLESS) {
-    const from = Math.max(this.start ?? this.time - seconds, this.last ?? 0), afterCast = this.start !== undefined && this.castHeld;
+    const from = Math.max(this.start ?? this.time - seconds, this.last ?? 0);
     const frames = this.frames.filter(({ time }) => time >= from).map(({ frame }) => frame);
     this.last = this.time;
     this.answered = true;
-    this.castHeld ||= Boolean(result.cast);
     if (!frames.length) return undefined;
-    const attempt = { id: `${Date.now().toString(36)}-${(this.count += 1)}`, result, frames, afterCast };
+    const attempt = { id: `${Date.now().toString(36)}-${(this.count += 1)}`, result, frames };
     this.onAttempt(attempt);
     return attempt;
   }

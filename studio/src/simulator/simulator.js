@@ -228,7 +228,7 @@ export class Simulator {
     if (body.inside) this.followBody(body);
     if (error) { this.problem = error; this.render(); }
     if (cast) this.useCast(cast);
-    if (miss && miss !== 'return stroke') this.review.attempts.finish({ miss });
+    if (miss) this.review.attempts.finish({ miss });
   }
 
   useCast(cast) {
