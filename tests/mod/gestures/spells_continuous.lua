@@ -136,6 +136,10 @@ expect("draw back over the shoulder, then throw", {{0.3,-18,3,14,95}, {0.25,34,0
 expect("raise high, then slam", {{0.35,-2,0,22,40}, {0.3,18,0,-24,-50}}, "Expulso")
 expect("push with an upright wand", {{0.4,24,0,1}}, "Glacius", {pitch=70})
 expect("raise and stop", {{0.3,3,0,8,75}, rest(0.4)}, "ArrestoMomentum")
+expect("raise toward the shoulder and stop", {{0.3,-11,0,6,75}, rest(0.4)}, "ArrestoMomentum")
+expect("raise the whole arm and stop", {{0.4,3,4,34,75}, rest(0.4)}, "ArrestoMomentum")
+expect("lift without raising the tip and stop", {{0.4,3,4,34}, rest(0.4)}, "Levioso")
+expect("pull and stop", {{0.3,-20,0,6,10}, rest(0.4)}, "Accio")
 
 -- Things that must not cast.
 expect("rest with jitter", {rest(2)}, "", {jitter=0.25})

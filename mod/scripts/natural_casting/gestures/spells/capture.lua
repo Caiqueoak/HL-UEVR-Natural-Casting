@@ -262,6 +262,9 @@ function Capture:mayGrow(name, stroke, moment)
         self.nextTry = self:turnPause()
         return true
     end
+    if name == "Spell_ArrestoMomentum" and prefix.drawnBack(stroke, self.context, self.scale) then
+        return true -- only the end of the movement says that the hand stopped
+    end
     if not name and moment == "stop" and prefix.raising(stroke, self.path:last(), self.context) then return true end
     if moment == "settling" and prefix.stopping(name, self.path:last(), self.context) then
         self.nextTry = math.huge -- the hold decides at the end of the pause

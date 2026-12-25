@@ -77,8 +77,13 @@ end
 
 -- A wand raised upright may be about to stop there.
 function M.stopping(name, last, context)
-    return (name == "Spell_Levioso" or name == "Spell_Expelliarmus") and allowed(context, "Spell_ArrestoMomentum")
+    return (name == "Spell_Levioso" or name == "Spell_Expelliarmus" or name == "Spell_Accio") and allowed(context, "Spell_ArrestoMomentum")
         and last.wand.fz > SPELL.Spell_ArrestoMomentum.tipUp
+end
+
+-- A hand drawn back may be about to throw.
+function M.drawnBack(stroke, context, scale)
+    return allowed(context, "Spell_Confringo") and stroke[1].wand.x-stroke[#stroke].wand.x >= SPELL.Spell_Confringo.back*scale
 end
 
 -- A push that already started to roll may become a twisting push.

@@ -45,7 +45,7 @@ M.individual = {
         Spell_Wingardium={side=7, lift=7, riseBySide=0.42},  -- share of the lift done while still going sideways
         Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
-        Spell_ArrestoMomentum={distance=26, tipUp=0.70, hold=0.22, tipRise=0.3, back=5},
+        Spell_ArrestoMomentum={distance=45, tipUp=0.70, hold=0.22, tipRise=0.3, back=14},
         Spell_Glacius={tipUp=0.55},
     },
     -- How a stroke is followed while the trigger is held.
