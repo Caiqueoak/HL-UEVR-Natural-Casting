@@ -284,7 +284,7 @@ end
 
 function Capture:mayGrow(name, stroke, moment)
     if moment == "end" then return false end
-    if prefix.readyToThrow(stroke, self.context, self.scale) then return true end
+    if not name and prefix.readyToThrow(stroke, self.context, self.scale) then return true end
     if moment == "corner" then
         return prefix.mayContinue(stroke, self.path.starts, self.path:last(), self.context, self.scale)
     end
