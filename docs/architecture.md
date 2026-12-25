@@ -122,7 +122,7 @@ The longest movement that forms a gesture wins. Next to other motion, a straight
 | --- | --- | --- |
 | Down | Flipendo | the hand turns up |
 | Lift | Bombarda | the hand turns forward and down |
-| Hand drawn back | Confringo | the hand turns forward |
+| Hand drawn back | Confringo | the hand turns forward, or rests with the tip over the shoulder |
 | Lift or pull that ends with the tip up | Arresto Momentum | the hand rests |
 | Lift, palm up (room) | Conjuration | the hand turns forward |
 | Sideways, palm forward (room) | Evanesco | the hand turns down |
@@ -156,9 +156,9 @@ The room is a game around that session. `room.js` holds one target and plays the
 
 **Voice in the simulator.** `input/microphone.js` sends 40 ms pieces of plain sound to the development server, and `recognizer-session.mjs` passes them to `generator/listen.py`. That script loads the mod's own library, model, words and commit rule through `voice.py` and names the spell with `casting/spoken_words.lua`, as `main.lua` does. The sound stays on the computer and is not stored. A spoken spell is not an attempt, so it is neither recorded nor asked about. The library runs on Windows only.
 
-**Sequences.** `streak.js` counts one spell or command at a time and decides which attempts are failures. The recording of each one carries `streak`: the run, the number asked, the count and the verdict (`hit`, `done`, `miss` or `ignored`), and `movement`, the version of the movement it was made for. The spell asked for is in `selected`; it does not become a confirmed meaning.
+**Sequences.** `streak.js` counts one spell or command at a time and decides which attempts are failures. The recording of each one carries `streak`: the run, the number asked, the count and the verdict (`hit`, `done`, `miss` or `ignored`), and `movement`, the version of the movement it was made for. The spell asked for is in `selected`; it does not become a confirmed meaning. Every item starts with open hands: what was still held when it began is ignored until released. After the last repetition only a second spell from the same press counts against it.
 
-**Debug sequence.** `generator/selection.py` compares the current version with the one the player approved, in `studio/recordings/approved.json`. It chooses a gesture when its movement or limits changed, or when at least two recordings give another result now; then what those recordings mistake for it, and the commands that use the same button. `studio/wanted-logs.json` adds what the next changes need recorded. Every entry carries its reasons, which the simulator shows. A recording made for a movement that is no longer taught is left out. After the full sequence the player can approve the version, and later changes are compared with it.
+**Debug sequence.** `generator/selection.py` compares the current version with the one the player approved, in `studio/recordings/approved.json`. It chooses a gesture when its movement or limits changed, or when at least two recordings give another result now; then what those recordings mistake for it, and the commands that use the same button. A gesture that the player completed without a miss, and whose recordings still give it, is left out. A command stays until the player completed it once, because no test replays a person's commands. `studio/wanted-logs.json` adds what the next changes need recorded. Every entry carries its reasons, which the simulator shows. A recording made for a movement that is no longer taught is left out. After the full sequence the player can approve the version, and later changes are compared with it.
 
 **Centring.** `input/centring.js` lets the room follow the head after entering VR, after the headset is worn again and after its own recentring, until the head rests for half a second or three seconds have passed. A head exactly at the origin is not a pose: Virtual Desktop reports it before the first real one.
 

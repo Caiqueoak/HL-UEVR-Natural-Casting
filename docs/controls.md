@@ -51,7 +51,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Action | How |
 | --- | --- |
 | Basic Cast | Flick the wrist down, no buttons |
-| Protego / Stupefy | Hold the free hand in front of your forehead |
+| Protego / Stupefy | Hold the free hand in front of your forehead, palm away from you |
 | Lumos | Hold the wand trigger, tip up, and turn the wrist as if lighting a lamp |
 | Revelio | Hold the wand trigger, horizontal circle, tip up |
 | Charmed compass | Hold the wand trigger, horizontal circle, tip down |
@@ -61,7 +61,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 
 | Action | How |
 | --- | --- |
-| Ancient Magic Throw | Hold the wand grip, tip up, and pull the hand back |
+| Ancient Magic Throw | Hold the wand grip, palm forward and tip up, and throw the hand forward |
 | Ancient Magic | Raise the wand above your head, then grip and smash down |
 | Alohomora, Petrificus, Altering | Hold the wand trigger and turn the wrist at a lock, a stealth target or a Room object |
 | Crucio | Hold both grips and shake both hands |

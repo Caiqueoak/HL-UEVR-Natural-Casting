@@ -4,7 +4,9 @@
 
 - Natural Spellcasting casts one spell for each press of RT, and releasing RT finishes the movement. The hand coming back no longer casts.
 - Wingardium Leviosa takes hold with RT and the wand's grip, then lifts. Lumos turns the wrist of an upright wand, like lighting a lamp. Shaking the wrist with RT held ends Lumos, Accio or Wingardium Leviosa. Arresto Momentum also accepts a wand drawn back upright.
-- The wand's grip works close to the body for the curses, Ancient Magic and the throw. Before, the game got it as its own button.
+- The wand's grip works close to the body, also drawn back beside it, for the curses, Ancient Magic and the throw. Before, the game got it as its own button.
+- In Natural Spellcasting the Ancient Magic Throw is a throw forward with the palm in front and the tip up. The throw and Ancient Magic go by distance, not by speed. Protego needs the palm away from the body.
+- Confringo casts as the wand comes forward, without waiting for the hand to stop, and drawing the wand over the shoulder no longer casts Accio.
 - Basic Cast in Natural Spellcasting needs a real flick of the wrist, at any height. Lowering the hand no longer attacks.
 - Basic Cast in Natural Spellcasting and by voice, and the curses in All-in-One, no longer stop the character. An option, off by default, does the same for All-in-One slots.
 - Voice casting understands a Brazilian accent and answers sooner. Every official word still works.

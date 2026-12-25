@@ -27,6 +27,9 @@ One press of RT casts one spell: release it and press again for the next one, so
 | Reparo | Vertical circle |
 | Disillusionment | Touch your own head with the wand |
 | Revelio / Compass | Horizontal circle, tip up / down |
+| Protego / Stupefy | Free hand in front of the forehead, palm away from you |
+| Ancient Magic Throw | Wand grip, palm forward and tip up: throw the hand 20 cm forward |
+| Ancient Magic | Raise the wand above the eyes, then grip and bring it down 40 cm |
 | Crucio | Both grips: shake both hands up and down |
 | Imperio | Both grips: pull both hands back |
 | Avada Kedavra | Both grips: draw the free hand back and thrust the wand, together or one after the other |
