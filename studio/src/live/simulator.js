@@ -3,6 +3,7 @@
 import { definitions, element } from '../elements.js';
 import { outputName } from '../names.js';
 import * as connection from './connection.js';
+import { HeadsetView } from './headset.js';
 import { MOUSE_HELP, MouseInput } from './mouse.js';
 import { seenFromHead } from './poses.js';
 import { QuestInput } from './quest.js';
@@ -13,22 +14,29 @@ const MISSES = {
   'tracking jump': 'tracking jumped', 'trigger released before completion': 'RT released too early', 'context reset': 'interrupted',
 };
 const HISTORY = 8, RESULT_SECONDS = 2.5;
+const MODES = { natural: 'Natural', slots: 'All-in-One' };
+const HEADSET_HELP = 'Stick: left/right gesture, up/down mode   ·   A/X: centre   ·   Hold B/Y: leave';
 
 export class Simulator {
-  // `onPose` draws a frame seen from the mannequin's head.
-  constructor({ surface, panel, result, onPose }) {
+  // `onPose` draws a frame seen from the mannequin's head. `onStep` and `onMode`
+  // choose another gesture from inside the headset.
+  constructor({ scene, surface, panel, result, onPose, onStep, onMode }) {
     Object.assign(this, { surface, panel, result, onPose, active: false, source: 'mouse', history: [], problem: '' });
     this.mouse = new MouseInput(surface, () => this.render());
-    this.quest = new QuestInput((frame, dt) => this.advance(frame, dt), () => this.render());
+    this.view = new HeadsetView(scene);
+    this.quest = new QuestInput(this.view, {
+      onFrame: (frame, dt) => this.advance(frame, dt),
+      onChange: () => this.render(),
+      onStick: way => { if (way === 'left' || way === 'right') onStep(way === 'right' ? 1 : -1); else onMode(); },
+    });
     surface.addEventListener('click', () => { if (this.active && this.source === 'mouse' && !this.mouse.engaged) this.mouse.engage(); });
     connection.onEvent(event => this.receive(event));
   }
 
   // Starts over with the given target; called again whenever it changes.
   begin(gesture, gestures, rightHanded) {
-    const other = this.rightHanded !== rightHanded;
     Object.assign(this, { active: true, gesture, gestures, rightHanded });
-    if (this.quest.running && other) this.quest.stop();
+    this.quest.rightHanded = rightHanded;
     this.restart();
     this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded, gesture.mode);
     this.render();
@@ -50,10 +58,10 @@ export class Simulator {
   }
 
   advance(frame, dt) {
-    const { wand, off, head, tracked, inputs } = frame;
+    const { wand, off, head, anchor = head, tracked, inputs } = frame;
     const [right, left] = this.rightHanded ? [wand, off] : [off, wand];
     connection.sendFrame({ dt, right, left, head, tracked, inputs });
-    const seen = controller => seenFromHead(controller, head, this.gesture.head);
+    const seen = controller => seenFromHead(controller, anchor, this.gesture.head);
     this.onPose({ wand: seen(wand), off: seen(off), inputs: { ...inputs, wandTrigger: inputs.wandTrigger > 0.6, offTrigger: inputs.offTrigger > 0.6 } });
   }
 
@@ -77,6 +85,7 @@ export class Simulator {
     clearTimeout(this.hiding);
     this.result.textContent = text;
     this.result.className = className;
+    this.renderHeadset();
     if (text) this.hiding = setTimeout(() => this.show(''), RESULT_SECONDS * 1000);
   }
 
@@ -96,7 +105,7 @@ export class Simulator {
 
   async startQuest() {
     this.problem = '';
-    try { await this.quest.start(this.rightHanded); } catch (error) { this.problem = error.message; }
+    try { await this.quest.start(this.rightHanded, this.gesture.head); } catch (error) { this.problem = error.message; }
     this.render();
   }
 
@@ -121,6 +130,22 @@ export class Simulator {
       ...(this.source === 'mouse' ? [element('h3', 'Controls'), definitions(MOUSE_HELP)] : []),
     );
     this.renderHistory();
+    this.renderHeadset();
+  }
+
+  // The same task and result on the panel inside the headset.
+  renderHeadset() {
+    const { gesture, gestures, problem, quest, result } = this;
+    if (!this.active || !quest.running || !quest.worn) return;
+    const own = gestures.filter(other => other.mode === gesture.mode);
+    const warning = problem || (quest.tracked === false && 'The headset does not see both controllers.');
+    this.view.panel.show({
+      heading: `${MODES[gesture.mode]}  ·  ${own.findIndex(other => other.id === gesture.id) + 1} of ${own.length}`,
+      title: gesture.title, movement: gesture.movement,
+      rows: [['Buttons', gesture.inputs], ['Hand', gesture.orientation], ...(gesture.context === 'Any' ? [] : [['Simulates', gesture.context]])],
+      result: warning ? { text: warning, tone: 'bad' } : { text: result.textContent, tone: result.className },
+      help: HEADSET_HELP,
+    });
   }
 
   mousePanel() {
@@ -133,9 +158,10 @@ export class Simulator {
     const worn = element('label', '', 'layer'), box = document.createElement('input');
     box.type = 'checkbox';
     box.checked = quest.worn;
+    box.disabled = quest.running;
     box.onchange = () => { quest.worn = box.checked; this.render(); };
     worn.append(box, 'I am wearing the headset');
-    const button = element('button', quest.running ? 'Stop' : 'Start controllers');
+    const button = element('button', quest.running ? 'Stop' : quest.worn ? 'Enter VR' : 'Start controllers');
     button.onclick = () => quest.running ? quest.stop() : this.startQuest();
     return [worn, button, element('p', this.questStatus(), quest.ready && quest.tracked ? 'good' : '')];
   }
@@ -143,12 +169,12 @@ export class Simulator {
   questStatus() {
     const { quest } = this;
     if (!quest.running) {
-      return quest.worn ? 'Connect Virtual Desktop first.'
+      return quest.worn ? 'Connect Virtual Desktop, open this page in Chrome and press Enter VR. The task and the result appear in front of you.'
         : 'Connect Virtual Desktop, cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you.';
     }
     if (!quest.tracked) return 'The headset does not see both controllers.';
     if (!quest.ready) return 'Hold the wand controller against your brow, pointing straight ahead, and press A, B, X or Y.';
-    return quest.worn ? 'Ready.' : 'Ready. Press A, B, X or Y at your brow again if you move.';
+    return quest.worn ? `Ready. ${HEADSET_HELP}` : 'Ready. Press A, B, X or Y at your brow again if you move.';
   }
 
   renderHistory() {

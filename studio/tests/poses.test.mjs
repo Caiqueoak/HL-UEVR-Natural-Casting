@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, seenFromHead } from '../src/live/poses.js';
+import { Vector3 } from 'three';
+import { sceneFromRoom, wrapped } from '../src/live/headset.js';
+import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, headFromXR, seenFromHead } from '../src/live/poses.js';
+import { QuestInput } from '../src/live/quest.js';
+import { toScene } from '../src/space.js';
 
 const near = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-6, `${actual} is not ${expected}`));
 const LEVEL = [0, 0, 0, 1];
@@ -38,4 +42,50 @@ test('the brow pose gives a head that sees the controllers in front of it', () =
 
 test('a controller pointing at the ceiling is not a brow pose', () => {
   assert.equal(headAtBrow({ location: [0, 0, 0], direction: [0, 0, 1] }), undefined);
+});
+
+test('the headset shows each hand where the player holds it', () => {
+  const origin = [0, 0, 165];
+  const anchor = headFromXR([1, 1.72, 2], turnedLeft);
+  const { position, turn } = sceneFromRoom(anchor, origin);
+  const held = [0.4, 1.4, 1.8];
+  const shown = toScene(seenFromHead(controllerFromXR(held, LEVEL), anchor, origin).location);
+  near(new Vector3(...held).applyAxisAngle(new Vector3(0, 1, 0), turn).add(position).toArray(), shown.toArray());
+});
+
+test('panel text wraps at words and keeps a word that is too long', () => {
+  assert.deepEqual(wrapped('hold the right trigger', 9, text => text.length), ['hold the', 'right', 'trigger']);
+  assert.deepEqual(wrapped('unbreakable', 4, text => text.length), ['unbreakable']);
+});
+
+function questFrames(input) {
+  const pressed = { value: 1, pressed: true }, idle = { value: 0, pressed: false };
+  const at = (x, y, z) => ({ transform: { position: { x, y, z }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
+  return ({ stick = [0, 0], buttons = [], seconds = 0.1 } = {}) => {
+    const source = side => ({ handedness: side, gripSpace: side, targetRaySpace: side,
+      gamepad: { axes: [0, 0, ...stick], buttons: Array.from({ length: 6 }, (_, i) => (buttons.includes(i) ? pressed : idle)) } });
+    input.session.inputSources = [source('left'), source('right')];
+    input.clock = (input.clock ?? 0) + seconds * 1000;
+    input.read(input.clock, { getPose: side => at(side === 'left' ? -0.2 : 0.2, 1.3, -0.4), getViewerPose: () => at(0, 1.7, 0) }, {});
+  };
+}
+
+test('a worn headset works at once and is operated with sticks and face buttons', () => {
+  const frames = [], ways = [], places = [];
+  let ended = 0;
+  const input = new QuestInput({ place: anchor => places.push(anchor) }, { onFrame: frame => frames.push(frame), onChange() {}, onStick: way => ways.push(way) });
+  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], facePressed: true, stickPushed: true, leaving: 0, session: { end: () => { ended += 1; } } });
+  const frame = questFrames(input);
+  frame(); frame();
+  assert.equal(places.length, 1);
+  assert.equal(frames.length, 1);
+  near(frames[0].head.location, [0, 0, 170]);
+  frame({ stick: [0.9, 0] }); frame({ stick: [0.9, 0] }); frame(); frame({ stick: [0, -0.9] });
+  assert.deepEqual(ways, ['right', 'up']);
+  frame({ buttons: [4] }); frame({ buttons: [4] });
+  assert.equal(places.length, 2);
+  frame({ buttons: [5], seconds: 0.6 }); frame(); frame({ buttons: [5], seconds: 0.6 });
+  assert.equal(ended, 0);
+  frame({ buttons: [5], seconds: 0.6 });
+  assert.equal(ended, 1);
 });

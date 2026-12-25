@@ -2,6 +2,7 @@
 // estimate solved from them; the headset does not track these joints.
 import * as THREE from 'three';
 import { Hand } from './hand.js';
+import { SPECTATOR_ONLY } from './layers.js';
 import { palmNormal, toScene, directionToScene } from './space.js';
 import { ellipsoid, limb, material } from './shapes.js';
 
@@ -16,6 +17,9 @@ export class Mannequin {
     this.buildHead(skin);
     this.buildTorso(cloth, dark, skin);
     this.arms = { right: this.buildArm(scene, 1, cloth, skin), left: this.buildArm(scene, -1, cloth, skin) };
+    // Players in the headset have a body of their own; only the hands are drawn there.
+    const parts = Object.values(this.arms).flatMap(({ upper, lower, cuff }) => [upper.group, lower.group, cuff.group]);
+    for (const part of [this.body, ...parts]) part.traverse(mesh => mesh.layers.set(SPECTATOR_ONLY));
   }
 
   buildHead(skin) {

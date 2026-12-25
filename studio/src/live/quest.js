@@ -1,64 +1,57 @@
-// Reads the real Quest controllers through WebXR. The headset must be awake and
-// see the controllers, but nobody has to wear it: the head can be a fixed point.
+// Reads the real Quest controllers through WebXR. The headset is worn, or stands
+// awake where it sees the controllers and the head is a fixed point.
 import { controllerFromXR, headAtBrow, headFromXR } from './poses.js';
 
-const PRESSED = 0.6;
+const PRESSED = 0.6, STICK_BACK = 0.3;
+const LEAVE_SECONDS = 1;
 
 export class QuestInput {
-  constructor(onFrame, onChange) {
-    this.onFrame = onFrame;
-    this.onChange = onChange;
-    this.worn = false;
+  // `onStick` gets 'left', 'right', 'up' or 'down' once per push.
+  constructor(view, { onFrame, onChange, onStick }) {
+    Object.assign(this, { view, onFrame, onChange, onStick, worn: true });
   }
 
   get running() { return Boolean(this.session); }
-  get ready() { return this.running && (this.worn || Boolean(this.head)); }
+  get ready() { return this.running && Boolean(this.worn ? this.anchor : this.head); }
 
-  async start(rightHanded) {
+  async start(rightHanded, origin) {
     if (!await navigator.xr?.isSessionSupported('immersive-vr')) {
       throw new Error('No headset found. Connect it with Virtual Desktop and open this page in Chrome.');
     }
-    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'layers'] });
+    Object.assign(this, {
+      session, rightHanded, origin, head: undefined, anchor: undefined, last: undefined, previous: undefined, tracked: undefined,
+      facePressed: true, stickPushed: true, leaving: 0,
+    });
+    session.addEventListener('end', () => { this.session = undefined; this.onChange(); });
     try {
-      // WebXR only delivers poses to a page that also draws to the headset.
-      const gl = document.createElement('canvas').getContext('webgl2', { xrCompatible: true });
-      await gl.makeXRCompatible();
-      session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
-      this.space = await session.requestReferenceSpace('local-floor').catch(() => session.requestReferenceSpace('local'));
-      this.gl = gl;
+      await this.view.start(session, (time, frame, space) => this.read(time, frame, space));
     } catch (error) {
-      session.end();
+      session.end().catch(() => {});
       throw error;
     }
-    Object.assign(this, { session, rightHanded, head: undefined, previous: undefined, facePressed: true, tracked: undefined });
-    session.addEventListener('end', () => { this.session = undefined; this.onChange(); });
-    session.requestAnimationFrame((time, frame) => this.read(time, frame));
     this.onChange();
   }
 
   stop() { this.session?.end(); }
 
-  read(time, xrFrame) {
-    const { session, gl } = this;
-    if (!session) return;
-    session.requestAnimationFrame((nextTime, nextFrame) => this.read(nextTime, nextFrame));
-    gl.bindFramebuffer(gl.FRAMEBUFFER, session.renderState.baseLayer.framebuffer);
-    gl.clearColor(0.07, 0.09, 0.11, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-
+  read(time, xrFrame, space) {
+    if (!this.session) return;
+    this.space = space;
     const dt = this.previous === undefined ? 0 : (time - this.previous) / 1000;
     this.previous = time;
     const hands = this.readHands(xrFrame);
     const wand = hands[this.rightHanded ? 'right' : 'left'], off = hands[this.rightHanded ? 'left' : 'right'];
     this.reportTracking(Boolean(wand?.pose && off?.pose));
-    this.placeHead(wand, off);
-    const head = this.worn ? this.wornHead(xrFrame) : this.head;
+    const viewer = this.worn ? this.wornHead(xrFrame) : undefined;
+    this.useButtons(wand, off, viewer, dt);
+    const head = this.worn ? viewer : this.head;
     if (!head || dt <= 0) return;
     // Without a pose the last one is repeated and marked as not tracked, as in the game.
     this.last = { wand: wand?.pose ?? this.last?.wand, off: off?.pose ?? this.last?.off };
     if (!this.last.wand || !this.last.off) return;
     this.onFrame({
-      ...this.last, head, tracked: this.tracked,
+      ...this.last, head, anchor: this.anchor ?? head, tracked: this.tracked,
       inputs: {
         wandTrigger: wand?.trigger ?? 0, offTrigger: off?.trigger ?? 0, wandGrip: wand?.grip ?? false, offGrip: off?.grip ?? false,
       },
@@ -70,13 +63,14 @@ export class QuestInput {
     for (const source of this.session.inputSources) {
       if (!source.gripSpace || !source.gamepad) continue;
       const grip = xrFrame.getPose(source.gripSpace, this.space), aim = xrFrame.getPose(source.targetRaySpace, this.space);
-      const { buttons } = source.gamepad;
+      const { buttons, axes } = source.gamepad;
       hands[source.handedness] = {
         // An emulated position means the cameras do not see the controller.
         pose: grip && aim && !grip.emulatedPosition && controllerFromXR(list(grip.transform.position), list(aim.transform.orientation, true), list(grip.transform.orientation, true)),
         trigger: buttons[0]?.value ?? 0,
         grip: (buttons[1]?.value ?? 0) > PRESSED,
-        face: Boolean(buttons[4]?.pressed || buttons[5]?.pressed),
+        lower: Boolean(buttons[4]?.pressed), upper: Boolean(buttons[5]?.pressed), // A or X, B or Y
+        stick: [axes[2] ?? 0, axes[3] ?? 0],
       };
     }
     return hands;
@@ -88,13 +82,32 @@ export class QuestInput {
     this.onChange();
   }
 
-  placeHead(wand, off) {
-    const pressed = Boolean(wand?.face || off?.face);
-    if (pressed && !this.facePressed && wand?.pose) {
-      this.head = headAtBrow(wand.pose) ?? this.head;
+  // The recognizer uses neither the face buttons nor the sticks.
+  useButtons(wand, off, viewer, dt) {
+    const lower = Boolean(wand?.lower || off?.lower), upper = Boolean(wand?.upper || off?.upper);
+    const pressed = lower || (upper && !this.worn), fresh = pressed && !this.facePressed;
+    this.facePressed = pressed;
+    if (!this.worn) {
+      if (fresh && wand?.pose) { this.head = headAtBrow(wand.pose) ?? this.head; this.onChange(); }
+      return;
+    }
+    if (viewer && (fresh || !this.anchor)) {
+      this.anchor = viewer;
+      this.view.place(viewer, this.origin);
       this.onChange();
     }
-    this.facePressed = pressed;
+    this.leaving = upper ? this.leaving + dt : 0;
+    if (this.leaving > LEAVE_SECONDS) { this.stop(); return; }
+    this.useStick([wand, off].map(hand => hand?.stick ?? [0, 0]));
+  }
+
+  useStick(sticks) {
+    const [x, y] = sticks.reduce((a, b) => (Math.hypot(...b) > Math.hypot(...a) ? b : a));
+    const push = Math.max(Math.abs(x), Math.abs(y));
+    if (push < STICK_BACK) this.stickPushed = false;
+    if (push < PRESSED || this.stickPushed) return;
+    this.stickPushed = true;
+    this.onStick(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
   }
 
   wornHead(xrFrame) {

@@ -21,15 +21,23 @@ const trail = new Trail(stage.scene);
 const player = new Player();
 const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, shownFrame: -1 };
 
+let headsetFrames = 0;
 const simulator = new Simulator({
-  surface: stage.renderer.domElement, panel: $('details'), result: $('result'),
+  scene: stage.scene, surface: stage.renderer.domElement, panel: $('details'), result: $('result'),
   onPose: frame => {
     showPose(frame);
     endPoses.showAt(undefined);
     trail.add(frame.wand.location, frame.inputs.wandTrigger);
-    // The headset may slow the page's own frames down, so draw with its frames too.
-    if (simulator.source === 'quest') stage.render();
+    // The headset may slow the page's own frames down, so draw with its frames too,
+    // but only some of them: the picture in the headset comes first.
+    if (simulator.source === 'quest' && ++headsetFrames % 3 === 0) stage.render();
   },
+  onStep: step => {
+    const own = state.index.gestures.filter(gesture => gesture.mode === state.gesture.mode);
+    const at = own.findIndex(gesture => gesture.id === state.id);
+    select(own[(at + step + own.length) % own.length].id);
+  },
+  onMode: () => selectMode(state.gesture.mode === 'natural' ? 'slots' : 'natural'),
 });
 
 const generation = followGeneration(async status => {
@@ -56,6 +64,11 @@ async function select(id, { keepTime = false } = {}) {
   history.replaceState(null, '', `#${id}`);
   generation.selected(id);
   showGesture(keepTime);
+}
+
+function selectMode(mode) {
+  const first = state.index?.gestures.find(gesture => gesture.mode === mode);
+  if (first) select(first.id);
 }
 
 function showGesture(keepTime) {
@@ -122,10 +135,7 @@ function connectControls() {
   $('speed').onchange = event => { player.speed = Number(event.target.value); };
   $('loop').onchange = event => { player.loop = event.target.checked; };
   $('lefty').onchange = event => { state.rightHanded = !event.target.checked; if (state.gesture) showGesture(true); };
-  $('mode').onclick = ({ target }) => {
-    const first = state.index?.gestures.find(gesture => gesture.mode === target.dataset.mode);
-    if (first) select(first.id);
-  };
+  $('mode').onclick = ({ target }) => selectMode(target.dataset.mode);
   $('views').onclick = ({ target }) => {
     if (target.dataset.view) { state.inspected = undefined; setView(target.dataset.view); }
     if (target.dataset.hand && state.gesture) inspect(target.dataset.hand);

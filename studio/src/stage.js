@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SPECTATOR_ONLY } from './layers.js';
 
 const CENTER = new THREE.Vector3(0, 1.42, -0.15);
 const HANDS = new THREE.Vector3(0.05, 1.33, -0.42);
@@ -17,6 +18,7 @@ export class Stage {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x12161d);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.01, 50);
+    this.camera.layers.enable(SPECTATOR_ONLY);
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     container.append(this.renderer.domElement);
