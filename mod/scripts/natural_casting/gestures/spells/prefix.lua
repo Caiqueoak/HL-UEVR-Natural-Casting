@@ -83,6 +83,11 @@ function M.drawnBack(stroke, context, scale)
     return allowed(context, "Spell_Confringo") and stroke[1].wand.x-stroke[#stroke].wand.x >= SPELL.Spell_Confringo.back*scale
 end
 
+-- A hand that stopped with the tip over the shoulder is about to throw.
+function M.readyToThrow(stroke, context, scale)
+    return stroke[#stroke].wand.fx <= SHAPE.stroke.tipBack and M.drawnBack(stroke, context, scale)
+end
+
 -- A push that already started to roll may become a twisting push.
 function M.twisting(name, stroke, scale)
     return name == "Spell_Depulso" and features.measure(stroke, "wand", scale).roll >= PREFIX.twist

@@ -178,6 +178,9 @@ expect("twist and turn back", {{0.3,0,0,0,0,70}, {0.3,0,0,0,0,-70}}, "Transforma
 expect("draw back over the shoulder, then throw", {{0.3,-18,3,14,95}, {0.25,34,0,-14,-90}}, "Confringo")
 -- The hand slows down behind the shoulder, which is no pull, and the spell leaves with the wand.
 expect("draw far back, wait, then throw", {{0.5,-45,2,16,150}, rest(0.18), {0.25,62,0,-14,-150}}, "Confringo")
+-- A recorded windup, which brakes behind the shoulder before it turns.
+local windup = {{0.07,-3,0,2,5}, {0.07,-6,0,8,15}, {0.07,-9,0,11,23}, {0.07,-12,0,10,27}, {0.07,-14,0,6,27}, {0.07,-14,0,1,27}, {0.07,-10,0,-3,21}, {0.07,-1,0,-4,15}}
+expect("recorded windup, then throw", after(windup, {0.07,4,0,0,0}, {0.07,12,0,2,-20}, {0.07,20,0,0,-50}, {0.07,20,0,-6,-60}, {0.07,10,0,-10,-40}), "Confringo")
 expect("a throw casts as the tip comes forward", {{0.4,-30,2,14,120}, {0.25,55,0,-14,-130}}, "Confringo", {atOnce=true})
 expect("a throw from up high that ends low", {{0.4,-14,2,28,110}, {0.3,40,0,-34,-120}}, "Confringo")
 expect("draw back over the shoulder and stop", {{0.5,-45,2,16,150}, rest(0.9)}, "")
