@@ -10,6 +10,7 @@ import math
 import os
 from pathlib import Path
 import sys
+import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -216,7 +217,19 @@ def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(value, separators=(",", ":")), encoding="utf-8")
-    os.replace(temporary, path)
+    replace_when_free(temporary, path)
+
+
+def replace_when_free(source, target, patience=5.0):
+    """Windows refuses to replace a file while the page or a virus scanner reads it. A read is short, so wait for it."""
+    deadline = time.monotonic() + patience
+    while True:
+        try:
+            return os.replace(source, target)
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
 
 
 def read_json(path):

@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -193,6 +194,23 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertEqual(events[-1], {"stage": "error", "message": "RuntimeError: broken rule"})
             self.assertEqual(json.loads(index.read_text(encoding="utf-8"))["source"], "old")
+
+    def test_data_is_written_once_the_page_stops_reading_it(self):
+        with TemporaryDirectory() as folder, mock.patch.object(generate.time, "sleep"):
+            path, replace = Path(folder) / "levioso.json", os.replace
+            busy = [PermissionError(5, "Access is denied")] * 2
+            def replace_after_reads(source, target):
+                if busy:
+                    raise busy.pop()
+                replace(source, target)
+            with mock.patch.object(generate.os, "replace", side_effect=replace_after_reads):
+                generate.write_json(path, {"done": True})
+            self.assertEqual(generate.read_json(path), {"done": True})
+
+    def test_a_file_that_stays_locked_is_reported(self):
+        with mock.patch.object(generate.os, "replace", side_effect=PermissionError(5, "Access is denied")):
+            with self.assertRaises(PermissionError):
+                generate.replace_when_free("a.tmp", "a.json", patience=0)
 
 
 if __name__ == "__main__":

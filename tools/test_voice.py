@@ -1,4 +1,4 @@
-﻿"""Validate the packaged Vosk dictionary through the actual Windows DLL.
+"""Validate the packaged Vosk dictionary through the actual Windows DLL.
 
 Optional --samples accepts mono, PCM16 WAV files named for their spell IDs.
 The score measures these samples only, not microphone or headset accuracy.
