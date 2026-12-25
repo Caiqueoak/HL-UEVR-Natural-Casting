@@ -8,7 +8,7 @@ const DISTANCE = 1.25;
 const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?', equip: 'Feitiços: escolha um slot e depois o feitiço' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, mode, gestures, selected, guide, coach, equipment }) {
+export function layout({ page, activity, mode, gestures, selected, guide, coach, voice, equipment }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
@@ -29,7 +29,7 @@ export function layout({ page, activity, mode, gestures, selected, guide, coach,
     return items;
   }
   row(110, 84, [['activity:target', 'Treinar um feitiço', activity === 'target'], ['activity:game', 'Duelo', activity === 'game'], ['activity:free', 'Livre', activity === 'free'], ['activity:body', 'Varinha e poções', activity === 'body']]);
-  row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['coach', 'Instrutor', coach]]);
+  row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['coach', 'Instrutor', coach], ['voice', 'Voz', voice]]);
   row(306, 74, spells('select'), COLUMNS);
   row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity === 'game' ? [['page:equip', 'Feitiços equipados']] : []), ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);
   return items;

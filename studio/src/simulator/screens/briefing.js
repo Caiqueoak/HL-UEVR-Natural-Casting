@@ -18,11 +18,11 @@ export function assignment(activity, gesture, task) {
 }
 
 // The same task and result as on the page, in the form HeadsetView shows.
-export function headsetBoard({ activity, mode, assignment: { title, how, text }, review, warning }) {
+export function headsetBoard({ activity, mode, assignment: { title, how, text }, review, voice, warning }) {
   const { question, tries, hits, detail, asking } = review;
   const score = activity === 'target' && tries ? `  ·  ${hits} de ${tries}` : '';
   return {
-    heading: `${MODES[mode]}  ·  ${ACTIVITIES[activity]}${score}`, title,
+    heading: `${MODES[mode]}  ·  ${ACTIVITIES[activity]}${score}${voice ? '  ·  ouvindo' : ''}`, title,
     lines: [{ text: how, tone: 'hit', size: 30 }, { text }, ...(warning ? [{ text: warning, tone: 'bad' }] : detail.map(line => ({ ...line, size: 34 })))],
     question: question && `${asking}  ${question.asked ? 'A: sim   ·   B: era outro' : 'B: escolher'}`,
     help: HEADSET_HELP,

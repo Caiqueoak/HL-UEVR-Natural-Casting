@@ -2,7 +2,7 @@
 // reference motions change. Only one generator runs at a time.
 import { createReadStream, existsSync } from 'node:fs';
 import { basename, extname, relative, resolve } from 'node:path';
-import { createLiveSession } from './live-session.mjs';
+import { createRecognizerSession } from './recognizer-session.mjs';
 import { createRecordings } from './recordings.mjs';
 import { GENERATOR, runPython, STUDIO } from './python.mjs';
 
@@ -15,24 +15,28 @@ export function gestureData() {
     name: 'gesture-data',
     configureServer(server) {
       const generation = createGeneration(status => server.ws.send('studio:status', status));
-      const live = createLiveSession(), recordings = createRecordings();
+      const live = createRecognizerSession('live.py', 'studio:live'), voice = createRecognizerSession('listen.py', 'studio:voice');
+      const recordings = createRecordings();
       let timer;
 
       server.middlewares.use('/data', (request, response) => serveData(request, response));
       server.ws.on('studio:hello', (_, client) => client.send('studio:status', generation.status));
       server.ws.on('studio:selected', ({ id }) => generation.prefer(id));
       server.ws.on('studio:live-begin', (setup, client) => live.begin(setup, client));
-      server.ws.on('studio:live-frame', (frame, client) => live.frame(frame, client));
+      server.ws.on('studio:live-frame', (frame, client) => live.send({ frame }, client));
       server.ws.on('studio:live-end', (_, client) => live.end(client));
+      server.ws.on('studio:voice-begin', (_, client) => voice.begin({}, client));
+      server.ws.on('studio:voice-sound', (sound, client) => voice.send({ sound }, client));
+      server.ws.on('studio:voice-end', (_, client) => voice.end(client));
       server.ws.on('studio:record', record => recordings.add(record));
-      server.ws.on('connection', socket => socket.once('close', () => { if (!server.ws.clients.size) live.stop(); }));
+      server.ws.on('connection', socket => socket.once('close', () => { if (!server.ws.clients.size) { live.stop(); voice.stop(); } }));
       server.watcher.add([RULES, GENERATOR]);
       server.watcher.on('all', (_, file) => {
         if (!isDefinition(file)) return;
         clearTimeout(timer);
         timer = setTimeout(() => { generation.restart(); live.rulesChanged(); }, DEBOUNCE_MS);
       });
-      server.httpServer?.once('close', () => { clearTimeout(timer); generation.stop(); live.stop(); });
+      server.httpServer?.once('close', () => { clearTimeout(timer); generation.stop(); live.stop(); voice.stop(); });
       generation.restart();
     },
   };

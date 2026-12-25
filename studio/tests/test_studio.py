@@ -13,6 +13,7 @@ STUDIO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDIO / "generator"))
 import attempts
 import generate
+import listen
 import live
 import references
 
@@ -28,6 +29,16 @@ class StudioTest(unittest.TestCase):
     def setUpClass(cls):
         cls.recognizer = generate.Recognizer()
         cls.gestures = references.references(cls.recognizer.catalog)
+
+    @unittest.skipUnless(sys.platform == "win32", "The voice recognizer is a Windows library")
+    def test_the_microphone_session_answers_with_the_games_spell_names(self):
+        said = mock.Mock(hear=lambda sound: ["AvadaKedavra", "Accio"] if sound == b"word" else [])
+        lines = [json.dumps(line) for line in ({}, {"sound": "d29yZA=="}, {"sound": ""}, {})]
+        with mock.patch.object(listen.voice, "Vosk"), mock.patch.object(listen.voice, "Listener", return_value=said), \
+                mock.patch.object(sys, "stdin", lines):
+            _, events = quietly(listen.main)
+        self.assertEqual(events, [dict(ready=True), dict(spell="Spell_Avadakedavra"), dict(spell="Spell_Accio"), dict(ready=True)])
+        said.close.assert_called_once()
 
     def test_the_duel_starts_with_the_spells_that_can_be_equipped(self):
         sets = json.loads((STUDIO / "src/simulator/duel/equipped.json").read_text(encoding="utf-8"))

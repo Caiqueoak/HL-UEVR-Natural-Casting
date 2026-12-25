@@ -12,6 +12,7 @@ export function renderPagePanel(container, view, actions) {
     ...question(view.question, actions.answer),
     element('h3', 'Controlar com'), choice(SOURCES, view.source, actions.useSource),
     ...(view.source === 'mouse' ? [mouseStatus(view.mouseEngaged)] : questControls(view.quest, actions)),
+    ...voice(view.voice, actions.toggleVoice),
     ...(view.problem ? [element('p', view.problem, 'bad')] : []),
     element('h3', 'Tentativas'), attempts(view.history),
     element('p', 'Cada tentativa fica gravada só neste computador, em studio/recordings.', 'quiet'),
@@ -59,6 +60,11 @@ function questControls({ worn, facing, running, ready, status }, { setQuestOptio
     action(running ? 'Parar' : start, toggleQuest),
     element('p', status, ready ? 'good' : ''),
   ];
+}
+
+function voice({ on, status, failed }, onToggle) {
+  return [element('h3', 'Voz'), action(on ? 'Desligar o microfone' : 'Lançar com a voz', onToggle),
+    element('p', status || 'O som é ouvido só neste computador e não é gravado.', failed ? 'bad' : on ? 'good' : 'quiet')];
 }
 
 function option(text, checked, disabled, onChange) {

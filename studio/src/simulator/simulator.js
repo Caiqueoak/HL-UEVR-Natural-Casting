@@ -5,11 +5,13 @@ import * as connection from './connection.js';
 import { Duel } from './duel/duel.js';
 import EQUIPPED from './duel/equipped.json' with { type: 'json' };
 import { Body, TASKS } from './input/body.js';
+import { Microphone } from './input/microphone.js';
 import { MouseInput } from './input/mouse.js';
 import { seenFromHead } from './input/poses.js';
 import { QuestInput } from './input/quest.js';
 import { Review } from './review.js';
 import { Coach } from './room/coach.js';
+import { spellOf } from './room/effects.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
 import { ACTIVITIES, assignment, DONE, headsetBoard, questStatus } from './screens/briefing.js';
@@ -51,6 +53,7 @@ export class Simulator {
     this.quest = new QuestInput(this.view, {
       onFrame: (frame, dt) => this.advance(frame, dt), onChange: () => this.render(), onButton: name => this.press(name),
     });
+    this.voice = new Microphone({ onSpell: name => this.useVoice(name), onChange: () => this.render() });
     surface.addEventListener('click', () => { if (this.active && this.source === 'mouse' && !this.mouse.engaged) this.mouse.engage(); });
     addEventListener('keydown', event => { if (this.active && this.mouse.engaged && event.code === 'KeyY') this.review.confirm(); });
   }
@@ -78,6 +81,7 @@ export class Simulator {
     this.active = false;
     this.mouse.release();
     this.quest.stop();
+    this.voice.stop();
     this.menu.close();
     if (this.activity === 'game') this.setActivity('target');
     this.duel.stop();
@@ -238,6 +242,17 @@ export class Simulator {
     this.duel.cast(cast);
   }
 
+  // A spoken spell. It is not a movement, so it is neither recorded nor asked about.
+  useVoice(name) {
+    if (!this.active || this.menu.open) return;
+    if (this.body.stowed) { this.show('Saque a varinha primeiro', 'nothing'); return; }
+    const output = `spell:${name}`, title = spellTitle(spellOf(output));
+    this.review.remember({ text: `${title} (voz)`, className: output === this.gesture.expected ? 'good' : '' });
+    if (this.activity === 'game') this.duel.cast(output);
+    else { this.room.play(output); this.show(title, 'hit'); }
+    this.render();
+  }
+
   enterZones(inside, yaw) {
     for (const name of inside) if (!this.body.zones.includes(name)) this.pulse(name);
     this.body.zones = inside;
@@ -272,7 +287,7 @@ export class Simulator {
 
   drawMenu() {
     this.menu.show({
-      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.gesture.id, guide: this.guide, coach: this.coachShown,
+      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.gesture.id, guide: this.guide, coach: this.coachShown, voice: this.voice.on,
       gestures: this.own.map(({ id, title }) => ({ id, title })),
       equipment: { sets: this.duel.game.sets, activeSet: this.duel.game.activeSet, slot: this.slot, spells: EQUIPPED.flat().map(id => ({ id, title: spellTitle(id) })) },
     }, this.seenHead);
@@ -291,6 +306,7 @@ export class Simulator {
       equip: () => { this.duel.game.equip(...this.slot, value || null); this.slot = undefined; this.changeEquipment(); },
       guide: () => { this.guide = !this.guide; this.showGuide(); this.drawMenu(); },
       coach: () => { this.coachShown = !this.coachShown; this.drawMenu(); },
+      voice: () => { this.voice.toggle(); this.closeMenu(); },
       centre: () => { this.quest.centre(); this.closeMenu(); },
       cancel: () => { this.review.question = undefined; this.closeMenu(); },
       leave: () => { this.menu.close(); this.quest.stop(); },
@@ -347,26 +363,28 @@ export class Simulator {
   }
 
   renderPage() {
-    const { quest, review } = this, { question } = review;
+    const { quest, voice, review } = this, { question } = review;
     renderPagePanel(this.panel, {
       activities: ACTIVITIES, activity: this.activity, assignment: assignment(this.activity, this.gesture, this.task), detail: review.detail,
       question: question && { text: review.asking, expected: question.asked, others: this.own.filter(({ id }) => id !== question.asked) },
       source: this.source, mouseEngaged: this.mouse.engaged, problem: this.problem, history: review.history,
       quest: { worn: quest.worn, facing: quest.facing, running: quest.running, ready: quest.ready && quest.tracked, status: questStatus(quest) },
+      voice: { on: voice.on, status: voice.status, failed: voice.failed },
     }, {
       setActivity: name => this.setActivity(name),
       answer: id => review.answer(id),
       useSource: name => this.use(name),
       setQuestOption: (name, value) => { quest[name] = value; this.render(); },
       toggleQuest: () => quest.running ? quest.stop() : this.startQuest(),
+      toggleVoice: () => voice.toggle(),
     });
   }
 
   renderHeadset() {
     if (!this.immersed) { this.view.board.mesh.visible = false; return; }
     this.view.show(headsetBoard({
-      activity: this.activity, mode: this.gesture.mode, assignment: assignment(this.activity, this.gesture, this.task), review: this.review,
-      warning: this.problem || (this.quest.tracked === false && 'O headset não vê os dois controles.'),
+      activity: this.activity, mode: this.gesture.mode, assignment: assignment(this.activity, this.gesture, this.task), review: this.review, voice: this.voice.on,
+      warning: this.problem || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'O headset não vê os dois controles.'),
     }));
   }
 }
