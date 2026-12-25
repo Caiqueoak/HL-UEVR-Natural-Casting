@@ -149,32 +149,34 @@ After changing a gesture, its reference motion or the drawing code, run `npm run
 
 ### Simulator
 
-Choose **Simulator**. The spell the mod would cast acts on the target and its name appears above it. When it is not the chosen one, the panel says what the hand did and what the spell needs. There are five activities: train one spell, the streak, a duel, free play, and the wand and potions on the body.
+Choose **Simulator**. The spell the mod would cast acts on the target and its name appears above it. There are three activities: free play (**Livre**), the full sequence (**Sequência completa**) and the debug sequence (**Sequência debug**).
 
-After each attempt the panel asks which spell you wanted. Answer when you can: only answered attempts are used to judge the rules, and one without an answer stays unconfirmed. Attempts stay on this computer in `studio/recordings/`; delete the folder to forget them. `python studio/generator/attempts.py` shows how the current rules read them.
+In free play the panel asks after each attempt which spell you wanted. Answer when you can: only answered attempts are used to judge the rules, and one without an answer stays unconfirmed. Attempts stay on this computer in `studio/recordings/`; delete the folder to forget them. `python studio/generator/attempts.py` shows how the current rules read them.
 
 - **Mouse and keyboard:** click the scene. The controls are listed in the panel.
 - **Quest controllers, headset not worn:** connect Virtual Desktop, open the Studio in Chrome and clear **Estou com o headset na cabeça**. Cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you: its cameras track the controllers. Press **Ligar os controles**. **O headset está de frente para mim (invertido)** takes your direction as the opposite of the headset's, so left, right, forward and back are yours. Hold both hands in front of your chest and press A or X to centre; hold the wand controller at your brow and press B or Y for the exact head height, which Lumos, Ancient Magic and Protego need. Without that option, hold the wand controller at your brow pointing straight ahead and press any face button. Centre again if you move.
-- **Quest controllers, headset worn (default):** connect Virtual Desktop, open the Studio in Chrome, choose **Controles do Quest** and press **Entrar no VR**. B or Y opens the menu; point the wand and pull its trigger. The room places itself in front of you once your head has been still for half a second; the menu can centre it again. It also hides the paths or the instructor and leaves VR. A or X answers "yes, that one"; B or Y after an attempt opens the list to choose another. A stick to the side changes the spell. A grip at the free hip opens the menu too, as in the game.
+- **Quest controllers, headset worn (default):** connect Virtual Desktop, open the Studio in Chrome, choose **Controles do Quest** and press **Entrar no VR**. B or Y opens the menu; point the wand and pull its trigger. The room places itself in front of you once your head has been still for half a second; the menu can centre it again. It also hides the paths and leaves VR. A or X answers "yes, that one"; B or Y after an attempt opens the list to choose another. A stick to the side changes the spell.
 
-- **Streak (Sequência):** the simulator asks for every spell of the mode, 5 times in a row unless you choose another number, and shows its path and an instructor doing it. A wrong or missing spell starts that spell over; lost tracking, a trigger without a movement and the hand coming back do not count. If a movement gave nothing and the count did not move, press A or X (**Fiz e nada saiu** on the page), or Y with the mouse: movements without buttons leave no other trace. A stick skips a spell. Afterwards, `python studio/generator/attempts.py` lists for each spell how often it came out, what came out instead and what the current rules would give.
-- **Duel:** an enemy warns with a red ring and attacks; Protego blocks. Only the spells in the four sets can be cast. A tap of the free trigger opens the items and a grip takes one; drink a potion at the mouth or let a plant go. A grip at the free hip opens the spells to equip.
+- **Full sequence (Sequência completa):** the simulator asks for every spell and command of the mode, 5 times in a row unless you choose another number, and shows its path. A wrong or missing spell starts that spell over; lost tracking, a trigger without a movement and the hand coming back do not count. If a movement gave nothing and the count did not move, press A or X (**Fiz e nada saiu** on the page), or Y with the mouse: movements without buttons leave no other trace. A stick skips a spell. After everything is done, **Aprovar esta versão** makes this version the one later changes are compared with.
+- **Debug sequence (Sequência debug):** the same, only for what changed since the approved version, what may be mistaken for it and what the next change needs recorded. Each item says why it is there. `python studio/generator/selection.py` chooses again; the Studio does it by itself after a change.
+- Afterwards, `python studio/generator/attempts.py` lists for each spell how often it came out, what came out instead and what the current rules would give.
 - **Voice (Windows):** press **Lançar com a voz**, or **Voz** in the headset's menu, and allow the microphone. The browser asks once. Say the spell in Portuguese or English. The sound goes only to the server on this computer.
 
-The simulator does not run the game. In training and free play all spells compete, which is harder than in the game; the duel uses the equipped ones, with approximate cooldowns. Reading the controllers, the body and the duel were tested with a simulated WebXR device, and the voice with synthetic speech, not with a headset or a person.
+The simulator does not run the game. All spells compete, which is harder than in the game; [architecture](architecture.md#studio) lists the other differences. Reading the controllers and the body was tested with a simulated WebXR device, and the voice with synthetic speech, not with a headset or a person.
 
 ## Continuous Natural Spellcasting acceptance (pending)
 
 Software tests use synthetic motion. They do not establish comfort, real tracking noise or in-game response. In a safe area with diagnostics enabled:
 
 1. **Axes.** Hold each controller level with the palm facing inward, then palm up. Sweep sideways with the palm up (Incendio) and with the palm inward (Diffindo) with each hand. A swap means the palm sign is wrong. The Studio simulator can check this first.
-2. **Chains.** With RT held, cast Diffindo then Depulso, Levioso then Depulso, and Revelio then Diffindo without pausing.
-3. **Returns.** Push and bring the hand back at once: only Depulso. Push, wait half a second and pull: Depulso, then Accio.
+2. **One spell per press.** Cast Diffindo, keep RT held and push: only Diffindo. Release, press again and push: Depulso.
+3. **Returns.** Push and bring the hand back with RT held, at once and after a second: only Depulso.
 4. **Tempo.** Cast Depulso, Flipendo and Reparo quickly, normally and very slowly.
-5. **Prefixes.** Compare Descendo with Flipendo, a palm-up sideways slash with Wingardium Leviosa, and Depulso with Transformation. Note any delay that feels wrong.
-6. **Unwanted casts.** Hold RT while aiming, walking and turning for two minutes. Record every cast.
-7. **After release.** Finish Arresto Momentum or Cancel, release RT and lower the wand quickly. This can cast Basic Cast; report whether it bothers you.
-8. **Arms.** Repeat a few gestures with the other wand hand, seated and standing.
+5. **Prefixes.** Compare Descendo with Flipendo, Accio with Confringo and Arresto Momentum, and Depulso with Transformation. Note any delay that feels wrong.
+6. **Taking hold.** Press RT and the wand's grip and lift: only Wingardium Leviosa, and the game's right shoulder button does nothing.
+7. **Unwanted casts.** Hold RT while aiming, walking and turning for two minutes. Record every cast.
+8. **After release.** Finish Arresto Momentum or Cancel, release RT and lower the wand quickly. This can cast Basic Cast; report whether it bothers you.
+9. **Arms.** Repeat a few gestures with the other wand hand, seated and standing.
 
 ## All-in-One movements
 

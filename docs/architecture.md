@@ -25,7 +25,7 @@ Native spell delivery preserves the game's target destination when the player ha
 
 ## Basic Cast exclusivity (alpha.22)
 
-Both natural modes share one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, requires a visible wand below eye level, and rearms after upward wrist recovery. The wrist must turn at 400 degrees per second or more: in 40 basic attacks that the user recorded in the headset, the 22 flicks peaked at 600 or more and the 18 that came from lowering the hand at 334 or less. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.
+Natural Spellcasting has one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, works at any height, and rearms after upward wrist recovery. The fastest moment of the wrist must reach 700 degrees per second for 0.03 s: over the user's recordings this keeps 36 wanted attacks instead of 31 and leaves 4 unwanted ones instead of 10. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.
 
 
 ## Controls and body zones
@@ -66,7 +66,7 @@ RT with a face button always casts the game's own slot. `casting/session.lua` re
 | `mod/` | The profile as the game loads it. The names in the ZIP are relative to it. |
 | `mod/scripts/natural_casting/` | Everything of ours inside the game. HL_UEVR's own modules stay in `libs/` and `helpers/`. |
 | `studio/src/scene`, `movement`, `page` | The 3D figure; what is drawn about a movement; the page around it. |
-| `studio/src/simulator` | The training room: `input` (mouse, headset, body), `room` (what is around the player) and `screens` (menu, boards and their words), `duel` (the enemy, slots and items). `simulator.js` coordinates them and `review.js` keeps what each movement did and meant. |
+| `studio/src/simulator` | The training room: `input` (mouse, headset, body), `room` (what is around the player) and `screens` (menu, boards and their words). `simulator.js` coordinates them and `review.js` keeps what each movement did and meant. |
 | `studio/generator`, `studio/server` | The reference movements played through the mod's rules, and the development server. |
 | `tools/` | Programs for the player. The distributed standalone launchers download `tools/*.py` and the collector from `main`, so their names and place must stay, and they may only import each other. |
 | `tools/release/`, `tools/guide/` | Programs for us: the ZIP, and the guide's pages. |
@@ -107,7 +107,10 @@ Inside `natural_casting/`, `gestures/` recognizes movements and knows nothing ab
 - the hand rests; "rest" is relative to the stroke's own peak speed, so tempo does not choose the spell;
 - a sharp turn in the path;
 - a closed, round loop;
-- the hand stops while the wrist keeps turning, or the wrist cocks and snaps back.
+- the hand stops while the wrist keeps turning, or the wrist cocks and snaps back;
+- RT is released.
+
+One press of RT casts one spell. The first spell found spends the press, so what the hand does afterwards, such as coming back, casts nothing until RT is pressed again. A movement without a spell does not spend it.
 
 **Likeness.** `gestures/spells/classifier.lua` gives each spell the player may mean a likeness from 0 to 1, and the closest wins; there are no exact shapes to draw. `game/equipped_spells.lua` reads the four sets from the game's `QuickActionManager` once a second. Spells outside the sets are not considered, and the selected set gets a small advantage. When the answer looks incomplete, every spell stays possible.
 
@@ -118,10 +121,9 @@ The longest movement that forms a gesture wins. Next to other motion, a straight
 | Finished movement | Waits for | While |
 | --- | --- | --- |
 | Down | Flipendo | the hand turns up |
-| Sideways | Wingardium Leviosa | the hand turns up |
 | Lift | Bombarda | the hand turns forward and down |
-| Hand drawn back, tip raised | Confringo | the hand turns forward |
-| Lift that ends with the tip up | Arresto Momentum | the hand rests |
+| Hand drawn back | Confringo | the hand turns forward |
+| Lift or pull that ends with the tip up | Arresto Momentum | the hand rests |
 | Lift, palm up (room) | Conjuration | the hand turns forward |
 | Sideways, palm forward (room) | Evanesco | the hand turns down |
 | Push that started to twist | Transformation | the wrist still turns |
@@ -131,9 +133,9 @@ Only equipped spells are waited for.
 
 **Curses.** `gestures/actions.lua` compares where each gripped hand was during the last second. Distance and direction decide, not speed or synchrony. Imperio waits until the wand hand stops, because drawing back may be the start of a thrust.
 
-**Duplicates.** Each part of the path belongs to at most one cast. There is no general cooldown between named spells. Moving straight back over the last gesture within 0.5 s is its return, not a new spell. To cast Accio after Depulso, wait half a second or pull past the starting point.
+**Taking hold.** The wand's grip pressed while RT is held means that the wand takes hold of something, so only Wingardium Leviosa is read. That grip belongs to the movement until the hand opens. Without RT, the wand's grip belongs to the movements anywhere in front of the body, or above the head; the waist, the ear, items, ladders and wheels have a higher priority, and a wand that hangs down leaves the grip to the game.
 
-**Limits.** Moving the hand to a new starting position is itself a movement: with RT held, lowering the hand and then lifting it is Flipendo. Start the next gesture where the last one ended, or release RT to reposition.
+**Limits.** Moving the hand to its starting position with RT held is itself a movement and may spend the press. Go there first, then press RT.
 
 ## Studio
 
@@ -143,13 +145,20 @@ UEVR uses x forward, y right, z up; Three.js uses x right, y up, -z forward. The
 
 The **simulator** sends live poses to the same adapter. `src/simulator/input/` reads the mouse or, through WebXR, the real controllers; `server/recognizer-session.mjs` passes each frame to `generator/live.py`, which keeps one adapter session and reports every cast and rejected stroke. As UEVR does for attached components, it takes the position from the grip pose and the orientation from the aim pose. The head is the headset, or a fixed point set by holding the wand controller at the brow. While the headset is worn, `simulator/screens/headset.js` draws the same scene in it with a renderer of its own. The scene is moved so that the mannequin's head is where the player's was when they last centred it; the recognizer still receives the live head. `layers.js` keeps the mannequin's head on the page, because the player's eyes are inside it, and the boards in the headset. The body stands under the player's head and turns with the yaw that `gestures/body_zones.lua` reports; it is solid in the headset and see-through on the page. The selected gesture supplies the mode and context; free play has no context. A headset that stands in front of the player gives the player's direction as the opposite of its own, and the hands or the brow give the place of the head.
 
-The room is a game around that session. `room.js` holds one target and plays the effect of whatever the adapter cast; `effects.js` describes each effect as a function of time, on the original shapes of `props.js`. `menu.js` is operated by pointing the wand, and casting is off while it is open. `coach.js` repeats the reference motion beside the player. `body.js` follows the wand, the book and the potions with the zones that `gestures/body_zones.lua` reports; the mouth distance is the simulation's own. The words come from `studio/controls.json`.
+The room is a game around that session. `room.js` holds one target and plays the effect of whatever the adapter cast; `effects.js` describes each effect as a function of time, on the original shapes of `props.js`. `menu.js` is operated by pointing the wand, and casting is off while it is open. The words come from `studio/controls.json`.
 
-The **duel** in `simulator/duel/` is a stand-in for the game around the same casts. `game.js` holds the rules without drawing: health, ancient magic, cooldowns, the four sets, potions, plants and the enemy's attacks. Its numbers are approximate and are not read from the game. The equipped spells go to the adapter as its context, so only they compete, as in the game.
+**The same rules as the game.** `generator/world.lua` loads the mod's own grips, body zones, holster and head buttons around the casting session, and reports each button that reaches the game. An attempt is right only when it gives exactly what was asked for. These parts differ from the game:
+
+- The game itself is missing: every spell competes, a cast is always accepted, and Protego always blocks.
+- The potion wheel is a stand-in that only takes an item at the chest and drinks it at the mouth.
+- The wheels, sets, jumping and turning, ladders, mounts, boats and picking things up are not asked for.
+- A grip of the right hand at the right ear makes the hands anew and also reaches the game as RB. That is what HL_UEVR does.
 
 **Voice in the simulator.** `input/microphone.js` sends 40 ms pieces of plain sound to the development server, and `recognizer-session.mjs` passes them to `generator/listen.py`. That script loads the mod's own library, model, words and commit rule through `voice.py` and names the spell with `casting/spoken_words.lua`, as `main.lua` does. The sound stays on the computer and is not stored. A spoken spell is not an attempt, so it is neither recorded nor asked about. The library runs on Windows only.
 
-**Streak.** `streak.js` counts one spell at a time and decides which attempts are failures. The recording of each one carries `streak`: the run, the number asked, the count and the verdict (`hit`, `done`, `miss` or `ignored`). The spell asked for is in `selected`; it does not become a confirmed meaning.
+**Sequences.** `streak.js` counts one spell or command at a time and decides which attempts are failures. The recording of each one carries `streak`: the run, the number asked, the count and the verdict (`hit`, `done`, `miss` or `ignored`), and `movement`, the version of the movement it was made for. The spell asked for is in `selected`; it does not become a confirmed meaning.
+
+**Debug sequence.** `generator/selection.py` compares the current version with the one the player approved, in `studio/recordings/approved.json`. It chooses a gesture when its movement or limits changed, or when at least two recordings give another result now; then what those recordings mistake for it, and the commands that use the same button. `studio/wanted-logs.json` adds what the next changes need recorded. Every entry carries its reasons, which the simulator shows. A recording made for a movement that is no longer taught is left out. After the full sequence the player can approve the version, and later changes are compared with it.
 
 **Centring.** `input/centring.js` lets the room follow the head after entering VR, after the headset is worn again and after its own recentring, until the head rests for half a second or three seconds have passed. A head exactly at the origin is not a pose: Virtual Desktop reports it before the first real one.
 

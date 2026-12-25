@@ -6,13 +6,15 @@ Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → 
 
 Hold RT at chest height and make a movement that resembles what the spell does. The movement does not need a precise path, size or speed: it is compared with the spells in your four sets, and the closest one is cast. Between two likely spells, the one in the selected set wins. If the game does not say which spells are equipped, every spell is considered.
 
-Keep RT held to cast more. Moving straight back within half a second counts as returning the hand, so pause before casting Accio after Depulso. See [the capture rules](architecture.md#continuous-natural-spellcasting). Basic Cast is a downward wrist flick without buttons while the wand is visible. Raise the wand above your head, then press RT for Lumos. Flick upwards near eye level with RT held to cancel a continuous spell. The game's spell menu plays the movement of each spell.
+One press of RT casts one spell: release it and press again for the next one, so the hand can come back freely. Releasing RT also finishes a movement. See [the capture rules](architecture.md#continuous-natural-spellcasting). Basic Cast is a downward wrist flick without buttons, at any height. The game's spell menu plays the movement of each spell.
 
 | Spell | Movement |
 | --- | --- |
 | Accio / Depulso | Pull toward you / push away |
 | Levioso / Descendo | Lift / strike down |
-| Wingardium Leviosa | Swish to the side, then lift |
+| Wingardium Leviosa | Take hold with RT and the wand's grip, then lift |
+| Lumos | Hold the wand upright and turn the wrist, as if lighting a lamp |
+| End Lumos, Accio or Wingardium Leviosa | Shake the wrist with RT held |
 | Flipendo | Hook from below: drop the hand, then swing it up |
 | Diffindo | Cut across, sideways or on a downward diagonal |
 | Expelliarmus | Slap outward and up |
@@ -20,7 +22,7 @@ Keep RT held to cast more. Moving straight back within half a second counts as r
 | Glacius | Push forward with the wand upright, like a wall of ice |
 | Confringo | Throw over the shoulder, or snap the wrist forward from an upright wand |
 | Bombarda | Raise the wand high, then slam it forward |
-| Arresto Momentum | Raise the wand and stop |
+| Arresto Momentum | Raise the wand and stop, or draw it back upright and stop |
 | Transformation | Turn the wrist over |
 | Reparo | Vertical circle |
 | Disillusionment | Touch your own head with the wand |

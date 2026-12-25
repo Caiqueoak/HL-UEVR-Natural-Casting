@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Basic Cast in Natural Spellcasting needs a real flick of the wrist. Lowering the hand no longer attacks.
+- Natural Spellcasting casts one spell for each press of RT, and releasing RT finishes the movement. The hand coming back no longer casts.
+- Wingardium Leviosa takes hold with RT and the wand's grip, then lifts. Lumos turns the wrist of an upright wand, like lighting a lamp. Shaking the wrist with RT held ends Lumos, Accio or Wingardium Leviosa. Arresto Momentum also accepts a wand drawn back upright.
+- The wand's grip works close to the body for the curses, Ancient Magic and the throw. Before, the game got it as its own button.
+- Basic Cast in Natural Spellcasting needs a real flick of the wrist, at any height. Lowering the hand no longer attacks.
 - Basic Cast in Natural Spellcasting and by voice, and the curses in All-in-One, no longer stop the character. An option, off by default, does the same for All-in-One slots.
 - Voice casting understands a Brazilian accent and answers sooner. Every official word still works.
 - All-in-One (Slots) recognizes the movements of the original 2.1 mod: the same speeds, directions, hand poses and pauses, read from the same controller pose.
@@ -10,12 +13,11 @@
 - The in-game guide plays every movement, with its path, direction, start and end, drawn from the same reference motions that are tested against the rules.
 - The game's spell menu plays the movement of the spell under the cursor instead of its glyph, except in Glyph mode.
 - Shops, wand and appearance choices, the lesson that teaches a spell and lockpicking keep the game's own controls.
-- Natural Spellcasting recognizes what a movement resembles instead of an exact shape, among the equipped spells only. Several movements now resemble their effect: Glacius pushes a wall, Wingardium glides and lifts, Flipendo hooks from below, Confringo throws over the shoulder. No named spell or curse needs speed, and Avada Kedavra accepts both hands together or in turn.
+- Natural Spellcasting recognizes what a movement resembles instead of an exact shape, among the equipped spells only. Several movements now resemble their effect: Glacius pushes a wall, Flipendo hooks from below, Confringo throws over the shoulder. No named spell or curse needs speed, and Avada Kedavra accepts both hands together or in turn.
 - The wand is taken from the waist, the spell menu from the other hip and potions from the chest, each inside a zone that follows the body, gives a pulse and can be calibrated. A grip elsewhere takes nothing, and a drawn wand shows at once.
 - RT with a face button and the directional pad on the thumbrest repeat gestures, so both are options and off by default.
-- Studio: the simulator is a training room for the headset with a menu, an instructor, targets that react to each spell, and practice for the wand and potions. It records attempts on the player's computer and asks what was meant.
-- Studio: a duel in the simulator with an enemy, spell sets, an item wheel and potions. The player has a body, also seen from inside the headset, and can cast with the voice through the mod's own recognizer.
-- Studio: a streak asks for every spell several times in a row, shows the movement and records what came out instead. The room centres itself on entering VR.
+- Studio: the simulator is a training room for the headset with a menu and targets that react to each spell. It runs the mod's own grips, body zones and buttons, records attempts on the player's computer and can hear spells through the mod's own recognizer. The player has a body, also seen from inside the headset, and the room centres itself on entering VR.
+- Studio: free play, a full sequence that asks for every spell and command several times in a row, and a debug sequence that asks only for what changed since the version the player approved and says why.
 - The guide has eight pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
 
 ## 0.1.0-alpha.23
