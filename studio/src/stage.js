@@ -37,7 +37,7 @@ export class Stage {
     key.position.set(1.5, 3, -2.5);
     const rim = new THREE.DirectionalLight(0x9fc0ff, 0.9);
     rim.position.set(-2, 1.5, 2);
-    const grid = new THREE.GridHelper(4, 20, 0x3b4656, 0x232b36);
+    const grid = this.grid = new THREE.GridHelper(4, 20, 0x3b4656, 0x232b36);
     this.scene.add(key, rim, grid);
   }
 

@@ -2,16 +2,18 @@
 import * as THREE from 'three';
 import { Hand } from './hand.js';
 import { COLORS } from './colors.js';
+import { movementFrames } from './motion-path.js';
 import { directionToScene, palmNormal, toScene } from './space.js';
 
-const ENDS = [['start', 'Start', COLORS.start], ['end', 'End', COLORS.end]];
+const ENDS = [['start', COLORS.start], ['end', COLORS.end]];
 
 export class EndPoses {
-  constructor(scene) {
-    this.ghosts = ENDS.flatMap(([end, text, color]) => ['right', 'left'].map(side => {
+  constructor(scene, { texts = { start: 'Start', end: 'End' }, labelScale = 1 } = {}) {
+    this.ghosts = ENDS.flatMap(([end, color]) => ['right', 'left'].map(side => {
       const hand = new Hand(scene, side === 'right');
       hand.makeGhost(color);
-      const label = textSprite(text, color);
+      const label = textSprite(texts[end], color);
+      label.scale.multiplyScalar(labelScale);
       scene.add(label);
       return { end, side, hand, label };
     }));
@@ -19,15 +21,19 @@ export class EndPoses {
 
   // Only hands that take part in the movement get a start and an end.
   rebuild(gesture, clip, rightHanded) {
-    const during = clip.frames.filter(frame => frame.time >= gesture.span[0] - 0.001 && frame.time <= gesture.span[1] + 0.001);
+    const during = movementFrames(gesture, clip);
     this.frames = { start: during[0], end: during.at(-1) };
     for (const ghost of this.ghosts) {
       const role = (ghost.side === 'right') === rightHanded ? 'wand' : 'off';
       const controller = this.frames[ghost.end][role];
       ghost.moves = during.some(frame => differs(frame[role], during[0][role]));
+      ghost.hand.wand.group.visible = role === 'wand';
       ghost.hand.setPose(toScene(controller.location), directionToScene(controller.direction), palmNormal(controller, ghost.side === 'right'));
-      const offset = ghost.end === 'start' ? 0.10 : 0.13; // apart when both ends share a place
-      ghost.label.position.copy(toScene(controller.location)).add(new THREE.Vector3(0, offset, 0));
+      const [start, end] = ['start', 'end'].map(name => toScene(this.frames[name][role].location));
+      const together = ghost.end === 'end' && start.distanceTo(end) < 0.12;
+      ghost.label.position.copy(ghost.end === 'end' ? end : start);
+      ghost.label.position.y += 0.1;
+      ghost.label.center.y = together ? -0.35 : 0.5; // one above the other from any side
     }
     this.showAt(undefined);
   }
@@ -62,6 +68,7 @@ function textSprite(text, color) {
   context.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
   context.fillText(text, 128, 48);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
+  sprite.renderOrder = 11;
   sprite.scale.set(0.107, 0.04, 1);
   return sprite;
 }

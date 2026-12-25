@@ -6,6 +6,7 @@ import { renderLibrary } from './library.js';
 import { available as canSimulate } from './live/connection.js';
 import { Simulator } from './live/simulator.js';
 import { Trail } from './live/trail.js';
+import { guideView } from './guide-view.js';
 import { Mannequin } from './mannequin.js';
 import { Overlays } from './overlays.js';
 import { Player } from './player.js';
@@ -15,11 +16,12 @@ import { Stage } from './stage.js';
 const $ = id => document.getElementById(id);
 const stage = new Stage($('viewport'));
 const mannequin = new Mannequin(stage.scene);
+mannequin.makeBodyTranslucent();
 const overlays = new Overlays(stage.scene);
 const endPoses = new EndPoses(stage.scene);
 const trail = new Trail(stage.scene);
 const player = new Player();
-const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, shownFrame: -1 };
+const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, view: 'guide', shownFrame: -1 };
 
 let headsetFrames = 0;
 const simulator = new Simulator({
@@ -78,6 +80,7 @@ function showGesture(keepTime) {
   $('timeline').max = clip.frames.length - 1;
   overlays.rebuild(gesture, clip, rightHanded);
   endPoses.rebuild(gesture, clip, rightHanded);
+  if (state.view === 'guide') setView('guide');
   if (simulator.active) simulator.begin(gesture, state.index.gestures, rightHanded);
   else renderDetails($('details'), gesture, rightHanded, overlays, showLayer);
   renderLibrary($('gestures'), state.index.gestures.filter(g => g.mode === gesture.mode), gesture.id, select);
@@ -110,7 +113,12 @@ function showLayer(name, visible) {
 
 // The player's own view leaves out the head and torso, which would hide the hands.
 function setView(name) {
-  stage.view(name);
+  state.view = name;
+  if (name === 'guide') {
+    const { gesture, rightHanded } = state;
+    const { target, offset } = guideView(gesture, gesture.clips[rightHanded ? 'right' : 'left'], rightHanded, stage.camera);
+    stage.look(target, offset);
+  } else stage.view(name);
   mannequin.body.visible = name !== 'player';
 }
 
@@ -122,11 +130,12 @@ function simulate(active) {
   stage.controls.enabled = !active;
   document.body.classList.toggle('simulating', active);
   for (const button of $('activity').children) button.setAttribute('aria-pressed', String((button.dataset.activity === 'simulator') === active));
-  setView(active ? 'player' : 'orbit');
+  setView(active ? 'player' : 'guide');
   if (!active) showGesture(true);
 }
 
 function connectControls() {
+  stage.controls.addEventListener('start', () => { state.view = undefined; });
   $('activity').hidden = !canSimulate;
   $('activity').onclick = ({ target }) => { if (target.dataset.activity) simulate(target.dataset.activity === 'simulator'); };
   $('play').onclick = () => player.toggle();
@@ -148,6 +157,7 @@ function connectControls() {
 
 function inspect(hand) {
   state.inspected = hand;
+  state.view = undefined;
   mannequin.body.visible = true;
   const position = toScene(state.pose[hand].location);
   const outward = position.x > 0 ? 1 : -1;

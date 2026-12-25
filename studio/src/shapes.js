@@ -14,6 +14,20 @@ export function ellipsoid(parent, surface, [x, y, z], position = [0, 0, 0]) {
   return mesh;
 }
 
+// Makes meshes translucent. Filling the depth first keeps overlapping parts from
+// showing through each other.
+export function translucent(meshes, surfaceOf, order = 1) {
+  const depth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false });
+  for (const mesh of meshes) {
+    const mask = new THREE.Mesh(mesh.geometry, depth);
+    mask.layers.mask = mesh.layers.mask;
+    mask.renderOrder = order;
+    mesh.renderOrder = order + 1;
+    mesh.material = surfaceOf(mesh);
+    mesh.add(mask);
+  }
+}
+
 // A limb with rounded ends whose radius tapers from start to end.
 export function limb(parent, surface, startRadius, endRadius) {
   const group = new THREE.Group();

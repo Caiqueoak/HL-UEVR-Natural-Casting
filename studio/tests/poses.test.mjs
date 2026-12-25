@@ -102,3 +102,17 @@ test('a worn headset works at once and is operated with sticks and face buttons'
   frame({ buttons: [5], seconds: 0.6 });
   assert.equal(ended, 1);
 });
+
+test('a headset in front of the player needs no button and can be centred', () => {
+  const frames = [];
+  const input = new QuestInput({}, { onFrame: frame => frames.push(frame), onChange() {}, onStick() {} });
+  Object.assign(input, { worn: false, facing: true, rightHanded: true, held: { lower: true, upper: true }, stickPushed: true, session: {} });
+  const frame = questFrames(input);
+  frame(); frame();
+  near(frames.at(-1).head.direction, [-1, 0, 0]); // the headset looks along +x
+  near(frames.at(-1).head.location, [70, 0, 168]);
+  frame({ buttons: [5] });
+  near(frames.at(-1).head.location, [48, 20, 130]); // the wand controller is at the brow
+  frame(); frame({ buttons: [4] });
+  near(frames.at(-1).head.location, [70, 0, 168]);
+});

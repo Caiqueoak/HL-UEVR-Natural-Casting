@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Hand } from './hand.js';
 import { SPECTATOR_ONLY } from './layers.js';
 import { palmNormal, toScene, directionToScene } from './space.js';
-import { ellipsoid, limb, material } from './shapes.js';
+import { ellipsoid, limb, material, translucent } from './shapes.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UPPER_ARM = 0.30, FOREARM = 0.265;
@@ -20,6 +20,15 @@ export class Mannequin {
     // Players in the headset have a body of their own; only the hands are drawn there.
     const parts = Object.values(this.arms).flatMap(({ upper, lower, cuff }) => [upper.group, lower.group, cuff.group]);
     for (const part of [this.body, ...parts]) part.traverse(mesh => mesh.layers.set(SPECTATOR_ONLY));
+  }
+
+  // Seen from behind, a solid body would hide the hands in front of it.
+  makeBodyTranslucent() {
+    const meshes = [];
+    for (const part of [this.body, ...Object.values(this.arms).flatMap(arm => [arm.upper.group, arm.lower.group])]) {
+      part.traverse(object => { if (object.isMesh) meshes.push(object); });
+    }
+    translucent(meshes, mesh => Object.assign(mesh.material.clone(), { transparent: true, opacity: 0.32 }));
   }
 
   buildHead(skin) {
@@ -76,7 +85,10 @@ export class Mannequin {
   update(frame, head, rightHanded) {
     this.head.position.copy(toScene(head));
     const hands = rightHanded ? { right: frame.wand, left: frame.off } : { right: frame.off, left: frame.wand };
-    for (const [name, controller] of Object.entries(hands)) this.updateArm(this.arms[name], controller, name === 'right');
+    for (const [name, controller] of Object.entries(hands)) {
+      this.updateArm(this.arms[name], controller, name === 'right');
+      this.arms[name].hand.wand.group.visible = controller === frame.wand;
+    }
   }
 
   updateArm(arm, controller, isRight) {

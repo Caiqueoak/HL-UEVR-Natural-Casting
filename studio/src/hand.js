@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { arrow } from './arrow.js';
 import { COLORS } from './colors.js';
-import { ellipsoid, limb, material } from './shapes.js';
+import { WAND_LENGTH } from './space.js';
+import { ellipsoid, limb, material, translucent } from './shapes.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const SKIN = 0xd3a688, NAIL = 0xe9c9b6, SHELL = 0xeceff3, DARK = 0x23272f, ACTIVE = 0xffb020;
@@ -19,6 +20,9 @@ export class Hand {
     this.buildPalm();
     this.fingers = [0, 1, 2, 3].map(i => this.buildFinger(i));
     this.thumb = this.buildThumb();
+    this.wand = limb(this.root, material(0xc79a5b), 0.0055, 0.0025);
+    this.wand.between(v(0, 0.06, 0), v(0, WAND_LENGTH, 0));
+    this.wand.group.visible = false;
     this.palmArrow = arrow(0.15, COLORS.palm);
     this.root.add(this.palmArrow);
     this.wrist = v(-0.022, -0.075, 0);
@@ -27,17 +31,9 @@ export class Hand {
 
   makeGhost(color) {
     const ghost = material(color, { transparent: true, opacity: 0.4 });
-    // Filling the depth first keeps overlapping fingers from showing through each other.
-    const depth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false });
     const meshes = [];
     this.root.traverse(object => { if (object.isMesh && object.parent !== this.palmArrow) meshes.push(object); });
-    for (const mesh of meshes) {
-      const mask = new THREE.Mesh(mesh.geometry, depth);
-      mask.renderOrder = 1;
-      mesh.renderOrder = 2;
-      mesh.material = ghost;
-      mesh.add(mask);
-    }
+    translucent(meshes, () => ghost, 3);
   }
 
   // Thumb side of the hand in local z.

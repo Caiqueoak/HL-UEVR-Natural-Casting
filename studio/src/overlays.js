@@ -3,12 +3,14 @@
 import * as THREE from 'three';
 import { COLORS } from './colors.js';
 import { acceptanceSurface } from './surface.js';
+import { movementLines, pathMesh } from './motion-path.js';
 import { directionToScene, palmNormal, toScene } from './space.js';
 
 const TILT_RADIUS = 0.26, ROLL_RADIUS = 0.13;
 
 export class Overlays {
-  constructor(scene) {
+  constructor(scene, thickness = 1) {
+    this.thickness = thickness;
     this.layers = {};
     for (const name of ['path', 'position', 'tilt', 'roll']) {
       this.layers[name] = new THREE.Group();
@@ -24,25 +26,10 @@ export class Overlays {
 
   rebuild(gesture, clip, rightHanded) {
     for (const layer of Object.values(this.layers)) clear(layer);
-    this.drawPaths(gesture, clip);
+    for (const line of movementLines(gesture, clip, rightHanded)) this.layers.path.add(pathMesh(line, this.thickness));
     // Tolerances were sampled with the right hand as wand hand.
     if (gesture.tolerance && rightHanded) this.drawTolerances(gesture, clip);
     for (const name of Object.keys(this.layers)) this.show(name, this.visible[name]);
-  }
-
-  drawPaths(gesture, clip) {
-    const during = clip.frames.filter(frame => frame.time >= gesture.span[0] && frame.time <= gesture.span[1] + 0.001);
-    for (const [hand, color] of [['wand', COLORS.path], ['off', COLORS.offPath]]) {
-      const points = during.map(frame => toScene(frame[hand].location));
-      if (points.length < 2 || !points.some(p => p.distanceTo(points[0]) > 0.005)) continue;
-      const curve = new THREE.CatmullRomCurve3(points);
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, points.length * 2, 0.0035, 8), solid(color));
-      const start = marker(points[0], 0.009, color);
-      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.028, 20), solid(color));
-      arrow.position.copy(points.at(-1));
-      arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1));
-      this.layers.path.add(tube, start, arrow);
-    }
   }
 
   drawTolerances(gesture, clip) {
@@ -96,14 +83,7 @@ export class Overlays {
   }
 }
 
-const solid = color => new THREE.MeshBasicMaterial({ color });
 const glass = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, side: THREE.DoubleSide, depthWrite: false });
-
-function marker(position, radius, color) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), solid(color));
-  mesh.position.copy(position);
-  return mesh;
-}
 
 function line(points, color) {
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color }));
