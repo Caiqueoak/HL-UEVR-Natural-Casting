@@ -21,7 +21,7 @@ One press of RT casts one spell: release it and press again for the next one, so
 | Incendio | Sweep a fan in front of you, palm up |
 | Glacius | Push forward with the wand upright, like a wall of ice |
 | Confringo | Throw over the shoulder, or snap the wrist forward from an upright wand |
-| Bombarda | Raise the wand high, then slam it forward |
+| Bombarda | Raise the wand, then strike down with it, like a hammer |
 | Arresto Momentum | Raise the wand and stop, or draw it back upright and stop |
 | Transformation | Turn the wrist over |
 | Reparo | Vertical circle |
@@ -30,7 +30,8 @@ One press of RT casts one spell: release it and press again for the next one, so
 | Protego / Stupefy | Free hand in front of the forehead, palm away from you |
 | Ancient Magic Throw | Wand grip, palm forward and tip up: throw the hand 20 cm forward |
 | Ancient Magic | Raise the wand above the eyes, then grip and bring it down 40 cm |
-| Crucio | Both grips: shake both hands up and down |
+| Crucio | Both grips: shake both hands, up and down or sideways |
+| Dodge | In combat with both hands free: lean the body quickly, 10 cm to a side or back; no step |
 | Imperio | Both grips: pull both hands back |
 | Avada Kedavra | Both grips: draw the free hand back and thrust the wand, together or one after the other |
 

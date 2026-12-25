@@ -1,8 +1,8 @@
 // What the player reads: the task, the state of the headset and the board inside it.
 export const ACTIVITIES = { free: 'Livre', streak: 'Sequência completa', debug: 'Sequência debug' };
 const MODES = { natural: 'Natural', slots: 'All-in-One' };
-const HEADSET_HELP = 'B: menu   ·   A: era esse feitiço';
-const STREAK_HELP = 'A: fiz e nada saiu   ·   B: menu   ·   Analógico: pular';
+const HEADSET_HELP = 'Y: menu   ·   X: era esse feitiço';
+const STREAK_HELP = 'X: fiz e nada saiu   ·   Y: menu   ·   Analógico: pular';
 const HARDEST = 5;
 
 // What to do now, for the page and for the board in the headset.
@@ -34,7 +34,7 @@ export function headsetBoard({ activity, mode, assignment: { title, how, text, w
   return {
     heading: `${MODES[mode]}  ·  ${ACTIVITIES[activity]}${score}${voice ? '  ·  ouvindo' : ''}`, title,
     lines: [...(streak && !streak.finished ? [{ text: streak.marks, tone: 'hit', size: 60 }] : []), { text: how, tone: 'hit', size: 30 }, { text }, ...(why ? [{ text: why, size: 28 }] : []), ...(warning ? [{ text: warning, tone: 'bad' }] : detail.map(line => ({ ...line, size: 34 })))],
-    question: question && `${asking}  ${question.asked ? 'A: sim   ·   B: era outro' : 'B: escolher'}`,
+    question: question && `${asking}  ${question.asked ? 'X: sim   ·   Y: era outro' : 'Y: escolher'}`,
     help: streak ? STREAK_HELP : HEADSET_HELP,
   };
 }

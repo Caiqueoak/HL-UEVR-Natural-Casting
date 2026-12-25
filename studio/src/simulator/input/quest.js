@@ -7,7 +7,7 @@ const PRESSED = 0.6, STICK_BACK = 0.3;
 
 export class QuestInput {
   // While the headset is worn, `onButton` gets 'left' or 'right' once per push of a
-  // stick, 'lower' for A or X and 'upper' for B or Y.
+  // stick, 'lower' for X and 'upper' for Y. A and B belong to the game.
   constructor(view, { onFrame, onChange, onButton }) {
     Object.assign(this, { view, onFrame, onChange, onButton, worn: true, facing: true, centring: new Centring() });
   }
@@ -47,7 +47,7 @@ export class QuestInput {
     const wand = hands[this.rightHanded ? 'right' : 'left'], off = hands[this.rightHanded ? 'left' : 'right'];
     this.reportTracking(Boolean(wand?.pose && off?.pose));
     const viewer = this.headsetPose(xrFrame);
-    if (this.worn) this.useWorn(wand, off, viewer, dt); else this.placeHead(wand, off, viewer);
+    if (this.worn) this.useWorn(hands.left, viewer, dt); else this.placeHead(wand, off, viewer);
     if (!this.session) return;
     if (this.worn) this.useStick([wand, off].map(hand => hand?.stick ?? [0, 0]));
     const head = this.worn ? viewer : this.head;
@@ -61,6 +61,7 @@ export class QuestInput {
         wandTrigger: wand?.trigger ?? 0, offTrigger: off?.trigger ?? 0, wandGrip: wand?.grip ?? false, offGrip: off?.grip ?? false,
         leftStick: gameStick(hands.left), rightStick: gameStick(hands.right),
         leftStickClick: hands.left?.click ?? false, rightStickClick: hands.right?.click ?? false,
+        a: hands.right?.lower ?? false, b: hands.right?.upper ?? false,
       },
     }, dt);
   }
@@ -102,14 +103,14 @@ export class QuestInput {
     this.onChange();
   }
 
-  // The simulator keeps the face buttons and the sticks' sideways pushes for itself.
+  // The simulator keeps X, Y and the sticks' sideways pushes for itself.
   pressed(name, ...hands) {
     const now = hands.some(hand => hand?.[name]), fresh = now && !this.held[name];
     this.held[name] = now;
     return fresh;
   }
 
-  useWorn(wand, off, viewer, dt) {
+  useWorn(left, viewer, dt) {
     const head = this.centring.follow(viewer, dt);
     if (head) {
       const first = !this.anchor;
@@ -117,7 +118,7 @@ export class QuestInput {
       this.view.place(head, this.origin);
       if (first) this.onChange();
     }
-    for (const name of ['lower', 'upper']) if (this.pressed(name, wand, off)) this.onButton(name);
+    for (const name of ['lower', 'upper']) if (this.pressed(name, left)) this.onButton(name);
   }
 
   // The next frame puts the room in front of the player again.

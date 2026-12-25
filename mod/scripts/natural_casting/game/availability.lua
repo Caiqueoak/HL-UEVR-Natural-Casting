@@ -25,6 +25,11 @@ function M.new(guide, nativeScreens)
         return availability.gameplay() and mounts.isWalking() and not ladder.getCurrentLadder()
     end
 
+    function availability.fighting()
+        local caster = uevrUtils.getValid(pawn)
+        return availability.canReachBody() and caster ~= nil and caster.bInCombatMode == true
+    end
+
     -- RT is ours while the player walks with the wand out, even when a hand is busy.
     function availability.canHoldTrigger()
         return availability.canReachBody() and not palette.getActiveMesh() and not holster.isWandStowed()

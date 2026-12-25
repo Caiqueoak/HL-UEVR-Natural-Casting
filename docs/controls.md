@@ -12,7 +12,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Open the spell menu | Grip with the free hand at the other hip, as if taking out a book |
 | Take a Wiggenweld potion | Left grip on the left side of the chest |
 | Take the selected item | Left grip on the right side of the chest |
-| Drink | Bring the held potion to your mouth |
+| Drink | Take the potion from the left side of the chest and bring it to your mouth without letting go of the grip |
 | Open the map | Left trigger at the left ear |
 | Open the Field Guide, or collect the held object | Left grip at the left ear, empty-handed; release an object there to collect it |
 | Open this guide | Left trigger at your eyes, or F4 |
@@ -23,8 +23,8 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Action | How |
 | --- | --- |
 | Walk, sprint | Left stick; click it to sprint |
-| Jump | Right stick forward |
-| Dodge | Right stick back; the left stick gives the direction |
+| Jump | A, or right stick forward |
+| Dodge | B, or right stick back; the left stick gives the direction |
 | Turn | Right stick to the sides |
 | Lock on a target in combat | Click the right stick; push it sideways to change the target |
 | Interact | X |
@@ -50,6 +50,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 
 | Action | How |
 | --- | --- |
+| Dodge with the body (Natural Spellcasting, in combat) | Lean quickly to a side or back with both hands free; no step is needed |
 | Basic Cast | Flick the wrist down, no buttons |
 | Protego / Stupefy | Hold the free hand in front of your forehead, palm away from you |
 | Lumos | Hold the wand trigger, tip up, and turn the wrist as if lighting a lamp |
@@ -64,7 +65,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Ancient Magic Throw | Hold the wand grip, palm forward and tip up, and throw the hand forward |
 | Ancient Magic | Raise the wand above your head, then grip and smash down |
 | Alohomora, Petrificus, Altering | Hold the wand trigger and turn the wrist at a lock, a stealth target or a Room object |
-| Crucio | Hold both grips and shake both hands |
+| Crucio | Hold both grips and shake both hands, up and down or sideways |
 | Imperio | Hold both grips and pull both hands back |
 | Avada Kedavra | Hold both grips, draw the free hand back and thrust the wand, together or in turn |
 
@@ -74,7 +75,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | --- | --- |
 | Conjure (Room of Requirement) | Hold the wand trigger, palm up: lift, then reach out |
 | Evanesco (Room of Requirement) | Hold the wand trigger and brush outward, palm forward |
-| Nab-Sack | Hold the wand trigger and scoop down and toward you |
+| Nab-Sack | Hold the wand trigger and scoop under the beast and lift |
 | Feed a beast | Hold the wand trigger and offer the free hand, palm up |
 | Brush a beast | Hold the wand trigger and brush with the free hand |
 

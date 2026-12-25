@@ -17,6 +17,7 @@ local recorderOf = require("natural_casting/game/recorder")
 local feedbackOf = require("natural_casting/game/feedback")
 local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
+local bodyDodge = require("natural_casting/game/body_dodge")
 local headButtons = require("natural_casting/game/head_buttons")
 local equippedSpells = require("natural_casting/game/equipped_spells")
 
@@ -45,6 +46,7 @@ function M.install(deps)
     M.recordGlyphs(modes, recorder)
     M.followTargetLock(feedback, log)
     body.connect()
+    bodyDodge.connect(readTrackedPose, availability, modes.individual)
     M.connectThumbrest()
 
     local function showMode() M.showMode(modes) end

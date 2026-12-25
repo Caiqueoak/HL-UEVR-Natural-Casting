@@ -75,9 +75,9 @@ test('a headset that faces the player gives a head that looks back at it', () =>
 function questFrames(input) {
   const pressed = { value: 1, pressed: true }, idle = { value: 0, pressed: false };
   const at = (x, y, z) => ({ transform: { position: { x, y, z }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
-  return ({ stick = [0, 0], buttons = [], seconds = 0.1, eyes = [0, 1.7, 0] } = {}) => {
+  return ({ stick = [0, 0], buttons = [], side: pushed, seconds = 0.1, eyes = [0, 1.7, 0] } = {}) => {
     const source = side => ({ handedness: side, gripSpace: side, targetRaySpace: side,
-      gamepad: { axes: [0, 0, ...stick], buttons: Array.from({ length: 6 }, (_, i) => (buttons.includes(i) ? pressed : idle)) } });
+      gamepad: { axes: [0, 0, ...stick], buttons: Array.from({ length: 6 }, (_, i) => (buttons.includes(i) && [undefined, side].includes(pushed) ? pressed : idle)) } });
     input.session.inputSources = [source('left'), source('right')];
     input.clock = (input.clock ?? 0) + seconds * 1000;
     input.read(input.clock, { getPose: side => at(side === 'left' ? -0.2 : 0.2, 1.3, -0.4), getViewerPose: () => at(...eyes) }, {});
@@ -95,6 +95,9 @@ test('a worn headset works at once and reports sticks and face buttons', () => {
   frame({ stick: [0.9, 0] }); frame({ stick: [0.9, 0] }); frame(); frame({ stick: [0, -0.9] });
   frame(); frame({ buttons: [4] }); frame({ buttons: [4] }); frame({ buttons: [5] });
   assert.deepEqual(pressed, ['right', 'lower', 'upper']); // pushing a stick up does nothing
+  frame({ buttons: [4], side: 'right' }); frame({ buttons: [5], side: 'right' });
+  assert.equal(pressed.length, 3, 'A and B go to the game');
+  assert.deepEqual(frames.slice(-2).map(({ inputs: { a, b } }) => [a, b]), [[true, false], [false, true]]);
   const placed = places.length;
   frame(); frame();
   assert.equal(places.length, placed);

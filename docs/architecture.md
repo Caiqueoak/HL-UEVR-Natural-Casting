@@ -32,7 +32,9 @@ Natural Spellcasting has one short downward wrist-rotation detector. It rejects 
 
 `studio/controls.json` is the only list of what the player can do. `render_tutorial.py` draws the guide's pages from it, `tools/guide/controls.py` writes [controls.md](controls.md) and the training simulation takes its texts from it. Every entry names its inputs as a place, a press and a situation; `tests/guide/test_controls.py` fails when two entries share all three. Named spells are not on the pages, because the game's spell menu plays their movements.
 
-`gestures/body_zones.lua` places the waist, the other hip and the chest relative to the base of the neck, estimated from the headset, and to the direction of the body. The body follows the head only beyond 40 degrees or slowly, so looking down or around does not move the zones. A hand that enters a zone gets a short pulse, and a grip up to 0.15 s after leaving still counts. The calibration moves a zone by up to 15 cm per axis. `holster.lua` keeps a wand the player drew visible while the game still hides it. The grip priorities are in `grip_priority.lua`; an item in hand and the ladder come before the zones.
+`gestures/body_zones.lua` places the waist, the other hip and the chest relative to the base of the neck, estimated from the headset, and to the direction of the body. The body follows the head only beyond 40 degrees or slowly, so looking down or around does not move the zones. A hand that enters a zone gets a short pulse, and a grip up to 0.15 s after leaving still counts. The calibration moves a zone by up to 15 cm per axis. The chest ends 14 cm below the neck, so a hand on its way to the mouth takes nothing. `holster.lua` keeps a wand the player drew visible while the game still hides it. The grip priorities are in `grip_priority.lua`; an item in hand and the ladder come before the zones.
+
+`gestures/body_dodge.lua` follows the same base of the neck, which turning or tilting the head does not move. In Natural Spellcasting, in combat on foot, with no trigger or grip held, a lean of 10 cm within 0.25 s to a side or backwards presses B for 0.15 s with the left stick toward the lean. No step is needed. Coming back is not another dodge: the next one waits until the player is within 5 cm of the starting place, or has stayed away for 3 s. Leaning forward and crouching do nothing. The option `body_dodge` turns it off.
 
 RT with a face button and UEVR's directional pad on the right thumbrest repeat what gestures do, so both are options and off by default.
 
@@ -96,6 +98,7 @@ Inside `natural_casting/`, `gestures/` recognizes movements and knows nothing ab
 | `game/modes.lua` | The selected mode, and Glyph as the fallback without the bridge. |
 | `game/availability.lua` | When a movement may act: not in menus, cutscenes, shops or without the wand. |
 | `game/body_grips.lua` | Taking the book and the wand from the body, and the calibration. |
+| `gestures/body_dodge.lua`, `game/body_dodge.lua` | The lean that dodges, and the button and stick it presses. |
 | `game/feedback.lua` | Pulses, the spell icon and the target lock. |
 | `game/recorder.lua` | The local diagnostics. |
 | `game/equipped_spells.lua` | The spells in the player's sets. |
@@ -121,7 +124,8 @@ The longest movement that forms a gesture wins. Next to other motion, a straight
 | Finished movement | Waits for | While |
 | --- | --- | --- |
 | Down | Flipendo | the hand turns up |
-| Lift | Bombarda | the hand turns forward and down |
+| Down (near a beast) | Nab-Sack | the hand turns any way |
+| Lift | Bombarda | the hand turns down |
 | Hand drawn back | Confringo | the hand turns forward, or rests with the tip over the shoulder |
 | Lift or pull that ends with the tip up | Arresto Momentum | the hand rests |
 | Lift, palm up (room) | Conjuration | the hand turns forward |
@@ -131,7 +135,17 @@ The longest movement that forms a gesture wins. Next to other motion, a straight
 
 Only equipped spells are waited for.
 
-**Curses.** `gestures/actions.lua` compares where each gripped hand was during the last second. Distance and direction decide, not speed or synchrony. Imperio waits until the wand hand stops, because drawing back may be the start of a thrust.
+**Curses.** `gestures/actions.lua` compares where each gripped hand was during the last second. Distance and direction decide, not speed or synchrony. Imperio waits until the wand hand stops, because drawing back may be the start of a thrust. A thrust is over once the wand has come back 5 cm, so taking the hands forward for the next Imperio is no Avada Kedavra.
+
+**Neighbours.** What keeps similar movements apart:
+
+| Pair | Difference |
+| --- | --- |
+| Bombarda, Confringo | the blow goes down more than forward |
+| Bombarda, Levioso | the tip strikes too; a lifted hand that only comes back down is still a lift |
+| Arresto Momentum, Levioso | the tip points up and the hand stops |
+| Expelliarmus, Diffindo or Levioso | the palm faces forward |
+| Beast and Room movements | near a beast or in the Room there is no fight, so a scoop, an open free palm or a brush with the palm forward mean them |
 
 **Taking hold.** The wand's grip pressed while RT is held means that the wand takes hold of something, so only Wingardium Leviosa is read. That grip belongs to the movement until the hand opens. Without RT, the wand's grip belongs to the movements anywhere in front of the body, or above the head; the waist, the ear, items, ladders and wheels have a higher priority, and a wand that hangs down leaves the grip to the game.
 
@@ -151,7 +165,8 @@ The room is a game around that session. `room.js` holds one target and plays the
 
 - The game itself is missing: every spell competes, a cast is always accepted, and Protego always blocks.
 - The potion wheel is a stand-in that only takes an item at the chest and drinks it at the mouth.
-- The wheels, sets, jumping and turning, ladders, mounts, boats and picking things up are not asked for.
+- Nobody attacks: a lean dodges whenever the selected spell needs no beast, Room or lock.
+- The wheels, sets, turning, ladders, mounts, boats and picking things up are not asked for.
 - A grip of the right hand at the right ear makes the hands anew and also reaches the game as RB. That is what HL_UEVR does.
 
 **Voice in the simulator.** `input/microphone.js` sends 40 ms pieces of plain sound to the development server, and `recognizer-session.mjs` passes them to `generator/listen.py`. That script loads the mod's own library, model, words and commit rule through `voice.py` and names the spell with `casting/spoken_words.lua`, as `main.lua` does. The sound stays on the computer and is not stored. A spoken spell is not an attempt, so it is neither recorded nor asked about. The library runs on Windows only.

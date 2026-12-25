@@ -89,7 +89,8 @@ local function gamepad(inputs, rightHanded)
     if not rightHanded then leftGrip, rightGrip = rightGrip, leftGrip end
     local buttons = 0
     for button, held in pairs({[XINPUT_GAMEPAD_LEFT_SHOULDER]=leftGrip, [XINPUT_GAMEPAD_RIGHT_SHOULDER]=rightGrip,
-        [XINPUT_GAMEPAD_LEFT_THUMB]=inputs.leftStickClick, [XINPUT_GAMEPAD_RIGHT_THUMB]=inputs.rightStickClick}) do
+        [XINPUT_GAMEPAD_LEFT_THUMB]=inputs.leftStickClick, [XINPUT_GAMEPAD_RIGHT_THUMB]=inputs.rightStickClick,
+        [XINPUT_GAMEPAD_A]=inputs.a, [XINPUT_GAMEPAD_B]=inputs.b}) do
         if held then buttons = buttons | button end
     end
     return {Gamepad={wButtons=buttons, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger),
@@ -132,7 +133,7 @@ local function start(gesture)
     local function output(kind, value) outputs[#outputs+1] = {frame=current.index, kind=kind, value=value} end
     local controllers = controllersOf(current)
     local world = worldOf.new({
-        handedness=wandHand, controllers=controllers, report=output,
+        mode=gesture.mode, context=gesture.context, handedness=wandHand, controllers=controllers, report=output,
         rawPose=function(hand) return current.frame and rawPose(current.frame[hand], hand == 2) end,
     })
     installCasting(gesture, current, world, wandHand, controllers, output)

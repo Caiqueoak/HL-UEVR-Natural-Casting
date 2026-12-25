@@ -144,4 +144,8 @@ M.allInOne = {
     protego={forward=0.15, up=0.05, enterSquared=0.02, staySquared=0.04},
 }
 
+-- A dodge leans the neck by `distance` centimetres within `window` seconds, to a side or backwards. The next one waits
+-- until the player is back within `home`, or has stayed there for `stay` seconds.
+M.bodyDodge = {distance=10, window=0.25, home=5, stay=3}
+
 return M

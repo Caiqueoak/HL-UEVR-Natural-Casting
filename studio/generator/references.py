@@ -124,9 +124,9 @@ def references(catalog):
     natural("Spell_Wingardium", "Wingardium Leviosa", shaped, "Take hold with RT and the grip, then lift.", "Any direction.",
             stroke(shifted(rest, z=-44), shifted(rest, x=36, z=-44 + diagonal, pitch=20), 0.45), 0.45,
             inputs=held(wandGrip=True), input_text="Hold RT and the wand-hand grip")
-    natural("Spell_Expulso", "Bombarda", shaped, "Raise the wand high, then slam it forward.", "Any direction.",
-            [Key(0, shifted(rest, x=30, z=-34, pitch=12)), Key(0.34, shifted(rest, x=28, z=-8, pitch=58), stop=False),
-             Key(0.62, shifted(rest, x=46, z=-33, pitch=-4))], 0.62)
+    natural("Spell_Expulso", "Bombarda", shaped, "Raise the wand, then strike down, like a hammer.", "Any direction.",
+            [Key(0, shifted(rest, x=30, z=-34, pitch=12)), Key(0.34, shifted(rest, x=29, z=-6, pitch=62), stop=False),
+             Key(0.62, shifted(rest, x=36, z=-38, pitch=-14))], 0.62)
     natural("Spell_Reparo", "Reparo", shaped, "Draw a vertical circle in front of you.", "Tip forward.",
             circle(shifted(level, z=-22), radius, 0.95, "vertical"), 0.95)
     natural("revelio", "Revelio", shaped, "Draw a horizontal circle.", "Tip up.",
@@ -171,7 +171,7 @@ def references(catalog):
     natural("Spell_Placato", "Brush beast", contextual, "Brush the free hand out and back, twice.", "Any direction.",
             [Key(0, rest)], 1.05, probe="off",
             off=[Key(0, side(6)), Key(0.35, side(6 + sweep), stop=False), Key(0.70, side(7), stop=False), Key(1.05, side(6 + sweep))], **beast)
-    natural("Spell_Sanctuarium", "Nab-Sack", contextual, "Scoop down, then up toward your body.", "Any direction.",
+    natural("Spell_Sanctuarium", "Nab-Sack", contextual, "Scoop under the beast, then lift.", "Any direction.",
             [Key(0, shifted(rest, x=44, z=-30)), Key(0.24, shifted(rest, x=38, z=-30 - dip), stop=False),
              Key(0.60, shifted(rest, x=30, z=-30 - dip + lift, pitch=22))], 0.60, **beast)
     shaken = math.degrees(spell["cancel"]["turn"]) * 1.8
@@ -201,7 +201,7 @@ def references(catalog):
     span = 1.7 * s["curse"]["reach"]
     grips = [(0, 99, dict(wandGrip=True, offGrip=True))]
     shake = lambda base, up: [Key(i * 0.11, shifted(base, z=base["z"] + (up if i % 2 else 0)), stop=i in (0, 8)) for i in range(9)]
-    natural("crucio", "Crucio", "Curses", "Shake both hands up and down.", "Any direction; the speed does not matter.",
+    natural("crucio", "Crucio", "Curses", "Shake both hands, up and down or sideways.", "Any direction; the speed does not matter.",
             seconds=0.88, expected="spell:Spell_Crucio", input_text="Hold both grips", inputs=grips,
            repeats=True, notes="Casts again while you keep shaking.",
            wand=shake(shifted(rest, z=-36), 13), off=shake(shifted(OFF_REST, z=-36), 13))

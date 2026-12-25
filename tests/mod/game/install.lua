@@ -60,6 +60,9 @@ standIn("natural_casting/casting/keyboard", {available=function() return bridge 
 global("Handed", {Left=0, Right=1})
 global("XINPUT_GAMEPAD_DPAD_RIGHT", 8)
 global("XINPUT_GAMEPAD_Y", 0x8000)
+global("XINPUT_GAMEPAD_B", 0x2000)
+global("XINPUT_GAMEPAD_LEFT_SHOULDER", 0x100)
+global("XINPUT_GAMEPAD_RIGHT_SHOULDER", 0x200)
 global("pawn", {bInCombatMode=false})
 global("json", {dump_file=function(_, value) logs[#logs+1] = value; return true end, load_file=function() return logs[#logs] end})
 global("setInterval", function(ms, f) intervals[ms] = f end)
@@ -140,6 +143,33 @@ pressed[1] = true; frame(); pressed[1] = false
 assert(type(values.body_zone_waist) == "table", "The first grip marks the waist"); frame()
 poses[0] = {x=-0.1, y=1.35, z=-0.05}; pressed[0] = true; frame(); pressed[0] = false
 assert(type(values.body_zone_chest) == "table", "The second marks the chest")
+
+-- Dodging with the body ---------------------------------------------------------
+-- Leans to the right and back, and returns how long B was down and where the stick pointed.
+local function leanRight(rt)
+    local down, stick = 0, nil
+    local function to(x, count)
+        local from = poses[2].x
+        for i = 1, count do
+            poses[2].x = from+(x-from)*i/count
+            local pad = frame(rt)
+            if pad.wButtons & 0x2000 ~= 0 then down, stick = down+1, {pad.sThumbLX, pad.sThumbLY} end
+        end
+    end
+    frames(30, rt); to(0.15, 14); to(0.15, 30); to(0, 14); to(0, 30)
+    return down, stick
+end
+assert(leanRight() == 0, "Outside combat the body only moves")
+pawn.bInCombatMode = true
+local down, stick = leanRight()
+assert(down >= 9 and down <= 13 and stick[1] > 32000 and math.abs(stick[2]) < 700, "In combat a lean presses B once, toward the lean")
+assert(leanRight(255) == 0, "Casting moves the body too")
+values.body_dodge = false; assert(leanRight() == 0, "The option turns it off"); values.body_dodge = nil
+values.spell_casting_mode = 3; onChange.spell_casting_mode(3)
+assert(leanRight() == 0, "All-in-One stays as the original mod")
+values.spell_casting_mode = 1; onChange.spell_casting_mode(1)
+state.paused = true; assert(leanRight() == 0); state.paused = false
+pawn.bInCombatMode = false
 
 -- Feedback --------------------------------------------------------------------
 local before = #pulses

@@ -53,7 +53,7 @@ end
 local function pressed(state, button) return state.Gamepad.wButtons & button ~= 0 end
 
 -- `M.settings(name)`, given by the generator, reads one of the profile's settings files.
--- options: handedness, controllers (poses by hand), rawPose(hand), report(kind, value).
+-- options: mode, context, handedness, controllers (poses by hand), rawPose(hand), report(kind, value).
 function M.new(options)
     local hooks = hooksOf()
     local world = {hooks=hooks, paused=false}
@@ -123,8 +123,14 @@ function M.loadModules(world, options)
     world.headButtons.install({regenerateHands=function() options.report("body", "hands") end})
     world.canReachBody = function() return not world.paused end
     local availability = {gameplay=world.canReachBody, canReachBody=world.canReachBody}
+    -- As in helpers/spells, a beast, the Room and a lock mean that nobody fights.
+    local peace = options.context.beast or options.context.room or options.context.lock
+    function availability.fighting() return world.canReachBody() and not peace end
     world.body = load("natural_casting/game/body_grips").install(options.rawPose, availability, noop)
-    world.connectBody = world.body.connect
+    world.connectBody = function()
+        world.body.connect()
+        load("natural_casting/game/body_dodge").connect(options.rawPose, availability, function() return options.mode == "natural" end)
+    end
     -- The palette hides every left grip from the game while the player has the controls.
     world.grip.registerHider("palette", function(hand) return hand == Handed.Left and not world.paused end)
     world.hooks.registerOnPreInputGetStateCallback(function(_, _, state) world.followItem(state) end, 6)

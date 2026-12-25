@@ -184,7 +184,7 @@ class StudioTest(unittest.TestCase):
         """What the game gets for each control, and nothing more, through the mod's own modules."""
         ear, hip, book, heal, item = (4, -13, 3), (-8, 24, -70), (-8, -24, -70), (2, -12, -31), (2, 12, -31)
         steps = {
-            "jump": [dict(rightStick=(0, 1))], "dodge": [dict(rightStick=(0, -1))],
+            "jump": [dict(a=True)], "dodge": [dict(b=True)],
             "lock": [dict(rightStickClick=True)], "walk": [dict(leftStickClick=True)],
             "map": [dict(offTrigger=1, left=ear)], "fieldguide": [dict(offGrip=True, left=ear)],
             "book": [dict(offGrip=True, left=book)],
@@ -193,7 +193,7 @@ class StudioTest(unittest.TestCase):
             "wand": [dict(wandGrip=True, right=hip), dict(right=hip), dict(wandGrip=True, right=hip)],
         }
         controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
-        self.assertEqual(set(steps), set(controls))
+        self.assertEqual(set(steps), set(controls) - {"lean"})
         for name, held in steps.items():
             session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
             self.still(session)
@@ -202,6 +202,28 @@ class StudioTest(unittest.TestCase):
             on_the_way = [controls[name]["after"]] if "after" in controls[name] else []
             self.assertEqual(sent, on_the_way + controls[name]["sends"], name)
             self.assertEqual(outputs(self.still(session)), [], name)
+
+    def test_the_stick_still_jumps_and_dodges(self):
+        for up, button in ((1, "button:A"), (-1, "button:B")):
+            session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+            self.still(session)
+            self.assertEqual(outputs(self.still(session, rightStick=(0, up))), [button])
+
+    def leaned(self, mode="natural", context=None, **inputs):
+        """The body leans 15 cm to the right in 0.2 s, waits and comes back."""
+        session = live.Session(self.recognizer, dict(mode=mode, context=context or {}, rightHanded=True))
+        self.still(session, **inputs)
+        place = lambda p, y: dict(location=[generate.HEAD[i] + p[i] + (0, y, 0)[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0))
+        way = [15 * i / 14 for i in range(15)]
+        return outputs([event for y in way + [15] * 40 + way[::-1] + [0] * 40 for event in session.step(dict(
+            dt=1 / 72, head=dict(HEAD, location=place((0, 0, 0), y)["location"]), tracked=True, right=place((30, 20, -30), y), left=place((30, -20, -30), y),
+            inputs=dict(wandTrigger=0, offTrigger=0, wandGrip=False, offGrip=False) | inputs))])
+
+    def test_a_lean_dodges_once_and_only_in_a_fight_with_free_hands(self):
+        self.assertEqual(self.leaned(), ["button:B"])
+        self.assertEqual(self.leaned(context=dict(beast=True)), [])
+        self.assertNotIn("button:B", self.leaned(offGrip=True))
+        self.assertNotIn("button:B", self.leaned(mode="slots"))
 
     def test_a_potion_is_drunk_at_the_mouth_and_keeps_the_wand_quiet(self):
         session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))

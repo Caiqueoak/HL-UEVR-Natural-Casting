@@ -20,6 +20,13 @@ local GRACE = 0.15                  -- a grip just after leaving still counts
 local function wrap(angle) return math.atan(math.sin(angle), math.cos(angle)) end
 local function clamp(value, limit) return math.max(-limit, math.min(limit, value)) end
 
+-- The base of the neck in centimetres, from a pose of the head.
+function M.neckOf(head)
+    local up = {x=head.ry*head.fz-head.rz*head.fy, y=head.rz*head.fx-head.rx*head.fz, z=head.rx*head.fy-head.ry*head.fx}
+    local function neck(axis) return head[axis]*100-NECK_BACK*head["f"..axis]-NECK_DOWN*up[axis] end
+    return {x=neck("x"), y=neck("y"), z=neck("z")}
+end
+
 -- `raw(hand)` returns a pose in metres (x right, y up, -z forward) or nil; 2 is the head.
 function M.new(raw, onEnter)
     local self = {offsets={}}
@@ -39,13 +46,8 @@ function M.new(raw, onEnter)
     end
 
     local function place(head, hand)
-        local ux = head.ry*head.fz-head.rz*head.fy
-        local uy = head.rz*head.fx-head.rx*head.fz
-        local uz = head.rx*head.fy-head.ry*head.fx
-        local function neck(axis, forward, up) return head[axis]*100-NECK_BACK*forward-NECK_DOWN*up end
-        local x = hand.x*100-neck("x", head.fx, ux)
-        local y = hand.y*100-neck("y", head.fy, uy)
-        local z = hand.z*100-neck("z", head.fz, uz)
+        local neck = M.neckOf(head)
+        local x, y, z = hand.x*100-neck.x, hand.y*100-neck.y, hand.z*100-neck.z
         local c, s = math.cos(yaw), math.sin(yaw)
         return {forward=s*x-c*z, right=c*x+s*z, up=y}
     end

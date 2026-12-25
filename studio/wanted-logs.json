@@ -1,8 +1,18 @@
 [
-  {"id": "natural/Spell_Accio", "reason": "vizinho do Confringo: não sai mais com a ponta por cima do ombro"},
-  {"id": "natural/Spell_Expulso", "reason": "vizinho do Confringo: o arremesso agora vence"},
-  {"id": "natural/avada", "reason": "o grip da varinha agora vale com a mão recuada ao lado do corpo"},
-  {"id": "natural/crucio", "reason": "vizinho do arremesso e do Avada: usa os dois grips"},
-  {"id": "natural/imperio", "reason": "vizinho do Avada: usa os dois grips"},
-  {"id": "natural/Spell_Wingardium", "reason": "vizinho do arremesso: usa o grip da varinha com o gatilho"}
+  {"id": "natural/Spell_Expulso", "reason": "o golpe para baixo nunca foi gravado: só foi simulado a partir das suas gravações"},
+  {"id": "natural/Spell_Confringo", "reason": "vizinho da Bombarda: o arremesso vai para a frente, o martelo para baixo"},
+  {"id": "natural/Spell_Descendo", "reason": "vizinho da Bombarda: golpe para baixo sem erguer antes"},
+  {"id": "natural/Spell_Levioso", "reason": "vizinho da Bombarda: baixe a mão logo depois de erguer"},
+  {"id": "natural/Spell_ArrestoMomentum", "reason": "faça também com o braço bem aberto"},
+  {"id": "natural/crucio", "reason": "agora também vale de lado"},
+  {"id": "natural/imperio", "reason": "repita rápido: a volta das mãos virava Avada"},
+  {"id": "natural/avada", "reason": "vizinho do Imperio"},
+  {"id": "natural/ancient", "reason": "agora também vale devagar"},
+  {"id": "natural/Spell_Sanctuarium", "reason": "só há gravações antigas: a regra perto de criaturas mudou"},
+  {"id": "natural/Spell_Nutritio", "reason": "só há gravações antigas: a regra perto de criaturas mudou"},
+  {"id": "natural/Spell_Placato", "reason": "vizinho de alimentar"},
+  {"id": "natural/Spell_Vanishment", "reason": "só há gravações antigas: a palma decide"},
+  {"id": "command/drink", "reason": "o peito termina mais baixo: a mão a caminho da boca não pega mais o item"},
+  {"id": "command/item", "reason": "vizinho de beber"},
+  {"id": "command/lean", "reason": "esquiva nova, nunca gravada"}
 ]
