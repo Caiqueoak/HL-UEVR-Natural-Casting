@@ -1,5 +1,6 @@
 // Reads the real Quest controllers through WebXR. The headset is worn, or stands
 // awake where it sees the controllers and the head is a fixed point.
+import { Centring } from './centring.js';
 import { controllerFromXR, headAtBrow, headFacing, headFacingAtBrow, headFromXR } from './poses.js';
 
 const PRESSED = 0.6, STICK_BACK = 0.3;
@@ -8,7 +9,7 @@ export class QuestInput {
   // While the headset is worn, `onButton` gets 'left' or 'right' once per push of a
   // stick, 'lower' for A or X and 'upper' for B or Y.
   constructor(view, { onFrame, onChange, onButton }) {
-    Object.assign(this, { view, onFrame, onChange, onButton, worn: true, facing: true });
+    Object.assign(this, { view, onFrame, onChange, onButton, worn: true, facing: true, centring: new Centring() });
   }
 
   get running() { return Boolean(this.session); }
@@ -23,6 +24,8 @@ export class QuestInput {
       session, rightHanded, origin, head: undefined, anchor: undefined, last: undefined, previous: undefined, tracked: undefined,
       held: { lower: true, upper: true }, stickPushed: true,
     });
+    this.centring.restart();
+    session.addEventListener('visibilitychange', () => this.centreWhenWornAgain());
     session.addEventListener('end', () => { this.session = undefined; this.onChange(); });
     try {
       await this.view.start(session, (time, frame, space) => this.read(time, frame, space));
@@ -37,14 +40,14 @@ export class QuestInput {
 
   read(time, xrFrame, space) {
     if (!this.session) return;
-    this.space = space;
+    this.useSpace(space);
     const dt = this.previous === undefined ? 0 : (time - this.previous) / 1000;
     this.previous = time;
     const hands = this.readHands(xrFrame);
     const wand = hands[this.rightHanded ? 'right' : 'left'], off = hands[this.rightHanded ? 'left' : 'right'];
     this.reportTracking(Boolean(wand?.pose && off?.pose));
     const viewer = this.headsetPose(xrFrame);
-    if (this.worn) this.useWorn(wand, off, viewer); else this.placeHead(wand, off, viewer);
+    if (this.worn) this.useWorn(wand, off, viewer, dt); else this.placeHead(wand, off, viewer);
     if (!this.session) return;
     if (this.worn) this.useStick([wand, off].map(hand => hand?.stick ?? [0, 0]));
     const head = this.worn ? viewer : this.head;
@@ -59,6 +62,19 @@ export class QuestInput {
         leftStick: hands.left?.stick ? [hands.left.stick[0], -hands.left.stick[1]] : [0, 0], // up is positive, as in the game
       },
     }, dt);
+  }
+
+  // The headset's own recentring moves the space under the room.
+  useSpace(space) {
+    if (space === this.space) return;
+    this.space = space;
+    space.addEventListener?.('reset', () => this.centring.restart());
+  }
+
+  centreWhenWornAgain() {
+    const state = this.session?.visibilityState;
+    if (state === 'visible' && this.hidden) this.centring.restart();
+    if (state !== 'visible-blurred') this.hidden = state === 'hidden';
   }
 
   readHands(xrFrame) {
@@ -92,17 +108,19 @@ export class QuestInput {
     return fresh;
   }
 
-  useWorn(wand, off, viewer) {
-    if (viewer && !this.anchor) {
-      this.anchor = viewer;
-      this.view.place(viewer, this.origin);
-      this.onChange();
+  useWorn(wand, off, viewer, dt) {
+    const head = this.centring.follow(viewer, dt);
+    if (head) {
+      const first = !this.anchor;
+      this.anchor = head;
+      this.view.place(head, this.origin);
+      if (first) this.onChange();
     }
     for (const name of ['lower', 'upper']) if (this.pressed(name, wand, off)) this.onButton(name);
   }
 
   // The next frame puts the room in front of the player again.
-  centre() { this.anchor = undefined; }
+  centre() { this.centring.restart(); }
 
   pulse(side, strength = 0.5, milliseconds = 60) {
     const source = [...this.session?.inputSources ?? []].find(({ handedness }) => handedness === side);
@@ -131,7 +149,10 @@ export class QuestInput {
 
   headsetPose(xrFrame) {
     const viewer = xrFrame.getViewerPose(this.space);
-    return viewer && headFromXR(list(viewer.transform.position), list(viewer.transform.orientation, true));
+    if (!viewer) return undefined;
+    const position = list(viewer.transform.position);
+    // Before the first real pose, Virtual Desktop reports a head exactly at the origin.
+    return position.some(value => value !== 0) ? headFromXR(position, list(viewer.transform.orientation, true)) : undefined;
   }
 }
 

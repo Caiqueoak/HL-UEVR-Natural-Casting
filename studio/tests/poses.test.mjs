@@ -75,12 +75,12 @@ test('a headset that faces the player gives a head that looks back at it', () =>
 function questFrames(input) {
   const pressed = { value: 1, pressed: true }, idle = { value: 0, pressed: false };
   const at = (x, y, z) => ({ transform: { position: { x, y, z }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
-  return ({ stick = [0, 0], buttons = [], seconds = 0.1 } = {}) => {
+  return ({ stick = [0, 0], buttons = [], seconds = 0.1, eyes = [0, 1.7, 0] } = {}) => {
     const source = side => ({ handedness: side, gripSpace: side, targetRaySpace: side,
       gamepad: { axes: [0, 0, ...stick], buttons: Array.from({ length: 6 }, (_, i) => (buttons.includes(i) ? pressed : idle)) } });
     input.session.inputSources = [source('left'), source('right')];
     input.clock = (input.clock ?? 0) + seconds * 1000;
-    input.read(input.clock, { getPose: side => at(side === 'left' ? -0.2 : 0.2, 1.3, -0.4), getViewerPose: () => at(0, 1.7, 0) }, {});
+    input.read(input.clock, { getPose: side => at(side === 'left' ? -0.2 : 0.2, 1.3, -0.4), getViewerPose: () => at(...eyes) }, {});
   };
 }
 
@@ -90,15 +90,45 @@ test('a worn headset works at once and reports sticks and face buttons', () => {
   Object.assign(input, { rightHanded: true, origin: [0, 0, 165], held: { lower: true, upper: true }, stickPushed: true, session: {} });
   const frame = questFrames(input);
   frame(); frame();
-  assert.equal(places.length, 1);
   assert.equal(frames.length, 1);
   near(frames[0].head.location, [0, 0, 170]);
   frame({ stick: [0.9, 0] }); frame({ stick: [0.9, 0] }); frame(); frame({ stick: [0, -0.9] });
   frame(); frame({ buttons: [4] }); frame({ buttons: [4] }); frame({ buttons: [5] });
   assert.deepEqual(pressed, ['right', 'lower', 'upper']); // pushing a stick up does nothing
-  assert.equal(places.length, 1);
+  const placed = places.length;
+  frame(); frame();
+  assert.equal(places.length, placed);
   input.centre(); frame();
-  assert.equal(places.length, 2);
+  assert.equal(places.length, placed + 1);
+});
+
+test('the room starts where the head comes to rest, not at the first pose of the headset', () => {
+  const frames = [], places = [];
+  const input = new QuestInput({ place: anchor => places.push(anchor.location) }, { onFrame: frame => frames.push(frame), onChange() {}, onButton() {} });
+  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], held: { lower: true, upper: true }, stickPushed: true, session: {} });
+  const frame = questFrames(input);
+  frame({ eyes: [0, 0, 0] }); frame({ eyes: [0, 0, 0] });
+  assert.equal(places.length, 0); // the runtime has no pose yet
+  assert.equal(frames.length, 0);
+  for (const height of [1.0, 1.2, 1.4, 1.6]) frame({ eyes: [0, height, 0] }); // putting it on
+  for (let i = 0; i < 8; i++) frame();
+  near(places.at(-1), [0, 0, 170]);
+  const placed = places.length;
+  for (const forward of [-0.2, -0.5]) frame({ eyes: [0, 1.7, forward] }); // the player walks in a room that stays
+  assert.equal(places.length, placed);
+  input.session.visibilityState = 'hidden'; input.centreWhenWornAgain();
+  input.session.visibilityState = 'visible'; input.centreWhenWornAgain();
+  frame({ eyes: [0, 1.7, -0.5] });
+  near(places.at(-1), [50, 0, 170]);
+});
+
+test('a head that never rests is centred after a few seconds', () => {
+  const places = [];
+  const input = new QuestInput({ place: anchor => places.push(anchor.location) }, { onFrame() {}, onChange() {}, onButton() {} });
+  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], held: {}, stickPushed: true, session: {} });
+  const frame = questFrames(input);
+  for (let i = 0; i < 60; i++) frame({ eyes: [i % 2, 1.7, 0] });
+  assert.ok(places.length > 10 && places.length < 35);
 });
 
 test('a headset in front of the player needs no button and can be centred', () => {
