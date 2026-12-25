@@ -6,7 +6,7 @@ import unittest
 import controls
 import tutorial_motion as motion
 
-MAIN = (controls.REPO / "scripts/main.lua").read_text(encoding="utf-8")
+MAIN = (controls.REPO / "mod/scripts/main.lua").read_text(encoding="utf-8")
 
 
 class ControlsTest(unittest.TestCase):
@@ -24,7 +24,7 @@ class ControlsTest(unittest.TestCase):
         self.assertEqual([found[:2] for found in controls.conflicts(copy)], [("heal", "other")] * 3)
 
     def test_buttons_that_repeat_a_gesture_are_off(self):
-        self.assertIn("VR_DPadShifting=false", (controls.REPO / "config.txt").read_text(encoding="utf-8"))
+        self.assertIn("VR_DPadShifting=false", (controls.REPO / "mod/config.txt").read_text(encoding="utf-8"))
         for option in ("button_slot_cast", "thumbrest_dpad"):
             self.assertRegex(MAIN, rf'id = "{option}"[^}}]*initialValue = false')
 

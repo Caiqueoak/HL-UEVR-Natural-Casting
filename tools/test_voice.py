@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--samples", type=Path)
     args = parser.parse_args()
-    folder = Path(__file__).resolve().parents[1] / "plugins/voice/vosk"
+    folder = Path(__file__).resolve().parents[1] / "mod/plugins/voice/vosk"
     with os.add_dll_directory(str(folder)):
         api = C.CDLL(str(folder / "libvosk.dll"))
 

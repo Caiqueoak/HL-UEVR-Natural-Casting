@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 import controls
 
 ROOT = Path(__file__).resolve().parents[1]
+MOD = ROOT / "mod"  # the profile as the game loads it; names inside the ZIP are relative to this folder
 UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
@@ -61,7 +62,7 @@ TUTORIAL_FILES.update({
 def animation_files():
     """The animated movements of the guide keep their names in the profile."""
     listing = f"{TUTORIAL_ROOT}animations.json"
-    pages = json.loads((ROOT / listing).read_text(encoding="utf-8"))["pages"]
+    pages = json.loads((MOD / listing).read_text(encoding="utf-8"))["pages"]
     names = {f"{TUTORIAL_ROOT}motion/{name}" for cards in pages.values() for card in cards for name in card["files"]}
     return {name: name for name in names | {listing}}
 
@@ -99,17 +100,17 @@ def build(source, output):
     if git("status", "--porcelain"):
         raise ValueError("Commit the source tree before building so metadata identifies the build exactly")
     runtime = ("scripts", "plugins", "data", "cache", "config.txt", "cameras.txt", "cvars_data.txt", "imgui.ini")
-    changes = git("diff", "--name-status", "--no-renames", UPSTREAM_SOURCE, head, "--", *runtime)
+    changes = git("diff", "--name-status", "--no-renames", UPSTREAM_SOURCE, f"{head}:mod", "--", *runtime)
     with ZipFile(source) as upstream:
         original = {item.filename: item for item in upstream.infolist() if not item.is_dir()}
         validate_names(original)
         # This directory is wholly owned by the profile, including release-only upstream pages.
         original = {name: item for name, item in original.items() if not name.startswith(TUTORIAL_ROOT)}
-        tutorial = set(git("ls-tree", "-r", "--name-only", head, "--", TUTORIAL_ROOT).splitlines())
+        tutorial = set(git("ls-tree", "-r", "--name-only", f"{head}:mod", "--", TUTORIAL_ROOT).splitlines())
         files = TUTORIAL_FILES | animation_files()
         if tutorial != files.keys():
             raise ValueError(f"Unexpected tutorial inventory: {sorted(tutorial ^ files.keys())}")
-        overlays = {files[name]: ROOT / name for name in tutorial}
+        overlays = {files[name]: MOD / name for name in tutorial}
         for change in changes.splitlines():
             operation, name = change.split("\t", 1)
             if name.startswith(TUTORIAL_ROOT):
@@ -117,7 +118,7 @@ def build(source, output):
             if operation == "D":
                 original.pop(name, None)
             elif operation in {"A", "M"}:
-                overlays[name] = ROOT / name
+                overlays[name] = MOD / name
             else:
                 raise ValueError(f"Unexpected Git status {operation} for {name}")
 

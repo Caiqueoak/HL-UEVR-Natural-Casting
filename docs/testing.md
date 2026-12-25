@@ -119,7 +119,7 @@ npm run start
 
 The browser opens by itself. The first run checks every reference motion, then samples tolerances in the background at idle priority; later runs reuse the result. Set `PYTHON` if `python` is not on the path. `npm run generate -- --check` fails when a reference motion does not cast its own spell.
 
-After changing a gesture, its reference motion or the drawing code, run `npm run guide` and commit `data/tutorial/` and `studio/guide.json`. `python -B -m unittest discover -s tools -p test_guide.py` fails until this is done.
+After changing a gesture, its reference motion or the drawing code, run `npm run guide` and commit `mod/data/tutorial/` and `studio/guide.json`. `python -B -m unittest discover -s tools -p test_guide.py` fails until this is done.
 
 ### Simulator
 

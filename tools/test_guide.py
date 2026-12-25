@@ -7,7 +7,7 @@ from PIL import Image
 
 import tutorial_motion as motion
 
-GUIDE = motion.REPO / "data" / "tutorial"
+GUIDE = motion.REPO / "mod/data/tutorial"
 OUTDATED = "The guide inside the game is out of date. Run `npm run guide` in studio/ and commit the result."
 
 

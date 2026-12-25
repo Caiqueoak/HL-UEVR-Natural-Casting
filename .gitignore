@@ -1,5 +1,5 @@
-plugins/uevr_mcp.dll
-plugins/uevr_mcp.pdb
+/mod/plugins/uevr_mcp.dll
+/mod/plugins/uevr_mcp.pdb
 .tools
 dev
 
@@ -20,12 +20,12 @@ sim_input_bridge.queue
 sim_input_bridge_UE.dll
 
 # Local editor state and temporary baseline script
-/imgui.ini
+/mod/imgui.ini
 /phase-1-baseline.ps1
 
 # Generated source archive
 /natural-casting-source.zip
-/cache/sdk_discovery.json
+/mod/cache/sdk_discovery.json
 
 # Studio dependencies and build output
 node_modules/

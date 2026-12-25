@@ -14,7 +14,7 @@ from build_profile import TUTORIAL_PAGE_NAMES
 import controls
 from tutorial_motion import LEGEND, PICTURE, Pictures, plan
 
-ROOT = Path(__file__).resolve().parents[1] / "data/tutorial"
+ROOT = Path(__file__).resolve().parents[1] / "mod/data/tutorial"
 WIDTH, HEIGHT = 1440, 960
 BG, PANEL = "#101926", "#1a2838"
 LINE, TEXT, MUTED = "#38516a", "#f2f5fa", "#b9cadd"

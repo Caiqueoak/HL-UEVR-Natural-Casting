@@ -14,7 +14,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SCRIPTS = ROOT / "scripts"
+SCRIPTS = ROOT / "mod/scripts"
 DATA = HERE.parent / "data"
 
 HEAD = (0.0, 0.0, 165.0)

@@ -10,9 +10,9 @@ The ZIP builder overlays committed changes on the official release. The build re
 
 1. `render_tutorial.py --plan` lists the gestures on the pages.
 2. `server/render-guide.mjs` opens `guide.html` in a hidden browser, which draws each movement with the Studio's scene, path and camera.
-3. `render_tutorial.py --captures` puts the last frame on the page and writes the frames to `data/tutorial/motion/` and their places to `data/tutorial/animations.json`.
+3. `render_tutorial.py --captures` puts the last frame on the page and writes the frames to `mod/data/tutorial/motion/` and their places to `mod/data/tutorial/animations.json`.
 
-`scripts/helpers/tutorial_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. The same helper plays the hovered spell's movement in the game's spell menu, in the corner where upstream shows the glyph; Glyph mode keeps the glyph. In All-in-One only the actions with a movement of their own have a picture, because the other spells are cast by slot. `tools/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
+`mod/scripts/helpers/tutorial_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. The same helper plays the hovered spell's movement in the game's spell menu, in the corner where upstream shows the glyph; Glyph mode keeps the glyph. In All-in-One only the actions with a movement of their own have a picture, because the other spells are cast by slot. `tools/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
 
 ## Continuous RT recognition (alpha.19)
 
@@ -38,7 +38,7 @@ RT with a face button and UEVR's directional pad on the right thumbrest repeat w
 
 ## Gesture catalog
 
-`scripts/helpers/gesture_catalog.lua` is the single source of the recognition thresholds. `individual` configures the Natural Spellcasting classifier and capture; `shared` configures the wrist flick, curses, throws, zones and cooldowns that Natural Spellcasting takes from `natural_motion.lua`; `allInOne` configures `all_in_one_motion.lua`. Predicates stay in the recognizers. The ZIP builder ships the catalog with them.
+`mod/scripts/helpers/gesture_catalog.lua` is the single source of the recognition thresholds. `individual` configures the Natural Spellcasting classifier and capture; `shared` configures the wrist flick, curses, throws, zones and cooldowns that Natural Spellcasting takes from `natural_motion.lua`; `allInOne` configures `all_in_one_motion.lua`. Predicates stay in the recognizers. The ZIP builder ships the catalog with them.
 
 `tests/characterization.lua` hashes the decisions for seeded random trajectories and `tests/gesture_boundaries.lua` covers limits those trajectories do not reach. A changed expectation means recognition behaviour changed and needs headset acceptance.
 
@@ -112,7 +112,7 @@ Only equipped spells are waited for.
 
 ## Studio
 
-`studio/` is a development tool and is not part of the ZIP. `generator/references.py` defines one motion per gesture, sized from the catalog. `generator/production.lua` plays its frames through the installed adapter, substituting only UEVR and game callbacks. The browser renders those recorded frames without interpolation and contains no recognition rules. `server/gesture-data.mjs` runs one generator at a time and restarts it when `scripts/helpers/*.lua` or `studio/generator/*` change; files are replaced only when complete.
+`studio/` is a development tool and is not part of the ZIP. `generator/references.py` defines one motion per gesture, sized from the catalog. `generator/production.lua` plays its frames through the installed adapter, substituting only UEVR and game callbacks. The browser renders those recorded frames without interpolation and contains no recognition rules. `server/gesture-data.mjs` runs one generator at a time and restarts it when `mod/scripts/helpers/*.lua` or `studio/generator/*` change; files are replaced only when complete.
 
 UEVR uses x forward, y right, z up; Three.js uses x right, y up, -z forward. The palm is minus the UEVR right vector on the right hand and plus on the left, as in `gesture_pose.lua`. This agrees with the OpenXR aim pose, whose x axis points right: a level right controller has its palm to the left.
 
