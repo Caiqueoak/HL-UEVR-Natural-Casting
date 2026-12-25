@@ -66,7 +66,7 @@ local function pitch(degrees)
     wand.fx,wand.fz=math.cos(a),math.sin(a)
 end
 local function flick(rt)
-    for i=1,12 do pitch(-35*i/12); frame(rt) end
+    for i=1,6 do pitch(-60*i/6); frame(rt) end
 end
 local oldBasic=count("KeyPress:LCLICK")
 flick(0); pitch(0)

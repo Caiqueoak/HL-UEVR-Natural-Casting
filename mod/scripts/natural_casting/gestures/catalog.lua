@@ -105,7 +105,8 @@ M.shared = {
     throw={minTip=0.50, maxPalm=-0.50, speed=math.sqrt(3)*100, thrustSpeed=316},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
-        minDrop=math.rad(18), minRate=math.rad(110), maxPitch=math.rad(30),
+        minDrop=math.rad(18), maxPitch=math.rad(30),
+        minRate=math.rad(400),    -- per second; lowering the hand turned it at up to 334, flicks at 600 or more
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
         recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.5,
     },

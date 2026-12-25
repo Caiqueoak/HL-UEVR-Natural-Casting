@@ -25,7 +25,7 @@ Native spell delivery preserves the game's target destination when the player ha
 
 ## Basic Cast exclusivity (alpha.22)
 
-Both natural modes share one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, requires a visible wand below eye level, and rearms after upward wrist recovery. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.
+Both natural modes share one short downward wrist-rotation detector. It rejects translation-only swings and competing inputs, requires a visible wand below eye level, and rearms after upward wrist recovery. The wrist must turn at 400 degrees per second or more: in 40 basic attacks that the user recorded in the headset, the 22 flicks peaked at 600 or more and the 18 that came from lowering the hand at 334 or less. Raw RT is sampled before remapping. Its capture is independent of motion readiness and lasts through temporary context/tracking loss until physical release; the native RT tap-to-attack handler is disabled during capture. Buttonless recognition is inhibited while RT is partly or fully down, and for a brief interval after competing input. Glyph mode keeps its original controls.
 
 
 ## Controls and body zones

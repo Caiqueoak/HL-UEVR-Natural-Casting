@@ -231,7 +231,8 @@ local function wrist(dt, steps)
     end
     return play(frames)
 end
-check("basic.window", wrist(0.08, {{30}, {18}, {18}, {2}}), "")
+check("basic.minRate", wrist(0.05, {{20}, {1}}), "")
+check("basic.minRate", wrist(0.045, {{20}, {1}}), "basic")
 -- Raised for one frame only, so no older sample can satisfy the rule instead.
 check("basic.minDuration", wrist(0.038, {{10}, {30}, {10}}), "basic")
 check("basic.maxHeadingChange", wrist(0.05, {{30}, {0,38}}), "")

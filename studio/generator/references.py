@@ -181,9 +181,10 @@ def references(catalog):
 
     combat = "Combat"
     drop = math.degrees(s["basic"]["minDrop"]) * 2.3
+    seconds = drop / math.degrees(s["basic"]["minRate"])
     natural("basic", "Basic Cast", combat, "Flick the wrist down.", "Tip forward; keep the hand in place and in view.",
-            seconds=0.16, expected="spell:Spell_PewPew", inputs=[], input_text="No buttons",
-           wand=stroke(shifted(rest, x=38, z=-22, pitch=drop - 6), shifted(rest, x=40, z=-24, pitch=-6), 0.16))
+            seconds=seconds, expected="spell:Spell_PewPew", inputs=[], input_text="No buttons",
+           wand=stroke(shifted(rest, x=38, z=-22, pitch=drop - 6), shifted(rest, x=40, z=-24, pitch=-6), seconds))
     guard = s["protego"]
     natural("protego", "Protego / Stupefy", combat, "Hold the free hand in front of your forehead.", "Any direction; the reference shows the palm outward.",
             seconds=0.40, expected="button:Y", inputs=[], input_text="No buttons", probe="off", anchor="pose",
