@@ -57,6 +57,7 @@ function M.candidates(f,o,context,scale)
         eligible=eligible==true and M.allowed(context,name)
         list[#list+1]={name=name,eligible=eligible,score=eligible and score*M.preference(context,name) or 0,rule=reason}
     end
+    if context.grab then M.addGrab(candidate,f,scale); return list end
     local shape=M.shape(f,scale)
     local contextual=M.addContextual(candidate,f,shape,context)
     local freeHand=M.addBeast(candidate,f,o,shape,context,scale)
@@ -65,6 +66,12 @@ function M.candidates(f,o,context,scale)
     M.addShaped(candidate,f,shape,scale,ordinary and not distinct)
     M.addStrokes(candidate,f,shape,ordinary and not distinct)
     return list
+end
+
+-- With RT and the grip the wand holds something, so no other movement counts.
+function M.addGrab(candidate,f,scale)
+    local lift=SPELL.Spell_Wingardium
+    candidate("Spell_Wingardium",f.dist>=lift.lift*scale and f.delta.z/math.max(f.dist,0.01)>=lift.steep,1,"grab, then lift")
 end
 
 -- What the hand did, before asking which spell it means.
@@ -142,9 +149,8 @@ end
 -- Movements made of two parts say more than the line between their ends.
 function M.addShaped(candidate,f,shape,scale,ordinary)
     local gesture=ordinary and not shape.captures
-    local slam,swish,throw,halt=SPELL.Spell_Expulso,SPELL.Spell_Wingardium,SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
+    local slam,throw,halt=SPELL.Spell_Expulso,SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
     local slams=f.climb>=slam.climb*scale and f.fall>=slam.fall*scale and f.strike.x>=slam.reach*scale
-    local swishes=not shape.scoop and shape.side>=swish.side*scale and f.delta.z>=swish.lift*scale and f.riseBySide<=swish.riseBySide
     local snaps=f.tipDrop>=throw.tipDrop and shape.compact and f.raised>=throw.tipUp and not shape.upright
     local throws=f.drawBack>=throw.back*scale and f.release>=throw.release*scale and f.swing>=throw.swing and f.raised>=throw.cocked
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
@@ -153,7 +159,6 @@ function M.addShaped(candidate,f,shape,scale,ordinary)
         or f.roll>=SPELL.Spell_TransformationOverland.pushRoll and toward(f.delta,{{1,0,0}})>=LIKE.minimum
     candidate("Spell_Flipendo",gesture and shape.scoop,LIKE.shaped,"hook from below")
     candidate("Spell_Expulso",gesture and slams,LIKE.shaped*toward(f.strike,{slam.direction}),"raise high, then slam forward")
-    candidate("Spell_Wingardium",gesture and swishes,LIKE.shaped,"swish aside, then lift")
     candidate("Spell_Confringo",gesture and f.last.fx>throw.tipForward and (snaps or throws),LIKE.shaped,"throw over the shoulder")
     candidate("Spell_ArrestoMomentum",gesture and halts,LIKE.cued,"raise the wand and stop; a hand drawn back is a throw")
     candidate("Spell_TransformationOverland",gesture and turns,LIKE.cued,"turn the wrist")

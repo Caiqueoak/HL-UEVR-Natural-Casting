@@ -164,11 +164,13 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         and not inputs.wandTrigger and not inputs.offTrigger
     self.forehead = block
 
+    -- A grip that took hold of something together with RT does nothing else until the hand opens.
+    self.gripSpent = inputs.wandGrip and (self.gripSpent or inputs.wandTrigger)
     local action = self:curse(inputs,wand,off,scale)
     local depth = dominant(right.x,right.y,right.z)
     local throw = catalog.throw
     local pull = wand.fz > throw.minTip and wand.px < throw.maxPalm and right.speed > throw.speed*scale
-    if inputs.wandGrip and not inputs.wandTrigger and not inputs.offGrip and not action then
+    if inputs.wandGrip and not self.gripSpent and not inputs.offGrip and not action then
         if self.armedUntil and self.time <= self.armedUntil and right.z < 0 and right.speed >= catalog.ancient.speed*scale
             and dominant(right.z,right.x,right.y) then
             self.armedUntil = nil

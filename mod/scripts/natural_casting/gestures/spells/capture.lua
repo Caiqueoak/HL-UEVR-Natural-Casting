@@ -37,7 +37,8 @@ function Capture:update(dt, inputs, wand, off, heading, rightHand, scale, contex
     local pressed = not self.triggerDown
     self.triggerDown = true
     self.time = self.time+dt
-    self.context, self.scale, self.rightHand = context, scale, rightHand
+    self.scale, self.rightHand = scale, rightHand
+    self.context = self:meaning(inputs, context)
     self.heading = self.heading or heading
     if not self.moving and math.abs(heading-self.heading) > CAPTURE.headingRebase then
         self.heading, self.path = heading, nil
@@ -60,6 +61,16 @@ function Capture:reset(reason)
     self.path, self.heading, self.time = nil, nil, 0
     self.moving, self.triggerDown, self.waiting = false, false, true
     self.spent, self.name, self.rejected = false, nil, nil
+    self.grab = false
+end
+
+-- The grip at any time of the press means that the wand takes hold of something.
+function Capture:meaning(inputs, context)
+    self.grab = self.grab or inputs.wandGrip == true
+    if not self.grab then return context end
+    local grabbing = {grab=true}
+    for key, value in pairs(context) do grabbing[key] = value end
+    return grabbing
 end
 
 function Capture:released(inputs) return self.triggerDown and not inputs.wandTrigger end
@@ -82,9 +93,10 @@ end
 
 -- A competing input must be released before RT captures again.
 function Capture:armed(inputs)
-    if inputs.wandTrigger and not (inputs.offTrigger or inputs.wandGrip or inputs.offGrip) then return not self.waiting end
+    local competing = inputs.offTrigger or inputs.offGrip
+    if inputs.wandTrigger and not competing then return not self.waiting end
     self:reset(inputs.wandTrigger and "competing input" or nil)
-    self.waiting = inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip
+    self.waiting = inputs.wandTrigger or competing
     return false
 end
 

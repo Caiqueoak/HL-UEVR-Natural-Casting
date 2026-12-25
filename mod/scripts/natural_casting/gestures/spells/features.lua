@@ -15,7 +15,6 @@ function M.measure(samples,hand,scale)
     M.addOnsets(f,samples,hand,scale)
     M.addWrist(f,samples,hand)
     f.efficiency=f.dist/math.max(f.travel,0.01)
-    f.riseBySide=M.riseBySide(f,samples,hand)
     f.still=M.stillTime(last,samples,hand,scale)
     f.tipToHead=length(sub(vec(last.x+WAND_LENGTH*last.fx,last.y+WAND_LENGTH*last.fy,last.z+WAND_LENGTH*last.fz),HEAD))
     return f
@@ -87,16 +86,6 @@ function M.addWrist(f,samples,hand)
         roll=roll+math.atan(dot(cross(palm(before),across),axis),dot(palm(before),across))
         f.roll=math.max(f.roll,math.abs(roll))
     end
-end
-
--- How much of the lift was already done when most of the sideways way was.
-function M.riseBySide(f,samples,hand)
-    for _,s in ipairs(samples) do
-        if math.abs(s[hand].y-f.first.y)>=0.8*math.abs(f.delta.y) then
-            return f.delta.z~=0 and (s[hand].z-f.first.z)/f.delta.z or 1
-        end
-    end
-    return 1
 end
 
 -- How long the hand has been where it ends.

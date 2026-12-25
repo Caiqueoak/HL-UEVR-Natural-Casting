@@ -96,8 +96,6 @@ end
 local level, palmUp, palmForward = {0.2,0,0}, {0,0,1}, {1,0,0} -- a tip that cannot start a ring
 check("prefix.rise below", continues({0,0,-15}, {9.7,0,2.4}, level), false)
 check("prefix.rise above", continues({0,0,-15}, {9.4,0,3.5}, level), true)
-check("prefix.sideRise below", continues({0,15,0}, {9.1,0,4.2}, level, palmUp), false)
-check("prefix.sideRise above", continues({0,15,0}, {8.2,0,5.7}, level, palmUp), true)
 check("prefix.extend below", continues({0,0,15}, {2.4,9.7,0}, level, palmUp, {room=true}), false)
 check("prefix.extend above", continues({0,0,15}, {3.5,9.4,0}, level, palmUp, {room=true}), true)
 check("prefix.extend needs the room", continues({0,0,15}, {3.5,9.4,0}, level, palmUp), false)

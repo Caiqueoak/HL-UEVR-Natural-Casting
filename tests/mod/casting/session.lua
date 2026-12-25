@@ -9,6 +9,7 @@ local slotButtons=false
 local nativeCaptured=false
 local individual=false
 local player={}
+local claims,gripOwner={},nil
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x) local y={} for k,v in pairs(x) do y[k]=v end return y end
@@ -18,7 +19,8 @@ local gripsTracked=true
 local session=casting.install({
     hooks={registerOnPreInputGetStateCallback=function(f,priority) pre[#pre+1]={f=f,priority=priority}; table.sort(pre,function(a,b) return a.priority>b.priority end) end,
         registerOnPostInputGetStateCallback=function(f) post=f end, registerPostEngineTickCallback=function(f) tick=f end},
-    grip={registerClaim=function() end,Hide={Systems=1},isPressed=function() return false end,getOwner=function() end},
+    grip={registerClaim=function(name,claim) claims[name]=claim end,Hide={Systems=1},
+        isPressed=function(hand) return hand==Handed.Right and gripOwner~=nil end,getOwner=function(hand) if hand==Handed.Right then return gripOwner end end},
     individual=function() return individual end,
     namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
     gripPriority=40, enabled=function() return enabled end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
@@ -175,6 +177,21 @@ pitch(0); rest(25); flick(255)
 assert(basicCount()==beforeBasic,"Named mode never casts Basic with RT pressed")
 frame(0); pitch(0); rest(25); flick(0)
 assert(basicCount()==beforeBasic+1,"Named mode dispatches the same deliberate downward wrist flick")
+local function claimsWand(rt) return claims.natural_wand(Handed.Right,{Gamepad={bRightTrigger=rt,bLeftTrigger=0}}) end
+wand.x,wand.y,wand.z=17,24,-30; pitch(0); frame(255)
+assert(claimsWand(255)==40,"With RT held a grip near the body takes hold of something")
+assert(claims.natural_offhand(Handed.Left,{Gamepad={bRightTrigger=255,bLeftTrigger=0}})==nil,"The free hand's grip stays the game's while RT is held")
+wand.z=-70; frame(255); assert(claimsWand(255)==nil,"A grip at the hip belongs to the body")
+frame(0); wand.z=-30; frame(0); assert(claimsWand(0)==nil,"Without RT a grip near the body is the game's")
+wand.x=38; frame(0); assert(claimsWand(0)==40)
+individual=false; frame(255); assert(claimsWand(255)==nil,"All-in-One never takes the grip together with RT"); individual=true
+session.reset(); frame(0); rest(45)
+gripOwner="natural_wand"; frame(255)
+for _=1,20 do wand.z=wand.z+1; frame(255) end
+for _=1,30 do frame(255) end
+gripOwner=nil; frame(0)
+assert(actions[#actions]=="Spell_Wingardium","RT with the grip lifts: "..tostring(actions[#actions]))
+wand.z=-30
 print("Individual mode routes named spells separately from All-in-One")
 
 

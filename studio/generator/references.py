@@ -121,9 +121,9 @@ def references(catalog):
     natural("Spell_Flipendo", "Flipendo", shaped, "Hook from below: drop the hand, then swing it up.", "Any direction.",
             [Key(0, shifted(rest, z=-30)), Key(0.24, shifted(rest, x=38, z=-30 - dip, pitch=2), stop=False),
              Key(0.60, shifted(rest, x=44, z=-30 - dip + lift, pitch=24))], 0.60)
-    natural("Spell_Wingardium", "Wingardium Leviosa", shaped, "Swish to the side, then lift.", "Any direction.",
-            [Key(0, shifted(rest, y=6, z=-42)), Key(0.30, shifted(rest, y=6 + diagonal, z=-41), stop=False),
-             Key(0.66, shifted(rest, y=9 + diagonal, z=-41 + diagonal, pitch=20))], 0.66)
+    natural("Spell_Wingardium", "Wingardium Leviosa", shaped, "Take hold with RT and the grip, then lift.", "Any direction.",
+            stroke(shifted(rest, z=-44), shifted(rest, x=36, z=-44 + diagonal, pitch=20), 0.45), 0.45,
+            inputs=held(wandGrip=True), input_text="Hold RT and the wand-hand grip")
     natural("Spell_Expulso", "Bombarda", shaped, "Raise the wand high, then slam it forward.", "Any direction.",
             [Key(0, shifted(rest, x=30, z=-34, pitch=12)), Key(0.34, shifted(rest, x=28, z=-8, pitch=58), stop=False),
              Key(0.62, shifted(rest, x=46, z=-33, pitch=-4))], 0.62)

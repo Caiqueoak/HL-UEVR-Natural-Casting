@@ -15,7 +15,7 @@ local M = {readPose=pose.readPose, readRaw=pose.readRaw, readGripPoses=pose.read
 
 M.reference = {
     "Shops, spell lessons and locks use the game's own buttons. Cast Slots with RT + A/B/X/Y is an option for casting without movements.",
-    "Natural Spellcasting: hold RT, move like the spell, then briefly settle. The game's spell menu shows each movement; only equipped spells are recognized. Basic Cast is a buttonless downward wrist flick.",
+    "Natural Spellcasting: hold RT, move like the spell, then briefly settle or let go; one press casts one spell. Wingardium Leviosa also holds the wand's grip. The game's spell menu shows each movement; only equipped spells are recognized. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One uses the movements of the original 2.1 mod. Hold RT and sweep right with the handle level (1), move quickly with the handle raised and the palm forward (2) or toward you (4), or thrust forward (3).",
     "All-in-One: hold LT and push the movement stick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
     "All-in-One: hold RT and move horizontally at a moderate speed with the handle straight up/down for Revelio/compass. RT with the hand above the head casts Lumos.",
@@ -27,7 +27,8 @@ M.reference = {
 M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Revelio", "Lumos", "Compass", "Ancient Magic", "Ancient Magic Throw", "Crucio", "Imperio", "Avada Kedavra", "Accio", "Depulso", "Descendo", "Flipendo", "Diffindo", "Expelliarmus", "Confringo", "Bombarda", "Incendio", "Glacius", "Levioso", "Arresto Momentum", "Transformation", "Wingardium Leviosa", "Reparo", "Disillusionment", "Alohomora", "Cancel", "Petrificus Totalus", "Conjuring", "Altering", "Evanesco", "Beast Feed", "Beast Brush", "Nab-Sack"}
 
 -- The reach where an empty grip belongs to a movement instead of the body or an object, in centimetres.
-local function wandCanGrip(wand)
+local function wandCanGrip(wand, casting)
+    if casting then return wand.x >= 12 and wand.z >= -58 end
     return wand.x >= 23 and wand.z >= -58 and wand.fz > -0.60 or wand.x >= 10 and wand.z >= 12
 end
 local function offhandCanGrip(off)
@@ -205,8 +206,14 @@ function M.install(deps)
     local function gripAvailable(state)
         return canCast() and state.Gamepad.bRightTrigger < GRIP_FREE and state.Gamepad.bLeftTrigger < GRIP_FREE
     end
+    -- With RT held the wand takes hold of something from a distance, also with the hand closer to the body.
+    local function grabs(state)
+        return named() and canCast() and trigger.touched and state.Gamepad.bLeftTrigger < GRIP_FREE
+    end
     grip.registerClaim(WAND_CLAIM, function(hand, state)
-        if hand == deps.wandHand() and gripAvailable(state) and wandCanGrip(wand) then return deps.gripPriority end
+        if hand ~= deps.wandHand() then return end
+        local casting = grabs(state)
+        if (casting or gripAvailable(state)) and wandCanGrip(wand, casting) then return deps.gripPriority end
     end, {hide=grip.Hide.Systems})
     grip.registerClaim(OFF_CLAIM, function(hand, state)
         if hand == deps.wandHand() or not gripAvailable(state) then return end

@@ -16,7 +16,7 @@ local GESTURES = {
     Spell_Expulso = {steps={{-2,0,20,30},{16,0,-20,-30}}, slow=0.8},
     Spell_Incendio = {steps={{6,24,0}}, roll=80},
     Spell_Glacius = {steps={{24,0,0}}, pitch=65},
-    Spell_Wingardium = {steps={{0,18,0},{0,0,18}}, slow=0.8},
+    Spell_Wingardium = {steps={{3,4,20}}, grip=true},
     Spell_Flipendo = {steps={{5,0,-13},{6,0,28}}, slow=0.8},
     Spell_Disillusionment = {steps={{-18,-9,23,130}}, fixed=true},
     Spell_Reparo = {ring="vertical"},
@@ -63,7 +63,7 @@ local function perform(name, gesture, case, mode)
         clock = clock+1/hz
         local seen = {pitch=wand.pitch, roll=wand.roll}
         for i, axis in ipairs({"x","y","z"}) do seen[axis] = wand[axis]+tremor*math.sin(clock*(40+i*9)+phase*i) end
-        local cast = capture:update(1/hz, {wandTrigger=held}, controller(seen, gesture, side),
+        local cast = capture:update(1/hz, {wandTrigger=held, wandGrip=gesture.grip}, controller(seen, gesture, side),
             controller(off, {}, side), 0, side == 1, scale, gesture.context or {})
         if cast then casts[#casts+1] = cast end
     end

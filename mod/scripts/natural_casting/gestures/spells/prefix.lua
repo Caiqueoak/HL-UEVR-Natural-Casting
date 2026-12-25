@@ -36,7 +36,6 @@ function M.mayContinue(stroke, starts, live, context, scale)
     local next = direction(corner, live)
     local side, reach = math.abs(d.y), math.max(math.abs(d.x), math.abs(d.z))
     if (context.beast or allowed(context, "Spell_Flipendo")) and f.dip >= SHAPE.scoop.dip*scale and next.z > PREFIX.rise then return true end
-    if allowed(context, "Spell_Wingardium") and side > reach and next.z > PREFIX.sideRise then return true end
     if allowed(context, "Spell_Expulso") and f.climb >= SPELL.Spell_Expulso.climb*scale and next.x > PREFIX.strike and next.z < 0 then return true end
     if allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop and next.x > PREFIX.strike then return true end
     if allowed(context, "Spell_Confringo") and -d.x >= SPELL.Spell_Confringo.back*scale and next.x > PREFIX.strike
@@ -50,7 +49,6 @@ end
 function M.firstHalf(name, last, context)
     local palmUp = last.wand.pz > SHAPE.palmVertical
     return name == "Spell_Descendo" and (context.beast or allowed(context, "Spell_Flipendo"))
-        or (name == "Spell_Diffindo" or name == "Spell_Incendio") and allowed(context, "Spell_Wingardium")
         or name == "Spell_Levioso" and allowed(context, "Spell_Expulso")
         or name == "Spell_Accio" and last.wand.fz > SPELL.Spell_ArrestoMomentum.tipUp and allowed(context, "Spell_Confringo")
         or context.room and (name == "Spell_Levioso" and palmUp
@@ -65,7 +63,6 @@ function M.unfinished(stroke, context, scale)
     local d = f.delta
     return allowed(context, "Spell_Expulso") and d.z >= SPELL.Spell_Expulso.climb*scale
         or allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop
-        or allowed(context, "Spell_Wingardium") and math.abs(d.y) >= SPELL.Spell_Wingardium.side*scale and math.abs(d.y) > math.abs(d.z)
         or allowed(context, "Spell_Flipendo") and d.z <= -SHAPE.scoop.dip*scale
 end
 

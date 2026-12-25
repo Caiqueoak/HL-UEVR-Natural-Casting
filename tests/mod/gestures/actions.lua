@@ -57,6 +57,12 @@ for _, hz in ipairs({30,72,120}) do
     gesture(rest,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-64*t),o end,"",hz)
     gesture(function(_,w,o) return hand(w.x,w.y,w.z,46,-0.62),o end,WAND_GRIP,
         function(t,w,o) return hand(w.x-28*t,w.y,w.z,46,-0.62),o end,"throw",hz)
+    -- A grip that lifted something with RT is spent until the hand opens.
+    exercise(hz,{
+        {0.12,{},function(_,w,o) return hand(w.x,w.y,w.z,46,-0.62),o end},
+        {0.2,{wandTrigger=true,wandGrip=true},rest},
+        {0.14,WAND_GRIP,function(t,w,o) return hand(w.x-28*t,w.y,w.z,46,-0.62),o end},
+    },"")
 
     for _, spell in ipairs({"imperio","avada"}) do
         local direction = spell == "imperio" and -1 or 1

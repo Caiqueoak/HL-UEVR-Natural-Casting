@@ -42,7 +42,7 @@ M.individual = {
         Spell_Reparo={tipForward=0.1},
         Spell_Disillusionment={tipToHead=18},   -- from the wand tip to the head
         Spell_Expulso={climb=11, fall=9, reach=6, direction={0.6,0,-0.8}},
-        Spell_Wingardium={side=7, lift=7, riseBySide=0.42},  -- share of the lift done while still going sideways
+        Spell_Wingardium={lift=7, steep=0.5},  -- steep: the share of the way that goes up
         Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
         Spell_ArrestoMomentum={distance=45, tipUp=0.70, hold=0.22, tipRise=0.3, back=14},
@@ -81,7 +81,7 @@ M.individual = {
     -- Movements that start another gesture. The shorter one waits only while
     -- the hand is still moving toward the longer one.
     prefix = {
-        rise=0.30, sideRise=0.50, extend=0.30, fall=0.30, twist=0.30, strike=0.25,
+        rise=0.30, extend=0.30, fall=0.30, twist=0.30, strike=0.25,
         loop={axis=0.80, steepTip=0.60, levelTip=0.30, maxCorners=8, reversal=-0.85},
     },
 }

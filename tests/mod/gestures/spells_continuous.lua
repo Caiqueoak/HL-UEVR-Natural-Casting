@@ -14,17 +14,18 @@ end
 
 -- A step is {seconds, dx, dy, dz, dpitch, droll}; eased steps accelerate and brake.
 -- RT is open during a step marked `open`, and with `options.release` right after the last step.
+-- The wand hand holds its grip during a step marked `grip`, and to the end with `options.grip`.
 local function play(hz, steps, options)
     options = options or {}
     local capture = individual.new()
     local s = {x=32, y=20, z=-35, pitch=options.pitch or 0, roll=options.roll or 0}
     local casts, clock = {}, 0
-    local function frame(held)
+    local function frame(held, grip)
         clock = clock+1/hz
         local shake = options.jitter or 0
         local seen = {x=s.x+shake*math.sin(clock*71), y=s.y+shake*math.cos(clock*83), z=s.z+shake*math.sin(clock*97),
             pitch=s.pitch, roll=s.roll}
-        local action = capture:update(1/hz, {wandTrigger=held}, pose(seen), OFF, 0, true, 1, options.context or {})
+        local action = capture:update(1/hz, {wandTrigger=held, wandGrip=grip}, pose(seen), OFF, 0, true, 1, options.context or {})
         if action then casts[#casts+1] = action:gsub("^Spell_", "") end
     end
     frame(false)
@@ -36,10 +37,10 @@ local function play(hz, steps, options)
             if step.eased then t = t*t*(3-2*t) end
             s.x, s.y, s.z = from.x+(step[2] or 0)*t, from.y+(step[3] or 0)*t, from.z+(step[4] or 0)*t
             s.pitch, s.roll = from.pitch+(step[5] or 0)*t, from.roll+(step[6] or 0)*t
-            frame(not step.open)
+            frame(not step.open, step.grip or options.grip)
         end
     end
-    for _ = 1, math.ceil(0.5*hz) do frame(not options.release) end
+    for _ = 1, math.ceil(0.5*hz) do frame(not options.release, options.grip) end
     return table.concat(casts, ",")
 end
 
@@ -76,7 +77,19 @@ expect("bringing the hand back without the trigger", {{0.25,25,0,0}, open(0.3,-2
 -- Letting go at the end of the movement does not lose the spell.
 expect("strike down and let go", {{0.25,0,0,-25}}, "Descendo", {release=true})
 expect("push and let go", {{0.25,25,0,0}}, "Depulso", {release=true})
-expect("swish aside, lift and let go", {{0.25,0,18,0}, {0.25,0,0,18}}, "Wingardium", {release=true})
+expect("grab, lift and let go", {{0.25,2,3,20}}, "Wingardium", {release=true, grip=true})
+
+-- With the grip held too, the wand takes hold of something: only lifting it means a spell.
+local GRAB = {grip=true}
+expect("grab and lift", {{0.25,0,0,20}}, "Wingardium", GRAB)
+expect("grab and lift slowly in an arc", {{1.5,8,6,18,30}}, "Wingardium", GRAB)
+expect("lower, then lift what was grabbed", {{0.2,0,0,-6}, {0.3,0,2,22}}, "Wingardium", GRAB)
+expect("grab and push", {{0.25,25,0,0}}, "", GRAB)
+expect("grab and pull down", {{0.25,0,0,-25}}, "", GRAB)
+expect("grab without moving", {rest(0.5)}, "", GRAB)
+expect("grip a moment after the trigger", {{0.05,0,0,1}, {0.25,0,0,20,grip=true}}, "Wingardium")
+expect("lift without the grip", {{0.25,0,0,20}}, "Levioso")
+expect("grab without the spell equipped", {{0.25,0,0,20}}, "", {grip=true, context={spells={Spell_Levioso=true}}})
 expect("push, settle, let go", {{0.25,25,0,0}, rest(0.4)}, "Depulso", {release=true})
 expect("a press without a movement", {rest(0.3)}, "", {release=true})
 expect("a small adjustment before letting go", {{0.2,3,0,0}}, "", {release=true})
@@ -95,7 +108,7 @@ end
 expect("down alone", {{0.25,0,0,-25}}, "Descendo")
 expect("down then up", {{0.25,0,0,-16}, {0.25,6,0,32}}, "Flipendo")
 expect("down and immediate return", {{0.25,0,0,-16}, {0.25,0,0,16}}, "Descendo")
-expect("swish then lift", {{0.25,0,18,0}, {0.25,0,0,18}}, "Wingardium")
+expect("swish then lift", {{0.25,0,18,0}, {0.25,0,0,18}}, "Diffindo")
 expect("push, then twist in place", {{0.25,25,0,0}, {0.3,0,0,0,0,90}}, "TransformationOverland")
 expect("squared vertical circle", {{0.2,0,20,0}, {0.2,0,0,-20}, {0.2,0,-20,0}, {0.2,0,0,20}}, "Reparo")
 
