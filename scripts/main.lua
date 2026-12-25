@@ -892,6 +892,11 @@ local naturalSession = naturalCasting.install({
     aim = spells.describeAim,
     wandHand = uevrUtils.getHandedness,
     pose = function() return naturalCasting.readPose(controllers, gestures, uevrUtils.getHandedness()) end,
+    gripPoses = function()
+        return naturalCasting.readGripPoses(function(hand)
+            return naturalCasting.readRaw(uevr.params.vr, uevrUtils.getControllerIndex(hand))
+        end, uevrUtils.getHandedness())
+    end,
     captureRT = function()
         return not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() and not ui.isRemapDisabled()
             and not ui.isInputDisabled() and not t:isOpen() and mounts.isWalking()

@@ -25,6 +25,7 @@ GRID_STEP, GRID_SIDE = 6, 9    # centimetres, samples per axis
 TILTS = range(-90, 91, 15)
 ROLLS = range(-180, 180, 15)
 FORMAT = 1
+HANDLE_TILT = math.radians(45)  # Quest handles above the aim direction; the same as in production.lua
 
 
 def report(**event):
@@ -63,19 +64,23 @@ def pose_at(keys, t):
     return {c: h00 * a.pose[c] + h10 * span * slope(i, c) + h01 * b.pose[c] + h11 * span * slope(i + 1, c) for c in a.pose}
 
 
-def controller(pose, right_hand):
+def controller(pose, right_hand, mode="natural"):
     """Head-relative pose to the world vectors UEVR reports for a controller."""
     pitch, yaw, roll = (math.radians(pose[c]) for c in ("pitch", "yaw", "roll"))
     cp, sp, cy, sy, cr, sr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw), math.cos(roll), math.sin(roll)
     side = 1 if right_hand else -1
     palm = (-sp * sr * cy + cr * sy, -sp * sr * sy - cr * cy, cp * sr)
     palm = (palm[0], palm[1] * side, palm[2])
+    direction, right = (cp * cy, cp * sy * side, sp), tuple(-side * v for v in palm)
+    if mode == "slots":  # these poses give the handle; the aim direction is below it
+        up = tuple(direction[i - 2] * right[i - 1] - direction[i - 1] * right[i - 2] for i in range(3))
+        direction = tuple(math.cos(HANDLE_TILT) * d - math.sin(HANDLE_TILT) * u for d, u in zip(direction, up))
     return dict(
         location=(HEAD[0] + pose["x"], HEAD[1] + pose["y"] * side, HEAD[2] + pose["z"]),
-        direction=(cp * cy, cp * sy * side, sp),
+        direction=direction,
         # The adapter reads the palm as minus the right vector on the right
         # hand and plus the right vector on the left hand.
-        right=tuple(-side * v for v in palm))
+        right=right)
 
 
 def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False):
@@ -83,6 +88,8 @@ def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False)
     end = gesture.span[1]
     wand = gesture.wand if right_handed or not gesture.left_wand else gesture.left_wand
     off = gesture.off or [type(gesture.wand[0])(0, rest)]
+    if not right_handed and gesture.left_off:
+        off = gesture.left_off
     finish = end + HOLD
     count = round((PREROLL + finish + (RETURN if with_return else 0)) * rate)
     frames = []
@@ -102,7 +109,7 @@ def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False)
                     inputs.update(values)
         moved = min(1, max(0, t / max(end, 0.001)))
         progress = 1.0 if gesture.anchor == "pose" else moved * moved * (3 - 2 * moved)
-        wand_pose, off_pose = controller(sample(wand), right_handed), controller(sample(off), not right_handed)
+        wand_pose, off_pose = controller(sample(wand), right_handed, gesture.mode), controller(sample(off), not right_handed, gesture.mode)
         frames.append(dict(time=round(t, 5), progress=progress, inputs=inputs,
                            wand=wand_pose, off=off_pose))
     return frames
@@ -218,7 +225,7 @@ def read_json(path):
 
 def source_hash():
     digest = hashlib.sha256(str(FORMAT).encode())
-    names = ("natural_*.lua", "gesture_*.lua", "individual_casting.lua")
+    names = ("natural_*.lua", "gesture_*.lua", "individual_casting.lua", "all_in_one_motion.lua")
     files = sorted({p for name in names for p in (SCRIPTS / "helpers").glob(name)})
     for path in [*files, HERE / "production.lua", HERE / "references.py", HERE / "generate.py"]:
         digest.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))
@@ -257,9 +264,8 @@ def generate(with_tolerances, output=DATA, first=None):
     pending = [(g, e) for g, e in zip(gestures, index["gestures"]) if not e["sampled"]]
     pending.sort(key=lambda item: item[0].id != first)
     for number, (gesture, entry) in enumerate(pending, 1):
-        if gesture.anchor != "none":
-            path = output / entry["file"]
-            write_json(path, {**read_json(path), "tolerance": tolerances(recognizer, gesture, OFF_REST)})
+        path = output / entry["file"]
+        write_json(path, {**read_json(path), "tolerance": tolerances(recognizer, gesture, OFF_REST)})
         entry["sampled"] = True
         write_json(output / "index.json", index)
         report(stage="tolerance", done=number, total=len(pending), title=gesture.title, id=gesture.id)

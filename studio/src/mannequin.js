@@ -89,10 +89,9 @@ export class Mannequin {
   showPalms(visible) { for (const { hand } of Object.values(this.arms)) hand.palmArrow.visible = visible; }
 
   setInputs(inputs, rightHanded) {
-    const stick = inputs.stickX || inputs.stickY ? { x: inputs.stickX ?? 0, y: inputs.stickY ?? 0 } : undefined;
     const wand = rightHanded ? 'right' : 'left', off = rightHanded ? 'left' : 'right';
-    this.arms[wand].hand.setInputs({ trigger: inputs.wandTrigger, grip: inputs.wandGrip, stick: wand === 'left' ? stick : undefined });
-    this.arms[off].hand.setInputs({ trigger: inputs.offTrigger, grip: inputs.offGrip, stick: off === 'left' ? stick : undefined });
+    this.arms[wand].hand.setInputs({ trigger: inputs.wandTrigger, grip: inputs.wandGrip });
+    this.arms[off].hand.setInputs({ trigger: inputs.offTrigger, grip: inputs.offGrip });
   }
 }
 

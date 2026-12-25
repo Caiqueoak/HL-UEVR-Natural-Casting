@@ -28,7 +28,7 @@ REQUIRED = {
     "scripts/helpers/gesture_catalog.lua", "scripts/helpers/gesture_vector.lua", "scripts/helpers/gesture_pose.lua",
     "scripts/helpers/gesture_features.lua", "scripts/helpers/gesture_classifier.lua",
     "scripts/helpers/gesture_capture.lua", "scripts/helpers/gesture_path.lua", "scripts/helpers/gesture_prefix.lua",
-    "scripts/helpers/gesture_dispatch.lua",
+    "scripts/helpers/gesture_dispatch.lua", "scripts/helpers/all_in_one_motion.lua",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",

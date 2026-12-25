@@ -12,9 +12,6 @@ const LAYERS = [
 const SAMPLED = ['position', 'tilt', 'roll'];
 
 export function renderDetails(container, gesture, rightHanded, overlays, onLayer) {
-  const fixed = gesture.anchor === 'none'; // chosen with buttons only
-  const layers = LAYERS.filter(([name]) => !fixed || name === 'palm');
-  const waiting = !fixed && !gesture.tolerance;
   container.replaceChildren(
     element('h2', gesture.title),
     element('p', gesture.movement),
@@ -26,9 +23,9 @@ export function renderDetails(container, gesture, rightHanded, overlays, onLayer
     ]),
     ...(gesture.checks.every(check => check.passed) ? [] : [element('p', 'The mod does not recognize this reference motion.', 'bad')]),
     element('h3', 'Show'),
-    ...layers.map(([name, color, text]) => layerToggle(name, color, text, overlays, SAMPLED.includes(name) && !(gesture.tolerance && rightHanded), onLayer)),
-    ...(waiting ? [element('p', 'Accepted ranges are still being calculated.', 'quiet')] : []),
-    ...(!fixed && !rightHanded ? [element('p', 'Accepted ranges are only available for the right hand.', 'quiet')] : []),
+    ...LAYERS.map(([name, color, text]) => layerToggle(name, color, text, overlays, SAMPLED.includes(name) && !(gesture.tolerance && rightHanded), onLayer)),
+    ...(gesture.tolerance ? [] : [element('p', 'Accepted ranges are still being calculated.', 'quiet')]),
+    ...(!rightHanded ? [element('p', 'Accepted ranges are only available for the right hand.', 'quiet')] : []),
   );
 }
 

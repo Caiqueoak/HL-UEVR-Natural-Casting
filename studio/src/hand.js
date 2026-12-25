@@ -58,14 +58,10 @@ export class Hand {
       this.buttons[name] = mesh;
     };
     const faceUp = [Math.PI / 2, 0, 0];
-    this.stick = new THREE.Group();
-    this.stick.position.set(0.017, 0.058, top * 0.060);
-    this.root.add(this.stick);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 24), material(DARK, { roughness: 0.4 }));
     cap.rotation.set(...faceUp);
-    cap.position.z = top * 0.007;
-    this.stick.add(cap);
-    this.buttons.stick = cap;
+    cap.position.set(0.017, 0.058, top * 0.067);
+    this.root.add(cap);
     for (const [i, y] of [0.036, 0.048].entries()) {
       button(`face${i}`, new THREE.CylinderGeometry(0.004, 0.004, 0.004, 20), [0.000, y, top * 0.0615], faceUp);
     }
@@ -112,7 +108,7 @@ export class Hand {
     });
   }
 
-  setInputs({ trigger = false, grip = false, stick }) {
+  setInputs({ trigger = false, grip = false }) {
     this.curl(this.fingers[0], trigger ? [0.42, 1.00, 0.75] : [0.30, 0.78, 0.50]);
     this.fingers.slice(1).forEach((finger, i) => this.curl(finger, grip || i > 0 ? [0.78, 1.28, 1.05] : [0.62, 1.22, 0.95]));
     const side = this.thumbSide;
@@ -126,9 +122,6 @@ export class Hand {
     };
     light('trigger', trigger);
     light('grip', grip);
-    light('stick', Boolean(stick));
-    this.stick.rotation.set(0, 0, 0);
-    if (stick) this.stick.rotation.set(side * stick.y * 0.4, stick.x * 0.4, 0);
   }
 
   setPose(position, forward, palm) {

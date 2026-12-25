@@ -29,11 +29,13 @@ export function handFromController({ location, direction, right }, head, isRight
 
 // WebXR uses metres with x right, y up, -z forward. UEVR takes the position from
 // the grip pose and the orientation from the aim pose, so this does the same.
-export function controllerFromXR(gripPosition, aimOrientation) {
+// The All-in-One movements are measured from the orientation of the grip pose.
+export function controllerFromXR(gripPosition, aimOrientation, gripOrientation = aimOrientation) {
   return {
     location: fromXR(gripPosition).map(value => value * 100),
     direction: fromXR(rotate(aimOrientation, [0, 0, -1])),
     right: fromXR(rotate(aimOrientation, [1, 0, 0])),
+    grip: { direction: fromXR(rotate(gripOrientation, [0, 0, -1])), right: fromXR(rotate(gripOrientation, [1, 0, 0])) },
   };
 }
 

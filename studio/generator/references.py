@@ -2,7 +2,8 @@
 
 Positions are centimetres from the head: forward, outward (to the wand side) and
 up. Orientation is in degrees: pitch raises the tip, yaw turns it outward, and
-roll turns the palm (0 faces the body's midline, 90 faces up). Motions describe
+roll turns the palm (0 faces the body's midline, 90 faces up). They describe the wand
+tip, except in the All-in-One motions, which describe the controller's handle. Motions use
 the right hand as the wand hand; the generator mirrors them for left-handers.
 """
 from dataclasses import dataclass, field
@@ -42,6 +43,7 @@ class Gesture:
     notes: str = ""
     repeats: bool = False           # a sustained motion may cast again
     left_wand: list = field(default_factory=list)  # only when the rule is not mirrored
+    left_off: list = field(default_factory=list)
 
 
 def held(value=True, start=0.0, end=99.0, **others):
@@ -176,73 +178,130 @@ def references(catalog):
             stroke(shifted(rest, x=36, z=-4, pitch=0), shifted(rest, x=35, z=-3, pitch=48), 0.24), 0.24,
             expected="cancel:cancel", context=dict(cancel=True), context_text="Lumos, Accio or Wingardium active")
 
-    def shared(id, title, group, movement, orientation, outputs, seconds, **extra):
-        for mode, expected in zip(("natural", "slots"), outputs):
-            if expected:
-                result.append(Gesture(f"{mode}/{id}", title, group, mode, expected, movement, orientation,
-                                      span=(0, seconds), **extra))
-
-    both = "Both modes"
+    combat = "Combat"
     drop = math.degrees(s["basic"]["minDrop"]) * 2.3
-    shared("basic", "Basic Cast", both, "Flick the wrist down.", "Tip forward; keep the hand in place and in view.",
-           ("spell:Spell_PewPew", "key:LCLICK"), 0.16, input_text="No buttons",
+    natural("basic", "Basic Cast", combat, "Flick the wrist down.", "Tip forward; keep the hand in place and in view.",
+            seconds=0.16, expected="spell:Spell_PewPew", inputs=[], input_text="No buttons",
            wand=stroke(shifted(rest, x=38, z=-22, pitch=drop - 6), shifted(rest, x=40, z=-24, pitch=-6), 0.16))
     guard = s["protego"]
-    shared("protego", "Protego / Stupefy", both, "Hold the free hand in front of your forehead.", "Any direction; the reference shows the palm outward.",
-           ("button:Y", "key:Q"), 0.40, input_text="No buttons", probe="off", anchor="pose",
+    natural("protego", "Protego / Stupefy", combat, "Hold the free hand in front of your forehead.", "Any direction; the reference shows the palm outward.",
+            seconds=0.40, expected="button:Y", inputs=[], input_text="No buttons", probe="off", anchor="pose",
            wand=[Key(0, rest)], off=stroke(OFF_REST, dict(x=guard["x"] + 3, y=2, z=guard["z"], pitch=62, yaw=0, roll=-75), 0.40))
     throw = s["throw"]
-    shared("throw", "Ancient Magic Throw", both, "Pull the hand back quickly.", "Tip raised, palm toward yourself.",
-           ("spell:Spell_Oppugno", "key:Z"), 0.24, input_text="Hold the wand-hand grip", inputs=[(0, 99, dict(wandGrip=True))],
+    natural("throw", "Ancient Magic Throw", combat, "Pull the hand back quickly.", "Tip raised, palm toward yourself.",
+            seconds=0.24, expected="spell:Spell_Oppugno", input_text="Hold the wand-hand grip", inputs=[(0, 99, dict(wandGrip=True))],
            wand=stroke(shifted(rest, x=54, z=-24, pitch=52, roll=82), shifted(rest, x=54 - 0.18 * throw["speed"], z=-22, pitch=58, roll=88), 0.24))
     smash = 0.17 * s["ancient"]["speed"]
-    shared("ancient", "Ancient Magic", both, "Raise the wand above your head, then smash down.", "Any direction.",
-           ("spell:Spell_Tormentum", "key:X"), 0.90, input_text="Grip the wand hand while smashing down", inputs=[(0.62, 99, dict(wandGrip=True))],
+    natural("ancient", "Ancient Magic", combat, "Raise the wand above your head, then smash down.", "Any direction.",
+            seconds=0.90, expected="spell:Spell_Tormentum", input_text="Grip the wand hand while smashing down", inputs=[(0.62, 99, dict(wandGrip=True))],
            wand=[Key(0, shifted(rest, z=-20, pitch=25)), Key(0.50, shifted(rest, x=28, z=above + 9, pitch=66)),
                  Key(0.68, shifted(rest, x=28, z=above + 9, pitch=66)), Key(0.90, shifted(rest, x=34, z=above + 9 - smash, pitch=4))])
     curse = s["curse"]
     grips = [(0, 99, dict(wandGrip=True, offGrip=True))]
     shake = lambda base, up: [Key(i * 0.11, shifted(base, z=base["z"] + (up if i % 2 else 0)), stop=i in (0, 8)) for i in range(9)]
-    shared("crucio", "Crucio", "Curses", "Shake both hands up and down.", "Any direction; avoid pushing or pulling.",
-           ("spell:Spell_Crucio", "spell:Spell_Crucio"), 0.88, input_text="Hold both grips", inputs=grips,
+    natural("crucio", "Crucio", "Curses", "Shake both hands up and down.", "Any direction; avoid pushing or pulling.",
+            seconds=0.88, expected="spell:Spell_Crucio", input_text="Hold both grips", inputs=grips,
            repeats=True, notes="Shaking for longer than the 0.5 s cooldown casts again.",
            wand=shake(shifted(rest, z=-36), 13), off=shake(shifted(OFF_REST, z=-36), 13))
     pull = lambda base, speed: stroke(shifted(base, x=62), shifted(base, x=62 - 0.125 * speed), 0.16)
-    shared("imperio", "Imperio", "Curses", "Pull both hands back quickly.", "Any direction.",
-           ("spell:Spell_Imperius", "spell:Spell_Imperius"), 0.16, input_text="Hold both grips", inputs=grips,
+    natural("imperio", "Imperio", "Curses", "Pull both hands back quickly.", "Any direction.",
+            seconds=0.16, expected="spell:Spell_Imperius", input_text="Hold both grips", inputs=grips,
            wand=pull(rest, curse["thrustSpeed"]), off=pull(shifted(OFF_REST, z=-36), curse["thrustSpeed"]))
     thrust = 0.125 * curse["thrustSpeed"]
-    shared("avada", "Avada Kedavra", "Curses", "Pull the free hand back, then thrust the wand.", "Wand tip forward.",
-           ("spell:Spell_Avadakedavra", "spell:Spell_Avadakedavra"), 0.56, input_text="Hold both grips", inputs=grips,
+    natural("avada", "Avada Kedavra", "Curses", "Pull the free hand back, then thrust the wand.", "Wand tip forward.",
+            seconds=0.56, expected="spell:Spell_Avadakedavra", input_text="Hold both grips", inputs=grips,
            wand=[Key(0, shifted(rest, x=24)), Key(0.40, shifted(rest, x=24)), Key(0.56, shifted(rest, x=24 + thrust, pitch=0))],
            off=pull(shifted(OFF_REST, z=-36), curse["thrustSpeed"]))
 
-    def slots(id, title, movement, orientation, expected, wand, seconds, **extra):
-        extra.setdefault("inputs", held())
-        result.append(Gesture("slots/" + id, title, "Slots", "slots", expected, movement, orientation,
-                              wand=wand, span=(0, seconds), **extra))
+    result.extend(all_in_one(catalog["allInOne"]))
+    return result
 
-    sweep = 3 * s["stroke"]["minDistance"]
-    tilt = math.degrees(math.asin((s["slots"]["slot2"]["minTip"] + s["slots"]["slot2"]["maxTip"]) / 2))
-    slots("slot1", "Slot 1", "Sweep to the right, with either hand.", "Tip roughly level.", "key:1",
-          stroke(shifted(level, y=8), shifted(level, y=8 + sweep, yaw=10), 0.28, dict(x=2)), 0.28,
-          left_wand=stroke(shifted(level, y=8 + sweep), shifted(level, y=8, yaw=-10), 0.28, dict(x=2)),
+
+# How the hands hang in the All-in-One movements, which are described by the
+# controller's handle: `pitch` raises the handle, 45 degrees above the wand tip.
+HANDLE_REST = dict(x=33, y=19, z=-34, pitch=50, yaw=0, roll=0)
+OFF_HANDLE_REST = dict(x=27, y=20, z=-42, pitch=50, yaw=0, roll=0)
+
+
+def all_in_one(rules):
+    """The movements of the All-in-One VR Mod 2.1. They must be fast, so each one is sized by speed."""
+    rest, off_rest, result = HANDLE_REST, OFF_HANDLE_REST, []
+
+    def slots(id, title, group, movement, orientation, expected, seconds, wand=None, off=None, **extra):
+        extra.setdefault("inputs", held())
+        result.append(Gesture("slots/" + id, title, group, "slots", expected, movement, orientation, span=(0, seconds),
+                              wand=wand or [Key(0, rest)], off=off or [Key(0, off_rest)], **extra))
+
+    def reach(speed, seconds):
+        """Centimetres to cover so the fastest moment is well above `speed`; an eased stroke peaks at 1.5 times its mean."""
+        return 100 * 1.25 * speed * seconds / 1.5
+
+    spells = "Slots"
+    level = shifted(rest, pitch=0)
+    sweep = reach(rules["slot1"]["enter"], 0.30)
+    slots("slot1", "Slot 1", spells, "Sweep quickly to the right, with either hand.", "Handle level, so the wand tip points down and forward.", "key:1", 0.30,
+          stroke(shifted(level, y=-5), shifted(level, y=-5 + sweep), 0.30),
+          left_wand=stroke(shifted(level, y=-5 + sweep), shifted(level, y=-5), 0.30),
           notes="The rule is not mirrored: left-handed players also sweep right.")
-    slots("slot2", "Slot 2", "Push forward and down.", "Tip raised, palm facing away.", "key:2",
-          stroke(shifted(rest, x=30, z=-24, pitch=tilt, roll=-88), shifted(rest, x=30 + 0.8 * sweep, z=-24 - 0.6 * sweep, pitch=tilt, roll=-88), 0.28), 0.28)
-    slots("slot3", "Slot 3", "Push straight forward.", "Tip level or slightly raised.", "key:3",
-          stroke(shifted(rest, x=28), shifted(rest, x=28 + sweep), 0.28, dict(z=1)), 0.28)
-    slots("slot4", "Slot 4", "Pull toward yourself.", "Tip raised, palm facing you.", "key:4",
-          stroke(shifted(rest, x=50, pitch=tilt, roll=88), shifted(rest, x=50 - sweep, pitch=tilt + 4, roll=88), 0.28), 0.28)
-    slots("revelio", "Revelio", "Sweep horizontally.", "Tip nearly straight up.", "key:R",
-          stroke(shifted(rest, y=8, pitch=72), shifted(rest, y=8 + sweep, pitch=74), 0.30, dict(x=2)), 0.30)
-    slots("compass", "Compass", "Sweep horizontally.", "Tip down.", "key:V",
-          stroke(shifted(rest, y=8, z=-28, pitch=-62), shifted(rest, y=8 + sweep, z=-28, pitch=-64), 0.30, dict(x=2)), 0.30)
-    slots("lumos", "Lumos", "Raise the wand above your head with RT held.", "Any direction.", "spell:Spell_Lumos",
-          stroke(shifted(rest, z=-20, pitch=30), shifted(rest, x=22, y=22, z=above + 8, pitch=62), 0.55), 0.55,
+    raised = math.degrees(math.asin((rules["slot2"]["minTip"] + rules["slot2"]["maxTip"]) / 2)) + 4
+    push = reach(rules["slot2"]["enter"], 0.24)
+    away, inward = shifted(rest, pitch=raised, roll=-90), shifted(rest, pitch=raised, roll=90)
+    slots("slot2", "Slot 2", spells, "Push forward and down.", "Handle raised, palm facing away from you.", "key:2", 0.24,
+          stroke(shifted(away, x=28, z=-20), shifted(away, x=28 + 0.8 * push, z=-20 - 0.6 * push), 0.24),
+          notes="Any quick movement works while the hand is held this way.")
+    thrust = reach(rules["slot3"]["enter"], 0.16)
+    slots("slot3", "Slot 3", spells, "Thrust straight forward, fast.", "Wand tip forward, palm inward.", "key:3", 0.16,
+          stroke(shifted(rest, x=20), shifted(rest, x=20 + thrust), 0.16))
+    slots("slot4", "Slot 4", spells, "Pull toward yourself.", "Handle raised, palm facing you.", "key:4", 0.24,
+          stroke(shifted(inward, x=58), shifted(inward, x=58 - push), 0.24),
+          notes="Any quick movement works while the hand is held this way.")
+    glide = 100 * 1.5 * 0.40 / 1.5   # peaks at 1.5 m/s, inside the accepted 1 to 2
+    slots("revelio", "Revelio", spells, "Move horizontally at a moderate speed.", "Handle straight up.", "key:R", 0.40,
+          stroke(shifted(rest, y=0, pitch=80), shifted(rest, y=glide, pitch=80), 0.40), notes="Too fast does not count: stay between 1 and 2 m/s.")
+    slots("compass", "Compass", spells, "Move horizontally at a moderate speed.", "Handle straight down.", "key:V", 0.40,
+          stroke(shifted(rest, y=0, z=-28, pitch=-70), shifted(rest, y=glide, z=-28, pitch=-70), 0.40), notes="Too fast does not count: stay between 1 and 2 m/s.")
+    above = 100 * rules["lumos"]["enter"] + 8
+    slots("lumos", "Lumos", spells, "Raise the wand above your head and hold RT.", "Any direction.", "spell:Spell_Lumos", 0.55,
+          stroke(shifted(rest, z=-20), shifted(rest, x=22, y=22, z=above, pitch=100), 0.55),
           inputs=held(start=0.62), anchor="pose", input_text="Hold RT above the head")
-    for number, (label, x, y) in enumerate((("up", 0, 1), ("right", 1, 0), ("down", 0, -1), ("left", -1, 0)), 1):
-        slots(f"set{number}", f"Spell set {number}", f"Tilt the left thumbstick {label}; the hands stay still.", "Any direction.",
-              f"key:{number + 4}", [Key(0, rest)], 0.45, input_text=f"Hold LT, left stick {label}",
-              inputs=[(0, 0.7, dict(offTrigger=True)), (0.25, 0.45, dict(offTrigger=True, stickX=x, stickY=y))], anchor="none")
+
+    tray = reach(rules["set1"]["enter"], 0.30) * 1.3
+    free = shifted(off_rest, x=36, y=14, z=-34, pitch=0)
+    for number, (label, y, z) in enumerate((("up", 0, 1), ("right", 1, 0), ("down", 0, -1), ("left", -1, 0)), 1):
+        # `y` is outward: the free hand of a left-handed player is the right one.
+        across = lambda sign: stroke(shifted(free, y=14 - sign * y * tray / 2, z=-34 - z * tray / 2),
+                                     shifted(free, y=14 + sign * y * tray / 2, z=-34 + z * tray / 2), 0.30)
+        slots(f"set{number}", f"Spell set {number}", "Spell sets", f"Sweep the free hand {label}.", "Free handle level, so it points down and forward.",
+              f"key:{number + 4}", 0.30, off=across(-1), left_off=across(1), probe="off",
+              inputs=[(0, 99, dict(offTrigger=True))], input_text="Hold LT")
+
+    combat = "Combat"
+    swing = reach(rules["basic"]["enter"], 0.20)
+    slots("basic", "Basic Cast", combat, "Swing the wand hand fast.", "Any direction except straight forward or back.", "key:LCLICK", 0.20,
+          stroke(shifted(rest, y=2, z=-8, pitch=30), shifted(rest, y=2 + 0.7 * swing, z=-8 - 0.7 * swing, pitch=20), 0.20),
+          inputs=[], input_text="No buttons")
+    guard = rules["protego"]
+    slots("protego", "Protego / Stupefy", combat, "Hold the free hand in front of your forehead.", "Any direction.", "key:Q", 0.40,
+          off=stroke(off_rest, dict(x=100 * guard["forward"] + 3, y=2, z=100 * guard["up"], pitch=100, yaw=0, roll=-75), 0.40),
+          inputs=[], input_text="No buttons", probe="off", anchor="pose")
+    slots("throw", "Ancient Magic Throw", combat, "Pull the hand back quickly.", "Handle raised, palm facing you.", "key:Z", 0.24,
+          stroke(shifted(inward, x=58), shifted(inward, x=58 - push), 0.24),
+          inputs=[(0, 99, dict(wandGrip=True))], input_text="Hold the wand-hand grip")
+    smash = reach(rules["ancient"]["enter"], 0.20)
+    top = shifted(rest, x=30, z=above, pitch=90)
+    slots("ancient", "Ancient Magic", combat, "Raise the wand above your head, then smash straight down.", "Any direction.", "key:X", 0.90,
+          [Key(0, shifted(rest, z=-20)), Key(0.52, top), Key(0.70, top), Key(0.90, shifted(top, z=above - smash, pitch=50))],
+          inputs=[(0.64, 99, dict(wandGrip=True))], input_text="Grip the wand hand while smashing down")
+
+    curses, both_grips = "Curses", [(0, 99, dict(wandGrip=True, offGrip=True))]
+    shake = lambda base: [Key(i * 0.12, shifted(base, z=base["z"] + 15 * (i % 2)), stop=True) for i in range(9)]
+    slots("crucio", "Crucio", curses, "Shake both hands up and down.", "Any direction; do not push or pull.", "spell:Spell_Crucio", 0.96,
+          shake(rest), shake(off_rest), inputs=both_grips, input_text="Hold both grips", repeats=True, notes="Casts again while you keep shaking.")
+    yank = reach(rules["wandPull"]["enter"], 0.16)
+    pulled = lambda base: stroke(shifted(base, x=64), shifted(base, x=64 - yank), 0.16)
+    slots("imperio", "Imperio", curses, "Pull both hands straight back, fast.", "Any direction.", "spell:Spell_Imperius", 0.16,
+          pulled(rest), pulled(off_rest), inputs=both_grips, input_text="Hold both grips")
+    slots("avada", "Avada Kedavra", curses, "Pull the free hand back, then thrust the wand within a second.", "Wand tip forward.", "spell:Spell_Avadakedavra", 0.56,
+          [Key(0, shifted(rest, x=20)), Key(0.40, shifted(rest, x=20)), Key(0.56, shifted(rest, x=20 + thrust))], pulled(off_rest),
+          inputs=both_grips, input_text="Hold both grips")
     return result

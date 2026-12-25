@@ -170,8 +170,7 @@ check("flow.tail.distance above", tailStart(13), true)
 -- Shared detector -----------------------------------------------------------
 
 local COOLDOWNS = {
-    basic=0.20, slot1=0.15, slot2=0.15, slot3=0.15, slot4=0.15, revelio=1, compass=1, lumos=0.35,
-    ancient=0.40, throw=0.20, crucio=0.50, imperio=0.50, avada=0.50,
+    basic=0.20, ancient=0.40, throw=0.20, crucio=0.50, imperio=0.50, avada=0.50,
 }
 
 -- Scripts the recognized action so only the cooldown rule is exercised.
@@ -183,7 +182,7 @@ local function repeats(action, after)
     local hand = pose(37,22,-27)
     local function step(dt, result)
         scripted = result
-        return detector:update(dt, {}, hand, hand, 1, 0, true)
+        return detector:update(dt, {}, hand, hand, 1, 0)
     end
     step(0.01)
     check(action .. " first", step(0.01, action), action)
@@ -218,28 +217,6 @@ check("curse.thrustMinTip", play({
     {1/30, hand(37,22,-27,low), hand(50,-22,-27), GRIPS},
     {1/30, hand(50,22,-27,low), hand(37,-22,-27), GRIPS},
 }), "")
-
-local CAST = {wandTrigger=true}
-local function casting(steps)
-    local y, frames = 0, {{0.03, hand(37,0,-27), nil, CAST}}
-    for _, step in ipairs(steps) do
-        local dt, speed, count = table.unpack(step)
-        for _ = 1, count do
-            y = y + speed*dt
-            frames[#frames+1] = {dt, hand(37,y,-27), nil, CAST}
-        end
-    end
-    return play(frames)
-end
-check("stroke.quietSpeed", casting({{0.03,200,5}, {0.03,38,8}, {0.03,200,5}}), "slot1")
-check("stroke.quietTime", casting({{0.03,200,5}, {0.055,0,1}, {0.03,200,5}}), "slot1,slot1")
-
-local position, windowed = {37,22,-27}, {{0.08, hand(37,22,-27), nil, CAST}}
-for _, move in ipairs({{10,10,15}, {0,10,10}, {5,0,-10}, {5,15,15}}) do
-    for axis = 1, 3 do position[axis] = position[axis] + move[axis] end
-    windowed[#windowed+1] = {0.08, hand(position[1],position[2],position[3]), nil, CAST}
-end
-check("stroke.window", play(windowed), "")
 
 -- Wrist flicks: the first entry is the settled pose, then one entry per frame.
 local function wrist(dt, steps)

@@ -32,6 +32,10 @@ class StudioTest(unittest.TestCase):
         features = {"wristTwist", "roomDismiss", "offhand"}  # shared rule parts, not spells
         self.assertEqual(set(catalog["individual"]["spells"]) - features - names, set())
         self.assertEqual(set(catalog["shared"]["cooldowns"]) - names, set())
+        halves = {"offPull", "wandPull", "wandThrust"}  # two of these make a curse
+        slots = {g.id.split("/")[1] for g in self.gestures if g.mode == "slots"}
+        rules = {name for name, rule in catalog["allInOne"].items() if hasattr(rule, "items")}
+        self.assertEqual((rules - halves) | {"imperio", "avada"}, slots)
 
     def test_references_cast_only_their_spell(self):
         with TemporaryDirectory() as folder:
@@ -69,7 +73,7 @@ class StudioTest(unittest.TestCase):
     def test_the_shown_motion_ends_in_the_final_pose(self):
         for gesture in self.gestures:
             last = generate.build_frames(gesture, references.OFF_REST)[-1]
-            self.assertEqual(last["wand"], generate.controller(gesture.wand[-1].pose, True), gesture.id)
+            self.assertEqual(last["wand"], generate.controller(gesture.wand[-1].pose, True, gesture.mode), gesture.id)
 
     def test_live_frames_cast_like_the_reference(self):
         for gesture in self.gestures:

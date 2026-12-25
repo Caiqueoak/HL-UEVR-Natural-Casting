@@ -61,7 +61,6 @@ export class QuestInput {
       ...this.last, head, tracked: this.tracked,
       inputs: {
         wandTrigger: wand?.trigger ?? 0, offTrigger: off?.trigger ?? 0, wandGrip: wand?.grip ?? false, offGrip: off?.grip ?? false,
-        stickX: hands.left?.stick[0] ?? 0, stickY: -(hands.left?.stick[1] ?? 0),
       },
     }, dt);
   }
@@ -71,14 +70,13 @@ export class QuestInput {
     for (const source of this.session.inputSources) {
       if (!source.gripSpace || !source.gamepad) continue;
       const grip = xrFrame.getPose(source.gripSpace, this.space), aim = xrFrame.getPose(source.targetRaySpace, this.space);
-      const { buttons, axes } = source.gamepad;
+      const { buttons } = source.gamepad;
       hands[source.handedness] = {
         // An emulated position means the cameras do not see the controller.
-        pose: grip && aim && !grip.emulatedPosition && controllerFromXR(list(grip.transform.position), list(aim.transform.orientation, true)),
+        pose: grip && aim && !grip.emulatedPosition && controllerFromXR(list(grip.transform.position), list(aim.transform.orientation, true), list(grip.transform.orientation, true)),
         trigger: buttons[0]?.value ?? 0,
         grip: (buttons[1]?.value ?? 0) > PRESSED,
         face: Boolean(buttons[4]?.pressed || buttons[5]?.pressed),
-        stick: [axes[2] ?? 0, axes[3] ?? 0],
       };
     }
     return hands;

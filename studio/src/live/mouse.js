@@ -1,13 +1,14 @@
 // Moves the hands with mouse and keyboard, starting from the selected gesture.
 import { controllerFromHand, handFromController } from './poses.js';
 
-const CM_PER_PIXEL = 0.06, DEGREES_PER_PIXEL = 0.3, ROLL_PER_SECOND = 260;
+const CM_PER_PIXEL = { natural: 0.06, slots: 0.14 }; // the All-in-One movements must be fast
+const DEGREES_PER_PIXEL = 0.3, ROLL_PER_SECOND = 260;
 const SMOOTHING = 0.04; // seconds; a hand does not jump the way a mouse does
 const LIMITS = { x: [2, 75], outward: [-45, 70], z: [-80, 50], pitch: [-88, 88], yaw: [-150, 150], roll: [-180, 180] };
 
 export const MOUSE_HELP = [
   ['Mouse', 'Up, down, left and right'], ['Shift + mouse', 'Forward and back'], ['Right button + mouse', 'Tilt the tip'],
-  ['Q / E', 'Turn the palm'], ['Left button', 'RT'], ['G / H', 'Wand grip / free-hand grip'], ['F', 'LT'], ['Arrow keys', 'Left stick'],
+  ['Q / E', 'Turn the palm'], ['Left button', 'RT'], ['G / H', 'Wand grip / free-hand grip'], ['F', 'LT'],
   ['Hold C', 'Move the free hand'], ['Hold B', 'Move both hands'], ['R', 'Back to the starting pose'], ['Esc', 'Release the mouse'],
 ];
 
@@ -51,7 +52,8 @@ export class MouseInput {
     this.onChange();
   }
 
-  startFrom(frame, head, rightHanded) {
+  startFrom(frame, head, rightHanded, mode) {
+    this.scale = CM_PER_PIXEL[mode];
     this.head = head;
     this.rightHanded = rightHanded;
     this.first = {
@@ -72,7 +74,7 @@ export class MouseInput {
     for (const name of this.moving) {
       const outward = (name === 'wand') === this.rightHanded ? right : -right;
       if (this.buttons.has(2)) this.change(name, { yaw: outward * DEGREES_PER_PIXEL, pitch: -down * DEGREES_PER_PIXEL });
-      else this.change(name, { outward: outward * CM_PER_PIXEL, [this.shift ? 'x' : 'z']: -down * CM_PER_PIXEL });
+      else this.change(name, { outward: outward * this.scale, [this.shift ? 'x' : 'z']: -down * this.scale });
     }
   }
 
@@ -102,7 +104,6 @@ export class MouseInput {
       tracked: true,
       inputs: {
         wandTrigger: this.buttons.has(0), offTrigger: held('KeyF'), wandGrip: held('KeyG'), offGrip: held('KeyH'),
-        stickX: held('ArrowRight') - held('ArrowLeft'), stickY: held('ArrowUp') - held('ArrowDown'),
       },
     };
   }

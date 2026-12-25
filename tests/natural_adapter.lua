@@ -11,6 +11,9 @@ local player={}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x) local y={} for k,v in pairs(x) do y[k]=v end return y end
+-- The same hands as UEVR's grip poses: metres, x right, y up, -z forward.
+local function raw(p,palm) return {x=p.y/100,y=p.z/100,z=-p.x/100,fx=p.fy,fy=p.fz,fz=-p.fx,rx=1,ry=0,rz=0,palm=palm} end
+local gripsTracked=true
 local session=casting.install({
     hooks={registerOnPreInputGetStateCallback=function(f,priority) pre[#pre+1]={f=f,priority=priority}; table.sort(pre,function(a,b) return a.priority>b.priority end) end,
         registerOnPostInputGetStateCallback=function(f) post=f end, registerPostEngineTickCallback=function(f) tick=f end},
@@ -21,6 +24,8 @@ local session=casting.install({
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
     captureRT=function() return castContext end, triggerCaptured=function(v) nativeCaptured=v end,
     pose=function() if tracked then return copy(wand),copy(off),0 end end, allowBlock=function() return true end,
+    gripPoses=function() if gripsTracked then
+        return {head={x=0,y=0,z=0,fx=0,fy=0,fz=-1,rx=1,ry=0,rz=0},wand=raw(wand,-1),off=raw(off,1)} end end,
     key=function(event,key) keys[#keys+1]=event..":"..key end,
     spell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
 })
@@ -38,21 +43,19 @@ frame(255); frame(0)
 assert(has("KeyDown:1") and has("KeyUp:1"),"AIO uses the original keyboard slot and releases it")
 rest(42); wand.y=24; frame(); rest(10)
 for _=1,8 do wand.x=wand.x+5; frame(255) end
-frame(); assert(has("KeyPress:3"),"Slot 3 uses forward thrust and original quick press")
--- Distinct casts are delivered while RT never releases, including
--- repeating the same spell after reversing the stroke.
-rest(42); wand.x=38; wand.y=5; frame(); rest(10)
+frame(255); frame(); assert(has("KeyPress:3"),"Slot 3 uses forward thrust and original quick press")
+-- Casts follow each other while RT never releases.
+rest(42); wand.x,wand.y=38,5; frame(); rest(10)
 local function count(value)
     local total=0
     for _,key in ipairs(keys) do if key==value then total=total+1 end end
     return total
 end
 local oldSlot1,oldSlot3=count("KeyDown:1"),count("KeyPress:3")
-for _=1,18 do wand.y=wand.y+1.5; frame(255) end
-for _=1,18 do wand.y=wand.y-1.5; frame(255) end
-for _=1,18 do wand.y=wand.y+1.5; frame(255) end
-for _=1,18 do wand.x=wand.x+1.5; frame(255) end
+local function sweep(dx,dy) for _=1,8 do wand.x=wand.x+dx; wand.y=wand.y+dy; frame(255) end for _=1,40 do frame(255) end end
+sweep(0,3.5); sweep(0,-3.5); sweep(0,3.5); sweep(5,0)
 assert(count("KeyDown:1")==oldSlot1+2,"Repeated slot1 without releasing RT")
+assert(count("KeyUp:1")==count("KeyDown:1"),"The slot key is released when the sweep ends")
 assert(count("KeyPress:3")==oldSlot3+1,"Change gesture without releasing RT")
 frame()
 rest(42); wand.x=38; frame(); rest(10)
@@ -64,13 +67,20 @@ local function flick(rt)
     for i=1,12 do pitch(-35*i/12); frame(rt) end
 end
 local oldBasic=count("KeyPress:LCLICK")
-for _=1,12 do wand.z=wand.z-4; frame() end
-assert(count("KeyPress:LCLICK")==oldBasic,"Arm-only movement is not an attack")
-wand.z=-30; pitch(0); rest(25)
-flick(0)
-assert(count("KeyPress:LCLICK")==oldBasic+1,"Downward wrist flick emits one mouse click")
-pitch(0); rest(25); flick(255); frame(100); frame(0)
-assert(count("KeyPress:LCLICK")==oldBasic+1,"Held or partially released RT cannot emit basic")
+flick(0); pitch(0)
+assert(count("KeyPress:LCLICK")==oldBasic,"A wrist turn alone is not a swing")
+rest(25); for _=1,8 do wand.z=wand.z-5; frame() end
+assert(count("KeyPress:LCLICK")==oldBasic+1,"A fast swing emits one mouse click")
+wand.z=-30; frame(255); rest(25)
+oldBasic=count("KeyPress:LCLICK")
+for _=1,8 do wand.z=wand.z-5; frame(255) end
+frame(100); frame(0); rest(20)
+assert(count("KeyPress:LCLICK")==oldBasic,"A swing with RT held is not an attack")
+wand.z=-30; frame(255); rest(30)
+gripsTracked=false; local before=#keys
+for _=1,8 do wand.y=wand.y+4; frame(255) end
+assert(#keys==before,"Nothing is recognized without the grip poses")
+gripsTracked=true; frame(); rest(30)
 pitch(0); rest(25)
 assert(frame(255).bRightTrigger==0 and nativeCaptured)
 tracked=false
@@ -85,21 +95,16 @@ pitch(0); rest(10)
 rest(42); wand.z=30; frame(); frame(255); frame(255); frame()
 assert(actions[#actions]=="Spell_Lumos","Overhead RT dispatches the original named Lumos action")
 rest(42); wand.z=-30; frame(); rest(10)
-for _=1,12 do off.y=off.y+3; frame(0,255) end
-assert(not has("KeyPress:6"),"Offhand swing no longer selects a spell set")
-for _,d in ipairs({{0,26000,"5"},{26000,0,"6"},{0,-26000,"7"},{-26000,0,"8"}}) do
-    frame(0,255)
-    for _=1,12 do
-        local pad=frame(0,255,0,d[1],d[2])
-        assert(pad.sThumbLX==0 and pad.sThumbLY==0,"Spell set selection suppresses locomotion")
-    end
-    assert(count("KeyPress:"..d[3])==1,"Each cardinal deflection selects a set exactly once")
+for _,d in ipairs({{0,2,"5"},{2,0,"6"},{0,-2,"7"},{-2,0,"8"}}) do
+    for _=1,10 do off.y,off.z=off.y+d[1],off.z+d[2]; frame(0,255) end
+    assert(count("KeyPress:"..d[3])==1,"Each sweep of the free hand selects a set exactly once")
+    assert(frame().bLeftTrigger==0,"A set selection never opens the wheel")
+    for _=1,10 do off.y,off.z=off.y+d[1],off.z+d[2]; frame() end
+    assert(count("KeyPress:"..d[3])==1,"The free hand selects nothing without LT")
+    rest(40)
 end
-assert(frame(0,0,0,-26000,0).sThumbLX==0,"Releasing LT before centering the stick does not move the player")
-assert(frame().bLeftTrigger==0,"A set selection never opens the wheel")
-assert(frame(0,255,0,26000,0).sThumbLX==26000,"LT pressed during an existing walk does not steal locomotion")
+assert(frame(0,255,0,26000,0).sThumbLX==26000,"LT leaves walking alone")
 frame()
-assert(count("KeyPress:6")==1,"Existing walk does not select a set")
 rest(42); frame(0,255); assert(frame().bLeftTrigger==255,"Short offhand tap still reaches the wheel")
 rest(10); enabled=false; session.reset(); local pad=frame(255,255,0x8000)
 assert(pad.bRightTrigger==255 and pad.bLeftTrigger==255 and pad.wButtons==0x8000,"Glyph mode leaves upstream native input intact")

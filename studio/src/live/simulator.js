@@ -30,7 +30,7 @@ export class Simulator {
     Object.assign(this, { active: true, gesture, gestures, rightHanded });
     if (this.quest.running && other) this.quest.stop();
     this.restart();
-    this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded);
+    this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded, gesture.mode);
     this.render();
   }
 

@@ -7,6 +7,31 @@ local casting = require("helpers/natural_casting")
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
 
+-- UEVR's grip pose in tracking space, from the vectors above. Without a measured
+-- handle direction it is 45 degrees above the aim direction, as on Quest.
+local HANDLE_TILT = math.rad(45)
+local function gripPose(controller)
+    local d, r = controller.direction, controller.right
+    if controller.grip then
+        d, r = controller.grip.direction, controller.grip.right
+    else
+        local up = {d[2]*r[3]-d[3]*r[2], d[3]*r[1]-d[1]*r[3], d[1]*r[2]-d[2]*r[1]}
+        local c, s = math.cos(HANDLE_TILT), math.sin(HANDLE_TILT)
+        d = {c*d[1]+s*up[1], c*d[2]+s*up[2], c*d[3]+s*up[3]}
+    end
+    return d, r
+end
+local function rawPose(controller, isHead)
+    local p, d, r = controller.location, controller.direction, nil
+    if isHead then
+        local length = math.max(math.sqrt(d[1]^2+d[2]^2), 0.001)
+        r = {-d[2]/length, d[1]/length, 0}
+    else
+        d, r = gripPose(controller)
+    end
+    return {x=p[2]/100, y=p[3]/100, z=-p[1]/100, fx=d[2], fy=d[3], fz=-d[1], rx=r[2], ry=r[3], rz=-r[1]}
+end
+
 local function install(gesture, current, outputs)
     local callbacks = {pre={}}
     local pawn = {} -- the adapter restarts whenever the pawn changes
@@ -45,6 +70,9 @@ local function install(gesture, current, outputs)
         captureRT=function() return true end,
         gestureContext=function() return gesture.context end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
+        gripPoses=function()
+            return casting.readGripPoses(function(hand) return rawPose(current.frame[hand], hand == 2) end, wandHand)
+        end,
         allowBlock=function() return true end,
         key=function(event, key) if event ~= "KeyUp" then output("key", key) end end,
         spell=function(_, name) output("spell", name) return "native cast requested" end,
@@ -57,8 +85,7 @@ end
 local function trigger(value) return value == true and 255 or math.floor((value or 0)*255) end
 
 local function gamepad(inputs)
-    return {Gamepad={wButtons=0, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger),
-        sThumbLX=math.floor((inputs.stickX or 0)*32767), sThumbLY=math.floor((inputs.stickY or 0)*32767)}}
+    return {Gamepad={wButtons=0, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger)}}
 end
 
 local function rotate(v, axis, angle)

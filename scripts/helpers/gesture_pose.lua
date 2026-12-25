@@ -43,6 +43,33 @@ function M.readPose(controllers, gestures, handed)
     return sample(handed),sample(off),math.atan(fy,fx)
 end
 
+local rawPosition, rawRotation
+
+-- A grip pose in tracking space: metres, x right, y up, -z forward. Nil when
+-- tracking is lost, which UEVR reports as a pose at the origin.
+function M.readRaw(vr, index)
+    rawPosition = rawPosition or Vector3f.new(0,0,0)
+    rawRotation = rawRotation or Quaternionf.new(0,0,0,0)
+    vr.get_pose(index, rawPosition, rawRotation)
+    local px,py,pz = rawPosition.X,rawPosition.Y,rawPosition.Z
+    local x,y,z,w = rawRotation.X,rawRotation.Y,rawRotation.Z,rawRotation.W
+    if not (px*px+py*py+pz*pz > 1e-8) or not (x*x+y*y+z*z+w*w > 0.5) then return end
+    return {x=px,y=py,z=pz,
+        fx=-2*(x*z+w*y), fy=2*(w*x-y*z), fz=2*(x*x+y*y)-1,
+        rx=1-2*(y*y+z*z), ry=2*(x*y+w*z), rz=2*(x*z-w*y)}
+end
+
+-- What the All-in-One movements are measured from. `raw` returns a grip pose for
+-- a hand, or the head for 2; `palm` turns a right vector into the palm's side.
+function M.readGripPoses(raw, handed)
+    local free = handed == Handed.Right and Handed.Left or Handed.Right
+    local head,wand,off = raw(2),raw(handed),raw(free)
+    if not head or not wand or not off then return end
+    wand.palm = handed == Handed.Right and -1 or 1
+    off.palm = -wand.palm
+    return {head=head,wand=wand,off=off}
+end
+
 -- Rotates a pose back to the heading at the start of the stroke, so turning the
 -- head does not bend it, and mirrors the left hand onto the right-handed rules.
 function M.inStrokeFrame(p,heading,firstHeading,mirror)
