@@ -1,17 +1,13 @@
 // What the player reads: the task, the state of the headset and the board inside it.
-import { words } from '../texts.js';
-
 export const ACTIVITIES = { free: 'Livre', streak: 'Sequência completa' };
-export const DONE = { stow: 'Varinha guardada', draw: 'Varinha na mão', heal: 'Poção na mão', drink: 'Você bebeu a poção', item: 'Item na mão', book: 'Livro de feitiços' };
 const MODES = { natural: 'Natural', slots: 'All-in-One' };
 const HEADSET_HELP = 'B: menu   ·   A: era esse feitiço';
 const STREAK_HELP = 'A: fiz e nada saiu   ·   B: menu   ·   Analógico: pular';
 const HARDEST = 5;
 
 // What to do now, for the page and for the board in the headset.
-export function assignment(activity, gesture) {
-  if (activity === 'free') return { title: 'Lance o que quiser', how: 'MODO LIVRE', text: 'Depois diga qual feitiço você queria.' };
-  return words(gesture);
+export function assignment(goal) {
+  return goal ?? { title: 'Lance o que quiser', how: 'MODO LIVRE', text: 'Depois diga qual feitiço você queria.' };
 }
 
 // How the streak is going: the row of marks, the spells tried so far and, at the end, the hardest ones.
@@ -24,7 +20,7 @@ export function streakSummary({ count, needed, results }, gestures, nameOf) {
   };
   const hardest = tried.filter(({ id }) => results[id].misses).sort((a, b) => results[b.id].misses - results[a.id].misses).slice(0, HARDEST);
   return {
-    needed, marks: `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} de ${gestures.length} feitiços completos`, results: tried.map(describe),
+    needed, marks: `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} de ${gestures.length} completos`, results: tried.map(describe),
     finished: done.length === gestures.length && {
       title: 'Sequência completa', how: `VEZES SEGUIDAS: ${needed}`, text: hardest.length ? `Mais difíceis. ${hardest.map(gesture => describe(gesture).text).join('. ')}.` : 'Nenhum erro.',
     },

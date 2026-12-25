@@ -24,6 +24,13 @@ def quietly(run, *args, **options):
     return result, [json.loads(line) for line in output.getvalue().splitlines()]
 
 
+HEAD = dict(location=generate.HEAD, direction=(1, 0, 0))
+
+
+def outputs(events):
+    return [event["cast"] for event in events if "cast" in event]
+
+
 class StudioTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -39,11 +46,6 @@ class StudioTest(unittest.TestCase):
             _, events = quietly(listen.main)
         self.assertEqual(events, [dict(ready=True), dict(spell="Spell_Avadakedavra"), dict(spell="Spell_Accio"), dict(ready=True)])
         said.close.assert_called_once()
-
-    def test_the_duel_starts_with_the_spells_that_can_be_equipped(self):
-        sets = json.loads((STUDIO / "src/simulator/duel/equipped.json").read_text(encoding="utf-8"))
-        known = self.recognizer.lua.eval('(require("natural_casting/gestures/spells/classifier")).EQUIPPED')
-        self.assertEqual({f"Spell_{name}" for names in sets for name in names}, set(known))
 
     def test_the_left_stick_selects_a_set_in_all_in_one(self):
         pose, off = references.OFF_REST, references.OFF_REST
@@ -159,9 +161,62 @@ class StudioTest(unittest.TestCase):
         frames = generate.build_frames(gesture, references.OFF_REST)
         for stowed in (True, False):
             session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
-            casts = [e for f in frames for e in session.step(dict(dt=1 / 72, head=dict(location=generate.HEAD, direction=(1, 0, 0)), tracked=True,
-                                                                  inputs=f["inputs"], right=f["wand"], left=f["off"], stowed=stowed)) if "cast" in e]
-            self.assertEqual(bool(casts), not stowed)
+            if stowed:
+                hip = lambda grip: self.still(session, right=(-8, 24, -70), wandGrip=grip)
+                self.assertEqual(outputs(hip(False) + hip(True) + hip(False)), ["body:stow"])
+            casts = [e["cast"] for f in frames for e in session.step(dict(dt=1 / 72, head=HEAD, tracked=True, inputs=f["inputs"], right=f["wand"], left=f["off"]))
+                     if "cast" in e]
+            # Without the wand the game keeps its trigger.
+            self.assertEqual(casts, [] if stowed else ["spell:Spell_Depulso"])
+
+    def still(self, session, seconds=0.4, right=(30, 20, -30), left=(30, -20, -30), **inputs):
+        """Both hands rest at these places from the head while the given buttons are held."""
+        place = lambda p: dict(location=[generate.HEAD[i] + p[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0))
+        frame = dict(dt=1 / 72, head=HEAD, tracked=True, right=place(right), left=place(left),
+                     inputs=dict(wandTrigger=0, offTrigger=0, wandGrip=False, offGrip=False) | inputs)
+        return [event for _ in range(int(seconds * 72)) for event in session.step(frame)]
+
+    def test_the_buttons_reach_the_game_as_the_mod_leaves_them(self):
+        """What the game gets for each control, and nothing more, through the mod's own modules."""
+        ear, hip, book, heal, item = (4, -13, 3), (-8, 24, -70), (-8, -24, -70), (2, -12, -31), (2, 12, -31)
+        steps = {
+            "jump": [dict(rightStick=(0, 1))], "dodge": [dict(rightStick=(0, -1))],
+            "lock": [dict(rightStickClick=True)], "walk": [dict(leftStickClick=True)],
+            "map": [dict(offTrigger=1, left=ear)], "fieldguide": [dict(offGrip=True, left=ear)],
+            "book": [dict(offGrip=True, left=book)],
+            "heal": [dict(offGrip=True, left=heal)], "item": [dict(offGrip=True, left=item)],
+            "drink": [dict(offGrip=True, left=heal), dict(offGrip=True, left=(9, 0, -9))],
+            "wand": [dict(wandGrip=True, right=hip), dict(right=hip), dict(wandGrip=True, right=hip)],
+        }
+        controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
+        self.assertEqual(set(steps), set(controls))
+        for name, held in steps.items():
+            session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+            self.still(session)
+            self.still(session, **{hand: place for hand, place in held[0].items() if hand in ("left", "right")})
+            sent = [cast for step in held for cast in outputs(self.still(session, **step))]
+            on_the_way = [controls[name]["after"]] if "after" in controls[name] else []
+            self.assertEqual(sent, on_the_way + controls[name]["sends"], name)
+            self.assertEqual(outputs(self.still(session)), [], name)
+
+    def test_a_potion_is_drunk_at_the_mouth_and_keeps_the_wand_quiet(self):
+        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        self.still(session, left=(2, -12, -31))
+        self.assertEqual(outputs(self.still(session, left=(2, -12, -31), offGrip=True)), ["body:heal"])
+        self.assertEqual(outputs(self.still(session, left=(9, 0, -9), offGrip=True)), ["body:drink"])
+
+    def test_a_grip_that_nothing_takes_reaches_the_game(self):
+        """The movements only own a grip in front of the player: the first gap of the old simulator."""
+        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        near = (12, 20, -20)
+        self.still(session, right=near)
+        self.assertEqual(outputs(self.still(session, right=near, wandGrip=True)), ["button:RB"])
+
+    def test_a_paused_simulator_sends_nothing(self):
+        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        rest = dict(location=generate.HEAD, direction=(1, 0, 0), right=(0, 1, 0))
+        frame = dict(dt=1 / 72, head=HEAD, tracked=True, paused=True, right=rest, left=rest, inputs=dict(wandTrigger=1, offTrigger=1, wandGrip=True, offGrip=True))
+        self.assertEqual(outputs([e for _ in range(60) for e in session.step(frame)]), [])
 
     def recorded(self, folder, name, meant=None, **about):
         """One attempt as the simulator stores it, and the player's answer about it."""

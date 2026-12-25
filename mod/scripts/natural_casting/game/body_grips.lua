@@ -19,7 +19,7 @@ function M.install(readPose, availability, log)
         if availability.canReachBody() and not grip.isPressed(hand) then uevrUtils.triggerHapticVibration(hand, 0, 0.03, 1000, 0.25) end
     end)
     return {
-        chestItem = zones.chestItem,
+        zones = zones,
         -- Joined to the helpers after the casting session, whose claims and callbacks come first.
         connect = function()
             M.connectWandAndPotions(zones, availability)

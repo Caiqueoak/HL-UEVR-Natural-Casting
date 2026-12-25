@@ -4,6 +4,7 @@ Progress is printed as one JSON object per line. Every file is replaced
 atomically and only after it is complete, so a failed run keeps the last data.
 """
 import argparse
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -15,6 +16,10 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 SCRIPTS = ROOT / "mod/scripts"
+PROFILE_DATA = ROOT / "mod/data"
+# What world.lua loads from the rest of the mod.
+SIMULATED = ("libs/grip", "libs/gestures", "libs/remap", "helpers/holster", "helpers/grip_priority")
+SETTINGS = ("gesture_parameters.json", "remap_parameters.json", "hogwarts_legacy_config.json")
 DATA = HERE.parent / "data"
 
 HEAD = (0.0, 0.0, 165.0)
@@ -127,7 +132,12 @@ class Recognizer:
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute("package.path = ...", f"{SCRIPTS.as_posix()}/?.lua;{HERE.as_posix()}/?.lua")
         self.production = self.lua.eval('(require("production"))')
+        self.lua.eval('(require("world"))').settings = lru_cache(None)(self.profile_settings)
         self.catalog = to_python(self.lua.eval('(require("natural_casting/gestures/catalog"))'))
+
+    def profile_settings(self, name):
+        """A settings file of the profile, as the mod's own modules load it in the game."""
+        return self.table(json.loads((PROFILE_DATA / name).read_text(encoding="utf-8")))
 
     def table(self, value):
         if isinstance(value, dict):
@@ -241,8 +251,9 @@ def read_json(path):
 
 def source_hash():
     digest = hashlib.sha256(str(FORMAT).encode())
-    files = sorted(p for part in ("gestures", "casting") for p in (SCRIPTS / "natural_casting" / part).rglob("*.lua"))
-    for path in [*files, HERE / "production.lua", HERE / "references.py", HERE / "generate.py"]:
+    rules = sorted(path for part in ("gestures", "casting", "game") for path in (SCRIPTS / "natural_casting" / part).rglob("*.lua"))
+    shipped = [SCRIPTS / f"{name}.lua" for name in SIMULATED] + [PROFILE_DATA / name for name in SETTINGS]
+    for path in [*rules, *shipped, HERE / "world.lua", HERE / "production.lua", HERE / "references.py", HERE / "generate.py"]:
         digest.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()[:16]
 

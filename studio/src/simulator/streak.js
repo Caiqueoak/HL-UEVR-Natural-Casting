@@ -1,9 +1,8 @@
-// The streak: every spell a number of times in a row. A miss starts the spell over.
+// The streak: every spell and command a number of times in a row. A miss starts the spell over.
 import { reach } from './attempts.js';
 
 const MOST = 20;
 const MOVED = 5; // cm; less is a trigger pulled without a movement
-const NOT_THE_PLAYER = ['context reset', 'tracking jump'];
 export const REPORTED = 'reported'; // the player says that a movement gave nothing
 
 export class Streak {
@@ -22,16 +21,18 @@ export class Streak {
 
   // Judges an attempt at the current spell: 'hit', 'done', 'miss' or 'ignored'.
   add(attempt, recognized) {
-    if (ignored(attempt, recognized)) return 'ignored';
+    this.ignoredBecause = whyIgnored(attempt, recognized);
+    if (this.ignoredBecause) return 'ignored';
     const result = this.results[this.id] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} };
     if (recognized !== this.id) {
       const instead = recognized ?? attempt.result.miss;
       result.misses += 1;
       result.instead[instead] = (result.instead[instead] ?? 0) + 1;
+      result.done = false; // something else came out right after the last one
       this.count = 0;
       return 'miss';
     }
-    this.count += 1;
+    this.count = Math.min(this.count + 1, this.needed);
     result.hits += 1;
     result.best = Math.max(result.best, this.count);
     if (this.count < this.needed) return 'hit';
@@ -50,7 +51,10 @@ export class Streak {
 
 // Not a failed spell: lost tracking, a trigger without a movement, and the hand coming
 // back after a cast with the trigger still held. A wrong spell always counts.
-function ignored({ result, frames, afterCast }, recognized) {
-  if (recognized || result.miss === REPORTED) return false;
-  return NOT_THE_PLAYER.includes(result.miss) || afterCast || reach(frames) < MOVED;
+function whyIgnored({ result, frames, afterCast }, recognized) {
+  if (recognized || result.miss === REPORTED) return undefined;
+  if (result.miss === 'tracking jump') return 'o rastreamento da mão saltou';
+  if (result.miss === 'context reset') return 'o movimento foi interrompido';
+  if (afterCast) return 'a mão voltou com o botão ainda apertado';
+  return reach(frames) < MOVED ? 'a mão quase não se moveu' : undefined;
 }

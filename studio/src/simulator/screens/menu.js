@@ -3,26 +3,26 @@ import * as THREE from 'three';
 import { Board, onlyInHeadset } from './board.js';
 import { directionToScene, toScene } from '../../scene/space.js';
 
-const WIDTH = 1500, HEIGHT = 1100, METRES = 1.5, MARGIN = 40, COLUMNS = 5;
+const WIDTH = 1500, HEIGHT = 1100, METRES = 1.5, MARGIN = 40, COLUMNS = 6;
 const DISTANCE = 1.25;
 const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, mode, gestures, selected, guide, voice, needed }) {
+export function layout({ page, activity, mode, items: choices, selected, guide, voice, needed }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
     entries.forEach(([id, label, on = false], i) => items.push({ id, label, on, x: MARGIN + (i % columns) * (w + gap), y: y + Math.floor(i / columns) * (h + gap), w, h }));
   };
-  const spells = prefix => gestures.map(({ id, title }) => [`${prefix}:${id}`, title, prefix === 'select' && activity === 'streak' && id === selected]);
+  const spells = prefix => choices.map(({ id, title }) => [`${prefix}:${id}`, title, prefix === 'select' && activity === 'streak' && id === selected]);
   if (page === 'which') {
-    row(150, 78, spells('meant'), COLUMNS);
+    row(150, 74, spells('meant'), COLUMNS);
     row(HEIGHT - 110, 76, [['cancel', 'Não sei dizer']]);
     return items;
   }
   row(110, 84, [['activity:free', 'Livre', activity === 'free'], ['activity:streak', 'Sequência completa', activity === 'streak']]);
   row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['voice', 'Voz', voice]]);
-  row(306, 74, spells('select'), COLUMNS);
+  row(306, 70, spells('select'), COLUMNS);
   row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity === 'streak' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} seguidas`], [`needed:${needed + 1}`, '+'], ['restart', 'Recomeçar']] : []),
     ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);
   return items;
@@ -88,7 +88,7 @@ export class Menu {
         context.strokeStyle = on ? '#ffd078' : '#38516a';
         context.lineWidth = 3;
         context.beginPath(); context.roundRect(x, y, w, h, 14); context.fill(); context.stroke();
-        board.write(label, x + 8, y + h / 2 - 17, label.length > 15 ? 25 : 29, '#f2f5fa', { width: w - 16, weight: 600, align: 'center' });
+        board.write(label, x + 8, y + h / 2 - 17, label.length > 22 ? 19 : label.length > 15 ? 23 : 27, '#f2f5fa', { width: w - 16, weight: 600, align: 'center' });
       }
     });
   }

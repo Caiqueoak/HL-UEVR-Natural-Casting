@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { limb, material } from '../../scene/shapes.js';
 import { toScene } from '../../scene/space.js';
-import { zonePlace } from '../input/body.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -58,4 +57,12 @@ function vial(color) {
   neck.position.y = 0.042;
   group.add(glass, neck);
   return group;
+}
+
+// Where a zone is around a head, in the frame's own coordinates.
+function zonePlace(zone, side, head, yaw) {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const middle = name => (zone[`min${name}`] + zone[`max${name}`]) / 2;
+  const [forward, right] = [middle('Forward') - 8, middle('Out') * side];
+  return [head.location[0] + c * forward - s * right, head.location[1] + s * forward + c * right, head.location[2] - 10 + middle('Up')];
 }

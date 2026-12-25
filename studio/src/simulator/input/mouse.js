@@ -8,7 +8,7 @@ const LIMITS = { x: [2, 75], outward: [-45, 70], z: [-80, 50], pitch: [-88, 88],
 
 export const MOUSE_HELP = [
   ['Mouse', 'Cima, baixo e lados'], ['Shift + mouse', 'Frente e trás'], ['Botão direito + mouse', 'Inclina a ponta'],
-  ['Q / E', 'Gira a palma'], ['Botão esquerdo', 'Gatilho da varinha'], ['G / H', 'Grip da varinha / da mão livre'], ['F', 'Gatilho da mão livre'], ['Setas', 'Analógico esquerdo'],
+  ['Q / E', 'Gira a palma'], ['Botão esquerdo', 'Gatilho da varinha'], ['G / H', 'Grip da varinha / da mão livre'], ['F', 'Gatilho da mão livre'], ['Setas', 'Analógico esquerdo'], ['I / K', 'Analógico direito para cima / baixo'], ['V / N', 'Clica o analógico esquerdo / direito'],
   ['Segure C', 'Move a mão livre'], ['Segure B', 'Move as duas mãos'], ['R', 'Volta à pose inicial'], ['Y', 'Era esse feitiço'], ['Esc', 'Solta o mouse'],
 ];
 
@@ -104,7 +104,8 @@ export class MouseInput {
       tracked: true,
       inputs: {
         wandTrigger: this.buttons.has(0), offTrigger: held('KeyF'), wandGrip: held('KeyG'), offGrip: held('KeyH'),
-        leftStick: [held('ArrowRight') - held('ArrowLeft'), held('ArrowUp') - held('ArrowDown')],
+        leftStick: [held('ArrowRight') - held('ArrowLeft'), held('ArrowUp') - held('ArrowDown')], rightStick: [0, held('KeyI') - held('KeyK')],
+        leftStickClick: held('KeyV'), rightStickClick: held('KeyN'),
       },
     };
   }

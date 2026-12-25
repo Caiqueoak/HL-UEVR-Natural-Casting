@@ -3,7 +3,7 @@ import { Attempts } from './attempts.js';
 import { seenFromHead } from './input/poses.js';
 import { pathInWords } from './path-words.js';
 import { REPORTED } from './streak.js';
-import { words } from './texts.js';
+import { outputTitle } from './texts.js';
 
 const MISSES = {
   'no match': 'O movimento não lembra nenhum feitiço.', ambiguous: 'Ficou entre dois feitiços.', short: 'Movimento curto demais.',
@@ -15,7 +15,8 @@ const HISTORY = 8;
 
 export class Review {
   // `judge` counts an attempt of the streak and returns { verdict, streak, text, tone }.
-  // `situation` tells what the player was doing: { mode, rightHanded, source, activity, context, selected, gesture, gestures }.
+  // `situation` tells what the player was doing: { mode, rightHanded, source, activity, context, goal, items }. `goal` is
+  // the spell or command asked for, if any, and `items` are all of them.
   constructor({ save, situation, judge, show, onChange }) {
     Object.assign(this, { situation, judge, show, onChange, history: [] });
     this.attempts = new Attempts(save, attempt => this.review(attempt));
@@ -24,25 +25,25 @@ export class Review {
 
   reset() { Object.assign(this, { question: undefined, detail: [] }); }
 
-  // The gesture an output of the adapter belongs to.
-  gestureOf(output) {
-    const { gestures, mode } = this.situation();
-    return gestures.find(gesture => gesture.mode === mode && gesture.expected === output);
+  // The spell or command an output of the adapter belongs to.
+  itemOf(output) {
+    const { goal, items } = this.situation(), gives = item => item?.sends.includes(output);
+    return gives(goal) ? goal : items.find(gives);
   }
 
-  titleOf(id) { return this.situation().gestures.find(gesture => gesture.id === id)?.title ?? id; }
+  titleOf(id) { return this.situation().items.find(item => item.id === id)?.title ?? outputTitle(id); }
 
   // Stores a finished attempt, shows it and asks what the player meant.
   review(attempt) {
-    const { mode, rightHanded, source, activity, context, selected } = this.situation();
-    const { cast } = attempt.result, recognized = cast ? this.gestureOf(cast)?.id ?? cast : null;
+    const { mode, rightHanded, source, activity, context, goal } = this.situation(), selected = goal?.id ?? null;
+    const { cast } = attempt.result, recognized = cast ? this.itemOf(cast)?.id ?? cast : null;
     const about = { mode, rightHanded, source, activity, context, selected, recognized };
-    if (activity === 'streak') { this.reviewStreak(attempt, about); return; }
+    if (goal) { this.reviewStreak(attempt, about); return; }
     this.attempts.store(attempt, about);
-    this.list(attempt.id, selected, recognized);
-    this.explain(attempt, selected, recognized);
+    this.list(attempt.id, recognized, recognized !== null);
+    this.explain(attempt, recognized);
     // Without an answer the attempt stays unconfirmed; the meaning is never guessed.
-    this.question = { id: attempt.id, asked: selected ?? recognized };
+    this.question = { id: attempt.id, asked: recognized };
     this.onChange();
   }
 
@@ -50,27 +51,28 @@ export class Review {
   reviewStreak(attempt, about) {
     const { verdict, streak, text, tone } = this.judge(attempt, about.recognized);
     this.attempts.store(attempt, { ...about, streak });
-    if (verdict === 'ignored') return;
-    this.list(attempt.id, about.selected, about.recognized);
-    this.explain(attempt, about.selected, about.recognized);
+    // What does not count is still explained; otherwise the simulator looks stuck.
+    if (verdict !== 'ignored') {
+      this.list(attempt.id, about.recognized, verdict !== 'miss');
+      this.explain(attempt, about.recognized);
+    }
     this.show(text, tone);
     this.onChange();
   }
 
-  list(id, selected, recognized) {
-    const hit = recognized !== null && recognized === selected;
-    this.remember({ id, text: recognized ? this.titleOf(recognized) : NOTHING, className: hit ? 'good' : recognized ? '' : 'quiet' });
+  list(id, recognized, right) {
+    this.remember({ id, text: recognized ? this.titleOf(recognized) : NOTHING, className: right ? 'good' : recognized ? '' : 'quiet' });
   }
 
   remember(entry) { this.history = [entry, ...this.history].slice(0, HISTORY); }
 
-  // Says what the hand did and, when it was not the chosen spell, what that spell needs.
-  explain(attempt, selected, recognized) {
-    const right = recognized !== null && (selected === null || recognized === selected);
+  // Says what the hand did and, when it was not what was asked for, what that needs.
+  explain(attempt, recognized) {
+    const { goal } = this.situation(), right = recognized !== null && (!goal || recognized === goal.id);
     this.detail = [
       ...(recognized ? [] : [{ text: MISSES[attempt.result.miss] ?? attempt.result.miss, tone: 'bad' }]),
-      { text: `Você fez: ${this.pathOf(attempt)}.` },
-      ...(right || selected === null ? [] : [{ text: `${this.titleOf(selected)} pede: ${words(this.situation().gesture).text}` }]),
+      ...(goal && !goal.probe ? [] : [{ text: `Você fez: ${this.pathOf(attempt)}.` }]), // a command has no path
+      ...(right || !goal ? [] : [{ text: `${goal.title} pede: ${goal.text}` }]),
     ];
     if (recognized) this.show(this.titleOf(recognized), right ? 'hit' : 'other');
     else this.show(NOTHING, 'nothing');
@@ -80,8 +82,8 @@ export class Review {
   nameOf(outcome) { return MISSES[outcome] ?? this.titleOf(outcome); }
 
   pathOf({ frames }) {
-    const { selected, gesture, rightHanded } = this.situation();
-    const probe = selected && gesture.probe === 'off' ? 'off' : 'wand';
+    const { goal, rightHanded } = this.situation();
+    const probe = goal?.probe === 'off' ? 'off' : 'wand';
     const side = (probe === 'wand') === rightHanded ? 1 : -1, hand = side === 1 ? 'right' : 'left';
     return pathInWords(frames.map(frame => {
       const [x, y, z] = seenFromHead(frame[hand], frames[0].head, [0, 0, 0]).location;

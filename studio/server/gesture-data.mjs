@@ -6,7 +6,7 @@ import { createRecognizerSession } from './recognizer-session.mjs';
 import { createRecordings } from './recordings.mjs';
 import { GENERATOR, runPython, STUDIO } from './python.mjs';
 
-const RULES = resolve(STUDIO, '../mod/scripts/natural_casting');
+const RULES = resolve(STUDIO, '../mod/scripts');
 const DATA = resolve(STUDIO, 'data');
 const DEBOUNCE_MS = 400;
 

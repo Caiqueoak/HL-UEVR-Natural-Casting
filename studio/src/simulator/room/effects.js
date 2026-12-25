@@ -130,4 +130,5 @@ export function spellOf(output) {
   return KEYS[name] ?? name;
 }
 
-export const effectOf = output => EFFECTS[spellOf(output)] ?? EFFECTS.PewPew;
+// Buttons and what is on the body do nothing to the room.
+export const effectOf = output => EFFECTS[spellOf(output)];

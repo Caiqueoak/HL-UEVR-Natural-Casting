@@ -7,7 +7,19 @@ const SAME = { 'slots/compass': 'slots/revelio' };
 const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
   Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
 
-export const control = id => source.controls.find(item => item.id === id);
+const BODY = { stow: 'Varinha guardada', draw: 'Varinha na mão', heal: 'Poção na mão', drink: 'Você bebeu a poção', item: 'Item na mão' };
+const PADS = { UP: 'direcional para cima', DOWN: 'direcional para baixo', LEFT: 'direcional para a esquerda', RIGHT: 'direcional para a direita', LT: 'gatilho esquerdo', RT: 'gatilho direito' };
+
+// What the player does with the body, the sticks and the buttons. `sends` lists what may reach the game
+// and `after` what comes out on the way there.
+export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, title, how, text, alone, sends, after }) => ({ id: `command/${id}`, title, how, text: text || how, ...alone, sends, after }));
+
+// The name of something that reached the game and belongs to no spell.
+export function outputTitle(output) {
+  const [kind, name] = output.split(':');
+  const command = COMMANDS.find(({ sends }) => sends.includes(output));
+  return kind === 'body' ? BODY[name] : command?.title ?? (kind === 'button' ? `Botão do jogo: ${PADS[name] ?? name}` : output);
+}
 
 // The title of a spell by the game's name for it, without the prefix.
 export function spellTitle(name) {

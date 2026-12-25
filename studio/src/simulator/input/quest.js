@@ -59,7 +59,8 @@ export class QuestInput {
       ...this.last, head, anchor: this.anchor ?? head, tracked: this.tracked,
       inputs: {
         wandTrigger: wand?.trigger ?? 0, offTrigger: off?.trigger ?? 0, wandGrip: wand?.grip ?? false, offGrip: off?.grip ?? false,
-        leftStick: hands.left?.stick ? [hands.left.stick[0], -hands.left.stick[1]] : [0, 0], // up is positive, as in the game
+        leftStick: gameStick(hands.left), rightStick: gameStick(hands.right),
+        leftStickClick: hands.left?.click ?? false, rightStickClick: hands.right?.click ?? false,
       },
     }, dt);
   }
@@ -89,7 +90,7 @@ export class QuestInput {
         trigger: buttons[0]?.value ?? 0,
         grip: (buttons[1]?.value ?? 0) > PRESSED,
         lower: Boolean(buttons[4]?.pressed), upper: Boolean(buttons[5]?.pressed), // A or X, B or Y
-        stick: [axes[2] ?? 0, axes[3] ?? 0],
+        stick: [axes[2] ?? 0, axes[3] ?? 0], click: Boolean(buttons[3]?.pressed),
       };
     }
     return hands;
@@ -101,7 +102,7 @@ export class QuestInput {
     this.onChange();
   }
 
-  // The recognizer uses neither the face buttons nor the sticks.
+  // The simulator keeps the face buttons and the sticks' sideways pushes for itself.
   pressed(name, ...hands) {
     const now = hands.some(hand => hand?.[name]), fresh = now && !this.held[name];
     this.held[name] = now;
@@ -156,4 +157,6 @@ export class QuestInput {
   }
 }
 
+// Up is positive in the game.
+const gameStick = hand => hand ? [hand.stick[0], -hand.stick[1]] : [0, 0];
 const list = ({ x, y, z, w }, withW) => withW ? [x, y, z, w] : [x, y, z];

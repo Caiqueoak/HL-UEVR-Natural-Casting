@@ -86,7 +86,7 @@ function M.startSession(modes, recorder, availability, feedback, body)
         wandHand = uevrUtils.getHandedness,
         pose = readAimPoses,
         gripPoses = function() return session.readGripPoses(readTrackedPose, uevrUtils.getHandedness()) end,
-        chestItem = body.chestItem,
+        chestItem = body.zones.chestItem,
         slotButtons = function() return configui.getValue("button_slot_cast") == true end,
         captureRT = availability.canHoldTrigger,
         context = availability.caster,

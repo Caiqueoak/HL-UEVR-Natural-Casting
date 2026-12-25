@@ -20,11 +20,11 @@ class Session:
     def step(self, frame):
         row = {index: frame[hand] for hand, index in HANDS.items()}
         row.update({2: frame["head"], "inputs": frame["inputs"], "tracked": frame["tracked"]})
-        row["stowed"] = frame.get("stowed", False)
+        row["paused"] = frame.get("paused", False)
         casts, misses, body = self.advance(self.table(row), frame["dt"])
         events = [dict(cast=c) for c in casts.split(",") if c] + [dict(miss=m) for m in misses.split(",") if m]
         if body:  # only when it changed
-            events.append(dict(inside=[name for name in body.inside.split(",") if name], yaw=body.yaw))
+            events.append(dict(inside=[name for name in body.inside.split(",") if name], yaw=body.yaw, stowed=body.stowed, holding=body.holding))
         return events
 
 

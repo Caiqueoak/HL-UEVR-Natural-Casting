@@ -1,10 +1,9 @@
--- Runs recorded or live controller frames through the shipped adapter and reports what
--- it sends to the game. Only the UEVR and game callbacks are substituted here;
--- pose reading, recognition and dispatch are the production modules.
-XINPUT_GAMEPAD_Y = 0x8000
-Handed = {Left=0, Right=1}
+-- Runs recorded or live controller frames through the shipped adapter and reports what it sends to the game.
+-- Pose reading, recognition, grips, the body and the buttons are the production modules; world.lua stands in for the game.
+local worldOf = require("world")
 local casting = require("natural_casting/casting/session")
 local bodyZones = require("natural_casting/gestures/body_zones")
+local GRIP_PRIORITY = require("helpers/grip_priority")
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
 
@@ -33,47 +32,39 @@ local function rawPose(controller, isHead)
     return {x=p[2]/100, y=p[3]/100, z=-p[1]/100, fx=d[2], fy=d[3], fz=-d[1], rx=r[2], ry=r[3], rz=-r[1]}
 end
 
-local function install(gesture, current, outputs)
-    local callbacks = {pre={}}
-    local pawn = {} -- the adapter restarts whenever the pawn changes
-    local rightHanded = gesture.rightHanded
-    local wandHand = rightHanded and Handed.Right or Handed.Left
-    local controllers = {
+-- The controllers as HL_UEVR reads them, in centimetres. The head only has a direction in the recordings.
+local function controllersOf(current)
+    local function right(hand)
+        local pose = current.frame[hand]
+        if pose.right then return vector(pose.right) end
+        local d = pose.direction
+        local length = math.max(math.sqrt(d[1]^2+d[2]^2), 0.001)
+        return {X=-d[2]/length, Y=d[1]/length, Z=0}
+    end
+    return {
         getControllerLocation=function(hand) return vector(current.frame[hand].location) end,
         getControllerDirection=function(hand) return vector(current.frame[hand].direction) end,
-        getControllerRightVector=function(hand) return vector(current.frame[hand].right) end,
+        getControllerRightVector=right,
     }
+end
+
+-- Joins the casting session to the world as game/install.lua does.
+local function installCasting(gesture, current, world, wandHand, controllers, output)
+    local pawn = {} -- the adapter restarts whenever the pawn changes
     local tracking = {isControllerTracked=function() return current.frame.tracked ~= false end}
-    local function output(kind, value) outputs[#outputs+1] = {frame=current.index, kind=kind, value=value} end
-    local function gripOf(hand) return hand == wandHand and current.frame.inputs.wandGrip or hand ~= wandHand and current.frame.inputs.offGrip end
+    -- The wand casts while the game runs, it is out and no item is in the hand; see game/availability.lua.
+    local function canHoldTrigger() return world.canReachBody() and not world.holding and not world.holster.isWandStowed() end
     casting.install({
-        hooks={
-            registerOnPreInputGetStateCallback=function(callback, priority)
-                table.insert(callbacks.pre, {run=callback, priority=priority})
-                table.sort(callbacks.pre, function(a, b) return a.priority > b.priority end)
-            end,
-            registerOnPostInputGetStateCallback=function(callback) callbacks.post = callback end,
-            registerPostEngineTickCallback=function(callback) callbacks.tick = callback end,
-        },
-        grip={
-            registerClaim=function() end, Hide={Systems=1},
-            isPressed=function(hand) return gripOf(hand) == true end,
-            getOwner=function(hand)
-                if not gripOf(hand) then return nil end
-                -- A grip that took something from the body belongs to it, as in the game.
-                if current.taken and current.taken[hand] then return "body" end
-                return hand == wandHand and "natural_wand" or "natural_offhand"
-            end,
-        },
-        gripPriority=40,
+        hooks=world.hooks, grip=world.grip, gripPriority=GRIP_PRIORITY.NATURAL_CASTING,
         enabled=function() return true end,
         individual=function() return gesture.mode == "natural" end,
         diagnostics=function() return false end,
         log=function() end,
         trace=gesture.trace,
         wandHand=function() return wandHand end,
-        context=function() return not current.frame.stowed and pawn or nil end,
-        captureRT=function() return true end,
+        context=function() return canHoldTrigger() and pawn or nil end,
+        captureRT=canHoldTrigger,
+        chestItem=world.body.zones.chestItem,
         gestureContext=function() return gesture.context end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
         gripPoses=function()
@@ -85,15 +76,23 @@ local function install(gesture, current, outputs)
         namedSpell=function(_, name) output("spell", name) return "native cast requested" end,
         cancelSpell=function() output("cancel", "cancel") return true end,
     })
-    return callbacks
 end
 
 local function trigger(value) return value == true and 255 or math.floor((value or 0)*255) end
+local function stick(value) return math.floor((value or 0)*32767) end
 
-local function gamepad(inputs)
-    local stick = inputs.leftStick or {0, 0} -- -1 to 1, up is positive
-    return {Gamepad={wButtons=0, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger),
-        sThumbLX=math.floor(stick[1]*32767), sThumbLY=math.floor(stick[2]*32767)}}
+-- The pad UEVR makes from the controllers. Sticks go from -1 to 1 and up is positive.
+local function gamepad(inputs, rightHanded)
+    local left, right = inputs.leftStick or {0, 0}, inputs.rightStick or {0, 0}
+    local leftGrip, rightGrip = inputs.offGrip, inputs.wandGrip
+    if not rightHanded then leftGrip, rightGrip = rightGrip, leftGrip end
+    local buttons = 0
+    for button, held in pairs({[XINPUT_GAMEPAD_LEFT_SHOULDER]=leftGrip, [XINPUT_GAMEPAD_RIGHT_SHOULDER]=rightGrip,
+        [XINPUT_GAMEPAD_LEFT_THUMB]=inputs.leftStickClick, [XINPUT_GAMEPAD_RIGHT_THUMB]=inputs.rightStickClick}) do
+        if held then buttons = buttons | button end
+    end
+    return {Gamepad={wButtons=buttons, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger),
+        sThumbLX=stick(left[1]), sThumbLY=stick(left[2]), sThumbRX=stick(right[1]), sThumbRY=stick(right[2])}}
 end
 
 local function rotate(v, axis, angle)
@@ -124,47 +123,42 @@ local function varied(pose, frame, change)
     return {location=location, direction=direction, right=right}
 end
 
--- Returns a function that advances the adapter by one frame and the list to
--- which everything it sends to the game is added.
+-- Returns a function that advances the adapter by one frame, the list to which everything it sends to the
+-- game is added, and the world.
 local function start(gesture)
     local current, outputs = {index=0}, {}
-    local callbacks = install(gesture, current, outputs)
-    local blockHeld = false
+    local wandHand = gesture.rightHanded and Handed.Right or Handed.Left
+    local function output(kind, value) outputs[#outputs+1] = {frame=current.index, kind=kind, value=value} end
+    local controllers = controllersOf(current)
+    local world = worldOf.new({
+        handedness=wandHand, controllers=controllers, report=output,
+        rawPose=function(hand) return current.frame and rawPose(current.frame[hand], hand == 2) end,
+    })
+    installCasting(gesture, current, world, wandHand, controllers, output)
+    world.connectBody()
+    local report = worldOf.reporter(world, output)
     return function(frame, dt)
         current.frame, current.index = frame, current.index+1
-        local state = gamepad(frame.inputs)
-        for _, hook in ipairs(callbacks.pre) do hook.run(0, 0, state) end
-        callbacks.post(0, 0, state)
-        -- Natural Spellcasting blocks with the game's native Y button.
-        local block = state.Gamepad.wButtons & XINPUT_GAMEPAD_Y ~= 0
-        if block and not blockHeld then outputs[#outputs+1] = {frame=current.index, kind="button", value="Y"} end
-        blockHeld = block
-        callbacks.tick(nil, dt)
-    end, outputs, current
+        world.paused = frame.paused == true
+        local state = gamepad(frame.inputs, gesture.rightHanded)
+        world.hooks.run(state, dt)
+        if not world.paused then report(state.Gamepad) end
+    end, outputs, world
 end
 
--- The places on the body, from the mod's own zones. Returns the state when it changes.
-local function bodyOf(gesture, current)
-    local zones = bodyZones.new(function(hand) return rawPose(current.frame[hand], hand == 2) end)
-    local wandHand = gesture.rightHanded and Handed.Right or Handed.Left
-    local lastInside, lastYaw = "", 0
-    current.taken = {}
-    return function(frame, dt)
-        current.frame = frame
-        zones.update(dt, wandHand)
+-- Where the hands are on the body and what they hold. Returns the state when it changes.
+local function bodyOf(world)
+    local lastState, lastYaw = "/false/nil", 0 -- empty hands away from the body and the wand out
+    return function()
         local list = {}
-        for _, name in ipairs({"wand", "book", "heal", "selected"}) do if zones.inside(name) then list[#list+1] = name end end
-        for hand, grip in pairs({[wandHand]=frame.inputs.wandGrip, [1-wandHand]=frame.inputs.offGrip}) do
-            if not grip then current.taken[hand] = nil
-            elseif current.taken[hand] == nil then
-                local hip = hand == wandHand and zones.inside("wand") or hand ~= wandHand and zones.inside("book")
-                current.taken[hand] = hip or hand == Handed.Left and zones.chestItem() ~= nil
-            end
+        for _, name in ipairs({"wand", "book", "heal", "selected"}) do
+            if world.body.zones.inside(name) then list[#list+1] = name end
         end
-        local inside, yaw = table.concat(list, ","), zones.facing() or 0
-        if inside == lastInside and math.abs(yaw-lastYaw) < 0.03 then return nil end
-        lastInside, lastYaw = inside, yaw
-        return {inside=inside, yaw=yaw}
+        local body = {inside=table.concat(list, ","), yaw=world.body.zones.facing() or 0, stowed=world.holster.isWandStowed(), holding=world.holding}
+        local state = body.inside .. "/" .. tostring(body.stowed) .. "/" .. tostring(body.holding)
+        if state == lastState and math.abs(body.yaw-lastYaw) < 0.03 then return nil end
+        lastState, lastYaw = state, body.yaw
+        return body
     end
 end
 
@@ -193,15 +187,14 @@ return {
     live=function(gesture)
         local misses = {}
         gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
-        local step, outputs, current = start(gesture)
-        local body = bodyOf(gesture, current)
+        local step, outputs, world = start(gesture)
+        local body = bodyOf(world)
         return function(frame, dt)
             local sent, missed = #outputs, #misses
-            local changed = body(frame, dt)
             step(frame, dt)
             local new = {}
             for i = sent+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
-            return table.concat(new, ","), table.concat(misses, ",", missed+1), changed
+            return table.concat(new, ","), table.concat(misses, ",", missed+1), body()
         end
     end,
     zones=bodyZones.ZONES,

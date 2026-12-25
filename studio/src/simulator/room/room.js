@@ -6,6 +6,7 @@ import { effectOf } from './effects.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TARGET = v(0, 0, -3.1);
+const ANY_SPELL = 'spell:Spell_PewPew';
 const COUNT = 220;
 const TONES = { hit: '#37d67a', other: '#ffb84d', nothing: '#c3ccd8', bad: '#ff7a70' };
 
@@ -31,7 +32,7 @@ export class Room {
     scene.add(this.root);
     this.tip = v(0.2, 1.3, -0.5);
     this.along = v(0, 0, -1);
-    this.setTarget('spell:Spell_PewPew');
+    this.setTarget(ANY_SPELL);
   }
 
   get visible() { return this.root.visible; }
@@ -41,9 +42,10 @@ export class Room {
   leave() { this.reset(); this.root.visible = false; }
 
   // Sets the room up for the spell the player is about to try.
-  setTarget(output) { this.wanted = effectOf(output); this.reset(); }
+  setTarget(output) { this.wanted = effectOf(output) ?? effectOf(ANY_SPELL); this.reset(); }
 
   play(output) {
+    if (!effectOf(output)) return;
     this.effect = effectOf(output);
     this.time = 0;
     this.place(this.effect);

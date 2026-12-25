@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import source from '../controls.json' with { type: 'json' };
 import { createRecordings } from '../server/recordings.mjs';
 import { Attempts } from '../src/simulator/attempts.js';
-import { Body } from '../src/simulator/input/body.js';
 import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
@@ -15,7 +14,7 @@ import { PROPS, buildProp } from '../src/simulator/room/props.js';
 import { useBaseLayer } from '../src/simulator/screens/headset.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
 import { streakSummary } from '../src/simulator/screens/briefing.js';
-import { words } from '../src/simulator/texts.js';
+import { COMMANDS, outputTitle, words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
 const NO_INPUT = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: false };
@@ -147,41 +146,32 @@ test('recordings are added line by line and nothing else is written', () => {
   } finally { rmSync(folder, { recursive: true }); }
 });
 
-function bodyStep(body, { zones = [], rightHanded = true, mouth = false, ...inputs }) {
-  body.zones = zones;
-  const at = mouth ? [8, 0, 156] : [20, -20, 120];
-  return body.step({ head: HEAD, wand: { location: at }, off: { location: at }, inputs: { ...NO_INPUT, ...inputs } }, rightHanded);
-}
-
-test('the wand is stowed on release at the waist and drawn on the grip', () => {
-  const body = new Body();
-  assert.deepEqual(bodyStep(body, { wandGrip: true, zones: ['wand'] }), []); // held since before the start
-  bodyStep(body, {});
-  assert.deepEqual(bodyStep(body, { wandGrip: true }), []);
-  bodyStep(body, {});
-  assert.deepEqual(bodyStep(body, { wandGrip: true, zones: ['wand'] }), []);
-  assert.deepEqual(bodyStep(body, { zones: ['wand'] }), ['stow']);
-  assert.deepEqual(bodyStep(body, { wandGrip: true, zones: ['wand'] }), ['draw']);
-  assert.deepEqual(bodyStep(body, { zones: ['wand'] }), []);
-  assert.equal(body.stowed, false);
+test('every command says what reaches the game and how to do it', () => {
+  assert.ok(COMMANDS.length >= 11);
+  for (const { id, title, how, text, sends } of COMMANDS) assert.ok(title && how && text && sends.length, id);
+  assert.equal(outputTitle('button:B'), 'Esquivar');
+  assert.equal(outputTitle('body:stow'), 'Varinha guardada');
+  assert.equal(outputTitle('button:RB'), 'Botão do jogo: RB'); // a grip that no movement took
 });
 
-test('a potion needs a grip on the chest and is drunk at the mouth', () => {
-  const body = new Body();
-  bodyStep(body, {});
-  assert.deepEqual(bodyStep(body, { zones: ['heal'] }), []); // touching is not taking
-  assert.deepEqual(bodyStep(body, { offGrip: true, zones: ['heal'] }), ['heal']);
-  assert.deepEqual(bodyStep(body, { offGrip: true, mouth: true }), ['drink']);
-  bodyStep(body, {});
-  assert.deepEqual(bodyStep(body, { offGrip: true, zones: ['selected'] }), ['item']);
-  assert.deepEqual(bodyStep(body, {}), ['drop']);
-  assert.deepEqual(bodyStep(body, { offGrip: true, zones: ['book'] }), ['book']);
+test('something else right after the last one takes the spell back', () => {
+  const streak = new Streak();
+  streak.setNeeded(1);
+  streak.aim('a');
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'done');
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'done');
+  assert.equal(streak.count, 1);
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'miss');
+  assert.equal(streak.isDone('a'), false);
 });
 
-test('a left-handed player takes potions with the wand hand', () => {
-  const body = new Body();
-  bodyStep(body, { rightHanded: false });
-  assert.deepEqual(bodyStep(body, { rightHanded: false, wandGrip: true, zones: ['heal'] }), ['heal']);
+test('an attempt that does not count says why', () => {
+  const streak = new Streak();
+  streak.aim('a');
+  streak.add(tried({ miss: 'short' }, { moved: 2 }), null);
+  assert.equal(streak.ignoredBecause, 'a mão quase não se moveu');
+  streak.add(tried({ cast: 'x' }), 'a');
+  assert.equal(streak.ignoredBecause, undefined);
 });
 
 test('the headset never gets a projection layer, which received no frames', () => {
@@ -207,15 +197,15 @@ test('a path is told in words', () => {
 });
 
 test('menu buttons stay on the board, do not overlap and keep every gesture', () => {
-  const gestures = Array.from({ length: 37 }, (_, i) => ({ id: `natural/${i}`, title: `${i}` }));
+  const items = Array.from({ length: 48 }, (_, i) => ({ id: `natural/${i}`, title: `${i}` }));
   for (const [page, activity] of [['main', 'streak'], ['main', 'free'], ['which', 'free']]) {
-    const items = layout({ page, activity, mode: 'natural', selected: 'natural/3', gestures, voice: false, needed: 5 });
-    for (const [i, a] of items.entries()) {
+    const buttons = layout({ page, activity, mode: 'natural', selected: 'natural/3', items, voice: false, needed: 5 });
+    for (const [i, a] of buttons.entries()) {
       assert.ok(a.x >= 0 && a.x + a.w <= 1500 && a.y + a.h <= 1100, `${page} ${a.id}`);
-      assert.equal(itemAt(items, a.x + a.w / 2, a.y + a.h / 2), a);
-      for (const b of items.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.id} ${b.id}`);
+      assert.equal(itemAt(buttons, a.x + a.w / 2, a.y + a.h / 2), a);
+      for (const b of buttons.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.id} ${b.id}`);
     }
-    assert.equal(items.filter(({ label }) => /^\d+$/.test(label)).length, 37);
+    assert.equal(buttons.filter(({ label }) => /^\d+$/.test(label)).length, 48);
   }
 });
 

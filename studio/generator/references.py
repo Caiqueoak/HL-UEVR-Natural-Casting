@@ -294,6 +294,6 @@ def all_in_one(rules):
     slots("imperio", "Imperio", curses, "Pull both hands straight back, fast.", "Any direction.", "spell:Spell_Imperius", 0.16,
           pulled(rest), pulled(off_rest), inputs=both_grips, input_text="Hold both grips")
     slots("avada", "Avada Kedavra", curses, "Pull the free hand back, then thrust the wand within a second.", "Wand tip forward.", "spell:Spell_Avadakedavra", 0.56,
-          [Key(0, shifted(rest, x=20)), Key(0.40, shifted(rest, x=20)), Key(0.56, shifted(rest, x=20 + thrust))], pulled(off_rest),
+          [Key(0, shifted(rest, x=25)), Key(0.40, shifted(rest, x=25)), Key(0.56, shifted(rest, x=25 + thrust))], pulled(off_rest),
           inputs=both_grips, input_text="Hold both grips")
     return result
