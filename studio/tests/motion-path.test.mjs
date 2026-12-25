@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guideView } from '../src/guide-view.js';
-import { movementLines, pathMesh } from '../src/motion-path.js';
+import { guideView } from '../src/movement/guide-view.js';
+import { movementLines, pathMesh } from '../src/movement/motion-path.js';
 
 const REST = { location: [30, -20, 120], direction: [1, 0, 0], right: [0, 1, 0] };
 

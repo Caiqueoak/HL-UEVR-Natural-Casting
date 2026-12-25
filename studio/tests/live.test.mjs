@@ -6,13 +6,13 @@ import { test } from 'node:test';
 
 import source from '../controls.json' with { type: 'json' };
 import { createRecordings } from '../server/recordings.mjs';
-import { Attempts } from '../src/live/attempts.js';
-import { Body, TASKS } from '../src/live/body.js';
-import { EFFECTS, effectOf } from '../src/live/effects.js';
-import { itemAt, layout } from '../src/live/menu.js';
-import { pathInWords } from '../src/live/path-words.js';
-import { PROPS, buildProp } from '../src/live/props.js';
-import { words } from '../src/live/texts.js';
+import { Attempts } from '../src/simulator/attempts.js';
+import { Body, TASKS } from '../src/simulator/input/body.js';
+import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
+import { itemAt, layout } from '../src/simulator/screens/menu.js';
+import { pathInWords } from '../src/simulator/path-words.js';
+import { PROPS, buildProp } from '../src/simulator/room/props.js';
+import { words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
 const NO_INPUT = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: false };

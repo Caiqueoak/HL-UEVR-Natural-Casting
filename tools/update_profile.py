@@ -9,9 +9,9 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-from build_profile import digest
 from install_profile import BUILD, PROFILE, PROFILE_PROCESSES, ensure_closed, install, read_json, verified_metadata
 from import_all_in_one_bridge import BRIDGE_NAME, cached_bridge, install_cached_bridge, uses_bridge
+from profile_archive import digest
 
 REPO = "Caiqueoak/HL-UEVR-Natural-Casting"
 PREVIEW_RUNS = {

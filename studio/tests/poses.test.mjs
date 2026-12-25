@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { wrapped } from '../src/live/board.js';
-import { sceneFromRoom } from '../src/live/headset.js';
-import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, headFacing, headFacingAtBrow, headFromXR, seenFromHead } from '../src/live/poses.js';
-import { QuestInput } from '../src/live/quest.js';
-import { toScene } from '../src/space.js';
+import { wrapped } from '../src/simulator/screens/board.js';
+import { sceneFromRoom } from '../src/simulator/screens/headset.js';
+import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, headFacing, headFacingAtBrow, headFromXR, seenFromHead } from '../src/simulator/input/poses.js';
+import { QuestInput } from '../src/simulator/input/quest.js';
+import { toScene } from '../src/scene/space.js';
 
 const near = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-6, `${actual} is not ${expected}`));
 const LEVEL = [0, 0, 0, 1];

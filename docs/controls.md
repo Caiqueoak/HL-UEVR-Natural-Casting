@@ -1,6 +1,6 @@
 # Controls
 
-Generated from `studio/controls.json` by `python tools/controls.py`. Edit that file instead.
+Generated from `studio/controls.json` by `python tools/guide/controls.py`. Edit that file instead.
 
 Each input does one thing in each situation. Named spells are in [the gesture mapping](gesture-mapping.md) and in the game's spell menu.
 

@@ -25,21 +25,23 @@ jobs:
         run: gh release download v2.1.1 -R jbusfield/HL_UEVR -p HogwartsLegacy.zip -O "$RUNNER_TEMP/upstream.zip"
       - name: Build and verify deterministic output
         run: |
-          python tools/build_profile.py --source "$RUNNER_TEMP/upstream.zip" --output "$RUNNER_TEMP/first.zip"
-          python tools/build_profile.py --source "$RUNNER_TEMP/upstream.zip" --output "$RUNNER_TEMP/HogwartsLegacy.zip"
+          python tools/release/build_profile.py --source "$RUNNER_TEMP/upstream.zip" --output "$RUNNER_TEMP/first.zip"
+          python tools/release/build_profile.py --source "$RUNNER_TEMP/upstream.zip" --output "$RUNNER_TEMP/HogwartsLegacy.zip"
           cmp "$RUNNER_TEMP/first.zip" "$RUNNER_TEMP/HogwartsLegacy.zip"
           cd "$RUNNER_TEMP"
           sha256sum HogwartsLegacy.zip > HogwartsLegacy.sha256
       - name: Validate packaged Lua and integration
-        run: python tools/test_profile.py --archive "$RUNNER_TEMP/HogwartsLegacy.zip"
+        run: python tests/mod/run.py --archive "$RUNNER_TEMP/HogwartsLegacy.zip"
+      - name: Check which part of the mod may use which
+        run: python -B -m unittest discover -s tests/mod -p test_architecture.py
       - name: Validate settings migration
-        run: python -B -m unittest discover -s tools -p test_install_profile.py
+        run: python -B -m unittest discover -s tests/tools
       - name: Validate Studio references
-        run: python -B -m unittest discover -s tools -p test_studio.py
+        run: python -B -m unittest discover -s studio/tests
       - name: Check that the guide shows the current movements
         run: |
           python -m pip install 'pillow==12.3.0'
-          python -B -m unittest discover -s tools -p "test_[gc]*.py"
+          python -B -m unittest discover -s tests/guide
       - uses: actions/setup-node@v4
         with:
           node-version: 22

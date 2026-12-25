@@ -2,10 +2,12 @@
 
 ```powershell
 python -m pip install lupa==2.8
-python -B tools/test_profile.py
-python -B -m unittest discover -s tools -p "test_*.py"
-python -B tools/build_profile.py --source .\official-HogwartsLegacy.zip --output .\dist\HogwartsLegacy.zip
-python -B tools/test_profile.py --archive .\dist\HogwartsLegacy.zip
+python -B tests/mod/run.py
+python -B -m unittest discover -s tests/tools
+python -B -m unittest discover -s tests/guide
+python -B -m unittest discover -s studio/tests
+python -B tools/release/build_profile.py --source .\official-HogwartsLegacy.zip --output .\dist\HogwartsLegacy.zip
+python -B tests/mod/run.py --archive .\dist\HogwartsLegacy.zip
 ```
 
 The motion tests exercise the detector at 30, 72 and 120 Hz. The adapter suite runs the shipped state machine against mock UEVR callbacks. Lua 5.4 validates every shipped script. CI builds twice and compares ZIP bytes.
@@ -37,7 +39,7 @@ The software traces cover lateral and downward basic attacks, short raw down-fli
 
 ## Alpha.7 incremental acceptance
 
-The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at .../plugins/voice/vosk/model`. Alpha.7 retains the exact model directory and voice DLL from alpha.5, and verifies the plugin's `model/am/final.mdl` layout. `tools/test_voice.py` validates the grammar with the original installed DLL. The local synthetic Portuguese sample corpus improved from 21/38 exact matches to 35/38, including Revelio. The English corpus retained its existing results (at least 29/36 exact matches). These samples are not a substitute for the user's microphone and accent.
+The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at .../plugins/voice/vosk/model`. Alpha.7 retains the exact model directory and voice DLL from alpha.5, and verifies the plugin's `model/am/final.mdl` layout. `tests/mod/test_voice.py` validates the grammar with the original installed DLL. The local synthetic Portuguese sample corpus improved from 21/38 exact matches to 35/38, including Revelio. The English corpus retained its existing results (at least 29/36 exact matches). These samples are not a substitute for the user's microphone and accent.
 
 - Verify voice first on the existing Vosk backend. Check `data/natural_casting_diagnostics.json` for the canonical voice command and any errors. Use the original confidence and gesture effort.
 - Repeat each gesture from the alpha.5 guide. The classifier source is identical; verify RT tap and RT + face shortcuts do not cast while natural controls remain active. Check the actual wand trail and point-down grip holster.
@@ -52,7 +54,7 @@ The diagnostic JSON is a local bounded trace of commands and outcomes; it is wri
 `tests/mod/screens/cutscenes.lua` verifies all four settings, adjustments within an active scene, idempotent callbacks, invalid depth clamping, restoration on exit and script reset. During headset acceptance, compare both eyes in the same dialogue scene using each mode. Cinema 3D is experimental on Virtual Desktop because [UEVR issue #409](https://github.com/praydog/UEVR/issues/409) reports double vision for its 2D screen at nonzero depth. Try Cinema 2D first; if the 3D scene is preferable, test VR Reduced Depth around 0.35. Confirm gameplay depth and presentation return afterward. The global rendering method is unchanged; the selector does not switch the renderer during gameplay.
 ## Collect local diagnostics
 
-Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash reports, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files and raw memory dumps are outside the collection.
+Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../tools/Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash reports, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files and raw memory dumps are outside the collection.
 
 ## Alpha.17 casting rollback
 
@@ -119,7 +121,7 @@ npm run start
 
 The browser opens by itself. The first run checks every reference motion, then samples tolerances in the background at idle priority; later runs reuse the result. Set `PYTHON` if `python` is not on the path. `npm run generate -- --check` fails when a reference motion does not cast its own spell.
 
-After changing a gesture, its reference motion or the drawing code, run `npm run guide` and commit `mod/data/tutorial/` and `studio/guide.json`. `python -B -m unittest discover -s tools -p test_guide.py` fails until this is done.
+After changing a gesture, its reference motion or the drawing code, run `npm run guide` and commit `mod/data/tutorial/` and `studio/guide.json`. `python -B -m unittest discover -s tests/guide` fails until this is done.
 
 ### Simulator
 

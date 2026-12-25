@@ -47,7 +47,7 @@ See this video for a demonstration
 
 ### Standalone Windows scripts
 
-Download and run [Update-UEVR-Standalone.bat](Update-UEVR-Standalone.bat) to install the latest published release, or [Collect-Diagnostics-Standalone.bat](Collect-Diagnostics-Standalone.bat) to create a local diagnostics ZIP. Both scripts fetch their current implementation from this repository. The repository-local equivalents are Update-UEVR.bat and Collect-Diagnostics.bat.
+Download and run [Update-UEVR-Standalone.bat](tools/Update-UEVR-Standalone.bat) to install the latest published release, or [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) to create a local diagnostics ZIP. Both scripts fetch their current implementation from this repository. The repository-local equivalents are `tools/Update-UEVR.bat` and `tools/Collect-Diagnostics.bat`.
 
 ### Natural Spellcasting
 

@@ -12,7 +12,7 @@ The ZIP builder overlays committed changes on the official release. The build re
 2. `server/render-guide.mjs` opens `guide.html` in a hidden browser, which draws each movement with the Studio's scene, path and camera.
 3. `render_tutorial.py --captures` puts the last frame on the page and writes the frames to `mod/data/tutorial/motion/` and their places to `mod/data/tutorial/animations.json`.
 
-`mod/scripts/natural_casting/screens/guide_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. The same helper plays the hovered spell's movement in the game's spell menu, in the corner where upstream shows the glyph; Glyph mode keeps the glyph. In All-in-One only the actions with a movement of their own have a picture, because the other spells are cast by slot. `tools/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
+`mod/scripts/natural_casting/screens/guide_animation.lua` lays one image over each picture and changes its texture; Unreal cannot play a GIF. It loads one file per frame, and if a file is missing the still picture on the page remains. The same helper plays the hovered spell's movement in the game's spell menu, in the corner where upstream shows the glyph; Glyph mode keeps the glyph. In All-in-One only the actions with a movement of their own have a picture, because the other spells are cast by slot. `tests/guide/test_guide.py` compares the poses and the drawing code behind the pictures (`studio/guide.json`) with the current ones, so CI fails when a movement changes and the guide was not rendered again.
 
 ## Continuous RT recognition (alpha.19)
 
@@ -30,7 +30,7 @@ Both natural modes share one short downward wrist-rotation detector. It rejects 
 
 ## Controls and body zones
 
-`studio/controls.json` is the only list of what the player can do. `render_tutorial.py` draws the guide's pages from it, `tools/controls.py` writes [controls.md](controls.md) and the training simulation takes its texts from it. Every entry names its inputs as a place, a press and a situation; `tools/test_controls.py` fails when two entries share all three. Named spells are not on the pages, because the game's spell menu plays their movements.
+`studio/controls.json` is the only list of what the player can do. `render_tutorial.py` draws the guide's pages from it, `tools/guide/controls.py` writes [controls.md](controls.md) and the training simulation takes its texts from it. Every entry names its inputs as a place, a press and a situation; `tests/guide/test_controls.py` fails when two entries share all three. Named spells are not on the pages, because the game's spell menu plays their movements.
 
 `gestures/body_zones.lua` places the waist, the other hip and the chest relative to the base of the neck, estimated from the headset, and to the direction of the body. The body follows the head only beyond 40 degrees or slowly, so looking down or around does not move the zones. A hand that enters a zone gets a short pulse, and a grip up to 0.15 s after leaving still counts. The calibration moves a zone by up to 15 cm per axis. `holster.lua` keeps a wand the player drew visible while the game still hides it. The grip priorities are in `grip_priority.lua`; an item in hand and the ladder come before the zones.
 
@@ -57,6 +57,21 @@ The casting layer takes RT (and LT in All-in-One) only while the player walks wi
 
 RT with a face button always casts the game's own slot. `casting/session.lua` reads the physical buttons before the right stick is remapped to jump and dodge, shows RT to the game 50 ms before the button, and ignores movements until RT is released.
 
+## Where things are
+
+| Folder | What it is responsible for |
+| --- | --- |
+| `mod/` | The profile as the game loads it. The names in the ZIP are relative to it. |
+| `mod/scripts/natural_casting/` | Everything of ours inside the game. HL_UEVR's own modules stay in `libs/` and `helpers/`. |
+| `studio/src/scene`, `movement`, `page` | The 3D figure; what is drawn about a movement; the page around it. |
+| `studio/src/simulator` | The training room: `input` (mouse, headset, body), `room` (what is around the player) and `screens` (menu and boards). |
+| `studio/generator`, `studio/server` | The reference movements played through the mod's rules, and the development server. |
+| `tools/` | Programs for the player. The distributed standalone launchers download `tools/*.py` and the collector from `main`, so their names and place must stay, and they may only import each other. |
+| `tools/release/`, `tools/guide/` | Programs for us: the ZIP, and the guide's pages. |
+| `tests/mod`, `tests/tools`, `tests/guide`, `studio/tests` | The tests of each of these parts. |
+
+Inside `natural_casting/`, `gestures/` recognizes movements and knows nothing about the game, `casting/` turns buttons and movements into spells, `screens/` handles the game's screens, and `game/` joins them to HL_UEVR. `tests/mod/test_architecture.py` fails when one of them uses a part it should not.
+
 ## Recognition modules
 
 | Module | Responsibility |
@@ -74,6 +89,14 @@ RT with a face button always casts the game's own slot. `casting/session.lua` re
 | `gestures/actions.lua` | Natural Spellcasting outside the named classifier: Basic Cast, Protego, Ancient Magic and curses; the holster and chest zones. |
 | `gestures/slots.lua` | Every All-in-One movement. |
 | `casting/session.lua` | Adapter: input capture, context gates and orchestration. |
+| `casting/wand_trigger.lua`, `casting/set_trigger.lua` | Who owns RT, and LT with the stick in All-in-One. |
+| `game/install.lua` | The one call that `main.lua` makes. It lists the parts below. |
+| `game/modes.lua` | The selected mode, and Glyph as the fallback without the bridge. |
+| `game/availability.lua` | When a movement may act: not in menus, cutscenes, shops or without the wand. |
+| `game/body_grips.lua` | Taking the book and the wand from the body, and the calibration. |
+| `game/feedback.lua` | Pulses, the spell icon and the target lock. |
+| `game/recorder.lua` | The local diagnostics. |
+| `game/equipped_spells.lua` | The spells in the player's sets. |
 
 ## Continuous Natural Spellcasting
 
@@ -84,7 +107,7 @@ RT with a face button always casts the game's own slot. `casting/session.lua` re
 - a closed, round loop;
 - the hand stops while the wrist keeps turning, or the wrist cocks and snaps back.
 
-**Likeness.** `gestures/spells/classifier.lua` gives each spell the player may mean a likeness from 0 to 1, and the closest wins; there are no exact shapes to draw. `spells.lua` reads the four sets from the game's `QuickActionManager` once a second. Spells outside the sets are not considered, and the selected set gets a small advantage. When the answer looks incomplete, every spell stays possible.
+**Likeness.** `gestures/spells/classifier.lua` gives each spell the player may mean a likeness from 0 to 1, and the closest wins; there are no exact shapes to draw. `game/equipped_spells.lua` reads the four sets from the game's `QuickActionManager` once a second. Spells outside the sets are not considered, and the selected set gets a small advantage. When the answer looks incomplete, every spell stays possible.
 
 The longest movement that forms a gesture wins. Next to other motion, a straight gesture needs at least 12 cm and a fairly straight path. An isolated stroke keeps the classifier's own limits.
 
@@ -112,11 +135,11 @@ Only equipped spells are waited for.
 
 ## Studio
 
-`studio/` is a development tool and is not part of the ZIP. `generator/references.py` defines one motion per gesture, sized from the catalog. `generator/production.lua` plays its frames through the installed adapter, substituting only UEVR and game callbacks. The browser renders those recorded frames without interpolation and contains no recognition rules. `server/gesture-data.mjs` runs one generator at a time and restarts it when `mod/scripts/helpers/*.lua` or `studio/generator/*` change; files are replaced only when complete.
+`studio/` is a development tool and is not part of the ZIP. `generator/references.py` defines one motion per gesture, sized from the catalog. `generator/production.lua` plays its frames through the installed adapter, substituting only UEVR and game callbacks. The browser renders those recorded frames without interpolation and contains no recognition rules. `server/gesture-data.mjs` runs one generator at a time and restarts it when `mod/scripts/natural_casting/` or `studio/generator/` change; files are replaced only when complete.
 
 UEVR uses x forward, y right, z up; Three.js uses x right, y up, -z forward. The palm is minus the UEVR right vector on the right hand and plus on the left, as in `gestures/pose.lua`. This agrees with the OpenXR aim pose, whose x axis points right: a level right controller has its palm to the left.
 
-The **simulator** sends live poses to the same adapter. `src/live/` reads the mouse or, through WebXR, the real controllers; `server/live-session.mjs` passes each frame to `generator/live.py`, which keeps one adapter session and reports every cast and rejected stroke. As UEVR does for attached components, it takes the position from the grip pose and the orientation from the aim pose. The head is the headset, or a fixed point set by holding the wand controller at the brow. While the headset is worn, `live/headset.js` draws the same scene in it with a renderer of its own. The scene is moved so that the mannequin's head is where the player's was when they last centred it; the recognizer still receives the live head. `layers.js` keeps the mannequin's body and arms on the page and the boards in the headset. The selected gesture supplies the mode and context; free play has no context. A headset that stands in front of the player gives the player's direction as the opposite of its own, and the hands or the brow give the place of the head.
+The **simulator** sends live poses to the same adapter. `src/simulator/input/` reads the mouse or, through WebXR, the real controllers; `server/live-session.mjs` passes each frame to `generator/live.py`, which keeps one adapter session and reports every cast and rejected stroke. As UEVR does for attached components, it takes the position from the grip pose and the orientation from the aim pose. The head is the headset, or a fixed point set by holding the wand controller at the brow. While the headset is worn, `simulator/screens/headset.js` draws the same scene in it with a renderer of its own. The scene is moved so that the mannequin's head is where the player's was when they last centred it; the recognizer still receives the live head. `layers.js` keeps the mannequin's body and arms on the page and the boards in the headset. The selected gesture supplies the mode and context; free play has no context. A headset that stands in front of the player gives the player's direction as the opposite of its own, and the hands or the brow give the place of the head.
 
 The room is a game around that session. `room.js` holds one target and plays the effect of whatever the adapter cast; `effects.js` describes each effect as a function of time, on the original shapes of `props.js`. `menu.js` is operated by pointing the wand, and casting is off while it is open. `coach.js` repeats the reference motion beside the player. `body.js` follows the wand, the book and the potions with the zones that `gestures/body_zones.lua` reports; the mouth distance is the simulation's own. The words come from `studio/controls.json`.
 

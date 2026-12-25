@@ -1,12 +1,12 @@
 // Draws the pictures of the guide inside the game with the Studio's own scene and
 // data. server/render-guide.mjs opens this page and stores what it sends.
-import { loadGesture, loadIndex } from './data.js';
-import { EndPoses } from './end-poses.js';
-import { guideView } from './guide-view.js';
-import { Mannequin } from './mannequin.js';
-import { movementFrames } from './motion-path.js';
-import { Overlays } from './overlays.js';
-import { Stage } from './stage.js';
+import { loadGesture, loadIndex } from './page/data.js';
+import { EndPoses } from './movement/end-poses.js';
+import { guideView } from './movement/guide-view.js';
+import { Mannequin } from './scene/mannequin.js';
+import { movementFrames } from './movement/motion-path.js';
+import { Overlays } from './movement/overlays.js';
+import { Stage } from './scene/stage.js';
 
 const THICKNESS = 2, LABEL_SCALE = 1.7; // the pictures are small
 const FRAME_SECONDS = 0.055, FEWEST = 7, MOST = 16;

@@ -10,13 +10,14 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
-from build_profile import digest, excluded, validate_names
 from import_all_in_one_bridge import install_cached_bridge, uses_bridge
+from profile_archive import digest, excluded, validate_names
 
 BASELINE_DIGEST = "d2fb2b74db85dc2bab039063b367016a4a30fe5dfd509bb3480da0a0cde87efb"
 PROFILE = "HogwartsLegacy"
 BUILD = "NaturalCastingBuild.json"
 META = "ProfileMeta.json"
+SETTINGS = "data/hogwarts_legacy_config.json"
 DEVICE_FILES = ("config.txt", "cameras.txt", "cvars_standard.txt", "imgui.ini", "data/tutorial_state.json")
 OBSOLETE_KEYS = {"natural_individual_casting", "natural_casting_enabled", "natural_casting_effort",
                  "natural_native_holster"}
@@ -84,52 +85,68 @@ def restore_user_settings(active, stage, baseline):
 
 
 def apply_extension_defaults(stage, version):
-    if version == "0.1.0-alpha.23":
-        settings = stage / "data/hogwarts_legacy_config.json"
-        values = read_json(settings)
-        values["natural_diagnostics_enabled"] = True
-        write_json(settings, values)
+    """Some previews start with options of their own, whatever the player had."""
+    change = PREVIEW_OPTIONS.get(version)
+    if not change:
         return
-    if version in {"0.1.0-alpha.18", "0.1.0-alpha.19"}:
-        settings = stage / "data/hogwarts_legacy_config.json"
-        values = read_json(settings)
-        values["natural_diagnostics_enabled"] = True
-        values.pop("natural_casting_log", None)
-        values.pop("natural_gesture_diagnostics", None)
-        if version == "0.1.0-alpha.19":
-            values.pop("use_auto_aiming", None)
-        write_json(settings, values)
-        return
-    if version == "0.1.0-alpha.17":
-        settings = stage / "data/hogwarts_legacy_config.json"
-        values = read_json(settings)
-        # Restore upstream recognition defaults for the casting rollback.
-        values.update(spell_casting_mode=1, use_gesture_detection=True, enable_flick_casting=True,
-                      gesture_min_confidence=0.6, gesture_cast_delay=0.3,
-                      uevr_gesture_config_flick_minThresholdAngleSpeed=500.0,
-                      use_voice_detection=True, voice_backend=2, voice_min_confidence=0.4,
-                      microphone_volume=1.0, use_agc=False, agc_target=0.5, agc_max_gain=8.0,
-                      check_mic_level=False, mute_spell_voice=False,
-                      respect_spell_cooldowns=True, enable_stick_casting=False)
-        for key in OBSOLETE_KEYS:
-            values.pop(key, None)
-        write_json(settings, values)
-        return
-    if version != "0.1.0-alpha.7":
-        return
-    settings = stage / "data/hogwarts_legacy_config.json"
+    settings = stage / SETTINGS
     values = read_json(settings)
-    # Retain the player's known gesture sensitivity, recognition backend,
-    # confidence and calibrated wand/hand positions. Enable only extensions.
-    values.update(natural_native_target_lock=True,natural_spell_feedback=True,
-                  natural_native_holster=True,natural_cinema_2d=True,
-                  respect_spell_cooldowns=True,enable_stick_casting=False)
-    write_json(settings,values)
-    tutorial_path = stage / "data/tutorial_state.json"
-    if tutorial_path.is_file():
-        tutorial = read_json(tutorial_path)
-        tutorial.pop("natural_casting_pt_br",None)
-        write_json(tutorial_path,tutorial)
+    change(values)
+    write_json(settings, values)
+    if version == "0.1.0-alpha.7":
+        show_guide_again(stage)
+
+
+def record_diagnostics(values):
+    values["natural_diagnostics_enabled"] = True
+
+
+def record_diagnostics_only(values):
+    record_diagnostics(values)
+    values.pop("natural_casting_log", None)
+    values.pop("natural_gesture_diagnostics", None)
+
+
+def record_without_auto_aiming(values):
+    record_diagnostics_only(values)
+    values.pop("use_auto_aiming", None)
+
+
+def restore_upstream_recognition(values):
+    """The defaults of HL_UEVR, for the preview that rolled casting back."""
+    values.update(spell_casting_mode=1, use_gesture_detection=True, enable_flick_casting=True,
+                  gesture_min_confidence=0.6, gesture_cast_delay=0.3,
+                  uevr_gesture_config_flick_minThresholdAngleSpeed=500.0,
+                  use_voice_detection=True, voice_backend=2, voice_min_confidence=0.4,
+                  microphone_volume=1.0, use_agc=False, agc_target=0.5, agc_max_gain=8.0,
+                  check_mic_level=False, mute_spell_voice=False,
+                  respect_spell_cooldowns=True, enable_stick_casting=False)
+    for key in OBSOLETE_KEYS:
+        values.pop(key, None)
+
+
+def enable_first_extensions(values):
+    """Keeps the player's sensitivity, recognition backend, confidence and calibration."""
+    values.update(natural_native_target_lock=True, natural_spell_feedback=True,
+                  natural_native_holster=True, natural_cinema_2d=True,
+                  respect_spell_cooldowns=True, enable_stick_casting=False)
+
+
+PREVIEW_OPTIONS = {
+    "0.1.0-alpha.7": enable_first_extensions,
+    "0.1.0-alpha.17": restore_upstream_recognition,
+    "0.1.0-alpha.18": record_diagnostics_only,
+    "0.1.0-alpha.19": record_without_auto_aiming,
+    "0.1.0-alpha.23": record_diagnostics,
+}
+
+
+def show_guide_again(stage):
+    path = stage / "data/tutorial_state.json"
+    if path.is_file():
+        state = read_json(path)
+        state.pop("natural_casting_pt_br", None)
+        write_json(path, state)
 
 
 def migrate_cutscene_options(active, stage, version):
@@ -210,40 +227,53 @@ def swap(active, replacement, backup_root):
 
 def install(active, archive, baseline, backup_root, diagnostics=False):
     ensure_closed()
-    installed_metadata = active / BUILD
-    if not installed_metadata.is_file():
-        if 'versionTxt = "v2.1.0"' not in (active / "scripts/main.lua").read_text(encoding="utf-8"):
-            raise ValueError("The active profile must be HL_UEVR v2.1.0 or a Natural Casting release")
-        if digest(baseline) != BASELINE_DIGEST:
-            raise ValueError("Baseline v2.1.0 ZIP does not match GitHub's SHA-256")
-
+    require_known_profile(active, baseline)
     stage = Path(tempfile.mkdtemp(prefix="HL-Natural-Staging-", dir=backup_root.parent))
     try:
         with ZipFile(archive) as candidate, ZipFile(baseline) as base:
             print("  Validando arquivos ZIP antes da extração...", flush=True)
-            candidate_metadata = verified_metadata(candidate)
-            if installed_metadata.is_file():
-                if verified_metadata(base) != read_json(installed_metadata):
-                    raise ValueError("Use the ZIP of the version currently installed as --baseline")
-                if candidate_metadata["upstream_sha256"] != read_json(installed_metadata)["upstream_sha256"]:
-                    raise ValueError("The profile versions use different upstream bases")
-            print(f"  Extraindo {len(candidate_metadata['files'])} arquivos...", flush=True)
+            metadata = verified_metadata(candidate)
+            require_same_origin(active, base, metadata)
+            print(f"  Extraindo {len(metadata['files'])} arquivos...", flush=True)
             candidate.extractall(stage)
             print("  Preservando configurações locais e calibração...", flush=True)
             restore_user_settings(active, stage, base)
-            apply_extension_defaults(stage, candidate_metadata["version"])
-            migrate_cutscene_options(active, stage, candidate_metadata["version"])
-            if uses_bridge(stage):
-                if install_cached_bridge(stage, backup_root.parent):
-                    print("Installed verified local All-in-One SimInput Bridge")
+        apply_extension_defaults(stage, metadata["version"])
+        migrate_cutscene_options(active, stage, metadata["version"])
+        if uses_bridge(stage) and install_cached_bridge(stage, backup_root.parent):
+            print("Installed verified local All-in-One SimInput Bridge")
         if diagnostics:
-            settings = stage / "data/hogwarts_legacy_config.json"
-            values = read_json(settings)
-            values["natural_diagnostics_enabled" if "natural_diagnostics_enabled" in values else "natural_casting_log"] = True
-            write_json(settings, values)
+            enable_diagnostics(stage)
         return swap(active, stage, backup_root)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
+
+
+def require_known_profile(active, baseline):
+    """Without our own build file, the profile must be the official release that the first version was made from."""
+    if (active / BUILD).is_file():
+        return
+    if 'versionTxt = "v2.1.0"' not in (active / "scripts/main.lua").read_text(encoding="utf-8"):
+        raise ValueError("The active profile must be HL_UEVR v2.1.0 or a Natural Casting release")
+    if digest(baseline) != BASELINE_DIGEST:
+        raise ValueError("Baseline v2.1.0 ZIP does not match GitHub's SHA-256")
+
+
+def require_same_origin(active, base, metadata):
+    if not (active / BUILD).is_file():
+        return
+    installed = read_json(active / BUILD)
+    if verified_metadata(base) != installed:
+        raise ValueError("Use the ZIP of the version currently installed as --baseline")
+    if metadata["upstream_sha256"] != installed["upstream_sha256"]:
+        raise ValueError("The profile versions use different upstream bases")
+
+
+def enable_diagnostics(stage):
+    settings = stage / SETTINGS
+    values = read_json(settings)
+    values["natural_diagnostics_enabled" if "natural_diagnostics_enabled" in values else "natural_casting_log"] = True
+    write_json(settings, values)
 
 
 def main():

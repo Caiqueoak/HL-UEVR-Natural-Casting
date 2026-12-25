@@ -1,7 +1,7 @@
 // Renders the guide inside the game from the current gestures: `npm run guide`.
 // 1. The generator plays the reference motions through the shipped rules.
 // 2. A hidden browser draws them with the Studio's scene.
-// 3. tools/render_tutorial.py puts the pictures on the pages.
+// 3. tools/guide/render_tutorial.py puts the pictures on the pages.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 import { GENERATOR, STUDIO } from './python.mjs';
 
 const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-const PAGES = resolve(STUDIO, '../tools/render_tutorial.py');
+const PAGES = resolve(STUDIO, '../tools/guide/render_tutorial.py');
 const CAPTURES = resolve(STUDIO, 'data/guide');
 const LIMIT_MS = 10 * 60 * 1000;
 const BROWSERS = [
