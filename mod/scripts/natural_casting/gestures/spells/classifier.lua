@@ -28,13 +28,25 @@ local function thrown(f,scale)
     return f.drawBack>=throw.back*scale and f.release>=throw.release*scale and f.swing>=throw.swing and f.raised>=throw.cocked
 end
 
+-- The hand went up and struck down with the tip, more down than forward.
+local function hammers(f,scale)
+    local hammer=SPELL.Spell_Expulso
+    return f.tipDrop>=hammer.tipDrop and f.climb>=hammer.climb*scale and f.fall>=hammer.fall*scale
+        and f.fall>=hammer.steep*math.sqrt(f.strike.x^2+f.strike.y^2)
+end
+
+local function strikesForward(f,scale)
+    local blow=SPELL.Spell_Expulso.forward
+    return f.climb>=blow.climb*scale and f.fall>=blow.fall*scale and f.strike.x>=blow.reach*scale
+end
+
 -- A throw from behind the shoulder is over when the tip has come through, although the hand still moves.
 function M.leavesTheHand(samples,context,scale)
     local throw=SPELL.Spell_Confringo
     if #samples<SHAPE.minSamples or context.grab or samples[#samples].wand.fx<throw.through
         or not M.allowed(context,"Spell_Confringo") then return false end
     local f=features.measure(samples,"wand",scale)
-    return f.backTip<throw.behind and thrown(f,scale)
+    return f.backTip<throw.behind and thrown(f,scale) and not (M.allowed(context,"Spell_Expulso") and hammers(f,scale))
 end
 
 function M.classify(samples,context,scale,audit)
@@ -78,7 +90,7 @@ function M.candidates(f,o,context,scale)
     local freeHand=M.addBeast(candidate,f,o,shape,context,scale)
     local ordinary=not contextual and not freeHand
     local distinct=M.addCirclesAndHead(candidate,f,shape,context,ordinary)
-    M.addShaped(candidate,f,shape,scale,ordinary and not distinct)
+    M.addShaped(candidate,f,shape,context,scale,ordinary and not distinct)
     M.addStrokes(candidate,f,shape,ordinary and not distinct)
     return list
 end
@@ -122,7 +134,7 @@ function M.addContextual(candidate,f,shape,context)
     local twist=shape.compact and shape.twist and not shape.lamp and f.aim<SPELL.wristTwist.maxAim and f.last.fx>SPELL.wristTwist.minForward
     local conjures=room and shape.moved and shape.palmUp and shape.extends and shape.lifts
         and f.upAt and f.forwardAt and f.upAt<=f.forwardAt
-    local dismisses=room and shape.moved and shape.brushes and f.last.px>SPELL.roomDismiss.palmForward and f.delta.z<0
+    local dismisses=room and shape.moved and shape.brushes and f.last.px>SPELL.roomDismiss.palmForward
     candidate("Spell_Alohomora",twist and lock,1,"key twist + lock")
     candidate("Spell_Petrificus",twist and stealth and not lock,1,"lock body with wrist twist + stealth")
     candidate("Spell_Transformation",twist and room and not lock and not stealth,1,"edit-object wrist twist")
@@ -135,13 +147,15 @@ end
 function M.addBeast(candidate,f,o,shape,context,scale)
     local beast=context.beast==true
     local offering,brush=SPELL.Spell_Nutritio,SPELL.Spell_Placato
-    local freeHand=beast and o.maxDistance>=SPELL.offhand.distance*scale and o.travel>f.travel*SPELL.offhand.travelRatio
-    candidate("Spell_Nutritio",freeHand and o.last.pz>offering.palmUp and o.delta.x>=offering.reach*scale
-        and o.efficiency>offering.efficiency,1,"offhand offering")
+    local reaches=o.delta.x>=offering.reach*scale and o.efficiency>offering.efficiency
+    local offers=beast and reaches and o.last.pz>offering.open
+    local freeHand=offers or beast and o.maxDistance>=SPELL.offhand.distance*scale and o.travel>f.travel*SPELL.offhand.travelRatio
+    candidate("Spell_Nutritio",freeHand and reaches and o.last.pz>offering.palmUp,1,"offhand offering")
     candidate("Spell_Placato",freeHand and o.lateral>=brush.lateral*scale
         and math.min(o.left,o.right)>=brush.reversal*scale,1,"offhand brush reversal")
-    shape.captures=beast and shape.scoop and f.delta.x< -SPELL.Spell_Sanctuarium.inward*scale and not freeHand
-    candidate("Spell_Sanctuarium",shape.captures,1,"beast inward scoop")
+    local scoop=SPELL.Spell_Sanctuarium
+    shape.captures=beast and f.dip>=scoop.dip*scale and f.rise>=scoop.rise*scale and not freeHand
+    candidate("Spell_Sanctuarium",shape.captures,1,"scoop near a beast")
     return freeHand
 end
 
@@ -160,19 +174,19 @@ function M.addCirclesAndHead(candidate,f,shape,context,ordinary)
 end
 
 -- Movements made of two parts say more than the line between their ends.
-function M.addShaped(candidate,f,shape,scale,ordinary)
+function M.addShaped(candidate,f,shape,context,scale,ordinary)
     local gesture=ordinary and not shape.captures
-    local slam,throw,halt=SPELL.Spell_Expulso,SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
-    local slams=f.climb>=slam.climb*scale and f.fall>=slam.fall*scale and f.strike.x>=slam.reach*scale
+    local throw,halt=SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
     local snaps=f.tipDrop>=throw.tipDrop and shape.compact and f.raised>=throw.tipUp and not shape.upright
     local throws=thrown(f,scale)
+    local slams=M.allowed(context,"Spell_Expulso") and (hammers(f,scale) or strikesForward(f,scale) and not throws)
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
         and f.last.fz-f.first.fz>halt.tipRise and f.delta.x> -halt.back*scale
     local turns=shape.compact and shape.twist and f.aim<SPELL.wristTwist.maxAim
         or f.roll>=SPELL.Spell_TransformationOverland.pushRoll and toward(f.delta,{{1,0,0}})>=LIKE.minimum
     candidate("Spell_Flipendo",gesture and shape.scoop,LIKE.shaped,"hook from below")
-    candidate("Spell_Expulso",gesture and slams and not throws,LIKE.shaped*toward(f.strike,{slam.direction}),"raise high, then slam forward")
-    candidate("Spell_Confringo",gesture and (snaps and f.last.fx>throw.tipForward or throws and f.last.fx>throw.thrown),LIKE.shaped,"throw over the shoulder")
+    candidate("Spell_Expulso",gesture and slams,LIKE.shaped,"raise, then hammer down")
+    candidate("Spell_Confringo",gesture and not slams and (snaps and f.last.fx>throw.tipForward or throws and f.last.fx>throw.thrown),LIKE.shaped,"throw over the shoulder")
     candidate("Spell_ArrestoMomentum",gesture and halts,LIKE.cued,"raise the wand and stop; a hand drawn back is a throw")
     candidate("Spell_TransformationOverland",gesture and turns,LIKE.cued,"turn the wrist")
 end
@@ -193,7 +207,8 @@ function M.addStrokes(candidate,f,shape,ordinary)
     direct("Spell_Levioso",{{0,0,1}},LIKE.plain,true,"lift")
     direct("Spell_Descendo",{{0,0,-1}},LIKE.plain,true,"down strike")
     direct("Spell_Diffindo",{{0,1,0},{0,0.8,-0.6}},LIKE.plain,true,"slash")
-    direct("Spell_Expelliarmus",{{0,0.72,0.69}},LIKE.plain,true,"slap outward and up")
+    local slaps=f.last.px>math.max(SPELL.Spell_Expelliarmus.palmForward,f.last.pz)
+    direct("Spell_Expelliarmus",{{0,0.72,0.69}},slaps and LIKE.cued or LIKE.plain,true,"slap outward and up")
 end
 
 function M.rank(candidates)

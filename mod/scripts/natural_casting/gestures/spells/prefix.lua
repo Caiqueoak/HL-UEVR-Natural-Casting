@@ -35,8 +35,10 @@ function M.mayContinue(stroke, starts, live, context, scale)
     local corner, d, palmUp = starts[#starts], f.delta, live.wand.pz > SHAPE.palmVertical
     local next = direction(corner, live)
     local side, reach = math.abs(d.y), math.max(math.abs(d.x), math.abs(d.z))
-    if (context.beast or allowed(context, "Spell_Flipendo")) and f.dip >= SHAPE.scoop.dip*scale and next.z > PREFIX.rise then return true end
-    if allowed(context, "Spell_Expulso") and f.climb >= SPELL.Spell_Expulso.climb*scale and next.x > PREFIX.strike and next.z < 0 then return true end
+    if f.dip >= SHAPE.scoop.dip*scale and (context.beast
+        or allowed(context, "Spell_Flipendo") and next.z > PREFIX.rise) then return true end
+    if allowed(context, "Spell_Expulso") and f.climb >= SPELL.Spell_Expulso.forward.climb*scale
+        and (next.z < -PREFIX.fall or next.x > PREFIX.strike and next.z < 0) then return true end
     if allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop and next.x > PREFIX.strike then return true end
     if allowed(context, "Spell_Confringo") and -d.x >= SPELL.Spell_Confringo.back*scale and next.x > PREFIX.strike
         and V.angle(V.forward(f.last), V.forward(live.wand)) >= SPELL.Spell_Confringo.swing/2 then return true end
@@ -56,12 +58,17 @@ function M.firstHalf(name, last, context)
         or false
 end
 
+-- Near a beast the hand may go forward under it, and turn more than once, before it lifts.
+function M.goesUnder(name, context)
+    return context.beast and name == "Spell_Descendo"
+end
+
 -- The hand rests after a movement that is only the start of an equipped spell.
 function M.unfinished(stroke, context, scale)
     if #stroke < 2 then return false end
     local f = features.measure(stroke, "wand", scale)
     local d = f.delta
-    return allowed(context, "Spell_Expulso") and d.z >= SPELL.Spell_Expulso.climb*scale
+    return allowed(context, "Spell_Expulso") and d.z >= SPELL.Spell_Expulso.forward.climb*scale
         or allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop
         or allowed(context, "Spell_Flipendo") and d.z <= -SHAPE.scoop.dip*scale
 end

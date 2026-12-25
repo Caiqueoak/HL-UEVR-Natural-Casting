@@ -237,7 +237,8 @@ function Capture:resolve(moment)
         local start = starts[1]
         local name, stroke, finish, audit = self:longestGesture(start, atRest)
         local newest = finish == (atRest and path:last() or starts[#starts])
-        if name and newest and self:mayGrow(name, stroke, moment) then return end
+        local unbroken = newest or prefix.goesUnder(name, self.context)
+        if name and unbroken and self:mayGrow(name, stroke, moment) then return end
         if name then
             self:accept(name, stroke, audit)
             return

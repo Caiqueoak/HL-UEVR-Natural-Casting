@@ -76,7 +76,8 @@ for _, hz in ipairs({30,72,120}) do
     exercise(hz,smash(30,64,0.14),"ancient")
     exercise(hz,smash(12,60,0.36,40),"ancient")
     exercise(hz,smash(30,25,0.2),"")
-    exercise(hz,smash(30,64,1.2),"")
+    exercise(hz,smash(30,64,0.8),"ancient")
+    exercise(hz,smash(30,64,2.5),"")
     gesture(rest,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-64*t),o end,"",hz)
     -- The throw: palm forward, tip up, and the hand goes forward at any speed.
     local PALM_OUT, PALM_IN = 0.7, -0.62
@@ -119,6 +120,18 @@ for _, hz in ipairs({30,72,120}) do
     end} end
     exercise(hz,{{0.12,{},rest},shake(1),{0.1,BOTH_GRIPS,rest}},"")
     exercise(hz,{{0.12,{},rest},shake(1),shake(-1),shake(1),{0.1,BOTH_GRIPS,rest}},"crucio")
+    local function sideways(way) return {0.14,BOTH_GRIPS,function(t,w,o)
+        return hand(w.x,w.y+way*12*t,w.z),hand(o.x,o.y+way*12*t,o.z)
+    end} end
+    exercise(hz,{{0.12,{},rest},sideways(1),{0.1,BOTH_GRIPS,rest}},"")
+    exercise(hz,{{0.12,{},rest},sideways(1),sideways(-1),sideways(1),{0.1,BOTH_GRIPS,rest}},"crucio")
+    -- Taking both hands forward again for the next Imperio is no thrust, even if the free hand draws back a little sooner.
+    for _, open in ipairs({0.1,0.3}) do
+        exercise(hz,{{0.12,{},function() return hand(5,18,-45),hand(5,-16,-43) end},
+            {0.3,BOTH_GRIPS,function(t,w,o) return hand(w.x+40*t,w.y,w.z),hand(o.x+42*t,o.y,o.z) end},{open,{},rest},
+            {0.12,BOTH_GRIPS,function(t,w,o) return hand(w.x-12*t,w.y,w.z),hand(o.x-20*t,o.y,o.z) end},
+            {0.15,BOTH_GRIPS,function(t,w,o) return hand(w.x-24*t,w.y,w.z),hand(o.x-16*t,o.y,o.z) end},{0.3,BOTH_GRIPS,rest}},"imperio")
+    end
 
     -- The hands may move together, one after the other or in between, fast or slowly.
     for _, seconds in ipairs({0.12,0.3,0.7}) do

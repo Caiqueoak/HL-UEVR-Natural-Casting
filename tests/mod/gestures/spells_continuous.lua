@@ -26,7 +26,9 @@ local function play(hz, steps, options)
         local shake = options.jitter or 0
         local seen = {x=s.x+shake*math.sin(clock*71), y=s.y+shake*math.cos(clock*83), z=s.z+shake*math.sin(clock*97),
             pitch=s.pitch, roll=s.roll}
-        local action = capture:update(1/hz, {wandTrigger=held, wandGrip=grip}, pose(seen), OFF, 0, true, 1, options.context or {})
+        local wand = pose(seen)
+        if options.palmForward then wand.px, wand.py = 0.7, -0.7 end
+        local action = capture:update(1/hz, {wandTrigger=held, wandGrip=grip}, wand, OFF, 0, true, 1, options.context or {})
         if action then casts[#casts+1] = action:gsub("^Spell_", "") end
     end
     frame(false)
@@ -107,7 +109,8 @@ expect("shake the wrist with nothing active", {{0.12,0,0,0,15}, {0.12,0,0,0,-15}
 expect("one flick up with a spell active", {{0.2,0,0,0,40}}, "", ACTIVE)
 expect("cock and snap with a spell active", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo", ACTIVE)
 expect("push with a spell active", {{0.25,25,0,0}}, "Depulso", ACTIVE)
-expect("shake the whole arm with a spell active", {{0.2,0,0,25,30}, {0.2,0,0,-25,-30}, {0.2,0,0,25,30}, {0.2,0,0,-25,-30}}, "Levioso", ACTIVE)
+-- Shaking the whole arm does not cancel: up and down with the tip is the hammer.
+expect("shake the whole arm with a spell active", {{0.2,0,0,25,30}, {0.2,0,0,-25,-30}, {0.2,0,0,25,30}, {0.2,0,0,-25,-30}}, "Expulso", ACTIVE)
 
 -- With the grip held too, the wand takes hold of something: only lifting it means a spell.
 local GRAB = {grip=true}
@@ -185,7 +188,20 @@ expect("touching the head does not wait for a throw", {eased({0.5,-17,-7,20,125}
 expect("a throw casts as the tip comes forward", {{0.4,-30,2,14,120}, {0.25,55,0,-14,-130}}, "Confringo", {atOnce=true})
 expect("a throw from up high that ends low", {{0.4,-14,2,28,110}, {0.3,40,0,-34,-120}}, "Confringo")
 expect("draw back over the shoulder and stop", {{0.5,-45,2,16,150}, rest(0.9)}, "")
-expect("raise high, then slam", {{0.35,-2,0,22,40}, {0.3,18,0,-24,-50}}, "Expulso")
+-- Bombarda is a hammer: raised, then brought down. How high, how fast and how tilted does not matter. Coming
+-- down forward it would be the throw of Confringo.
+for _, size in ipairs({0.7, 1, 2, 3}) do
+    for _, seconds in ipairs({0.2, 0.4, 1}) do
+        expect(("raise, then hammer down, %.1f times as far in %.1fs"):format(size, seconds),
+            {{seconds,-4*size,0,26*size,70}, {seconds,6*size,0,-28*size,-70}}, "Expulso")
+    end
+end
+expect("raise the wand back over the shoulder, then hammer down", {{0.35,-18,3,60,130}, {0.3,20,0,-60,-130}}, "Expulso")
+expect("lift, then lower the hand at once", {{0.35,2,0,25,10}, {0.3,-2,0,-25,-10}}, "Levioso")
+expect("raise high, then slam forward", {{0.35,-2,0,22,40}, {0.3,18,0,-24,-50}}, "Expulso")
+expect("raise high, then throw forward", {{0.4,-16,2,40,130}, {0.3,45,0,-20,-130}}, "Confringo")
+expect("raise, then strike down without Bombarda", {{0.3,0,0,26,30}, {0.3,2,0,-28,-30}}, "Levioso",
+    {context={spells={Spell_Levioso=true, Spell_Descendo=true}}})
 expect("push with an upright wand", {{0.4,24,0,1}}, "Glacius", {pitch=70})
 expect("raise and stop", {{0.3,3,0,8,75}, rest(0.4)}, "ArrestoMomentum")
 expect("raise toward the shoulder and stop", {{0.3,-11,0,6,75}, rest(0.4)}, "ArrestoMomentum")
@@ -193,8 +209,17 @@ expect("raise the whole arm and stop", {{0.4,3,4,34,75}, rest(0.4)}, "ArrestoMom
 -- Recorded lifts ended with the tip up to 50 degrees, raised wands above 60.
 expect("lift and let the tip rise with the forearm", {{0.4,-6,0,31,50}, rest(0.4)}, "Levioso")
 expect("the hand arrives first and the tip goes on up", {{0.3,-5,1,12,45}, {0.25,0,0,1,25}, rest(0.4)}, "ArrestoMomentum")
+expect("a raised wand that wavers still stops", {{0.4,-8,0,33,80}, {0.12,1,0,-2,12}, {0.12,-1,0,1,-6}, rest(0.4)}, "ArrestoMomentum")
 expect("lift without raising the tip and stop", {{0.4,3,4,34}, rest(0.4)}, "Levioso")
 expect("pull and stop", {{0.3,-20,0,6,10}, rest(0.4)}, "Accio")
+
+-- Near a beast or in the Room there is no fight, so what resembles those gestures means them.
+local BEAST, ROOM = {context={beast=true}}, {context={room=true}}
+expect("scoop up a beast without pulling it in", {{0.35,8,0,-20,-10}, {0.35,3,0,14,15}}, "Sanctuarium", BEAST)
+-- A recorded scoop: down, a little forward under the beast, then up.
+expect("go under the beast, then lift", {eased({0.35,-1,3,-19,-30}), {0.12,4,-2,1,3}, {0.1,6,-1,2,3}, {0.2,0,-3,13,20}}, "Sanctuarium", BEAST)
+expect("strike down near a beast", {{0.3,0,0,-25}}, "Descendo", BEAST)
+expect("brush outward and slightly up in the Room", {{0.5,5,45,6}}, "Vanishment", {roll=0, palmForward=true, context=ROOM.context})
 
 -- Things that must not cast.
 expect("rest with jitter", {rest(2)}, "", {jitter=0.25})

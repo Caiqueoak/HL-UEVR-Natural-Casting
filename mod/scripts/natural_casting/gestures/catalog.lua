@@ -9,8 +9,8 @@ M.individual = {
         onsetDistance=5,      -- first axis travel used to order a movement
         stepDistance=0.8,     -- ignore smaller steps as jitter
         turnCosine=-0.35,     -- consecutive steps this opposed count as a turn
-        stillDistance=2.5,
-        stillAngle=0.16,
+        stillDistance=3,
+        stillAngle=0.3,
     },
     -- Movement shapes shared by several spells.
     shape = {
@@ -32,25 +32,29 @@ M.individual = {
     spells = {
         cancel={turns=3, turn=math.rad(20), window=0.8, still=12},  -- shaking the wrist
         wristTwist={maxAim=0.65, minForward=0.25},
-        roomDismiss={palmForward=0.35},
+        roomDismiss={palmForward=0.25},
         offhand={distance=8, travelRatio=1.35},
-        Spell_Nutritio={palmUp=0.25, reach=6, efficiency=0.45},
+        Spell_Nutritio={palmUp=0.25, reach=6, efficiency=0.45, open=0.7}, -- `open`: a palm that offers, whatever the wand does
         Spell_Placato={lateral=16, reversal=5},
-        Spell_Sanctuarium={inward=5},
+        Spell_Sanctuarium={dip=5, rise=9},
         revelio={tipUp=0.5},
         lumos={tipUp=0.75, still=9, turn=math.rad(40)},  -- like lighting a lamp
         compass={tipDown=-0.5},
         Spell_Reparo={tipForward=0.1},
         Spell_Disillusionment={tipToHead=18},   -- from the wand tip to the head
-        Spell_Expulso={climb=11, fall=9, reach=6, direction={0.6,0,-0.8}},
+        -- A hammer: raised, then brought down. `steep` is how far it falls for each centimetre aside or forward;
+        -- a throw over the shoulder goes further forward than down. A blow that reaches forward counts too, unless
+        -- it began like that throw. `tipDrop`: the wrist strikes too, while a lifted hand that comes back down does not.
+        Spell_Expulso={climb=15, fall=12, steep=1.0, tipDrop=0.3, forward={climb=11, fall=9, reach=6}},
         Spell_Wingardium={lift=7, steep=0.5},  -- steep: the share of the way that goes up
         -- The wrist snaps from `tipUp` to `tipForward`, or the hand is drawn back and thrown. A throw may end
         -- before the tip is level (`thrown`); from behind the shoulder it casts as soon as the tip is through.
         Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0,
             thrown=-0.3, behind=-0.2, through=0.60},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
-        Spell_ArrestoMomentum={distance=45, tipUp=0.80, hold=0.22, tipRise=0.3, back=14},
+        Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.22, tipRise=0.3, back=14},
         Spell_Glacius={tipUp=0.55},
+        Spell_Expelliarmus={palmForward=0.35},  -- the palm slaps
     },
     -- How a stroke is followed while the trigger is held.
     capture = {
@@ -77,7 +81,7 @@ M.individual = {
         wristTurn=0.47, wristTravel=6,          -- cocking the wrist before a snap
         cornerLeg=6, cornerCosine=0.5,          -- a sharp turn separates strokes
         stoppedDistance=1.0, stoppedTime=0.10, stoppedTurn=0.10, -- the hand stopped but still rotates
-        minDistance=12, minEfficiency=0.80,     -- evidence required next to other motion
+        minDistance=12, minEfficiency=0.75,     -- evidence required next to other motion
         tail={distance=12, efficiency=0.97},    -- a straight end after a curved movement
         loop={travel=34, closure=0.12, roundness=0.55, checkEvery=4},
     },
@@ -98,11 +102,12 @@ M.shared = {
     -- Squared distance from the free hand to a point in front of the forehead, with the palm away from the body.
     protego={x=15, z=5, enterSquared=200, staySquared=400, palmForward=0.35, stayPalm=0},
     -- Curses go by distance, never by speed: both hands act within `window` seconds.
-    curse={window=1, reach=15, straight=1.2, thrustMinTip=-0.30, pause=0.10, still=2, shake=4, turns=2},
+    -- A thrust is over when the wand has come back by `back`.
+    curse={window=1, reach=15, straight=1.2, thrustMinTip=-0.30, back=5, pause=0.10, still=2, shake=4, turns=2},
     -- Ancient Magic and the throw go by distance too. The hand falls from `raised`, or goes forward from below it,
     -- within `window` seconds. `down` is the share of the way that falls, `straight` how much more it goes
     -- forward than aside. The palm forward tells the throw from the thrust of a curse.
-    ancient={raised=5, fall=40, down=0.6, window=0.4},
+    ancient={raised=5, fall=40, down=0.6, window=0.8},
     throw={reach=20, straight=2, minTip=0.30, palmForward=0.35, window=0.4},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,

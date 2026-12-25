@@ -36,7 +36,7 @@ local _, turning = classify({pose(0,0,0), pose(10,0,0), pose(6.25,9.27,0)})
 check("turnCosine", turning.features.turns, 1)
 
 local tipUp = {0,0,1}
-check("stillDistance", (classify({pose(0,0,0), pose(2.7,0,0,tipUp), pose(0,0,0,tipUp), pose(0,0,0,tipUp)},
+check("stillDistance", (classify({pose(0,0,0), pose(3.2,0,0,tipUp), pose(0,0,0,tipUp), pose(0,0,0,tipUp)},
     nil, nil, {0,0.1,0.2,0.4})), nil)
 
 check("diagonal.ratio", (classify(line(14.9,11.46,6.8, nil, {0,0,1}))), "Spell_Incendio")
@@ -73,8 +73,26 @@ check("Nutritio.reach", (classify({pose(0,0,0)}, {beast=true},
 check("Nutritio.efficiency", (classify({pose(0,0,0)}, {beast=true},
     {pose(0,0,0,nil,{0,0,0.9}), pose(17,0,0,nil,{0,0,0.9}), pose(11,0,0,nil,{0,0,0.9})})), "Spell_Nutritio")
 
-check("Sanctuarium.inward", (classify({pose(0,0,0), pose(-2,0,-10), pose(-5.4,0,6)}, {beast=true})),
-    "Spell_Sanctuarium")
+local function scoopUp(dip, rise)
+    return (classify({pose(0,0,0), pose(3,0,-dip), pose(4,0,rise-dip)}, {beast=true}))
+end
+check("Sanctuarium.dip above", scoopUp(5.4, 16), "Spell_Sanctuarium")
+check("Sanctuarium.dip below", scoopUp(4.6, 16) ~= "Spell_Sanctuarium", true)
+check("Sanctuarium.rise above", scoopUp(16, 9.7), "Spell_Sanctuarium")
+check("Sanctuarium.rise below", scoopUp(16, 8.3) ~= "Spell_Sanctuarium", true)
+
+local function hammer(climb, fall, aside, tip)
+    local up = tip or 0.5
+    return (classify({pose(0,0,0), pose(0,0,climb,{math.sqrt(1-up*up),0,up}), pose(0,aside,climb-fall)}))
+end
+check("Expulso.climb above", hammer(16, 24, 3), "Spell_Expulso")
+check("Expulso.climb below", hammer(14, 24, 3) ~= "Spell_Expulso", true)
+check("Expulso.fall above", hammer(24, 13, 3), "Spell_Expulso")
+check("Expulso.fall below", hammer(24, 11, 3) ~= "Spell_Expulso", true)
+check("Expulso.tipDrop above", hammer(24, 24, 3, 0.33), "Spell_Expulso")
+check("Expulso.tipDrop below", hammer(24, 24, 3, 0.27) ~= "Spell_Expulso", true)
+check("Expulso.steep above", hammer(24, 24, 22), "Spell_Expulso")
+check("Expulso.steep below", hammer(24, 24, 27) ~= "Spell_Expulso", true)
 
 check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0.86,0,0.5}),
     pose(0,0,0,{0.86,0,0.5})})), "Spell_Confringo")

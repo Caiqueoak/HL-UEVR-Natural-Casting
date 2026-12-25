@@ -41,18 +41,31 @@ local function reached(path, way, scale)
     return false
 end
 
--- How often the hand turned around while moving up and down.
-local function shakes(path, scale)
+-- How far the hand has come back since it was furthest forward.
+local function returned(path)
+    local now, furthest = path[#path].x, -math.huge
+    for _, p in ipairs(path) do furthest = math.max(furthest, p.x) end
+    return furthest-now
+end
+
+-- How often the hand turned around while moving along one axis, without going forward or back.
+local function turnsAlong(axis, path, scale)
     local turns, way, peak = 0, 0, nil
     local low, high = math.huge, -math.huge
     for _, p in ipairs(path) do
-        low, high, peak = math.min(low, p.x), math.max(high, p.x), peak or p.z
-        local moved = p.z-peak
-        if way == 0 and math.abs(moved) >= CURSE.shake*scale then way, peak = moved > 0 and 1 or -1, p.z
-        elseif way*moved > 0 then peak = p.z
-        elseif way ~= 0 and math.abs(moved) >= CURSE.shake*scale then turns, way, peak = turns+1, -way, p.z end
+        local at = p[axis]
+        low, high, peak = math.min(low, p.x), math.max(high, p.x), peak or at
+        local moved = at-peak
+        if way == 0 and math.abs(moved) >= CURSE.shake*scale then way, peak = moved > 0 and 1 or -1, at
+        elseif way*moved > 0 then peak = at
+        elseif way ~= 0 and math.abs(moved) >= CURSE.shake*scale then turns, way, peak = turns+1, -way, at end
     end
     return high-low < CURSE.reach*scale and turns or 0
+end
+
+-- The hand shakes up and down or from side to side.
+local function shakes(path, scale)
+    return math.max(turnsAlong("z", path, scale), turnsAlong("y", path, scale)) >= CURSE.turns
 end
 
 local function resting(path, scale)
@@ -73,7 +86,9 @@ function Detector:curse(inputs, wand, off, scale)
     local pending = self.pending
     if inputs.offGrip and reached(left, -1, scale) then pending.leftBack = self.time end
     if inputs.wandGrip then
-        if wand.fz > CURSE.thrustMinTip and reached(right, 1, scale) and not reached(right, -1, scale) then
+        local comesBack = returned(right) >= CURSE.back*scale
+        if comesBack and pending.right == "avada" then pending.right = nil end -- that thrust is over
+        if wand.fz > CURSE.thrustMinTip and reached(right, 1, scale) and not reached(right, -1, scale) and not comesBack then
             pending.right, pending.rightAt = "avada", self.time
         elseif reached(right, -1, scale) and not reached(right, 1, scale) then
             pending.right, pending.rightAt = "imperio", self.time
@@ -84,7 +99,7 @@ function Detector:curse(inputs, wand, off, scale)
         and self.time-math.max(pending.leftBack, pending.rightAt) <= CURSE.window then
         -- A hand drawn back may only be winding up for the thrust, so Imperio waits for it to stop.
         if pending.right == "avada" and inputs.wandGrip or pending.right == "imperio" and resting(right, scale) then result = pending.right end
-    elseif shakes(right, scale) >= CURSE.turns and shakes(left, scale) >= CURSE.turns then result = "crucio" end
+    elseif shakes(right, scale) and shakes(left, scale) then result = "crucio" end
     if result then self.wandPath, self.offPath, self.pending = nil, nil, {} end
     return result
 end
