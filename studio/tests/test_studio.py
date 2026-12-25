@@ -212,7 +212,7 @@ class StudioTest(unittest.TestCase):
     def test_a_grip_that_nothing_takes_reaches_the_game(self):
         """The movements only own a grip in front of the body: the first gap of the old simulator."""
         session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
-        behind = (-8, 20, -30)
+        behind = (-30, 20, -30)
         self.still(session, right=behind)
         self.assertEqual(outputs(self.still(session, right=behind, wandGrip=True)), ["button:RB"])
 

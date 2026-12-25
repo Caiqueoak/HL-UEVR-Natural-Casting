@@ -183,7 +183,8 @@ assert(claimsWand(0)==40,"The wand's grip is for casting in front of the body, a
 wand.x,wand.z=3,-14; pitch(50); frame(0); assert(claimsWand(0)==40,"Curses often begin with the hands near the shoulders")
 wandAtEar=true; assert(claimsWand(0)==nil,"The ear keeps its own grip"); wandAtEar=false
 wand.x,wand.z=3,35; frame(0); assert(claimsWand(0)==40,"Ancient Magic begins above the head")
-wand.x,wand.z=-6,-20; frame(0); assert(claimsWand(0)==nil,"Behind the body the grip is the game's")
+wand.x,wand.z=-20,-35; pitch(20); frame(0); assert(claimsWand(0)==40,"Avada begins with the wand drawn back beside the body")
+wand.x,wand.z=-30,-20; frame(0); assert(claimsWand(0)==nil,"Behind the body the grip is the game's")
 wand.x,wand.z=20,-30; pitch(-50); frame(0); assert(claimsWand(0)==nil,"A wand that hangs down is not casting")
 pitch(0); wand.z=-70; frame(0); assert(claimsWand(0)==nil,"A grip at the hip belongs to the body")
 wand.z=-30; frame(255); assert(claimsWand(255)==40,"With RT held the grip takes hold of something")

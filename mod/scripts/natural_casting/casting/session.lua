@@ -28,7 +28,7 @@ M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slo
 
 -- The reach where an empty grip belongs to a movement instead of the body or an object, in centimetres.
 local function wandCanGrip(wand)
-    return wand.x >= 0 and wand.z >= -58 and wand.fz > -0.60 or wand.x >= -10 and wand.z >= 12
+    return wand.x >= -25 and wand.z >= -58 and wand.fz > -0.60 or wand.x >= -10 and wand.z >= 12
 end
 local function offhandCanGrip(off)
     return off.x >= 21 and off.z > -56 and off.z < 25
