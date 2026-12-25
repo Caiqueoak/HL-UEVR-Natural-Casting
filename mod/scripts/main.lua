@@ -42,6 +42,7 @@ local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
 
 local tutorial = require('libs/tutorial')
+local spokenWords = require('natural_casting/casting/spoken_words')
 local guideAnimation = require('natural_casting/screens/guide_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
     id = "natural_casting_short_pt_br",
@@ -696,16 +697,6 @@ local function getSpellPawn()
 	return pawn
 end
 
-local spellNameRemap = {}
-spellNameRemap["BasicShot"] = "Spell_PewPew"
-spellNameRemap["AvadaKedavra"] = "Spell_Avadakedavra"
-spellNameRemap["Alteration"] = "Spell_Transformation"
-spellNameRemap["Bombarda"] = "Spell_Expulso"
-spellNameRemap["BeastTool_Food"] = "ITEM_CreatureFeed"
-spellNameRemap["BeastTool_Brush"] = "Item_CreaturePettingBrush"
-spellNameRemap["BeastTool_Bag"] = "ITEM_CaptureDevice"
-spellNameRemap["LeviosoAlt"] = "Spell_Levioso"
-
 -- Creating the widget takes about 80 ms, so it is done at level change rather than on the first cast.
 -- The icon stays collapsed until it has a texture. Hand creation callbacks attach it once the hands exist.
 local function createHandSpellIcon()
@@ -732,12 +723,7 @@ local function onSpellRecognize(pawn, spellName, muteVoice)
 		status.handSpellIcon:setTexture(spellName .. ".png")
 	end
 
-	spellName = spellNameRemap[spellName] or ("Spell_" .. spellName)
-	-- if spellNameRemap[spellName] ~= nil then
-	-- 	spellName = spellNameRemap[spellName]
-	-- else
-	-- 	spellName = "Spell_" .. spellName
-	-- end
+	spellName = spokenWords.spellOf(spellName)
 	return spells.castSpell(getSpellPawn(), spellName, muteVoice) or "request returned"
 
 end
