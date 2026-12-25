@@ -8,22 +8,22 @@ const DISTANCE = 1.25;
 const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, mode, items: choices, selected, guide, voice, needed }) {
+export function layout({ page, activity, mode, items: choices, selected, guide, voice, needed, approvable }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
     entries.forEach(([id, label, on = false], i) => items.push({ id, label, on, x: MARGIN + (i % columns) * (w + gap), y: y + Math.floor(i / columns) * (h + gap), w, h }));
   };
-  const spells = prefix => choices.map(({ id, title }) => [`${prefix}:${id}`, title, prefix === 'select' && activity === 'streak' && id === selected]);
+  const spells = prefix => choices.map(({ id, title }) => [`${prefix}:${id}`, title, prefix === 'select' && activity !== 'free' && id === selected]);
   if (page === 'which') {
     row(150, 74, spells('meant'), COLUMNS);
     row(HEIGHT - 110, 76, [['cancel', 'Não sei dizer']]);
     return items;
   }
-  row(110, 84, [['activity:free', 'Livre', activity === 'free'], ['activity:streak', 'Sequência completa', activity === 'streak']]);
+  row(110, 84, [['activity:free', 'Livre', activity === 'free'], ['activity:streak', 'Sequência completa', activity === 'streak'], ['activity:debug', 'Sequência debug', activity === 'debug']]);
   row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['voice', 'Voz', voice]]);
   row(306, 70, spells('select'), COLUMNS);
-  row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity === 'streak' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} seguidas`], [`needed:${needed + 1}`, '+'], ['restart', 'Recomeçar']] : []),
+  row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity !== 'free' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} seguidas`], [`needed:${needed + 1}`, '+'], ['restart', 'Recomeçar']] : []), ...(approvable ? [['approve', 'Aprovar versão']] : []),
     ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);
   return items;
 }

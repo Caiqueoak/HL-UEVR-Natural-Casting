@@ -6,14 +6,14 @@ import { test } from 'node:test';
 
 import source from '../controls.json' with { type: 'json' };
 import { createRecordings } from '../server/recordings.mjs';
-import { Attempts } from '../src/simulator/attempts.js';
+import { Attempts, reach } from '../src/simulator/attempts.js';
 import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
 import { useBaseLayer } from '../src/simulator/screens/headset.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
-import { streakSummary } from '../src/simulator/screens/briefing.js';
+import { assignment, streakSummary } from '../src/simulator/screens/briefing.js';
 import { COMMANDS, outputTitle, words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
@@ -59,6 +59,36 @@ test('a movement that the mod did not answer is kept, a still hand is not', () =
   run(20, i => 30 + i, { wandTrigger: 1 });
   run(40, 50);
   assert.deepEqual(finished.map(({ result }) => result), [{ miss: 'no answer' }]);
+});
+
+test('a movement without a spell counts only when the trigger opens', () => {
+  const { attempts, finished, run } = recorder();
+  run(10, 30, { wandTrigger: 1 });
+  attempts.reject('no match');
+  run(10, 35, { wandTrigger: 1 });
+  assert.equal(finished.length, 0);
+  attempts.finish({ cast: 'spell:Spell_Depulso' });
+  run(40, 35);
+  assert.deepEqual(finished.map(({ result }) => result), [{ cast: 'spell:Spell_Depulso' }]);
+  run(10, 35, { wandTrigger: 1 });
+  attempts.reject('no match');
+  run(40, 35);
+  assert.deepEqual(finished[1].result, { miss: 'no match' });
+  attempts.reject('short'); // the answer to the release itself
+  assert.deepEqual(finished[2].result, { miss: 'short' });
+});
+
+test('a turn of the wrist is a movement too', () => {
+  const turned = frame(30);
+  turned.right.right = [0, 0, 1];
+  assert.ok(reach([frame(30), turned]) > 10);
+  assert.equal(reach([frame(30), frame(30)]), 0);
+});
+
+test('the debug sequence says why it asks and an empty one says so', () => {
+  assert.equal(assignment({ title: 'Lumos' }, ['movimento novo', 'conflita com Descendo']).why, 'Por quê: movimento novo; conflita com Descendo.');
+  assert.equal(assignment({ title: 'Lumos' }).why, '');
+  assert.match(streakSummary(new Streak(), [], name => name).finished.text, /Nada mudou/);
 });
 
 test('two spells with the trigger held do not share frames', () => {
@@ -186,8 +216,8 @@ test('a path is told in words', () => {
 
 test('menu buttons stay on the board, do not overlap and keep every gesture', () => {
   const items = Array.from({ length: 48 }, (_, i) => ({ id: `natural/${i}`, title: `${i}` }));
-  for (const [page, activity] of [['main', 'streak'], ['main', 'free'], ['which', 'free']]) {
-    const buttons = layout({ page, activity, mode: 'natural', selected: 'natural/3', items, voice: false, needed: 5 });
+  for (const [page, activity] of [['main', 'streak'], ['main', 'debug'], ['main', 'free'], ['which', 'free']]) {
+    const buttons = layout({ page, activity, mode: 'natural', selected: 'natural/3', items, voice: false, needed: 5, approvable: true });
     for (const [i, a] of buttons.entries()) {
       assert.ok(a.x >= 0 && a.x + a.w <= 1500 && a.y + a.h <= 1100, `${page} ${a.id}`);
       assert.equal(itemAt(buttons, a.x + a.w / 2, a.y + a.h / 2), a);

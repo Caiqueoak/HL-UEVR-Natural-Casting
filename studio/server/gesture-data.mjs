@@ -8,6 +8,7 @@ import { GENERATOR, runPython, STUDIO } from './python.mjs';
 
 const RULES = resolve(STUDIO, '../mod/scripts');
 const DATA = resolve(STUDIO, 'data');
+const WANTED_LOGS = resolve(STUDIO, 'wanted-logs.json');
 const DEBOUNCE_MS = 400;
 
 export function gestureData() {
@@ -28,9 +29,10 @@ export function gestureData() {
       server.ws.on('studio:voice-begin', (_, client) => voice.begin({}, client));
       server.ws.on('studio:voice-sound', (sound, client) => voice.send({ sound }, client));
       server.ws.on('studio:voice-end', (_, client) => voice.end(client));
+      server.ws.on('studio:approve', () => generation.approve());
       server.ws.on('studio:record', record => recordings.add(record));
       server.ws.on('connection', socket => socket.once('close', () => { if (!server.ws.clients.size) { live.stop(); voice.stop(); } }));
-      server.watcher.add([RULES, GENERATOR]);
+      server.watcher.add([RULES, GENERATOR, WANTED_LOGS]);
       server.watcher.on('all', (_, file) => {
         if (!isDefinition(file)) return;
         clearTimeout(timer);
@@ -45,7 +47,7 @@ export function gestureData() {
 function isDefinition(file) {
   const path = resolve(file);
   const inside = folder => !relative(folder, path).startsWith('..');
-  return (inside(RULES) && extname(path) === '.lua') || (inside(GENERATOR) && ['.lua', '.py'].includes(extname(path)));
+  return path === WANTED_LOGS || (inside(RULES) && extname(path) === '.lua') || (inside(GENERATOR) && ['.lua', '.py'].includes(extname(path)));
 }
 
 function serveData(request, response) {
@@ -62,7 +64,7 @@ function serveData(request, response) {
 
 function createGeneration(publish) {
   let child, again = false, stopped = false, preferred, lastError = '';
-  const generation = { status: { stage: 'starting' }, restart, stop, prefer: id => { preferred = id; } };
+  const generation = { status: { stage: 'starting' }, restart, stop, approve, prefer: id => { preferred = id; } };
 
   function setStatus(status) {
     generation.status = status;
@@ -93,6 +95,15 @@ function createGeneration(publish) {
       console.error(`[studio] ${error}`);
       setStatus({ stage: 'error', message: error });
     }
+  }
+
+  // The generator then chooses again, compared with the version just approved.
+  function approve() {
+    runPython('selection.py', ['--approve'], () => {}, error => {
+      if (!error) { restart(); return; }
+      console.error(`[studio] ${error}`);
+      setStatus({ stage: 'error', message: error });
+    });
   }
 
   function stop() {

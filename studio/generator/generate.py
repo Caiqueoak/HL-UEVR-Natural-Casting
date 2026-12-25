@@ -310,7 +310,11 @@ def main():
     options = parser.parse_args()
     yield_to_other_programs()
     try:
-        index = generate(not options.references_only, options.output, options.first)
+        index = generate(False, options.output)
+        if not options.references_only:
+            import selection  # it reads the recordings through this module
+            selection.refresh(options.output)
+            index = generate(True, options.output, options.first)
     except Exception as error:
         report(stage="error", message=f"{type(error).__name__}: {error}")
         return 1

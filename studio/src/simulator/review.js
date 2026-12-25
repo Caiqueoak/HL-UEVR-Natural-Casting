@@ -7,7 +7,7 @@ import { outputTitle } from './texts.js';
 
 const MISSES = {
   'no match': 'O movimento não lembra nenhum feitiço.', ambiguous: 'Ficou entre dois feitiços.', short: 'Movimento curto demais.',
-  'tracking jump': 'O rastreamento da mão saltou.', 'trigger released before completion': 'O gatilho foi solto cedo demais.',
+  'tracking jump': 'O rastreamento da mão saltou.',
   'context reset': 'Movimento interrompido.', 'no answer': 'Nada reconhecido.', [REPORTED]: 'Você avisou que nada saiu.',
 };
 const NOTHING = 'Nada saiu';
@@ -15,7 +15,7 @@ const HISTORY = 8;
 
 export class Review {
   // `judge` counts an attempt of the streak and returns { verdict, streak, text, tone }.
-  // `situation` tells what the player was doing: { mode, rightHanded, source, activity, context, goal, items }. `goal` is
+  // `situation` tells what the player was doing: { mode, rightHanded, source, activity, context, goal, movement, items }. `goal` is
   // the spell or command asked for, if any, and `items` are all of them.
   constructor({ save, situation, judge, show, onChange }) {
     Object.assign(this, { situation, judge, show, onChange, history: [] });
@@ -35,9 +35,9 @@ export class Review {
 
   // Stores a finished attempt, shows it and asks what the player meant.
   review(attempt) {
-    const { mode, rightHanded, source, activity, context, goal } = this.situation(), selected = goal?.id ?? null;
+    const { mode, rightHanded, source, activity, context, goal, movement } = this.situation(), selected = goal?.id ?? null;
     const { cast } = attempt.result, recognized = cast ? this.itemOf(cast)?.id ?? cast : null;
-    const about = { mode, rightHanded, source, activity, context, selected, recognized };
+    const about = { mode, rightHanded, source, activity, context, selected, movement, recognized };
     if (goal) { this.reviewStreak(attempt, about); return; }
     this.attempts.store(attempt, about);
     this.list(attempt.id, recognized, recognized !== null);

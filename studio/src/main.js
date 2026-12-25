@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { followGeneration, loadGesture, loadIndex, statusText } from './page/data.js';
+import { followGeneration, loadGesture, loadIndex, loadSelection, statusText } from './page/data.js';
 import { EndPoses } from './movement/end-poses.js';
 import { renderDetails } from './page/details.js';
 import { renderLibrary } from './page/library.js';
@@ -52,6 +52,7 @@ const generation = followGeneration(async status => {
   const updated = status.stage === 'published' || status.stage === 'ready' || !state.index
     || (status.stage === 'tolerance' && status.id === state.id);
   if (updated) await refresh();
+  if (status.stage === 'selection') await refreshSelection();
 });
 
 async function refresh() {
@@ -60,6 +61,11 @@ async function refresh() {
   } catch { return; } // the first generation has not published yet
   const known = state.index.gestures.some(gesture => gesture.id === state.id);
   await select(known ? state.id : state.index.gestures[0].id, { keepTime: known });
+}
+
+// What the debug sequence asks for. It comes after the gestures, so the first page load may not find it yet.
+async function refreshSelection() {
+  try { simulator.useSelection(await loadSelection()); } catch { /* the generator says when it is there */ }
 }
 
 async function select(id, { keepTime = false } = {}) {
@@ -195,3 +201,4 @@ function tick(now) {
 connectControls();
 requestAnimationFrame(tick);
 refresh();
+refreshSelection();

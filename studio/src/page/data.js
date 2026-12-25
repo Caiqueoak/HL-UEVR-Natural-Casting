@@ -7,6 +7,7 @@ async function load(file) {
 }
 
 export const loadIndex = () => load('index.json');
+export const loadSelection = () => load('selection.json');
 export const loadGesture = entry => load(entry.file);
 
 export function followGeneration(onStatus) {
@@ -22,6 +23,7 @@ export function statusText(status) {
     case 'starting': return 'Checking gesture data…';
     case 'references': return `Checking reference motions: ${progress}`;
     case 'tolerance': return `Sampling tolerances: ${progress} (${status.title})`;
+    case 'selection': return 'Debug sequence ready';
     case 'error': return `Could not update the gestures. Showing the last valid data.\n${status.message}`;
     default: return '';
   }

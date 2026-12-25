@@ -37,7 +37,8 @@ export class Simulator {
     this.room = new Room(scene, cloak);
     this.gear = new Gear(scene);
     this.menu = new Menu(scene);
-    this.streak = new Streak();
+    this.streaks = { streak: new Streak(), debug: new Streak() };
+    this.selection = { chosen: [], movements: {} };
     this.review = new Review({
       save: connection.save, situation: () => this.situation(), judge: (attempt, recognized) => this.judge(attempt, recognized), show: (text, tone) => this.show(text, tone), onChange: () => this.render(),
     });
@@ -59,10 +60,11 @@ export class Simulator {
   begin(gesture, gestures, rightHanded) {
     if (!this.active) this.room.enter();
     if (gesture.id !== this.gesture?.id) this.command = undefined;
+    const otherMode = this.gesture && gesture.mode !== this.gesture.mode;
     Object.assign(this, { active: true, gesture, rightHanded, spells: gestures.map(entry => ({ ...entry, ...words(entry), sends: [entry.expected] })) });
     this.quest.rightHanded = rightHanded;
     this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded, gesture.mode);
-    this.aim();
+    if (otherMode && this.activity === 'debug') this.stayInTasks(); else this.aim();
   }
 
   // Asks for the chosen spell or command, from zero.
@@ -97,11 +99,24 @@ export class Simulator {
 
   // Everything that can be asked for in the current mode.
   get items() { return [...this.spells.filter(({ mode }) => mode === this.gesture.mode), ...COMMANDS]; }
-  get practising() { return this.activity === 'streak'; }
+  get practising() { return this.activity !== 'free'; }
+  get streak() { return this.streaks[this.activity]; }
+
+  // What the sequence goes through: everything, or what the debug selection chose.
+  get tasks() {
+    if (this.activity !== 'debug') return this.items;
+    return this.selection.chosen.map(({ id }) => this.items.find(item => item.id === id)).filter(Boolean);
+  }
+
+  // Why the debug sequence asks for the goal.
+  get reasons() {
+    const chosen = this.activity === 'debug' && this.selection.chosen.find(({ id }) => id === this.goal?.id);
+    return chosen ? chosen.reasons.map(({ text, other }) => other ? `${text} ${this.review.titleOf(other)}` : text) : [];
+  }
 
   // The spell or command asked for. Free play asks for nothing.
   get goal() {
-    if (!this.practising) return undefined;
+    if (!this.practising || !this.tasks.length) return undefined;
     if (this.command) return this.command;
     const { conditions, probe } = this.gesture;
     return { ...this.items.find(({ id }) => id === this.gesture.id), conditions, probe };
@@ -112,7 +127,7 @@ export class Simulator {
   // What a movement was made for, as the recordings keep it.
   situation() {
     const { gesture, items, goal, rightHanded, source, activity, context } = this;
-    return { mode: gesture.mode, items, goal, rightHanded, source, activity, context };
+    return { mode: gesture.mode, items, goal, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
   }
 
   // Frames --------------------------------------------------------------------
@@ -194,7 +209,7 @@ export class Simulator {
     if (this.waiting <= 0) return;
     this.waiting -= dt;
     if (this.waiting > 0) return;
-    const next = this.streak.next(this.items.map(({ id }) => id));
+    const next = this.streak.next(this.tasks.map(({ id }) => id));
     if (next) this.select(next);
     else { this.show('Sequência completa', 'hit'); this.render(); }
   }
@@ -207,7 +222,28 @@ export class Simulator {
   restartStreak() {
     this.streak.clear();
     this.review.reset();
-    this.select(this.items[0].id);
+    this.startWith(this.tasks[0]);
+  }
+
+  startWith(task) { if (task) this.select(task.id); else this.aim(); }
+
+  // The generator chose again what the debug sequence asks for.
+  useSelection(selection) {
+    this.selection = selection;
+    if (this.active && this.activity === 'debug') this.stayInTasks();
+  }
+
+  stayInTasks() {
+    if (this.tasks.some(({ id }) => id === this.goal?.id)) this.aim();
+    else this.startWith(this.tasks[0]);
+  }
+
+  // Only somebody who went through everything can say that this version is good.
+  get approvable() { return this.activity === 'streak' && this.tasks.every(({ id }) => this.streak.isDone(id)); }
+
+  approve() {
+    connection.approve();
+    this.show('Versão aprovada', 'hit');
   }
 
   // A command has no path to load, so the page keeps the last gesture behind it.
@@ -217,7 +253,7 @@ export class Simulator {
     else this.onSelect(id);
   }
 
-  confirm() { if (this.practising) this.reportNothing(); else this.review.confirm(); }
+  confirm() { if (this.goal) this.reportNothing(); else this.review.confirm(); }
 
   // The recognizers ------------------------------------------------------------
 
@@ -228,7 +264,7 @@ export class Simulator {
     if (body.inside) this.followBody(body);
     if (error) { this.problem = error; this.render(); }
     if (cast) this.useCast(cast);
-    if (miss) this.review.attempts.finish({ miss });
+    if (miss) this.review.attempts.reject(miss);
   }
 
   useCast(cast) {
@@ -267,12 +303,12 @@ export class Simulator {
     if (this.menu.open) { if (name === 'upper') this.closeMenu(); return; }
     if (name === 'lower') this.confirm();
     else if (name === 'upper') this.openMenu(this.review.question ? 'which' : 'main');
-    else if (this.practising) this.step(name === 'right' ? 1 : -1);
+    else if (this.goal) this.step(name === 'right' ? 1 : -1);
   }
 
   step(by) {
-    const { items } = this, at = items.findIndex(({ id }) => id === this.goal.id);
-    this.select(items[(at + by + items.length) % items.length].id);
+    const { tasks } = this, at = tasks.findIndex(({ id }) => id === this.goal.id);
+    this.select(tasks[(at + by + tasks.length) % tasks.length].id);
   }
 
   openMenu(page = 'main') { this.menu.page = page; this.drawMenu(); this.render(); }
@@ -280,20 +316,21 @@ export class Simulator {
 
   drawMenu() {
     this.menu.show({
-      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.goal?.id, guide: this.guide, voice: this.voice.on, needed: this.streak.needed,
-      items: this.items.map(({ id, title }) => ({ id, title })),
+      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.goal?.id, guide: this.guide, voice: this.voice.on, needed: this.streak?.needed, approvable: this.approvable,
+      items: (this.menu.page === 'which' ? this.items : this.tasks).map(({ id, title }) => ({ id, title })),
     }, this.seenHead);
   }
 
   choose(choice) {
     const at = choice.indexOf(':'), kind = at < 0 ? choice : choice.slice(0, at), value = choice.slice(at + 1);
     const actions = {
-      select: () => { this.setActivity('streak'); this.select(value); this.closeMenu(); },
+      select: () => { if (!this.practising) this.setActivity('streak'); this.select(value); this.closeMenu(); },
       meant: () => { this.review.answer(value); this.closeMenu(); },
       activity: () => { this.setActivity(value); if (this.practising) this.drawMenu(); else this.closeMenu(); },
       mode: () => { if (value !== this.gesture.mode) Promise.resolve(this.onMode(value)).then(() => this.menu.open && this.drawMenu()); },
       needed: () => { this.setNeeded(Number(value)); this.drawMenu(); },
       restart: () => { this.restartStreak(); this.closeMenu(); },
+      approve: () => { this.approve(); this.closeMenu(); },
       guide: () => { this.guide = !this.guide; this.showGuide(); this.drawMenu(); },
       voice: () => { this.voice.toggle(); this.closeMenu(); },
       centre: () => { this.quest.centre(); this.closeMenu(); },
@@ -303,13 +340,13 @@ export class Simulator {
     actions[kind]();
   }
 
-  showGuide() { this.onGuide(this.guide && this.practising && !this.command); }
+  showGuide() { this.onGuide(this.guide && Boolean(this.goal) && !this.command); }
 
   setActivity(activity) {
     if (activity === this.activity) return;
     this.activity = activity;
     this.review.reset();
-    this.aim();
+    if (this.practising) this.stayInTasks(); else this.aim();
   }
 
   use(source) {
@@ -345,8 +382,8 @@ export class Simulator {
   }
 
   get briefing() {
-    const summary = this.practising ? streakSummary(this.streak, this.items, outcome => this.review.nameOf(outcome)) : undefined;
-    return { summary, assignment: summary?.finished ? summary.finished : assignment(this.goal) };
+    const summary = this.practising ? { ...streakSummary(this.streak, this.tasks, outcome => this.review.nameOf(outcome)), approvable: this.approvable } : undefined;
+    return { summary, assignment: summary?.finished ? summary.finished : assignment(this.goal, this.reasons) };
   }
 
   renderPage() {
@@ -363,6 +400,7 @@ export class Simulator {
       setNeeded: value => this.setNeeded(value),
       reportNothing: () => this.reportNothing(),
       restartStreak: () => this.restartStreak(),
+      approve: () => this.approve(),
       useSource: name => this.use(name),
       setQuestOption: (name, value) => { quest[name] = value; this.render(); },
       toggleQuest: () => quest.running ? quest.stop() : this.startQuest(),

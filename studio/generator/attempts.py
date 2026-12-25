@@ -15,6 +15,7 @@ import live
 import references
 
 FOLDER = generate.HERE.parent / "recordings"
+SEQUENCES = ("streak", "debug")  # activities that say which spell to do
 
 
 def main():
@@ -48,8 +49,8 @@ def replay(recognizer, attempt):
 
 
 def report(attempts):
-    streak = [attempt for attempt in attempts if attempt["activity"] == "streak"]
-    attempts = [attempt for attempt in attempts if attempt["activity"] != "streak"]
+    streak = [attempt for attempt in attempts if attempt["activity"] in SEQUENCES]
+    attempts = [attempt for attempt in attempts if attempt["activity"] not in SEQUENCES]
     known = [attempt for attempt in attempts if attempt["meant"]]
     lines = [f"{len(known)} attempts with a confirmed meaning, {len(attempts) - len(known)} without."]
     for meant in sorted({attempt["meant"] for attempt in known}):

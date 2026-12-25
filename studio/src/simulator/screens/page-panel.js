@@ -31,11 +31,11 @@ function choice(options, current, onPick) {
   return group;
 }
 
-function assignment({ assignment: { title, how, text }, detail }) {
-  return [element('h2', title), element('p', how, 'quiet'), element('p', text), ...detail.map(line => element('p', line.text, line.tone))];
+function assignment({ assignment: { title, how, text, why }, detail }) {
+  return [element('h2', title), element('p', how, 'quiet'), element('p', text), ...(why ? [element('p', why, 'quiet')] : []), ...detail.map(line => element('p', line.text, line.tone))];
 }
 
-function streak(summary, { setNeeded, reportNothing, restartStreak }) {
+function streak(summary, { setNeeded, reportNothing, restartStreak, approve }) {
   if (!summary) return [];
   const { needed, marks, progress, results, finished } = summary;
   const label = element('label', 'Vezes seguidas ', 'layer');
@@ -43,7 +43,7 @@ function streak(summary, { setNeeded, reportNothing, restartStreak }) {
   label.append(box);
   const list = element('ul', '', 'log');
   for (const { text, done } of results) list.append(element('li', text, done ? 'good' : ''));
-  return [...(finished ? [] : [element('p', marks, 'good marks'), action('Fiz e nada saiu', reportNothing)]), label, element('h3', progress), list, action('Recomeçar a sequência', restartStreak)];
+  return [...(finished ? [] : [element('p', marks, 'good marks'), action('Fiz e nada saiu', reportNothing)]), label, element('h3', progress), list, ...(summary.approvable ? [action('Aprovar esta versão', approve)] : []), action('Recomeçar a sequência', restartStreak)];
 }
 
 function question(asked, onAnswer) {

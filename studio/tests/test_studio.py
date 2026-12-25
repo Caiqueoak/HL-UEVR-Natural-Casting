@@ -16,6 +16,7 @@ import generate
 import listen
 import live
 import references
+import selection
 
 
 def quietly(run, *args, **options):
@@ -259,6 +260,48 @@ class StudioTest(unittest.TestCase):
         self.assertIn("0 attempts with a confirmed meaning, 0 without", text)
         self.assertIn("Streak: 2 attempts, 1 ignored", text)
         self.assertIn("natural/Spell_Depulso: 1 of 2 came out, 2 with the current rules\n  1x no match", text)
+
+    def test_the_debug_sequence_asks_for_what_changed_and_says_why(self):
+        def state(rules="old", movement="old", result="g/a"):
+            ids = ("g/a", "g/b", "g/c", "g/d", "command/x", "command/y")
+            return dict(definitions={**dict.fromkeys(ids, "same"), "g/a": rules}, movements={**dict.fromkeys(ids[:4], "same"), "g/a": movement},
+                        buttons={"g/a": ["wand grip"], "g/b": [], "g/c": [], "g/d": [], "command/x": ["wand grip"], "command/y": ["free grip"]},
+                        results={str(i): dict(asked="g/a", movement=None, gave=result) for i in range(3)})
+
+        def chosen(now, wanted=()):
+            return {c["id"]: [r["text"] + r.get("other", "") for r in c["reasons"]] for c in selection.choose(now, approved, wanted)}
+        approved = {**state(), "first": state()["movements"]}
+        self.assertEqual(chosen(state()), {})
+        self.assertEqual(chosen(state(rules="new")), {"g/a": ["limites novos"], "command/x": ["usa o mesmo botão queg/a"]})
+        self.assertEqual(chosen(state(result="g/b")), {
+            "g/a": ["nas gravações, 0 agora certas e 3 agora erradas"], "g/b": ["conflita comg/a"], "command/x": ["usa o mesmo botão queg/a"]})
+        # What was recorded for another movement says nothing about the new one.
+        self.assertEqual(chosen(state("new", "new", "g/b")), {"g/a": ["movimento novo"], "command/x": ["usa o mesmo botão queg/a"]})
+        self.assertEqual(chosen(state(), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
+
+    def test_the_approved_version_is_the_one_compared_with(self):
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            approved = folder / "approved.json"
+            self.recorded(folder, "a", activity="streak", selected="natural/Spell_Depulso")
+            selection.refresh(folder, folder, approved)
+            first = generate.read_json(folder / selection.SELECTION)
+            self.assertEqual(first["results"], {"a": dict(asked="natural/Spell_Depulso", movement=None, gave="natural/Spell_Depulso")})
+            changed = {**first, "definitions": {**first["definitions"], "natural/Spell_Accio": "other"}}
+            generate.write_json(folder / selection.SELECTION, changed)
+            selection.approve(folder, folder, approved)
+            selection.refresh(folder, folder, approved)
+            chosen = generate.read_json(folder / selection.SELECTION)["chosen"]
+            self.recorded(folder, "b", activity="streak", selected="natural/Spell_Depulso")
+            selection.approve(folder, folder, approved)
+            self.assertEqual(sorted(generate.read_json(approved)["results"]), ["a", "b"])
+        self.assertEqual(chosen[0], dict(id="natural/Spell_Accio", reasons=[dict(text="limites novos")]))
+        self.assertTrue(all(item["id"] in first["definitions"] for item in chosen))
+
+    def test_every_wanted_log_names_something_that_exists(self):
+        known = {g.id for g in self.gestures} | {"command/" + c["id"] for c in selection.read_controls() if "sends" in c}
+        wanted = generate.read_json(selection.WANTED)
+        self.assertEqual([entry["id"] for entry in wanted if entry["id"] not in known], [])
 
     def test_axes_match_the_adapter(self):
         """Forward, outward and up in a reference reach the rules with the same meaning."""
