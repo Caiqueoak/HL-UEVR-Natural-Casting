@@ -9,7 +9,7 @@ local M = {}
 -- side) and up. `stay` widens a zone while the hand is inside it.
 M.ZONES = {
     waist={minForward=-22, maxForward=24, minOut=6,  maxOut=46, minUp=-82, maxUp=-38, stay=7},
-    chest={minForward=-4,  maxForward=21, minOut=2,  maxOut=24, minUp=-34, maxUp=-8,  stay=3},
+    chest={minForward=-4,  maxForward=21, minOut=2,  maxOut=24, minUp=-34, maxUp=-14, stay=3}, -- below the way to the mouth
 }
 M.LIMIT = 15               -- the furthest a calibration may move a zone, per axis
 local NECK_BACK, NECK_DOWN = 8, 10  -- from the headset to the base of the neck

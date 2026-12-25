@@ -25,6 +25,9 @@ assert(z.chestItem() == "selected", "The right side holds the selected item")
 poses[0] = hand(27,-12,-20); look(0, 0, 0.3)
 assert(z.chestItem() == nil, "A hand in front of the chest does not touch it")
 
+poses[0] = hand(18,-2,-6); look(0, 0, 0.3)
+assert(z.chestItem() == nil, "A hand on the way to the mouth takes nothing from the chest")
+
 poses[1] = hand(0,24,-60); look(0, 0)
 assert(z.inside("wand"), "The hanging hand reaches the wand")
 local count = #entered
