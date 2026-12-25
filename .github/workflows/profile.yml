@@ -32,8 +32,8 @@ jobs:
           sha256sum HogwartsLegacy.zip > HogwartsLegacy.sha256
       - name: Validate packaged Lua and integration
         run: python tests/mod/run.py --archive "$RUNNER_TEMP/HogwartsLegacy.zip"
-      - name: Check which part of the mod may use which
-        run: python -B -m unittest discover -s tests/mod -p test_architecture.py
+      - name: Check the parts of the mod and the words of the voice
+        run: python -B -m unittest discover -s tests/mod
       - name: Validate settings migration
         run: python -B -m unittest discover -s tests/tools
       - name: Validate Studio references

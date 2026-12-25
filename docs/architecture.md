@@ -2,7 +2,7 @@
 
 The profile provides three exclusive casting modes on HL_UEVR v2.1.1. Natural Spellcasting restores the alpha.16 named gesture classifier, with full-stroke capture, ambiguity rejection, native named dispatch and buttonless wrist flick. All-in-One (Slots) uses the existing independent motion detector and local SimInput Bridge. HL_UEVR Glyph uses the original gesture plugin, model and flick callbacks. The bridge is required only for the slots mode; Glyph is its fallback when unavailable.
 
-Voice recognition uses the exact official DLL, Vosk model, grammar, settings and lifecycle callbacks. The movement detector never controls voice capture.
+Voice recognition uses the official DLLs, acoustic model, settings and lifecycle callbacks. The movement detector never controls voice capture. The plugin reads 40 ms of sound at a time and casts when four reads in a row give the same spell, so a spell needs at least 0.16 s of certainty; that rule is inside the closed plugin. After a spell it waits for 8 quiet reads and half a second. What we can change is how soon the model answers: `--frames-per-chunk=3` in `model.conf` makes it answer in smaller steps. The words are in `keywords.txt`, written with English words of the model that sound like the spell; the additions for a Brazilian accent are at the end. `studio/generator/voice.py` repeats these rules outside the game and measures recordings.
 
 The optional local diagnostic session records recognition events and bounded controller trajectories. The collector packages local logs and settings without sending them to the repository. The existing independent lock, cutscene presentation, holster and device configuration migration remain intact.
 

@@ -69,6 +69,8 @@ You can also cast spells by speaking the spell word. While most spell words corr
 - Ancient Magic Throw - Oppugno
 - Ancient Magic - Tormentum
 
+The words also work with a Brazilian accent. The recognizer runs on your computer and is the same for every casting mode.
+
 The spell words can also be found in the Spell screen in the game. Hover over a spell in the Spell Screen to see its spoken word.
 
 ### Mounts

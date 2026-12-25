@@ -1,76 +1,72 @@
-"""Validate the packaged Vosk dictionary through the actual Windows DLL.
-
-Optional --samples accepts mono, PCM16 WAV files named for their spell IDs.
-The score measures these samples only, not microphone or headset accuracy.
-"""
-import argparse
-import ctypes as C
+"""The words the voice recognizer listens for, and the rules the simulation repeats from the game's plugin."""
 import json
-import os
 from pathlib import Path
-import wave
+import subprocess
+import sys
+import unittest
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO / "studio/generator"), str(REPO / "tools/release")]
+import build_profile
+import voice
+
+READ = bytes(int(voice.RATE * voice.STEP) * 2)  # one silent read
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--samples", type=Path)
-    args = parser.parse_args()
-    folder = Path(__file__).resolve().parents[2] / "mod/plugins/voice/vosk"
-    with os.add_dll_directory(str(folder)):
-        api = C.CDLL(str(folder / "libvosk.dll"))
+class WordsTest(unittest.TestCase):
+    def test_every_word_of_the_official_release_still_works(self):
+        official = subprocess.check_output(
+            ["git", "show", f"{build_profile.UPSTREAM_SOURCE}:plugins/voice/vosk/keywords.txt"], cwd=REPO, text=True, encoding="utf-8")
+        ours = voice.read_words(voice.FOLDER / "keywords.txt")
+        for line in official.splitlines():
+            if "@" in line and not line.startswith("#"):
+                phrase, spell = (part.strip() for part in line.rsplit("@", 1))
+                self.assertEqual(ours.get(phrase), spell)
+        self.assertEqual(set(ours.values()) - {"BasicShot"}, {line.rsplit("@", 1)[1].strip() for line in official.splitlines()
+                                                             if "@" in line and not line.startswith("#")} - {"BasicShot"})
 
-    def bind(name, result, *parameters):
-        function = getattr(api, "vosk_" + name)
-        function.argtypes = parameters
-        function.restype = result
-        return function
+    @unittest.skipUnless(sys.platform == "win32", "The recognizer is a Windows library")
+    def test_the_games_model_knows_every_word_and_hears_nothing_in_silence(self):
+        listener = voice.Listener(voice.Vosk())
+        self.assertEqual(listener.hear(READ * 50), [])
+        listener.close()
 
-    bind("set_log_level", None, C.c_int)(-1)
-    model = bind("model_new", C.c_void_p, C.c_char_p)(os.fsencode(folder / "model"))
-    assert (folder / "model/am/final.mdl").is_file(), "Original plugin model layout missing"
-    assert model, "Original acoustic model could not load"
-    free_model = bind("model_free", None, C.c_void_p)
-    find_word = bind("model_find_word", C.c_int, C.c_void_p, C.c_char_p)
-    grammar = {}
-    try:
-        for line in (folder / "keywords.txt").read_text(encoding="utf-8").splitlines():
-            if not line.strip() or line.startswith("#"):
-                continue
-            phrase, command = (part.strip() for part in line.rsplit("@", 1))
-            assert phrase not in grammar, f"Duplicate phrase: {phrase}"
-            for word in phrase.split():
-                assert find_word(model, word.encode("utf-8")) >= 0, f"Unknown word: {word}"
-            grammar[phrase] = command
-        new_recognizer = bind("recognizer_new_grm", C.c_void_p, C.c_void_p, C.c_float, C.c_char_p)
-        grammar_json = json.dumps([*grammar, "[unk]"], ensure_ascii=False).encode("utf-8")
-        recognizer = new_recognizer(model, 16000, grammar_json)
-        assert recognizer, "Could not construct recognition grammar"
-        free = bind("recognizer_free", None, C.c_void_p)
-        free(recognizer)
-        print(f"Original Vosk model and {len(grammar)} phrases for {len(set(grammar.values()))} commands passed")
-        if args.samples:
-            accepted = bind("recognizer_accept_waveform", C.c_int, C.c_void_p, C.c_char_p, C.c_int)
-            final = bind("recognizer_final_result", C.c_char_p, C.c_void_p)
-            matched, total = 0, 0
-            for sample in sorted(args.samples.glob("*.wav")):
-                with wave.open(str(sample), "rb") as source:
-                    assert source.getnchannels() == 1 and source.getsampwidth() == 2, sample
-                    recognizer = new_recognizer(model, source.getframerate(), grammar_json)
-                    try:
-                        pcm = source.readframes(source.getnframes())
-                        accepted(recognizer, pcm, len(pcm))
-                        phrase = json.loads(final(recognizer))["text"]
-                        command = grammar.get(phrase)
-                        expected = "BasicShot" if sample.stem == "BasicCast" else sample.stem
-                        matched += command == expected
-                        total += 1
-                        print(f"{expected}: {command or 'unrecognized'} ({phrase})")
-                    finally:
-                        free(recognizer)
-            print(f"Exact command matches: {matched}/{total}")
-    finally:
-        free_model(model)
+
+class ListenerTest(unittest.TestCase):
+    """The recognizer is replaced by the texts it would give, one per read."""
+
+    def listen(self, texts, sounds=None):
+        listener = voice.Listener(Script(texts))
+        return [spell for i in range(len(texts)) for spell in listener.hear(sounds[i] if sounds else READ)]
+
+    def test_a_spell_counts_after_four_equal_reads(self):
+        self.assertEqual(self.listen(["loom us"] * 3 + [""]), [])
+        self.assertEqual(self.listen(["loom us"] * 4), ["Lumos"])
+        self.assertEqual(self.listen(["loom us", "loom us", "accio", "loom us", "loom us", ""]), [])
+
+    def test_the_words_may_be_part_of_a_sentence(self):
+        self.assertEqual(self.listen(["now loom us please"] * 4), ["Lumos"])
+
+    def test_one_word_casts_once_until_it_is_quiet_again(self):
+        loud = b"\xff\x3f" * (len(READ) // 2)
+        self.assertEqual(self.listen(["loom us"] * 40, [loud] * 40), ["Lumos"])
+        self.assertEqual(self.listen(["loom us"] * 25, [loud] * 4 + [READ] * 21), ["Lumos", "Lumos"])
+
+
+class Script:
+    model, grammar = 1, b""
+    phrases = {"loom us": "Lumos", "accio": "Accio"}
+    spell_in = voice.Vosk.spell_in
+
+    def __init__(self, texts):
+        self.texts = iter(texts)
+
+    def function(self, name, result, *parameters):
+        return {
+            "recognizer_new_grm": lambda *_: 1, "recognizer_accept_waveform": lambda *_: 0,
+            "recognizer_partial_result": lambda *_: json.dumps({"partial": next(self.texts)}),
+        }.get(name, lambda *_: None)
 
 
 if __name__ == "__main__":
-    main()
+    unittest.main()

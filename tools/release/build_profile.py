@@ -42,7 +42,7 @@ REQUIRED = {
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
-                         "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl")
+                         "plugins/voice/vosk/model/am/final.mdl")
 
 
 def build(source, output):

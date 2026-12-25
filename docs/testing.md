@@ -75,6 +75,19 @@ Keep RT held during the entire sequence: move down without a match, sweep right,
 
 Highlight an enemy, keep your gaze on it, and perform a sideways or downward gesture that ends pointing elsewhere. Verify a basic attack, an equipped projectile slot and a voice/glyph spell use the highlighted enemy. Switch between two enemies with native R3 lock and verify each cast follows the currently highlighted actor. Try a puzzle target, Accio on a flying page, and a shot with no highlight: the latter should aim at headset center. Check the [Aim] log and native dispatch; line-of-sight, cooldowns, spell range and target eligibility still apply.
 
+## Voice
+
+`python -B studio/generator/voice.py <folder>` measures 16 kHz mono recordings named `<Spell>_anything.wav` with the words and the model that the game loads. On 702 synthetic samples (Windows voices, three speeds and three pitches):
+
+| | Right before | Right now | Delay after the word, median and 90% |
+| --- | --- | --- | --- |
+| Brazilian voice | 228 of 342 | 340 of 342 | 110 and 270 ms |
+| Two American voices | 302 of 360 | 351 of 360 | 130 and 220 ms |
+
+Before means the official words with the same model setting; with the official setting a third of these samples had a median delay of 190 ms (Portuguese) and 150 ms (English). No sample gave another spell; 14 did before. In 60 synthetic sentences of ordinary talk 5 spells came out, as many as before. The words were chosen with these same voices, so expect less from a real one: only your own voice in the headset shows it.
+
+In the game, say each equipped spell five times in a normal voice and note the ones that fail or are late. Talk normally for a minute and note any spell that comes out.
+
 ## Alpha.20 voice-only acceptance
 
 The alpha.19 motion, targeting and UI runtime remain the base. The original Vosk DLL and model with the restored alpha.12 phonetic aliases recognize 35/38 local synthetic PT-BR commands (21/38 with the alpha.19 grammar) and 30/36 English sample commands. The lifecycle test verifies the upstream VoiceStart/VoiceSettings sequence, a level-change reassertion without VoiceStop, explicit restart and cancellation of stale restarts. In the headset, verify Check Level detects speech, disable it, cast Revelio, Accio and Lumos by voice, change levels, repeat the commands, then test the explicit restart button. Collect the diagnostic archive before updating again. Sample results do not establish headset microphone accuracy.

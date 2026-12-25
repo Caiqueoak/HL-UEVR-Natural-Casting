@@ -97,3 +97,53 @@ up graph horn @UpGraphorn
 up grab horn @UpGraphorn
 up hippo griff @UpHippogriff
 up hippo grip @UpHippogriff
+
+# Ours: more ways to hear the same spells, mostly a Brazilian accent. Fitted to synthetic voices only.
+ack see @Accio
+ax you @Accio
+ack yo @Accio
+ack ay oh @Accio
+a is to momentum @ArrestoMomentum
+a vodka cadaver @AvadaKedavra
+a va duh cadaver @AvadaKedavra
+basic attack @BasicShot
+basic shot @BasicShot
+con fring go @Confringo
+in fring go @Confringo
+fabric cast she @Conjuration
+crew sue @Crucio
+crew she oh @Crucio
+de pull so @Depulso
+the pull so @Depulso
+the send doe @Descendo
+the send lou @Descendo
+does end oh @Descendo
+do fin do @Diffindo
+do fin doe @Diffindo
+is pelly arm us @Expelliarmus
+flip in do @Flipendo
+flip and do @Flipendo
+glassy use @Glacius
+in send you @Incendio
+in send do @Incendio
+leave oh so @Levioso
+no three two @Nutritio
+new tree sue @Nutritio
+black cat oh @Placato
+black cat two @Placato
+hip are oh @Reparo
+he par oh @Reparo
+heavy lou @Revelio
+heavily oh @Revelio
+revel you @Revelio
+sanctuary you @Sanctuarium
+torment toe @Tormentum
+mute tat to @Transformation
+mute tat you @Transformation
+oh broom @UpBroom
+va soda @UpBroom
+graph horn @UpGraphorn
+graph for new @UpGraphorn
+oh hippo griff @UpHippogriff
+e poor grief oh @UpHippogriff
+wing guns you leave your answer @Wingardium
