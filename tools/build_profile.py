@@ -30,6 +30,7 @@ REQUIRED = {
     "scripts/helpers/gesture_capture.lua", "scripts/helpers/gesture_path.lua", "scripts/helpers/gesture_prefix.lua",
     "scripts/helpers/gesture_dispatch.lua", "scripts/helpers/all_in_one_motion.lua",
     "scripts/helpers/set_selector.lua",
+    "scripts/helpers/native_screens.lua",
     "scripts/helpers/tutorial_animation.lua", "data/tutorial/animations.json",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",

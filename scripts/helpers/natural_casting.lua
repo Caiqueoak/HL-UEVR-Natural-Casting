@@ -4,9 +4,12 @@ local individualCasting = require("helpers/individual_casting")
 local pose = require("helpers/gesture_pose")
 local dispatch = require("helpers/gesture_dispatch")
 local setSelector = require("helpers/set_selector")
+local FACE_BUTTONS = 0xF000 -- A, B, X and Y
+local SLOT_BUTTON_DELAY, SLOT_BUTTON_MIN_PRESS = 0.05, 0.1 -- seconds
 local M = {readPose=pose.readPose, inView=pose.inView, readRaw=pose.readRaw, readGripPoses=pose.readGripPoses}
 
 M.reference = {
+    "RT with A, B, X or Y casts that slot as the game does, in every mode. Shops, spell lessons and locks use the game's own buttons.",
     "Natural Spellcasting: hold RT, make the named gesture, then briefly settle. See F4 pages 13-21. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One uses the movements of the original 2.1 mod. Hold RT and sweep right with the handle level (1), move quickly with the handle raised and the palm forward (2) or toward you (4), or thrust forward (3).",
     "All-in-One: hold LT and push the movement stick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
@@ -47,6 +50,7 @@ function M.install(deps)
     local ready, settling = false, 0.25
     local rawRT, rawLT, rtMatches, phase = false, false, 0, "startup"
     local physicalRT, captureContext, captureHeld, capturePoll = 0, false, false, false
+    local physicalFace, slotCast = 0, nil -- the game's own slot cast: RT with a face button
     local function log(message)
         if deps.diagnostics() then deps.log((individualMode() and "[Individual] " or "[All-in-One] ") .. message) end
     end
@@ -85,6 +89,7 @@ function M.install(deps)
         inputAt = now
         local pad = state.Gamepad
         physicalRT = pad.bRightTrigger
+        physicalFace = pad.wButtons & FACE_BUTTONS -- before the right stick is remapped to jump and dodge
         local nextRT, nextLT = physicalRT > (rawRT and 127 or 153), pad.bLeftTrigger > 153
         if nextRT ~= rawRT then
             if nextRT then rtMatches = 0 end
@@ -108,11 +113,37 @@ function M.install(deps)
         if deps.triggerCaptured then deps.triggerCaptured(capturePoll) end
     end,1000)
 
+    -- RT with a face button casts that slot as the game does, so no lesson or fight depends on a movement.
+    -- The game must see RT first, or the button alone would jump, dodge or interact.
+    local function nativeSlotCast(pad)
+        if not capturePoll then slotCast = nil; return false end
+        if not slotCast and rawRT and physicalFace ~= 0 then
+            slotCast = {time=now,buttons=0}
+            log("native slot button")
+        end
+        if not slotCast then return false end
+        local age = now-slotCast.time
+        if physicalRT <= 30 and age >= SLOT_BUTTON_DELAY+SLOT_BUTTON_MIN_PRESS then slotCast = nil; return false end
+        pad.bRightTrigger = 255
+        if age < SLOT_BUTTON_DELAY then
+            slotCast.buttons = slotCast.buttons | physicalFace
+            pad.wButtons = pad.wButtons & ~FACE_BUTTONS
+        elseif age < SLOT_BUTTON_DELAY+SLOT_BUTTON_MIN_PRESS then
+            pad.wButtons = pad.wButtons | slotCast.buttons
+        end
+        return true
+    end
+
     hooks.registerOnPreInputGetStateCallback(function(_,user,state)
         if user ~= 0 or not state or not state.Gamepad then return end
         local pad = state.Gamepad
         if capturePoll then pad.bRightTrigger = 0 end
         stickCaptured = false
+        if nativeSlotCast(pad) then
+            controls = nil
+            if ltStarted then pad.bLeftTrigger,ltUsed = 0,true end
+            return
+        end
         if not valid() then controls=nil; return end
         local rt = rawRT
         local lt = pad.bLeftTrigger > (ltOwned and 127 or 153)
@@ -145,7 +176,7 @@ function M.install(deps)
 
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
         if user == 0 and state and state.Gamepad then
-            if capturePoll then state.Gamepad.bRightTrigger = 0 end
+            if capturePoll and not slotCast then state.Gamepad.bRightTrigger = 0 end
             if stickCaptured then state.Gamepad.sThumbLX,state.Gamepad.sThumbLY = 0,0 end
             if valid() and nativeBlock and individualMode() then state.Gamepad.wButtons=state.Gamepad.wButtons | XINPUT_GAMEPAD_Y end
         end

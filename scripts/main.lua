@@ -882,6 +882,9 @@ end
 spells.setSpellFeedback(safeNaturalFeedback)
 spells.setAimDiagnostic(castingDiagnostic)
 
+-- Screens and minigames that need the game's own buttons while the world keeps running.
+local nativeScreens = require("helpers/native_screens").new(ui.registerWidgetChangeCallback, castingDiagnostic)
+
 local naturalSession = naturalCasting.install({
     hooks = uevrUtils,
     grip = grip,
@@ -908,12 +911,14 @@ local naturalSession = naturalCasting.install({
     captureRT = function()
         return not uevrUtils.isInCutscene() and not uevrUtils.isGamePaused() and not ui.isRemapDisabled()
             and not ui.isInputDisabled() and not t:isOpen() and mounts.isWalking()
+            and not nativeScreens.active()
             and not palette.isWheelOpen() and not palette.getActiveMesh() and not ladder.getCurrentLadder()
             and not holster.isWandStowed() and uevrUtils.getValid(pawn) ~= nil and spells.isWandDrawn(pawn)
     end,
     context = function()
         if uevrUtils.isInCutscene() or uevrUtils.isGamePaused() or ui.isRemapDisabled()
             or ui.isInputDisabled() or t:isOpen() or not mounts.isWalking()
+            or nativeScreens.active()
             or palette.isWheelOpen() or palette.getActiveMesh()
             or ladder.getCurrentLadder() or holster.isWandStowed()
             or grip.isHandBusy(Handed.Left) or grip.isHandBusy(Handed.Right)
@@ -965,7 +970,7 @@ end)
 holster.setGameplayInputGuard(function()
     return not uevrUtils.isGamePaused() and not uevrUtils.isInCutscene()
         and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen()
-        and not palette.isWheelOpen()
+        and not palette.isWheelOpen() and not nativeScreens.active()
 end)
 local inWandHolsterZone = false
 uevrUtils.registerPostEngineTickCallback(function()
@@ -1639,6 +1644,7 @@ local function hookLevelFunctions()
 		function(fn, obj, locals, result)
 			print("Alohomora:ReceiveExecute")
 			status.isInAlohomora = true
+			nativeScreens.set("Lockpicking", true)
 			mounts.hideViewableMesh(pawn, false)
 		end
 	, nil, true)
@@ -1647,6 +1653,7 @@ local function hookLevelFunctions()
 		function(fn, obj, locals, result)
 			print("Alohomora:ExitTask")
 			status.isInAlohomora = false
+			nativeScreens.set("Lockpicking", false)
 			delay(2000, function()
 				mounts.hideViewableMesh(pawn, true)
 			end)
@@ -1723,6 +1730,7 @@ local function cleanup()
 		end
 	end
     status = {}
+    nativeScreens.reset()
 	updatePaletteEnabled()
 	uevrUtils.setIsInCutsceneOverride(nil)
 end

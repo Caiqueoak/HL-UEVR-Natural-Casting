@@ -6,6 +6,8 @@
 - In that mode sets are selected with LT and the movement stick, and Basic Cast is a fast swing instead of a wrist flick. Natural Spellcasting is unchanged.
 - The in-game guide plays every movement, with its path, direction, start and end, drawn from the same reference motions that are tested against the rules.
 - The game's spell menu plays the movement of the spell under the cursor instead of its glyph, except in Glyph mode.
+- Shops, wand and appearance choices, the lesson that teaches a spell and lockpicking keep the game's own controls.
+- RT with a face button casts that slot as the game does, in every mode, so no fight or lesson depends on a movement.
 
 ## 0.1.0-alpha.23
 

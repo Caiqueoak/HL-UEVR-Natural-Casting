@@ -87,6 +87,19 @@ Original Vosk vocabulary validation covers 95 phrases and 36 commands. The indiv
 
 In both natural modes, cast three deliberate short downward wrist flicks with no modifiers; raise the wrist between them. Move your arm sideways, walk, turn, and lower the wand without rotating the wrist: no Basic Cast should occur. Hold RT, try successful and unsuccessful spell movements, and partially release RT; no basic shot should occur. Release RT while returning your hand to rest, then perform a new intentional flick. Test temporary tracking loss while RT remains held. Confirm the original RT behavior outside natural wand gameplay and in Glyph mode. The trace records physical RT capture transitions and the pitch, duration and hand travel for accepted basic attacks.
 
+## Playing the whole game
+
+The software tests check that every listed screen releases the controls and that RT with a face button reaches the game. They do not run the game. In the headset, check in both movement modes, in story order:
+
+1. Character creation, including typing the name, then the prologue up to the first Basic Cast, Protego and Stupefy lessons.
+2. The first lesson that teaches a spell: its tracing minigame must respond to the stick and buttons.
+3. Buying from a shop with the wand drawn and then stowed. Choosing the wand at Ollivanders.
+4. A lock: both sticks turn the discs, and casting works again after it opens or is cancelled.
+5. RT with A, B, X and Y casts the four slots; RT with the right stick still jumps and dodges.
+6. A dueling club fight, a broom race, a Room of Requirement edit, a beast rescue, the Deathly Hallows tale and a boss.
+
+With diagnostics on, `[Native controls]` lines name each screen as it opens and closes. A screen that opens and never closes would keep casting off: report it.
+
 ## Tutorial, waist holster and set switching (alpha.23)
 
 Open the guide with F4 and also with LT near the eyes: page 13/21 should show individual spells. Press X to jump to controls and X again to return; navigate to page 21. Test the waist holster in all three modes at a comfortable grip height and angle, including looking downward and with the offhand out of tracking. Stow by pressing and releasing at the waist; draw with one grip press; no accidental holster while gripping a carried item or ladder. In Slots mode test LT with each cardinal thumbstick deflection, hold a direction for one second, centre and choose another direction without releasing LT; releasing LT before centring does not move you. Verify LT tap/double tap, normal walking, individual and Glyph controls. Open the Field Guide/map with the wand stowed; check native A/B, Y, RT, navigation, map zoom and settings; actual menu behavior and VR overlay interaction need physical acceptance.

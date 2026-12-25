@@ -34,7 +34,7 @@ The original reads the controller's **handle** (its grip pose), which points abo
 | Slot 2 | Hold RT, handle raised 30–53°, palm facing away; push. Any direction counts. | over 1.7 m/s | 2 |
 | Slot 3 | Hold RT, thrust straight forward, handle not pointing down. | over 3.2 m/s | 3 |
 | Slot 4 | Hold RT, handle raised over 30°, palm facing you; pull. Any direction counts. | over 1.7 m/s | 4 |
-| Sets 1–4 | Hold LT, sweep the free hand up/right/down/left with its handle within 30° of level. | over 1 m/s | 5–8 |
+| Sets 1–4 | Hold LT and push the movement stick up/right/down/left. Centre it to choose again. | – | 5–8 |
 | Basic attack | Swing without trigger or grip, except straight forward or back. | over 3.2 m/s | Left mouse |
 | Lumos | Hold RT with the wand hand 20 cm above the eyes. | – | Native named spell |
 | Revelio | Hold RT, handle nearly straight up, move horizontally. | 1–2 m/s | R |
@@ -46,13 +46,13 @@ The original reads the controller's **handle** (its grip pose), which points abo
 | Imperio | Grip and pull both hands within one second. | over 3.2 m/s (free hand 2.8) | Native named spell |
 | Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | over 3.2 m/s (free hand 2.8) | Native named spell |
 
-A spell is cast during the movement, as soon as it is fast enough, and keeps its key down until the movement slows down. RT may stay held; slots 1 and 3 and the sets wait half a second before they repeat. Slow movements do nothing. Sweeps, thrusts and pulls need one axis to be 1.5 times the other two together.
+A spell is cast during the movement, as soon as it is fast enough, and keeps its key down until the movement slows down. RT may stay held; slots 1 and 3 wait half a second before they repeat. Slow movements do nothing. Sweeps, thrusts and pulls need one axis to be 1.5 times the other two together.
 
 Differences from the original:
 
 - After Imperio or Avada, the original can keep the free hand's half and cast the curse again from one hand. Here both hands must move again.
 - The grip gestures still need the hand away from the holster and chest zones of this profile, whose grip priorities are unchanged.
-- A short LT tap still opens the wheel. The left thumbstick no longer selects sets.
+- Sets use LT and the movement stick, not the original's free-hand sweep. The stick must be centred under LT first. A short LT tap still opens the wheel.
 - Movements bound to other features of that mod (mounts, potions, menus) are not included.
 - Left-handed play, which the original does not offer, swaps the hands but keeps the sweep directions.
 
@@ -83,6 +83,8 @@ The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and sta
 | Right stick left/right while locked | Change native target |
 | L3 + R3 | UEVR menu |
 | X | Interaction |
+| RT + A/B/X/Y | The game's own cast of that slot, in every mode. No movement needed |
+| Right thumbrest touch + left stick | Directional pad (UEVR's D-pad shifting) |
 | LT tap / double tap | Potion wheel / mount wheel |
 | LT near eyes / ear | Tutorial / map |
 | Left grip near ear | Field Guide or collect held item |
@@ -90,7 +92,7 @@ The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and sta
 | A / B in menus | Native select / back |
 | Left stick, grips and face buttons in menus | Follow the native game menu prompts; point the right controller at the menu cursor when enabled |
 
-The default waist holster applies to all three modes; Original Wand Holster (point down) is an optional fallback. Menus retain native controller inputs, even while the wand is stowed. The targeting, cutscene, holster, inventory and graphics settings remain available. Optional feedback observes recognition and known cooldowns. The local diagnostic collector archives session traces, game/injector logs and profile settings.
+The default waist holster applies to all three modes; Original Wand Holster (point down) is an optional fallback. Menus retain native controller inputs, even while the wand is stowed. So do shops, wand and appearance choices, the lesson that teaches a spell and lockpicking, which the game runs without pausing. The targeting, cutscene, holster, inventory and graphics settings remain available. Optional feedback observes recognition and known cooldowns. The local diagnostic collector archives session traces, game/injector logs and profile settings.
 
 ## Cutscene Mode
 

@@ -121,6 +121,30 @@ assert(pad.bRightTrigger==255 and pad.bLeftTrigger==255 and pad.wButtons==0x8000
 local report=table.concat(logs,"\n")
 assert(report:match("RT pressed") and report:match("RT released") and report:match("state=ready"))
 assert(report:match("recognized slot1") and report:match("sent native keyboard/mouse input 1"))
+enabled=true; session.reset(); rest(45)
+
+-- RT with a face button is the game's own slot cast, in every mode.
+for _,named in ipairs({false,true}) do
+    individual=named; session.reset(); rest(45)
+    local keysBefore,actionsBefore=#keys,#actions
+    frame(255)
+    local pad=frame(255,0,0x4000)
+    assert(pad.bRightTrigger==255 and pad.wButtons==0,"The game sees RT before the button")
+    for _=1,4 do pad=frame(255,0,0x4000) end
+    assert(pad.bRightTrigger==255 and pad.wButtons==0x4000,"Then the slot button reaches the game")
+    for _=1,20 do wand.x=wand.x+1.5; frame(255) end
+    assert(#keys==keysBefore and #actions==actionsBefore,"A movement casts nothing during a button cast")
+    wand.x=38; frame(0)
+    assert(frame(0).bRightTrigger==0 and frame(255).bRightTrigger==0,"Releasing RT gives it back to the movements")
+    frame(0); rest(20)
+    -- A quick tap must still cast, never jump or interact.
+    frame(255); pad=frame(255,0,0x1000); assert(pad.wButtons==0)
+    local seen=false
+    for _=1,15 do pad=frame(0); if pad.wButtons~=0 then seen=true; assert(pad.bRightTrigger==255) end end
+    assert(seen and pad.bRightTrigger==0,"A quick tap casts and then ends")
+    assert(frame(0,0,0x4000).wButtons==0x4000,"A face button without RT is untouched")
+end
+individual=false; session.reset(); rest(10); enabled=false
 print("All-in-One keyboard/mouse dispatch and exclusive glyph-mode passthrough passed")
 
 -- The separate individual mode uses native spell names, even without the bridge.
