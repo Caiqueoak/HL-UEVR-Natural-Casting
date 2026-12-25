@@ -2,6 +2,8 @@
 // +y is the controller's forward direction, +x the palm normal and z completes
 // the frame. The controller pose is tracked data; the fingers are estimated.
 import * as THREE from 'three';
+import { arrow } from './arrow.js';
+import { COLORS } from './colors.js';
 import { ellipsoid, limb, material } from './shapes.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -17,8 +19,25 @@ export class Hand {
     this.buildPalm();
     this.fingers = [0, 1, 2, 3].map(i => this.buildFinger(i));
     this.thumb = this.buildThumb();
+    this.palmArrow = arrow(0.15, COLORS.palm);
+    this.root.add(this.palmArrow);
     this.wrist = v(-0.022, -0.075, 0);
     this.setInputs({});
+  }
+
+  makeGhost(color) {
+    const ghost = material(color, { transparent: true, opacity: 0.4 });
+    // Filling the depth first keeps overlapping fingers from showing through each other.
+    const depth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false });
+    const meshes = [];
+    this.root.traverse(object => { if (object.isMesh && object.parent !== this.palmArrow) meshes.push(object); });
+    for (const mesh of meshes) {
+      const mask = new THREE.Mesh(mesh.geometry, depth);
+      mask.renderOrder = 1;
+      mesh.renderOrder = 2;
+      mesh.material = ghost;
+      mesh.add(mask);
+    }
   }
 
   // Thumb side of the hand in local z.

@@ -78,3 +78,5 @@ Costs and known limits:
 - Existing behaviour, not changed: lowering a raised wand quickly after releasing RT can cast Basic Cast; Slot 1 is a sweep to the right even for left-handed players; shaking for more than 0.5 s repeats Crucio.
 
 Scaling each capture value by 0.7 and 1.4 is noticed by the tests in 97 of 100 cases; `quietDecay`, `wristTurn` and `wristTravel` at 1.4 are not. About half of the detected cases are caught only by the capture hash. Two builds of `9f98c5a` are byte-identical (`8bad3af1…2239`), the archive tests pass and [CI](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/actions/runs/51686083061) passed.
+
+**Studio simulator (2026-12-24).** The Studio now shows the start and end poses and the palm direction, without the return movement, and can cast from live input. All 53 references give the same result through the live session with either hand. In the browser, simulated mouse strokes cast Depulso, Diffindo, Levioso and Basic Cast; a simulated WebXR device cast Depulso and Diffindo and reported lost tracking. Real controllers have not been tried.

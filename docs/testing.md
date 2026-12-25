@@ -102,11 +102,21 @@ npm run start
 
 The browser opens by itself. The first run checks every reference motion, then samples tolerances in the background at idle priority; later runs reuse the result. Set `PYTHON` if `python` is not on the path. `npm run generate -- --check` fails when a reference motion does not cast its own spell.
 
+### Simulator
+
+Choose **Simulator**, then a gesture as the target. The spell the mod would cast appears over the scene. Rejected strokes appear in the results with the reason.
+
+- **Mouse and keyboard:** click the scene. The controls are listed in the panel.
+- **Quest controllers, headset not worn:** connect Virtual Desktop and open the Studio in Chrome. Cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you: its cameras track the controllers. Press **Start controllers**, hold the wand controller at your brow pointing straight ahead and press A, B, X or Y. Do this again if you move.
+- **Quest controllers, headset worn:** select **I am wearing the headset**. The headset shows an empty scene.
+
+The simulator does not run the game, so availability, cooldown and holster rules do not apply. Reading the controllers was tested with a simulated WebXR device, not with a headset.
+
 ## Continuous Natural Spellcasting acceptance (pending)
 
 Software tests use synthetic motion. They do not establish comfort, real tracking noise or in-game response. In a safe area with diagnostics enabled:
 
-1. **Axes.** Hold each controller level with the palm facing inward, then palm up. Cast Incendio (palm up) and Glacius (palm down) with each hand. A swap means the palm sign is wrong; the Studio would then also be wrong.
+1. **Axes.** Hold each controller level with the palm facing inward, then palm up. Cast Incendio (palm up) and Glacius (palm down) with each hand. A swap means the palm sign is wrong. The Studio simulator can check this first.
 2. **Chains.** With RT held, cast Diffindo then Depulso, Levioso then Depulso, and Revelio then Diffindo without pausing.
 3. **Returns.** Push and bring the hand back at once: only Depulso. Push, wait half a second and pull: Depulso, then Accio.
 4. **Tempo.** Cast Depulso, Flipendo and Reparo quickly, normally and very slowly.

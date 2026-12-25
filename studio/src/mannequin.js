@@ -86,6 +86,8 @@ export class Mannequin {
     arm.cuff.between(cuff, wrist);
   }
 
+  showPalms(visible) { for (const { hand } of Object.values(this.arms)) hand.palmArrow.visible = visible; }
+
   setInputs(inputs, rightHanded) {
     const stick = inputs.stickX || inputs.stickY ? { x: inputs.stickX ?? 0, y: inputs.stickY ?? 0 } : undefined;
     const wand = rightHanded ? 'right' : 'left', off = rightHanded ? 'left' : 'right';

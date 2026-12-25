@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const CENTER = new THREE.Vector3(0, 1.42, -0.15);
+const HANDS = new THREE.Vector3(0.05, 1.33, -0.42);
 const VIEWS = {
   orbit: new THREE.Vector3(1.25, 0.4, -1.5),
   front: new THREE.Vector3(0, 0, -2.1),
   side: new THREE.Vector3(2.1, 0, 0),
+  player: new THREE.Vector3(0.12, 0.55, 1.15), // from behind the head
   top: new THREE.Vector3(0, 2.1, 0.001),
 };
 
@@ -37,7 +39,10 @@ export class Stage {
     this.scene.add(key, rim, grid);
   }
 
-  view(name) { this.look(CENTER, VIEWS[name]); }
+  view(name) {
+    const farther = Math.max(1, 1 / this.camera.aspect); // both hands fit in a narrow window
+    this.look(name === 'player' ? HANDS : CENTER, VIEWS[name].clone().multiplyScalar(farther));
+  }
 
   look(target, offset) {
     this.controls.target.copy(target);

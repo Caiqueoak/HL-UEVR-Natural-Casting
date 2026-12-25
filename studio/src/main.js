@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { followGeneration, loadGesture, loadIndex, statusText } from './data.js';
+import { EndPoses } from './end-poses.js';
 import { renderDetails } from './details.js';
 import { renderLibrary } from './library.js';
+import { available as canSimulate } from './live/connection.js';
+import { Simulator } from './live/simulator.js';
+import { Trail } from './live/trail.js';
 import { Mannequin } from './mannequin.js';
 import { Overlays } from './overlays.js';
 import { Player } from './player.js';
@@ -12,8 +16,21 @@ const $ = id => document.getElementById(id);
 const stage = new Stage($('viewport'));
 const mannequin = new Mannequin(stage.scene);
 const overlays = new Overlays(stage.scene);
+const endPoses = new EndPoses(stage.scene);
+const trail = new Trail(stage.scene);
 const player = new Player();
 const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, shownFrame: -1 };
+
+const simulator = new Simulator({
+  surface: stage.renderer.domElement, panel: $('details'), result: $('result'),
+  onPose: frame => {
+    showPose(frame);
+    endPoses.showAt(undefined);
+    trail.add(frame.wand.location, frame.inputs.wandTrigger);
+    // The headset may slow the page's own frames down, so draw with its frames too.
+    if (simulator.source === 'quest') stage.render();
+  },
+});
 
 const generation = followGeneration(async status => {
   $('status').textContent = statusText(status);
@@ -47,7 +64,9 @@ function showGesture(keepTime) {
   player.load(clip, keepTime);
   $('timeline').max = clip.frames.length - 1;
   overlays.rebuild(gesture, clip, rightHanded);
-  renderDetails($('details'), gesture, rightHanded, overlays);
+  endPoses.rebuild(gesture, clip, rightHanded);
+  if (simulator.active) simulator.begin(gesture, state.index.gestures, rightHanded);
+  else renderDetails($('details'), gesture, rightHanded, overlays, showLayer);
   renderLibrary($('gestures'), state.index.gestures.filter(g => g.mode === gesture.mode), gesture.id, select);
   for (const button of $('mode').children) button.setAttribute('aria-pressed', String(button.dataset.mode === gesture.mode));
   state.shownFrame = -1;
@@ -55,39 +74,72 @@ function showGesture(keepTime) {
 
 function showFrame(index) {
   const frame = player.frames[index];
-  mannequin.update(frame, state.gesture.head, state.rightHanded);
-  mannequin.setInputs(frame.inputs, state.rightHanded);
-  if (state.inspected) stage.follow(toScene(frame[state.inspected].location));
+  showPose(frame);
+  endPoses.showAt(frame.time);
   $('timeline').value = index;
-  $('clock').value = `${frame.time.toFixed(2)} s`;
+  $('clock').value = `${Math.max(0, frame.time).toFixed(2)} s`;
   state.shownFrame = index;
 }
 
+function showPose(frame) {
+  state.pose = frame;
+  mannequin.update(frame, state.gesture.head, state.rightHanded);
+  mannequin.setInputs(frame.inputs, state.rightHanded);
+  if (state.inspected) stage.follow(toScene(frame[state.inspected].location));
+  stage.dirty = true;
+}
+
+function showLayer(name, visible) {
+  overlays.show(name, visible);
+  if (name === 'palm') { mannequin.showPalms(visible); endPoses.showPalms(visible); }
+  stage.dirty = true;
+}
+
+// The player's own view leaves out the head and torso, which would hide the hands.
+function setView(name) {
+  stage.view(name);
+  mannequin.body.visible = name !== 'player';
+}
+
+function simulate(active) {
+  if (!state.gesture || active === simulator.active) return;
+  if (active) simulator.begin(state.gesture, state.index.gestures, state.rightHanded);
+  else simulator.end();
+  trail.clear();
+  stage.controls.enabled = !active;
+  document.body.classList.toggle('simulating', active);
+  for (const button of $('activity').children) button.setAttribute('aria-pressed', String((button.dataset.activity === 'simulator') === active));
+  setView(active ? 'player' : 'orbit');
+  if (!active) showGesture(true);
+}
+
 function connectControls() {
+  $('activity').hidden = !canSimulate;
+  $('activity').onclick = ({ target }) => { if (target.dataset.activity) simulate(target.dataset.activity === 'simulator'); };
   $('play').onclick = () => player.toggle();
   $('replay').onclick = () => player.replay();
   $('timeline').oninput = event => player.seek(Number(event.target.value));
   $('speed').onchange = event => { player.speed = Number(event.target.value); };
   $('loop').onchange = event => { player.loop = event.target.checked; };
   $('lefty').onchange = event => { state.rightHanded = !event.target.checked; if (state.gesture) showGesture(true); };
-  $('details').addEventListener('layers', () => { stage.dirty = true; });
   $('mode').onclick = ({ target }) => {
     const first = state.index?.gestures.find(gesture => gesture.mode === target.dataset.mode);
     if (first) select(first.id);
   };
   $('views').onclick = ({ target }) => {
-    if (target.dataset.view) { state.inspected = undefined; stage.view(target.dataset.view); }
+    if (target.dataset.view) { state.inspected = undefined; setView(target.dataset.view); }
     if (target.dataset.hand && state.gesture) inspect(target.dataset.hand);
   };
   addEventListener('hashchange', () => { state.id = location.hash.slice(1); refresh(); });
   addEventListener('keydown', event => {
-    if (event.code === 'Space' && !['BUTTON', 'INPUT', 'SELECT'].includes(event.target.tagName)) { event.preventDefault(); player.toggle(); }
+    if (event.code === 'Space' && !simulator.active && !['BUTTON', 'INPUT', 'SELECT'].includes(event.target.tagName)) { event.preventDefault(); player.toggle(); }
   });
 }
 
 function inspect(hand) {
   state.inspected = hand;
-  const position = toScene(player.frames[player.index][hand].location);
+  mannequin.body.visible = true;
+  const position = toScene(state.pose[hand].location);
   const outward = position.x > 0 ? 1 : -1;
   stage.look(position, new THREE.Vector3(-outward * 0.26, 0.17, -0.24));
 }
@@ -96,12 +148,18 @@ function inspect(hand) {
 let previous = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
-  player.advance(Math.min(now - previous, 100) / 1000);
+  const elapsed = Math.min(now - previous, 100) / 1000;
   previous = now;
   if (!state.gesture) { if (stage.dirty) stage.render(); return; }
+  if (simulator.active) {
+    simulator.tick(elapsed);
+    if (stage.dirty) stage.render();
+    return;
+  }
+  player.advance(elapsed);
   $('play').textContent = player.playing ? 'Pause' : 'Play';
   const index = player.index;
-  if (index !== state.shownFrame) { showFrame(index); stage.dirty = true; }
+  if (index !== state.shownFrame) showFrame(index);
   if (stage.dirty) stage.render();
 }
 

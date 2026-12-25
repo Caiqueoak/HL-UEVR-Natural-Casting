@@ -1,10 +1,10 @@
 // Everything drawn around the hands: the reference path and the sampled
 // tolerances of the probed hand.
 import * as THREE from 'three';
+import { COLORS } from './colors.js';
 import { acceptanceSurface } from './surface.js';
 import { directionToScene, palmNormal, toScene } from './space.js';
 
-export const COLORS = { path: 0x5aa9ff, offPath: 0xb08cff, position: 0x37d67a, tilt: 0x27c4d9, roll: 0xffb84d, cast: 0xffffff };
 const TILT_RADIUS = 0.26, ROLL_RADIUS = 0.13;
 
 export class Overlays {
@@ -14,12 +14,12 @@ export class Overlays {
       this.layers[name] = new THREE.Group();
       scene.add(this.layers[name]);
     }
-    this.visible = { path: true, position: true, tilt: false, roll: false };
+    this.visible = { path: true, palm: true, position: false, tilt: false, roll: false };
   }
 
   show(name, visible) {
     this.visible[name] = visible;
-    this.layers[name].visible = visible;
+    if (this.layers[name]) this.layers[name].visible = visible;
   }
 
   rebuild(gesture, clip, rightHanded) {
@@ -32,7 +32,6 @@ export class Overlays {
 
   drawPaths(gesture, clip) {
     const during = clip.frames.filter(frame => frame.time >= gesture.span[0] && frame.time <= gesture.span[1] + 0.001);
-    const cast = clip.frames[clip.casts[0]?.frame];
     for (const [hand, color] of [['wand', COLORS.path], ['off', COLORS.offPath]]) {
       const points = during.map(frame => toScene(frame[hand].location));
       if (points.length < 2 || !points.some(p => p.distanceTo(points[0]) > 0.005)) continue;
@@ -44,7 +43,6 @@ export class Overlays {
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1));
       this.layers.path.add(tube, start, arrow);
     }
-    if (cast) this.layers.path.add(marker(toScene(cast[gesture.probe].location), 0.0075, COLORS.cast));
   }
 
   drawTolerances(gesture, clip) {

@@ -9,18 +9,24 @@
 <body>
   <nav id="library" aria-label="Gestures">
     <h1>Natural Casting Studio</h1>
+    <div class="segmented" id="activity" role="group" aria-label="Activity">
+      <button data-activity="reference" aria-pressed="true">Reference</button><button data-activity="simulator" aria-pressed="false">Simulator</button>
+    </div>
     <div class="segmented" id="mode" role="group" aria-label="Casting mode">
       <button data-mode="natural">Natural</button><button data-mode="slots">All-in-One</button>
     </div>
+    <label id="hand"><input id="lefty" type="checkbox"> Left-handed</label>
     <div id="gestures"></div>
-    <p class="quiet">HL_UEVR Glyph and voice casting use other recognizers and are not shown.</p>
   </nav>
   <main>
     <div id="viewport"></div>
-    <div id="status" role="status"></div>
+    <div id="result" role="status"></div>
+    <div id="overlay">
     <div id="views" role="group" aria-label="Camera">
-      <button data-view="orbit">3D</button><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="top">Top</button>
+      <button data-view="orbit">3D</button><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="top">Top</button><button data-view="player">Player</button>
       <button data-hand="wand">Wand hand</button><button data-hand="off">Free hand</button>
+    </div>
+    <div id="status" role="status"></div>
     </div>
     <div id="transport">
       <button id="play">Pause</button><button id="replay">Replay</button>
@@ -28,7 +34,6 @@
       <output id="clock"></output>
       <select id="speed" aria-label="Speed"><option>0.1</option><option>0.25</option><option selected>0.5</option><option>1</option></select>
       <label><input id="loop" type="checkbox" checked> Loop</label>
-      <label><input id="lefty" type="checkbox"> Left-handed</label>
     </div>
   </main>
   <aside id="details" aria-label="Gesture details"></aside>

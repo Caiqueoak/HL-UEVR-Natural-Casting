@@ -1,12 +1,10 @@
 // Serves the generated gesture data and rebuilds it when the Lua rules or the
 // reference motions change. Only one generator runs at a time.
-import { spawn } from 'node:child_process';
 import { createReadStream, existsSync } from 'node:fs';
 import { basename, extname, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createLiveSession } from './live-session.mjs';
+import { GENERATOR, runPython, STUDIO } from './python.mjs';
 
-const STUDIO = fileURLToPath(new URL('..', import.meta.url));
-const GENERATOR = resolve(STUDIO, 'generator');
 const RULES = resolve(STUDIO, '../scripts/helpers');
 const DATA = resolve(STUDIO, 'data');
 const DEBOUNCE_MS = 400;
@@ -16,18 +14,23 @@ export function gestureData() {
     name: 'gesture-data',
     configureServer(server) {
       const generation = createGeneration(status => server.ws.send('studio:status', status));
+      const live = createLiveSession();
       let timer;
 
       server.middlewares.use('/data', (request, response) => serveData(request, response));
       server.ws.on('studio:hello', (_, client) => client.send('studio:status', generation.status));
       server.ws.on('studio:selected', ({ id }) => generation.prefer(id));
+      server.ws.on('studio:live-begin', (setup, client) => live.begin(setup, client));
+      server.ws.on('studio:live-frame', (frame, client) => live.frame(frame, client));
+      server.ws.on('studio:live-end', (_, client) => live.end(client));
+      server.ws.on('connection', socket => socket.once('close', () => { if (!server.ws.clients.size) live.stop(); }));
       server.watcher.add([RULES, GENERATOR]);
       server.watcher.on('all', (_, file) => {
         if (!isDefinition(file)) return;
         clearTimeout(timer);
-        timer = setTimeout(generation.restart, DEBOUNCE_MS);
+        timer = setTimeout(() => { generation.restart(); live.rulesChanged(); }, DEBOUNCE_MS);
       });
-      server.httpServer?.once('close', () => { clearTimeout(timer); generation.stop(); });
+      server.httpServer?.once('close', () => { clearTimeout(timer); generation.stop(); live.stop(); });
       generation.restart();
     },
   };
@@ -70,22 +73,13 @@ function createGeneration(publish) {
   function start() {
     lastError = '';
     setStatus({ stage: 'starting' });
-    const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-    const args = ['-u', '-B', resolve(GENERATOR, 'generate.py'), ...(preferred ? ['--first', preferred] : [])];
-    child = spawn(python, args, { cwd: STUDIO, windowsHide: true });
-    readLines(child.stdout, line => {
-      const status = parse(line);
-      if (status?.stage === 'error') lastError = status.message;
-      else if (status) setStatus(status);
-    });
-    let stderr = '';
-    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
-    child.once('error', error => finish(`Could not start ${python}: ${error.message}`));
-    child.once('close', code => finish(code === 0 ? '' : lastError || stderr.trim() || `The generator stopped with code ${code}`));
+    child = runPython('generate.py', preferred ? ['--first', preferred] : [], status => {
+      if (status.stage === 'error') lastError = status.message;
+      else setStatus(status);
+    }, error => finish(error && (lastError || error)));
   }
 
   function finish(error) {
-    if (!child) return;
     child = undefined;
     if (stopped) return;
     if (again) { again = false; start(); return; }
@@ -101,18 +95,4 @@ function createGeneration(publish) {
   }
 
   return generation;
-}
-
-function readLines(stream, onLine) {
-  let buffer = '';
-  stream.on('data', chunk => {
-    buffer += chunk;
-    const lines = buffer.split('\n');
-    buffer = lines.pop();
-    lines.filter(Boolean).forEach(onLine);
-  });
-}
-
-function parse(line) {
-  try { return JSON.parse(line); } catch { return undefined; }
 }
