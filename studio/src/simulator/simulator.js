@@ -116,7 +116,7 @@ export class Simulator {
     if (this.activity === 'game') this.updateDuel(seen, inputs, dt, choosing);
     this.updateRoom(frame, seen, dt);
     this.onPose({
-      wand: seen.wand, off: seen.off, stowed: this.body.stowed,
+      wand: seen.wand, off: seen.off, stowed: this.body.stowed, stance: { head: seen.head, facing: seen.facing, solid: this.immersed },
       inputs: { ...inputs, wandTrigger: pulled(inputs.wandTrigger), offTrigger: pulled(inputs.offTrigger) },
     });
   }
@@ -124,9 +124,10 @@ export class Simulator {
   // The scene is drawn around the place where the player's head was centred.
   asSeenFromTheHead({ wand, off, head, anchor = head }) {
     const seen = controller => seenFromHead(controller, anchor, this.gesture.head);
-    this.seenHead = seen({ location: head.location, direction: head.direction, right: [0, 1, 0] });
+    const along = direction => seen({ location: head.location, direction, right: [0, 1, 0] });
+    this.seenHead = along(head.direction);
     return {
-      wand: seen(wand), off: seen(off), head: this.seenHead,
+      wand: seen(wand), off: seen(off), head: this.seenHead, facing: along([Math.cos(this.yaw), Math.sin(this.yaw), 0]).direction,
       place: location => seen({ location, direction: [1, 0, 0], right: [0, 1, 0] }).location,
     };
   }

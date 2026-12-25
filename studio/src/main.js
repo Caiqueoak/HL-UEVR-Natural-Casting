@@ -7,7 +7,6 @@ import { available as canSimulate } from './simulator/connection.js';
 import { Simulator } from './simulator/simulator.js';
 import { Trail } from './simulator/room/trail.js';
 import { guideView } from './movement/guide-view.js';
-import { SPECTATOR_ONLY } from './scene/layers.js';
 import { Mannequin } from './scene/mannequin.js';
 import { Overlays } from './movement/overlays.js';
 import { Player } from './movement/player.js';
@@ -27,11 +26,13 @@ const trail = new Trail(stage.scene);
 const player = new Player();
 const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, view: 'guide', shownFrame: -1 };
 
-let headsetFrames = 0, handOpacity = 1;
+let headsetFrames = 0;
 const simulator = new Simulator({
   scene: stage.scene, surface: stage.renderer.domElement, panel: $('details'), result: $('result'),
   onPose: frame => {
-    showPose(frame);
+    mannequin.stand(frame.stance, state.gesture.head);
+    mannequin.setSolid(frame.stance.solid);
+    showPose(frame, frame.stance.head.location);
     if (frame.stowed) for (const { hand } of Object.values(mannequin.arms)) hand.wand.group.visible = false;
     endPoses.showAt(undefined);
     trail.add(frame.wand.location, frame.inputs.wandTrigger);
@@ -42,17 +43,8 @@ const simulator = new Simulator({
   onSelect: id => select(id),
   onMode: mode => selectMode(mode),
   onGuide: visible => { guides.visible = visible; stage.dirty = true; },
-  cloak: fadeHands,
+  cloak: opacity => mannequin.cloak(opacity),
 });
-
-// Disillusionment makes the player's own hands nearly invisible.
-function fadeHands(opacity) {
-  if (opacity === handOpacity) return;
-  handOpacity = opacity;
-  for (const { hand } of Object.values(mannequin.arms)) {
-    hand.root.traverse(({ material }) => { if (material) Object.assign(material, { transparent: opacity < 1, opacity }); });
-  }
-}
 
 const generation = followGeneration(async status => {
   $('status').textContent = statusText(status);
@@ -109,9 +101,9 @@ function showFrame(index) {
   state.shownFrame = index;
 }
 
-function showPose(frame) {
+function showPose(frame, head = state.gesture.head) {
   state.pose = frame;
-  mannequin.update(frame, state.gesture.head, state.rightHanded);
+  mannequin.update(frame, head, state.rightHanded);
   mannequin.setInputs(frame.inputs, state.rightHanded);
   if (state.inspected) stage.follow(toScene(frame[state.inspected].location));
   stage.dirty = true;
@@ -147,8 +139,8 @@ function simulate(active) {
   document.body.classList.toggle('simulating', active);
   for (const button of $('activity').children) button.setAttribute('aria-pressed', String((button.dataset.activity === 'simulator') === active));
   if (active) stage.look(ROOM_VIEW.target, ROOM_VIEW.offset); else setView('guide');
-  stage.camera.layers[active ? 'disable' : 'enable'](SPECTATOR_ONLY); // the body would cover the room
-  if (!active) showGesture(true);
+  mannequin.body.visible = true;
+  if (!active) { mannequin.standStill(); mannequin.setSolid(false); showGesture(true); }
 }
 
 function connectControls() {
