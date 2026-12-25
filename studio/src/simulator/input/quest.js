@@ -18,7 +18,7 @@ export class QuestInput {
     if (!await navigator.xr?.isSessionSupported('immersive-vr')) {
       throw new Error('No headset found. Connect it with Virtual Desktop and open this page in Chrome.');
     }
-    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'layers'] });
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
     Object.assign(this, {
       session, rightHanded, origin, head: undefined, anchor: undefined, last: undefined, previous: undefined, tracked: undefined,
       held: { lower: true, upper: true }, stickPushed: true,

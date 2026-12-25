@@ -13,6 +13,7 @@ import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
+import { useBaseLayer } from '../src/simulator/screens/headset.js';
 import { words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
@@ -134,6 +135,14 @@ test('the chosen potion is drunk at the mouth, a plant is only let go', () => {
   assert.deepEqual(bodyStep(body, { offGrip: true, mouth: true }), []);
   assert.deepEqual(bodyStep(body, {}), ['drop']);
   assert.equal(body.dropped, 'item');
+});
+
+test('the headset never gets a projection layer, which received no frames', () => {
+  class Binding { createProjectionLayer() {} getSubImage() {} }
+  useBaseLayer(Binding);
+  assert.equal('createProjectionLayer' in Binding.prototype, false); // what three.js looks for
+  assert.ok('getSubImage' in Binding.prototype);
+  useBaseLayer(undefined); // a browser without layers
 });
 
 test('every task and gesture has its words in the list of controls', () => {

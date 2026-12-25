@@ -24,6 +24,7 @@ export class HeadsetView {
     // A renderer of its own: the page's canvas keeps showing the scene.
     this.renderer ??= new THREE.WebGLRenderer({ antialias: true });
     const { renderer } = this;
+    useBaseLayer();
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType(session.enabledFeatures?.includes('local-floor') === false ? 'local' : 'local-floor');
     await renderer.xr.setSession(session);
@@ -62,6 +63,13 @@ export class HeadsetView {
       board.write(help, MARGIN, HEIGHT - 62, 29, '#96a2b3');
     });
   }
+}
+
+// three.js draws to a projection layer whenever the browser has the function for it, also
+// in a session without the 'layers' feature. Chrome 159 with Virtual Desktop then delivers
+// no frame at all. Without the function three.js uses the session's base layer.
+export function useBaseLayer(binding = globalThis.XRWebGLBinding) {
+  if (binding) delete binding.prototype.createProjectionLayer;
 }
 
 // The move from the room to the scene; the counterpart of `seenFromHead`.

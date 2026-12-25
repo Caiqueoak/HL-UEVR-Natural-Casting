@@ -25,7 +25,7 @@ All of it is software testing with synthetic motion, sound and devices, unless a
 | Casting without stopping | The dispatch tests check which native call each spell uses. | The effect on the character is only visible in the game. The option for All-in-One slots is experimental and off by default. |
 | Whole game | The adapter releases every control in shops, lessons, lockpicking and choices. | No part of the story was played. |
 | Guide and spell menu | A test fails when the pictures no longer match the rules. Loading and clean-up were tested with substitute widgets. | Not seen in the game. |
-| Studio simulator | A simulated WebXR headset in the browser cast, confirmed the intent, fought the duel, equipped a spell and opened the item wheel. The body followed the head and its turn. Three synthetic voice samples were heard and cast. | Not tried with a real headset since these changes. The duel's numbers are approximate. |
+| Studio simulator | A simulated WebXR headset in the browser cast, confirmed the intent, fought the duel, equipped a spell and opened the item wheel. The body followed the head and its turn. Three synthetic voice samples were heard and cast. | On a Quest through Virtual Desktop and Chrome 159 the room was drawn at 72 frames per second, without the controllers. Casting and the duel were not tried with the real controllers. The duel's numbers are approximate. |
 | Structure | The runtime was byte-identical before and after grouping the Studio, tools and tests. The Lua and Python tests run on the packaged ZIP and on the repository. | `main.lua` lost our integration code to `natural_casting/game`; its start in the game is untested. |
 
 ## Next
