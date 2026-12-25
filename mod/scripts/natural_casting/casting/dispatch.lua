@@ -52,8 +52,17 @@ function M.new(deps, log)
     function dispatch.cast(action, caster, namedMode)
         dispatch.logAim(action, caster)
         if namedMode then dispatch.castNamed(action, caster)
-        elseif SLOT_MODE_SPELLS[action] then dispatch.castNative(SLOT_MODE_SPELLS[action], caster)
+            return
+        end
+        local name = SLOT_MODE_SPELLS[action] or dispatch.slotSpell(action, caster)
+        if name then dispatch.castNative(name, caster)
         elseif KEYS[action] then dispatch.pressKey(action) end
+    end
+
+    -- The spell of a slot when it can be cast by name, without the game's animation. Otherwise the key casts it.
+    function dispatch.slotSpell(action, caster)
+        local slot = action:match("^slot(%d)$")
+        return slot and deps.slotSpell and deps.slotSpell(tonumber(slot), caster)
     end
 
     function dispatch.logAim(action, caster)

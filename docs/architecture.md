@@ -55,6 +55,8 @@ The measurements must match the original, so the detector does not use the head-
 
 The casting layer takes RT (and LT in All-in-One) only while the player walks with the wand drawn. It stands down when the game is paused, in a cutscene, or when the UI configuration disables remapping or input. `screens/native_screens.lua` adds the moments that none of these cover: shops, wand and appearance choices, the spell lesson and lockpicking. They keep casting off until they close or the level changes.
 
+**Casting without stopping.** The game's own cast plays an animation that stops the character. `spells.lua` avoids it with `SpellHelper:CastSpellImmediate`, as upstream does for voice, glyphs and the RT tap, and starts the cooldown itself. This now also covers Basic Cast in Natural Spellcasting and by voice, and Crucio, Imperio and Avada Kedavra in All-in-One. Spells that continue while they are held (Lumos, Incendio, Reparo, Wingardium Leviosa and the room's three, and Accio outside combat) need the game's own cast and keep it. All-in-One slots are the game's keys, so they keep it too, unless **Cast Slots Without Stopping** is on: then `game/equipped_spells.lua` names the spell in the slot. The game does not document the order of the slots, so this option is off until it is confirmed in the game; when the answer is not certain the key is used.
+
 RT with a face button always casts the game's own slot. `casting/session.lua` reads the physical buttons before the right stick is remapped to jump and dodge, shows RT to the game 50 ms before the button, and ignores movements until RT is released.
 
 ## Where things are

@@ -17,6 +17,7 @@ local recorderOf = require("natural_casting/game/recorder")
 local feedbackOf = require("natural_casting/game/feedback")
 local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
+local equippedSpells = require("natural_casting/game/equipped_spells")
 
 local BRIDGE_CHECK_MS = 1000
 local M = {}
@@ -94,9 +95,16 @@ function M.startSession(modes, recorder, availability, feedback, body)
                 and (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
         end,
         spell = spells.castNaturalSpell,
+        slotSpell = M.slotSpell,
         feedback = feedback,
         trail = spells.setNaturalWandTrail,
     })
+end
+
+function M.slotSpell(slot, caster)
+    if configui.getValue("slot_cast_while_moving") ~= true then return end
+    local name = equippedSpells.inSlot(slot)
+    return name and spells.castsWhileMoving(caster, name) and name or nil
 end
 
 -- Observes glyph drawing without capturing or modifying the original plugin's input.

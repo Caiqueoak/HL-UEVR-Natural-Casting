@@ -52,7 +52,7 @@ standIn("helpers/spells", {
     setMovementGuide=function(guide) toSpells.guide = guide end, setSpellFeedback=function(f) toSpells.feedback = f end,
     setAimDiagnostic=noop, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
-    castNaturalSpell=noop, cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
+    castNaturalSpell=noop, castsWhileMoving=function(_, name) return name ~= "Spell_Lumos" end, cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
 })
 standIn("natural_casting/casting/keyboard", {available=function() return bridge end, setInput=noop})
@@ -170,9 +170,19 @@ local function quickActions(slots)
     return {GetActiveGroupIndex=function() return 1 end,
         GetItemName=function(_, set, a, b, out) out.result = name(slots[set .. a .. b] or "None") end}
 end
-toSpells.quickActions = quickActions({["000"]="spell_accio", ["120"]="Spell_Glacius"})
+local slots = {["000"]="spell_accio", ["120"]="Spell_Glacius"}
+toSpells.quickActions = quickActions(slots)
 local all, active = equipped.get()
 assert(all.Spell_Accio and all.Spell_Glacius and active.Spell_Glacius and not active.Spell_Accio)
+assert(equipped.inSlot(3) == "Spell_Glacius" and equipped.inSlot(1) == nil, "One argument order answers, so the slots are known")
+slots["102"] = "Spell_Glacius"
+assert(equipped.inSlot(3) == nil, "Two orders answer: which slot it is stays unknown")
+-- Slots cast by name, so that the character does not stop, only when asked for and only spells that allow it
+slots["102"], slots["100"] = nil, "Spell_Lumos"
+local install = require("natural_casting/game/install")
+assert(install.slotSpell(3) == nil)
+values.slot_cast_while_moving = true
+assert(install.slotSpell(3) == "Spell_Glacius" and install.slotSpell(1) == nil and install.slotSpell(2) == nil)
 os.clock = clock
 
 layer.restart(); layer.stop()

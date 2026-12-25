@@ -890,7 +890,7 @@ local function castSpellByName(pawn, spellName, muteVoice)
 		M.print("Casting spell by name " .. spellName)
 		if string.sub(spellName, 1, 6) == "Spell_" then -- this is a spell call
 			if spellName == "Spell_PewPew" then
-				castPewPew(pawn)
+				castPewPew(pawn, true)
 				local currentActiveSpell = wand:GetActiveSpellTool()
 				status.currentFlickSpell = currentActiveSpell
 				status.currentFlickSpellName = nil
@@ -1032,7 +1032,12 @@ function M.castSpell(pawn, spellName, muteVoice)
 end
 
 
--- All-in-One named gestures use native tool activation and CastActiveSpell.
+-- The game's own cast stops the character. These spells can be cast without it.
+function M.castsWhileMoving(pawn, name)
+    return name ~= "Spell_Disillusionment" and not isChannelingSpellName(pawn, name)
+end
+
+-- All-in-One named gestures: native tool activation, and the game's own cast for the spells that need it.
 function M.castNaturalSpell(pawn, name)
     if holster.isWandStowed() then return "blocked: wand stowed" end
     local wand = getWand(pawn)
@@ -1044,8 +1049,9 @@ function M.castNaturalSpell(pawn, name)
             if pawn:GetCooldownPercent(record) < 1 then notifySpellFeedback(name, "cooldown"); return "cooldown" end
             local helper = getSpellHelper()
             if helper and helper.PreloadSpell then pcall(function() helper:PreloadSpell(record) end) end
-            if wand:ActivateSpellTool(record, true) ~= nil then
-                wand:CastActiveSpell()
+            local tool = wand:ActivateSpellTool(record, true)
+            if tool ~= nil then
+                if not castSpellNoAnim(pawn, tool) then wand:CastActiveSpell() end
                 notifySpellFeedback(name, "gesture")
                 return "native cast requested"
             end

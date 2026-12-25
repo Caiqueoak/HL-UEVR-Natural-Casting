@@ -75,6 +75,17 @@ Keep RT held during the entire sequence: move down without a match, sweep right,
 
 Highlight an enemy, keep your gaze on it, and perform a sideways or downward gesture that ends pointing elsewhere. Verify a basic attack, an equipped projectile slot and a voice/glyph spell use the highlighted enemy. Switch between two enemies with native R3 lock and verify each cast follows the currently highlighted actor. Try a puzzle target, Accio on a flying page, and a shot with no highlight: the latter should aim at headset center. Check the [Aim] log and native dispatch; line-of-sight, cooldowns, spell range and target eligibility still apply.
 
+## Casting without stopping
+
+Walk forward and cast while walking, first outside and then in combat. The character must keep walking, and the spell, its sound, its effect and its cooldown must be the same as before.
+
+1. Natural Spellcasting: Basic Cast, Glacius, Depulso, Crucio.
+2. Voice: "basic attack" and two equipped spells.
+3. All-in-One (Slots): Crucio, Imperio and Avada Kedavra.
+4. All-in-One with **Cast Slots Without Stopping** on: cast each of the four slots in two sets. If another spell than the one shown in the slot comes out, turn the option off and note both names.
+
+Lumos, Incendio, Reparo, Wingardium Leviosa and Accio outside combat still stop the character.
+
 ## Voice
 
 `python -B studio/generator/voice.py <folder>` measures 16 kHz mono recordings named `<Spell>_anything.wav` with the words and the model that the game loads. On 702 synthetic samples (Windows voices, three speeds and three pitches):

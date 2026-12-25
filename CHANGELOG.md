@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Basic Cast in Natural Spellcasting and by voice, and the curses in All-in-One, no longer stop the character. An option, off by default, does the same for All-in-One slots.
 - Voice casting understands a Brazilian accent and answers sooner. Every official word still works.
 - All-in-One (Slots) recognizes the movements of the original 2.1 mod: the same speeds, directions, hand poses and pauses, read from the same controller pose.
 - In that mode sets are selected with LT and the movement stick, and Basic Cast is a fast swing instead of a wrist flick.
