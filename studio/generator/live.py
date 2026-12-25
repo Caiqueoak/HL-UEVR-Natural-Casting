@@ -1,7 +1,8 @@
 """Feeds live controller frames to the shipped Lua adapter for the Studio simulator.
 
 Reads one JSON object per line: {"setup": {...}} starts over, {"frame": {...}}
-advances. Prints one object per line for every cast or rejected stroke.
+advances. Prints one object per line for every cast or
+rejected stroke, and for every change of the places on the body where a hand is.
 """
 import json
 import sys
@@ -19,8 +20,12 @@ class Session:
     def step(self, frame):
         row = {index: frame[hand] for hand, index in HANDS.items()}
         row.update({2: frame["head"], "inputs": frame["inputs"], "tracked": frame["tracked"]})
-        casts, misses = self.advance(self.table(row), frame["dt"])
-        return [dict(cast=c) for c in casts.split(",") if c] + [dict(miss=m) for m in misses.split(",") if m]
+        row["stowed"] = frame.get("stowed", False)
+        casts, misses, body = self.advance(self.table(row), frame["dt"])
+        events = [dict(cast=c) for c in casts.split(",") if c] + [dict(miss=m) for m in misses.split(",") if m]
+        if body:  # only when it changed
+            events.append(dict(inside=[name for name in body.inside.split(",") if name], yaw=body.yaw))
+        return events
 
 
 def main():
@@ -30,6 +35,7 @@ def main():
         message = json.loads(line)
         if "setup" in message:
             session = Session(recognizer, message["setup"])
+            print(json.dumps(dict(zones=recognizer.zones())), flush=True)
         elif session:
             for event in session.step(message["frame"]):
                 print(json.dumps(event), flush=True)

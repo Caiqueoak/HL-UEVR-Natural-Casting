@@ -9,6 +9,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "studio" / "generator"))
+import attempts
 import generate
 import live
 import references
@@ -97,6 +98,66 @@ class StudioTest(unittest.TestCase):
                                         left=generate.controller(references.OFF_REST, False)))
         self.assertTrue(events)
         self.assertTrue(all("miss" in e for e in events), events)
+
+    def body_session(self, right_handed=True):
+        """Moves one hand to a place relative to the head and returns the events."""
+        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=right_handed))
+
+        def hold(hand, place, grip=False, seconds=0.5, **more):
+            rest = {"right": (30, 20, -30), "left": (30, -20, -30), hand: place}
+            wand = "right" if right_handed else "left"
+            events = []
+            for _ in range(int(seconds * 72)):
+                poses = {name: dict(location=[generate.HEAD[i] + p[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0)) for name, p in rest.items()}
+                inputs = dict(wandTrigger=False, wandGrip=grip and hand == wand, offGrip=grip and hand != wand)
+                events += session.step(dict(dt=1 / 72, head=dict(location=generate.HEAD, direction=(1, 0, 0)), tracked=True, inputs=inputs, **poses, **more))
+            return events
+        return hold
+
+    def test_the_simulator_uses_the_places_on_the_body_of_the_mod(self):
+        hold = self.body_session()
+        self.assertEqual([e for e in hold("right", (30, 20, -30)) if e.get("inside")], [])
+        self.assertEqual(hold("right", (-8, 24, -70))[-1]["inside"], ["wand"])
+        self.assertEqual(hold("left", (-8, -24, -70))[-1]["inside"], ["book"])
+        self.assertEqual(hold("left", (2, -12, -31))[-1]["inside"], ["heal"])
+        self.assertEqual(hold("left", (2, 12, -31))[-1]["inside"], ["selected"])
+        self.assertEqual(self.body_session(False)("left", (-8, -24, -70))[-1]["inside"], ["wand"])
+        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest"})
+
+    def test_a_stowed_wand_casts_nothing(self):
+        gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
+        frames = generate.build_frames(gesture, references.OFF_REST)
+        for stowed in (True, False):
+            session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+            casts = [e for f in frames for e in session.step(dict(dt=1 / 72, head=dict(location=generate.HEAD, direction=(1, 0, 0)), tracked=True,
+                                                                  inputs=f["inputs"], right=f["wand"], left=f["off"], stowed=stowed)) if "cast" in e]
+            self.assertEqual(bool(casts), not stowed)
+
+    def recorded(self, folder, name, meant=None):
+        """One attempt as the simulator stores it, and the player's answer about it."""
+        gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
+        head = dict(location=generate.HEAD, direction=(1, 0, 0))
+        frames = [dict(dt=1 / 72, head=head, tracked=True, inputs=f["inputs"], right=f["wand"], left=f["off"], stowed=False)
+                  for f in generate.build_frames(gesture, references.OFF_REST)]
+        records = [dict(type="attempt", id=name, mode="natural", context={}, rightHanded=True, activity="target",
+                        selected="natural/Spell_Levioso", intent="unconfirmed", frames=frames)]
+        if meant:
+            records.append(dict(type="intent", id=name, intent="other", meant=meant))
+        with (Path(folder) / "day.jsonl").open("a", encoding="utf-8") as file:
+            file.writelines(json.dumps(record) + "\n" for record in records)
+
+    def test_only_a_confirmed_meaning_judges_an_attempt(self):
+        with TemporaryDirectory() as folder:
+            self.recorded(folder, "a", meant="natural/Spell_Depulso")
+            self.recorded(folder, "b", meant="natural/Spell_Accio")
+            self.recorded(folder, "c")
+            judged = attempts.judge(attempts.read(Path(folder)), self.recognizer)
+        self.assertEqual([a["now"] for a in judged], [["spell:Spell_Depulso"]] * 3)
+        text = attempts.report(judged)
+        self.assertIn("2 attempts with a confirmed meaning, 1 without", text)
+        self.assertIn("natural/Spell_Depulso: 1 of 1", text)
+        self.assertIn("natural/Spell_Accio: 0 of 1", text)
+        self.assertIn("natural/Spell_Levioso > spell:Spell_Depulso", text)
 
     def test_axes_match_the_adapter(self):
         """Forward, outward and up in a reference reach the rules with the same meaning."""

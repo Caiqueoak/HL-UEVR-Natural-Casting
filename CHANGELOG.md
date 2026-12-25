@@ -10,6 +10,7 @@
 - Natural Spellcasting recognizes what a movement resembles instead of an exact shape, among the equipped spells only. Several movements now resemble their effect: Glacius pushes a wall, Wingardium glides and lifts, Flipendo hooks from below, Confringo throws over the shoulder. No named spell or curse needs speed, and Avada Kedavra accepts both hands together or in turn.
 - The wand is taken from the waist, the spell menu from the other hip and potions from the chest, each inside a zone that follows the body, gives a pulse and can be calibrated. A grip elsewhere takes nothing, and a drawn wand shows at once.
 - RT with a face button and the directional pad on the thumbrest repeat gestures, so both are options and off by default.
+- Studio: the simulator is a training room for the headset with a menu, an instructor, targets that react to each spell, and practice for the wand and potions. It records attempts on the player's computer and asks what was meant.
 - The guide has eight pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
 
 ## 0.1.0-alpha.23

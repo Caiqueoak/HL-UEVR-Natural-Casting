@@ -1,12 +1,12 @@
-// What the player sees while wearing the headset: the Studio scene around them,
-// at the size and place of their own hands, and a panel with the task and result.
+// What the player sees while wearing the headset: the training room around them,
+// at the size and place of their own hands, and a board with the task and result.
 import * as THREE from 'three';
-import { HEADSET_PANEL } from '../layers.js';
 import { toScene } from '../space.js';
+import { Board } from './board.js';
 
-const WIDTH = 1200, HEIGHT = 800, MARGIN = 56;
-const PANEL_METRES = 1.35, PANEL_AT = [150, 0, 20]; // from the eyes, in UEVR centimetres
-const TONES = { hit: '#37d67a', other: '#ffb84d', nothing: '#96a2b3', bad: '#ff7a70' };
+const WIDTH = 1200, HEIGHT = 900, MARGIN = 50;
+const PANEL_METRES = 1.1, PANEL_AT = [170, -95, 5]; // from the eyes, in UEVR centimetres
+const TONES = { hit: '#37d67a', other: '#ffb84d', nothing: '#c3ccd8', bad: '#ff7a70' };
 
 export class HeadsetView {
   constructor(scene) {
@@ -14,8 +14,9 @@ export class HeadsetView {
     this.rig = new THREE.Group();
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.02, 50);
     this.rig.add(this.camera);
-    this.panel = new Panel();
-    scene.add(this.rig, this.panel.mesh);
+    this.board = new Board(WIDTH, HEIGHT, PANEL_METRES);
+    this.board.mesh.visible = false;
+    scene.add(this.rig, this.board.mesh);
   }
 
   // `onFrame` gets every headset frame before it is drawn.
@@ -39,7 +40,27 @@ export class HeadsetView {
     const { position, turn } = sceneFromRoom(anchor, origin);
     this.rig.position.copy(position);
     this.rig.rotation.y = turn;
-    this.panel.mesh.position.copy(toScene(origin.map((value, i) => value + PANEL_AT[i])));
+    this.board.mesh.position.copy(toScene(origin.map((value, i) => value + PANEL_AT[i])));
+    this.board.mesh.lookAt(toScene(origin));
+  }
+
+  // `lines` are { text, tone, size }; the question, if any, stays at the bottom.
+  show({ heading, title, lines, question, help }) {
+    const { board } = this;
+    board.mesh.visible = true;
+    board.show([heading, title, lines, question, help], context => {
+      context.fillStyle = '#101926eb';
+      context.beginPath(); context.roundRect(0, 0, WIDTH, HEIGHT, 32); context.fill();
+      board.write(heading, MARGIN, 32, 30, '#96a2b3');
+      let y = board.write(title, MARGIN, 74, 70, '#f2f5fa', { weight: 700 }) + 8;
+      for (const { text, tone, size = 38 } of lines) y = board.write(text, MARGIN, y, size, TONES[tone] ?? '#dfe7f0') + 12;
+      if (question) {
+        context.fillStyle = '#22466b';
+        context.beginPath(); context.roundRect(MARGIN - 20, HEIGHT - 230, WIDTH - 2 * MARGIN + 40, 140, 20); context.fill();
+        board.write(question, MARGIN, HEIGHT - 214, 40, '#ffd078', { weight: 650 });
+      }
+      board.write(help, MARGIN, HEIGHT - 62, 29, '#96a2b3');
+    });
   }
 }
 
@@ -48,62 +69,4 @@ export function sceneFromRoom(anchor, origin) {
   const turn = Math.atan2(anchor.direction[1], anchor.direction[0]);
   const position = toScene(origin).sub(toScene(anchor.location).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn));
   return { position, turn };
-}
-
-class Panel {
-  constructor() {
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = WIDTH;
-    this.canvas.height = HEIGHT;
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.anisotropy = 4;
-    this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(PANEL_METRES, PANEL_METRES * HEIGHT / WIDTH),
-      new THREE.MeshBasicMaterial({ map: this.texture }),
-    );
-    this.mesh.layers.set(HEADSET_PANEL[0]);
-    this.mesh.layers.enable(HEADSET_PANEL[1]);
-  }
-
-  // `result` is { text, tone }; the panel is only redrawn when something changed.
-  show(content) {
-    const key = JSON.stringify(content);
-    if (key === this.key) return;
-    this.key = key;
-    const { heading, title, movement, rows, result, help } = content;
-    const context = this.canvas.getContext('2d');
-    context.fillStyle = '#1a2029';
-    context.fillRect(0, 0, WIDTH, HEIGHT);
-    context.textBaseline = 'top';
-    const write = (text, y, size, color, { x = MARGIN, weight = 400 } = {}) => {
-      context.font = `${weight} ${size}px system-ui, sans-serif`;
-      context.fillStyle = color;
-      for (const line of wrapped(text, WIDTH - MARGIN - x, part => context.measureText(part).width)) {
-        context.fillText(line, x, y);
-        y += size * 1.3;
-      }
-      return y;
-    };
-    write(heading, 36, 30, '#96a2b3');
-    let y = write(title, 78, 68, '#e4e9f0', { weight: 650 });
-    y = write(movement, y + 4, 38, '#e4e9f0') + 14;
-    for (const [term, value] of rows) {
-      write(term, y, 32, '#96a2b3');
-      y = write(value, y, 32, '#e4e9f0', { x: MARGIN + 170 }) + 6;
-    }
-    if (result.text) write(result.text, 560, 72, TONES[result.tone] ?? '#e4e9f0', { weight: 650 });
-    write(help, HEIGHT - 64, 31, '#96a2b3');
-    this.texture.needsUpdate = true;
-  }
-}
-
-export function wrapped(text, width, measure) {
-  const lines = [''];
-  for (const word of text.split(' ')) {
-    const longer = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
-    if (lines.at(-1) && measure(longer) > width) lines.push(word);
-    else lines[lines.length - 1] = longer;
-  }
-  return lines;
 }

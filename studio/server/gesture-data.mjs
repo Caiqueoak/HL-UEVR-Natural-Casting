@@ -3,6 +3,7 @@
 import { createReadStream, existsSync } from 'node:fs';
 import { basename, extname, relative, resolve } from 'node:path';
 import { createLiveSession } from './live-session.mjs';
+import { createRecordings } from './recordings.mjs';
 import { GENERATOR, runPython, STUDIO } from './python.mjs';
 
 const RULES = resolve(STUDIO, '../scripts/helpers');
@@ -14,7 +15,7 @@ export function gestureData() {
     name: 'gesture-data',
     configureServer(server) {
       const generation = createGeneration(status => server.ws.send('studio:status', status));
-      const live = createLiveSession();
+      const live = createLiveSession(), recordings = createRecordings();
       let timer;
 
       server.middlewares.use('/data', (request, response) => serveData(request, response));
@@ -23,6 +24,7 @@ export function gestureData() {
       server.ws.on('studio:live-begin', (setup, client) => live.begin(setup, client));
       server.ws.on('studio:live-frame', (frame, client) => live.frame(frame, client));
       server.ws.on('studio:live-end', (_, client) => live.end(client));
+      server.ws.on('studio:record', record => recordings.add(record));
       server.ws.on('connection', socket => socket.once('close', () => { if (!server.ws.clients.size) live.stop(); }));
       server.watcher.add([RULES, GENERATOR]);
       server.watcher.on('all', (_, file) => {

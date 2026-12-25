@@ -7,6 +7,7 @@ import { available as canSimulate } from './live/connection.js';
 import { Simulator } from './live/simulator.js';
 import { Trail } from './live/trail.js';
 import { guideView } from './guide-view.js';
+import { SPECTATOR_ONLY } from './layers.js';
 import { Mannequin } from './mannequin.js';
 import { Overlays } from './overlays.js';
 import { Player } from './player.js';
@@ -17,30 +18,41 @@ const $ = id => document.getElementById(id);
 const stage = new Stage($('viewport'));
 const mannequin = new Mannequin(stage.scene);
 mannequin.makeBodyTranslucent();
-const overlays = new Overlays(stage.scene);
-const endPoses = new EndPoses(stage.scene);
+// The reference around the hands; the simulator can hide it.
+const guides = new THREE.Group();
+stage.scene.add(guides);
+const overlays = new Overlays(guides);
+const endPoses = new EndPoses(guides);
 const trail = new Trail(stage.scene);
 const player = new Player();
 const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, view: 'guide', shownFrame: -1 };
 
-let headsetFrames = 0;
+let headsetFrames = 0, handOpacity = 1;
 const simulator = new Simulator({
   scene: stage.scene, surface: stage.renderer.domElement, panel: $('details'), result: $('result'),
   onPose: frame => {
     showPose(frame);
+    if (frame.stowed) for (const { hand } of Object.values(mannequin.arms)) hand.wand.group.visible = false;
     endPoses.showAt(undefined);
     trail.add(frame.wand.location, frame.inputs.wandTrigger);
     // The headset may slow the page's own frames down, so draw with its frames too,
     // but only some of them: the picture in the headset comes first.
     if (simulator.source === 'quest' && ++headsetFrames % 3 === 0) stage.render();
   },
-  onStep: step => {
-    const own = state.index.gestures.filter(gesture => gesture.mode === state.gesture.mode);
-    const at = own.findIndex(gesture => gesture.id === state.id);
-    select(own[(at + step + own.length) % own.length].id);
-  },
-  onMode: () => selectMode(state.gesture.mode === 'natural' ? 'slots' : 'natural'),
+  onSelect: id => select(id),
+  onMode: mode => selectMode(mode),
+  onGuide: visible => { guides.visible = visible; stage.dirty = true; },
+  cloak: fadeHands,
 });
+
+// Disillusionment makes the player's own hands nearly invisible.
+function fadeHands(opacity) {
+  if (opacity === handOpacity) return;
+  handOpacity = opacity;
+  for (const { hand } of Object.values(mannequin.arms)) {
+    hand.root.traverse(({ material }) => { if (material) Object.assign(material, { transparent: opacity < 1, opacity }); });
+  }
+}
 
 const generation = followGeneration(async status => {
   $('status').textContent = statusText(status);
@@ -70,7 +82,7 @@ async function select(id, { keepTime = false } = {}) {
 
 function selectMode(mode) {
   const first = state.index?.gestures.find(gesture => gesture.mode === mode);
-  if (first) select(first.id);
+  return first && select(first.id);
 }
 
 function showGesture(keepTime) {
@@ -122,15 +134,20 @@ function setView(name) {
   mannequin.body.visible = name !== 'player';
 }
 
+// From behind the player, with the hands and the target in view.
+const ROOM_VIEW = { target: new THREE.Vector3(0, 1.1, -1.2), offset: new THREE.Vector3(0.75, 0.85, 2.5) };
+
 function simulate(active) {
   if (!state.gesture || active === simulator.active) return;
   if (active) simulator.begin(state.gesture, state.index.gestures, state.rightHanded);
   else simulator.end();
   trail.clear();
   stage.controls.enabled = !active;
+  stage.grid.visible = !active;
   document.body.classList.toggle('simulating', active);
   for (const button of $('activity').children) button.setAttribute('aria-pressed', String((button.dataset.activity === 'simulator') === active));
-  setView(active ? 'player' : 'guide');
+  if (active) stage.look(ROOM_VIEW.target, ROOM_VIEW.offset); else setView('guide');
+  stage.camera.layers[active ? 'disable' : 'enable'](SPECTATOR_ONLY); // the body would cover the room
   if (!active) showGesture(true);
 }
 

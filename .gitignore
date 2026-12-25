@@ -32,6 +32,7 @@ node_modules/
 /studio/dist/
 /studio/release/
 /studio/data/
+/studio/recordings/
 /studio/.gesture-cache
 /studio/.npm-cache
 /studio-backup-*/

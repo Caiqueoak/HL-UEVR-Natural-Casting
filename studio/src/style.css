@@ -45,6 +45,9 @@ dd { margin: 0; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
 ul { margin: 0; padding-left: 18px; }
 #hand { margin: 4px 0; }
+#details .segmented button { padding: 6px 4px; }
+.ask { padding: 10px 12px; margin: 12px 0; border: 1px solid var(--accent); border-radius: 8px; background: #22466b55; }
+.ask select { margin-left: 8px; }
 .log { list-style: none; padding: 0; }
 .log li { padding: 5px 0; border-bottom: 1px solid var(--line); }
 #result { position: absolute; top: 100px; left: 0; right: 0; text-align: center; font-size: 44px; font-weight: 650; pointer-events: none; text-shadow: 0 2px 12px #000c; }

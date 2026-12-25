@@ -7,9 +7,9 @@ const SMOOTHING = 0.04; // seconds; a hand does not jump the way a mouse does
 const LIMITS = { x: [2, 75], outward: [-45, 70], z: [-80, 50], pitch: [-88, 88], yaw: [-150, 150], roll: [-180, 180] };
 
 export const MOUSE_HELP = [
-  ['Mouse', 'Up, down, left and right'], ['Shift + mouse', 'Forward and back'], ['Right button + mouse', 'Tilt the tip'],
-  ['Q / E', 'Turn the palm'], ['Left button', 'RT'], ['G / H', 'Wand grip / free-hand grip'], ['F', 'LT'],
-  ['Hold C', 'Move the free hand'], ['Hold B', 'Move both hands'], ['R', 'Back to the starting pose'], ['Esc', 'Release the mouse'],
+  ['Mouse', 'Cima, baixo e lados'], ['Shift + mouse', 'Frente e trás'], ['Botão direito + mouse', 'Inclina a ponta'],
+  ['Q / E', 'Gira a palma'], ['Botão esquerdo', 'Gatilho da varinha'], ['G / H', 'Grip da varinha / da mão livre'], ['F', 'Gatilho da mão livre'],
+  ['Segure C', 'Move a mão livre'], ['Segure B', 'Move as duas mãos'], ['R', 'Volta à pose inicial'], ['Y', 'Era esse feitiço'], ['Esc', 'Solta o mouse'],
 ];
 
 export class MouseInput {

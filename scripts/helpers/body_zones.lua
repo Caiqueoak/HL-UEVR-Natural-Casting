@@ -106,6 +106,9 @@ function M.new(raw, onEnter)
         return self.offsets[name]
     end
 
+    -- The direction of the body, in radians to the right of the tracking space's front.
+    function self.facing() return yaw end
+
     function self.reset() yaw, hands, inside = nil, {}, {} end
     return self
 end

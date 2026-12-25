@@ -4,6 +4,7 @@
 XINPUT_GAMEPAD_Y = 0x8000
 Handed = {Left=0, Right=1}
 local casting = require("helpers/natural_casting")
+local bodyZones = require("helpers/body_zones")
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
 
@@ -57,7 +58,12 @@ local function install(gesture, current, outputs)
         grip={
             registerClaim=function() end, Hide={Systems=1},
             isPressed=function(hand) return gripOf(hand) == true end,
-            getOwner=function(hand) return gripOf(hand) and (hand == wandHand and "natural_wand" or "natural_offhand") or nil end,
+            getOwner=function(hand)
+                if not gripOf(hand) then return nil end
+                -- A grip that took something from the body belongs to it, as in the game.
+                if current.taken and current.taken[hand] then return "body" end
+                return hand == wandHand and "natural_wand" or "natural_offhand"
+            end,
         },
         gripPriority=40,
         enabled=function() return true end,
@@ -66,7 +72,7 @@ local function install(gesture, current, outputs)
         log=function() end,
         trace=gesture.trace,
         wandHand=function() return wandHand end,
-        context=function() return pawn end,
+        context=function() return not current.frame.stowed and pawn or nil end,
         captureRT=function() return true end,
         gestureContext=function() return gesture.context end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
@@ -132,7 +138,32 @@ local function start(gesture)
         if block and not blockHeld then outputs[#outputs+1] = {frame=current.index, kind="button", value="Y"} end
         blockHeld = block
         callbacks.tick(nil, dt)
-    end, outputs
+    end, outputs, current
+end
+
+-- The places on the body, from the mod's own zones. Returns the state when it changes.
+local function bodyOf(gesture, current)
+    local zones = bodyZones.new(function(hand) return rawPose(current.frame[hand], hand == 2) end)
+    local wandHand = gesture.rightHanded and Handed.Right or Handed.Left
+    local lastInside, lastYaw = "", 0
+    current.taken = {}
+    return function(frame, dt)
+        current.frame = frame
+        zones.update(dt, wandHand)
+        local list = {}
+        for _, name in ipairs({"wand", "book", "heal", "selected"}) do if zones.inside(name) then list[#list+1] = name end end
+        for hand, grip in pairs({[wandHand]=frame.inputs.wandGrip, [1-wandHand]=frame.inputs.offGrip}) do
+            if not grip then current.taken[hand] = nil
+            elseif current.taken[hand] == nil then
+                local hip = hand == wandHand and zones.inside("wand") or hand ~= wandHand and zones.inside("book")
+                current.taken[hand] = hip or hand == Handed.Left and zones.chestItem() ~= nil
+            end
+        end
+        local inside, yaw = table.concat(list, ","), zones.facing() or 0
+        if inside == lastInside and math.abs(yaw-lastYaw) < 0.03 then return nil end
+        lastInside, lastYaw = inside, yaw
+        return {inside=inside, yaw=yaw}
+    end
 end
 
 local function play(gesture, frames, rate, change)
@@ -160,15 +191,18 @@ return {
     live=function(gesture)
         local misses = {}
         gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
-        local step, outputs = start(gesture)
+        local step, outputs, current = start(gesture)
+        local body = bodyOf(gesture, current)
         return function(frame, dt)
             local sent, missed = #outputs, #misses
+            local changed = body(frame, dt)
             step(frame, dt)
             local new = {}
             for i = sent+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
-            return table.concat(new, ","), table.concat(misses, ",", missed+1)
+            return table.concat(new, ","), table.concat(misses, ",", missed+1), changed
         end
     end,
+    zones=bodyZones.ZONES,
     -- Runs many variations of the same frames; returns one description for each.
     sweep=function(gesture, frames, rate, changes)
         local results = {}

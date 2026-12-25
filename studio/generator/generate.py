@@ -135,6 +135,9 @@ class Recognizer:
             return self.lua.table_from([self.table(v) for v in value])
         return value
 
+    def zones(self):
+        return to_python(self.production.zones)
+
     def load(self, gesture, frames, right_handed=True):
         wand, off = (1, 0) if right_handed else (0, 1)
         head = dict(location=HEAD, direction=(1, 0, 0), right=(0, 1, 0))

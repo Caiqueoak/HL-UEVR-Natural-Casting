@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { sceneFromRoom, wrapped } from '../src/live/headset.js';
+import { wrapped } from '../src/live/board.js';
+import { sceneFromRoom } from '../src/live/headset.js';
 import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, headFacing, headFacingAtBrow, headFromXR, seenFromHead } from '../src/live/poses.js';
 import { QuestInput } from '../src/live/quest.js';
 import { toScene } from '../src/space.js';
@@ -83,29 +84,26 @@ function questFrames(input) {
   };
 }
 
-test('a worn headset works at once and is operated with sticks and face buttons', () => {
-  const frames = [], ways = [], places = [];
-  let ended = 0;
-  const input = new QuestInput({ place: anchor => places.push(anchor) }, { onFrame: frame => frames.push(frame), onChange() {}, onStick: way => ways.push(way) });
-  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], held: { lower: true, upper: true }, stickPushed: true, leaving: 0, session: { end: () => { ended += 1; } } });
+test('a worn headset works at once and reports sticks and face buttons', () => {
+  const frames = [], pressed = [], places = [];
+  const input = new QuestInput({ place: anchor => places.push(anchor) }, { onFrame: frame => frames.push(frame), onChange() {}, onButton: name => pressed.push(name) });
+  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], held: { lower: true, upper: true }, stickPushed: true, session: {} });
   const frame = questFrames(input);
   frame(); frame();
   assert.equal(places.length, 1);
   assert.equal(frames.length, 1);
   near(frames[0].head.location, [0, 0, 170]);
   frame({ stick: [0.9, 0] }); frame({ stick: [0.9, 0] }); frame(); frame({ stick: [0, -0.9] });
-  assert.deepEqual(ways, ['right', 'up']);
-  frame({ buttons: [4] }); frame({ buttons: [4] });
+  frame(); frame({ buttons: [4] }); frame({ buttons: [4] }); frame({ buttons: [5] });
+  assert.deepEqual(pressed, ['right', 'lower', 'upper']); // pushing a stick up does nothing
+  assert.equal(places.length, 1);
+  input.centre(); frame();
   assert.equal(places.length, 2);
-  frame({ buttons: [5], seconds: 0.6 }); frame(); frame({ buttons: [5], seconds: 0.6 });
-  assert.equal(ended, 0);
-  frame({ buttons: [5], seconds: 0.6 });
-  assert.equal(ended, 1);
 });
 
 test('a headset in front of the player needs no button and can be centred', () => {
   const frames = [];
-  const input = new QuestInput({}, { onFrame: frame => frames.push(frame), onChange() {}, onStick() {} });
+  const input = new QuestInput({}, { onFrame: frame => frames.push(frame), onChange() {}, onButton() { assert.fail('not worn'); } });
   Object.assign(input, { worn: false, facing: true, rightHanded: true, held: { lower: true, upper: true }, stickPushed: true, session: {} });
   const frame = questFrames(input);
   frame(); frame();

@@ -123,13 +123,15 @@ After changing a gesture, its reference motion or the drawing code, run `npm run
 
 ### Simulator
 
-Choose **Simulator**, then a gesture as the target. The spell the mod would cast appears over the scene. Rejected strokes appear in the results with the reason.
+Choose **Simulator**. The spell the mod would cast acts on the target and its name appears above it. When it is not the chosen one, the panel says what the hand did and what the spell needs. There are three activities: train one spell, free play, and the wand and potions on the body.
+
+After each attempt the panel asks which spell you wanted. Answer when you can: only answered attempts are used to judge the rules, and one without an answer stays unconfirmed. Attempts stay on this computer in `studio/recordings/`; delete the folder to forget them. `python studio/generator/attempts.py` shows how the current rules read them.
 
 - **Mouse and keyboard:** click the scene. The controls are listed in the panel.
-- **Quest controllers, headset not worn:** connect Virtual Desktop, open the Studio in Chrome and clear **I am wearing the headset**. Cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you: its cameras track the controllers. Press **Start controllers**. **The headset faces me (inverted)** takes your direction as the opposite of the headset's, so left, right, forward and back are yours. Hold both hands in front of your chest and press A or X to centre; hold the wand controller at your brow and press B or Y for the exact head height, which Lumos, Ancient Magic and Protego need. Without that option, hold the wand controller at your brow pointing straight ahead and press any face button. Centre again if you move.
-- **Quest controllers, headset worn (default):** connect Virtual Desktop, open the Studio in Chrome, choose **Quest controllers** and press **Enter VR**. Your hands, the start and end poses and a panel with the gesture and the result appear around you. Push a stick left or right for another gesture, up or down for the other mode; A or X centres the scene on you; hold B or Y for a second to leave.
+- **Quest controllers, headset not worn:** connect Virtual Desktop, open the Studio in Chrome and clear **Estou com o headset na cabeça**. Cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you: its cameras track the controllers. Press **Ligar os controles**. **O headset está de frente para mim (invertido)** takes your direction as the opposite of the headset's, so left, right, forward and back are yours. Hold both hands in front of your chest and press A or X to centre; hold the wand controller at your brow and press B or Y for the exact head height, which Lumos, Ancient Magic and Protego need. Without that option, hold the wand controller at your brow pointing straight ahead and press any face button. Centre again if you move.
+- **Quest controllers, headset worn (default):** connect Virtual Desktop, open the Studio in Chrome, choose **Controles do Quest** and press **Entrar no VR**. B or Y opens the menu; point the wand and pull its trigger. The menu also centres the room, hides the paths or the instructor and leaves VR. A or X answers "yes, that one"; B or Y after an attempt opens the list to choose another. A stick to the side changes the spell. A grip at the free hip opens the menu too, as in the game.
 
-The simulator does not run the game, so availability, cooldown and holster rules do not apply. Reading the controllers was tested with a simulated WebXR device, not with a headset.
+The simulator does not run the game, so availability, cooldown and equipped sets do not apply: all spells compete, which is harder than in the game. Reading the controllers was tested with a simulated WebXR device, not with a headset.
 
 ## Continuous Natural Spellcasting acceptance (pending)
 
