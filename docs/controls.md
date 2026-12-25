@@ -52,7 +52,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | --- | --- |
 | Basic Cast | Flick the wrist down, no buttons |
 | Protego / Stupefy | Hold the free hand in front of your forehead |
-| Lumos | Raise the wand above your head, then press the wand trigger |
+| Lumos | Hold the wand trigger, tip up, and turn the wrist as if lighting a lamp |
 | Revelio | Hold the wand trigger, horizontal circle, tip up |
 | Charmed compass | Hold the wand trigger, horizontal circle, tip down |
 | End Lumos, Accio or Wingardium | Hold the wand trigger and flick the tip up at eye level |

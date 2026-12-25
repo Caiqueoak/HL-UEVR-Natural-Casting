@@ -79,6 +79,22 @@ expect("strike down and let go", {{0.25,0,0,-25}}, "Descendo", {release=true})
 expect("push and let go", {{0.25,25,0,0}}, "Depulso", {release=true})
 expect("grab, lift and let go", {{0.25,2,3,20}}, "Wingardium", {release=true, grip=true})
 
+-- Lumos lights a lamp: the wrist turns while the tip stays up.
+for _, seconds in ipairs({0.15, 0.4, 1.2}) do
+    for _, way in ipairs({-60, 60}) do
+        expect(("turn the upright wand %d degrees in %.2fs"):format(way, seconds), {{seconds,0,0,0,0,way}}, "lumos", {pitch=75})
+    end
+end
+expect("turn the upright wand and turn it back", {{0.25,0,0,0,0,70}, {0.25,0,0,0,0,-70}}, "lumos", {pitch=75})
+expect("turn the upright wand and let go", {{0.25,1,1,2,0,60}}, "lumos", {pitch=75, release=true})
+expect("raise the tip and turn at once", {{0.25,1,0,3,75}, {0.25,0,0,0,0,60}}, "lumos")
+expect("turn the upright wand at a lock", {{0.25,0,0,0,0,60}}, "lumos", {pitch=75, context={lock=true}})
+expect("turn the level wand at a lock", {{0.25,0,0,0,0,60}}, "Alohomora", {pitch=20, context={lock=true}})
+expect("turn the level wand", {{0.25,0,0,0,0,60}}, "TransformationOverland", {pitch=20})
+expect("a small turn of the upright wand", {{0.25,0,0,0,0,25}}, "", {pitch=75})
+expect("push the upright wand while turning it", {{0.4,24,0,1,0,40}}, "Glacius", {pitch=70})
+expect("press above the head and strike down", {{0.05,0,0,60,open=true}, {0.3,0,0,-30}}, "Descendo")
+
 -- With the grip held too, the wand takes hold of something: only lifting it means a spell.
 local GRAB = {grip=true}
 expect("grab and lift", {{0.25,0,0,20}}, "Wingardium", GRAB)

@@ -86,6 +86,7 @@ function M.shape(f,scale)
         moved=f.efficiency>=SHAPE.stroke.efficiency and f.dist>=SHAPE.stroke.distance*scale,
         wrist=f.aim>=SHAPE.wristAim,
         twist=f.roll>=SHAPE.twistRoll,
+        lamp=f.uprightRoll>=SPELL.lumos.turn,
         palmUp=f.last.pz>SHAPE.palmVertical,
         upright=math.min(f.first.fz,f.last.fz)>SPELL.Spell_Glacius.tipUp,
         horizontal=circle and f.span.x>=ring.span*scale and f.span.y>=ring.span*scale
@@ -106,7 +107,7 @@ function M.addContextual(candidate,f,shape,context)
     local atEyes=math.abs(f.last.z)<SPELL.cancel.eyeLevel and math.abs(f.first.z)<SPELL.cancel.eyeStartLevel
     local cancel=context.cancel and atEyes and shape.compact and shape.wrist
         and f.last.fz-f.first.fz>SPELL.cancel.tipRise and f.last.fz>SPELL.cancel.tipUp
-    local twist=shape.compact and shape.twist and f.aim<SPELL.wristTwist.maxAim and f.last.fx>SPELL.wristTwist.minForward
+    local twist=shape.compact and shape.twist and not shape.lamp and f.aim<SPELL.wristTwist.maxAim and f.last.fx>SPELL.wristTwist.minForward
     local conjures=room and shape.moved and shape.palmUp and shape.extends and shape.lifts
         and f.upAt and f.forwardAt and f.upAt<=f.forwardAt
     local dismisses=room and shape.moved and shape.brushes and f.last.px>SPELL.roomDismiss.palmForward and f.delta.z<0
@@ -141,9 +142,10 @@ function M.addCirclesAndHead(candidate,f,shape,context,ordinary)
     local atHead=f.tipToHead<=SPELL.Spell_Disillusionment.tipToHead and (shape.moved or shape.wrist)
     candidate("revelio",ordinary and above,1,"horizontal circle tip up")
     candidate("compass",ordinary and below,1,"horizontal circle tip down")
+    candidate("lumos",ordinary and shape.lamp,1,"turn the upright wand in place")
     candidate("Spell_Reparo",ordinary and wheel,1,"vertical closing circle")
     candidate("Spell_Disillusionment",ordinary and atHead,1,"tap the own head with the tip")
-    return above or below or wheel or atHead and M.allowed(context,"Spell_Disillusionment")
+    return above or below or shape.lamp or wheel or atHead and M.allowed(context,"Spell_Disillusionment")
 end
 
 -- Movements made of two parts say more than the line between their ends.

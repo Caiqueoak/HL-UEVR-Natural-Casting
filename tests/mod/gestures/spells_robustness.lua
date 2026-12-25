@@ -22,6 +22,7 @@ local GESTURES = {
     Spell_Reparo = {ring="vertical"},
     revelio = {ring="horizontal", pitch=80},
     compass = {ring="horizontal", pitch=-80},
+    lumos = {steps={{0,0,0,0,70}}, pitch=75},
     Spell_ArrestoMomentum = {steps={{2,0,6,75}}},
     Spell_Confringo = {steps={{-10,0,8,85},{24,0,-6,-85}}, slow=0.8},
     Spell_Alohomora = {steps={{0,0,0,0,70}}, context={lock=true}},

@@ -38,6 +38,7 @@ M.individual = {
         Spell_Placato={lateral=16, reversal=5},
         Spell_Sanctuarium={inward=5},
         revelio={tipUp=0.5},
+        lumos={tipUp=0.75, still=9, turn=math.rad(40)},  -- like lighting a lamp
         compass={tipDown=-0.5},
         Spell_Reparo={tipForward=0.1},
         Spell_Disillusionment={tipToHead=18},   -- from the wand tip to the head
@@ -50,7 +51,6 @@ M.individual = {
     },
     -- How a stroke is followed while the trigger is held.
     capture = {
-        overheadHeight=20,
         trackingJump=35,
         speedWindow=0.075,
         angleToDistance=20,   -- centimetres equivalent to one radian

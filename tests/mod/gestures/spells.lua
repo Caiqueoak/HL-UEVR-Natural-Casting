@@ -79,8 +79,8 @@ for _,hz in ipairs({30,72,120}) do
     traces({{0,0,0},{4,0,0}},hz,nil,nil)
 end
 
--- Named spells dispatch after motion settles while RT remains held. One overhead entry retains
--- immediate Lumos, and invalid/competing input cannot finish a pending trace.
+-- Named spells dispatch after motion settles while RT remains held, and invalid/competing
+-- input cannot finish a pending trace.
 for _,hz in ipairs({30,72,120}) do
     local capture=individual.new()
     local off=pose(35,-25,-30)
@@ -95,9 +95,6 @@ for _,hz in ipairs({30,72,120}) do
     end
     assert(#emitted==1 and emitted[1]=="Spell_Depulso")
     assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})==nil)
-    assert(capture:update(1/hz,{wandTrigger=true},pose(45,20,23),off,0,true,1,{})=="lumos")
-    assert(capture:update(1/hz,{wandTrigger=true},pose(45,20,23),off,0,true,1,{})==nil)
-    assert(capture:update(1/hz,{},pose(45,20,23),off,0,true,1,{})==nil)
     capture:update(1/hz,{wandTrigger=true},pose(45,20,-40),off,0,true,1,{})
     capture:update(1/hz,{wandTrigger=true,offTrigger=true},pose(65,20,-40),off,0,true,1,{})
     assert(capture:update(1/hz,{},pose(65,20,-40),off,0,true,1,{})==nil)
@@ -175,19 +172,12 @@ local late,reason=step(55,40,-36,-40,false)
 assert(late==nil and reason and #traces==2 and traces[2].reason==reason) -- a movement that is no spell is explained
 print("Continuous RT, independent offhand and diagnostic replay checks passed")
 
+-- Raising the hand above the head means nothing by itself: it is how a slam or Ancient Magic begins.
 for _,hz in ipairs({30,72,120}) do
     local c=individual.new()
     local off=pose(35,-25,-30)
-    local function frame(z,rt)
-        return c:update(1/hz,{wandTrigger=rt},pose(40,20,z),off,0,true,1,{})
-    end
-    frame(-30,false)
-    frame(-30,true)
-    for i=1,math.ceil(hz*.4) do
-        assert(frame(-30+55*i/math.ceil(hz*.4),true)~="lumos")
-    end
-    for i=1,math.ceil(hz*.6) do assert(frame(25,true)~="lumos") end
-    frame(25,false)
-    assert(frame(25,true)=="lumos","Lumos requires a new overhead RT press")
+    c:update(1/hz,{},pose(40,20,25),off,0,true,1,{})
+    for _=1,math.ceil(hz*.6) do assert(c:update(1/hz,{wandTrigger=true},pose(40,20,25),off,0,true,1,{})==nil) end
+    assert(c:update(1/hz,{},pose(40,20,25),off,0,true,1,{})==nil)
 end
-print("Lumos overhead edge and flexible direction variants passed")
+print("A hand above the head casts nothing by itself")

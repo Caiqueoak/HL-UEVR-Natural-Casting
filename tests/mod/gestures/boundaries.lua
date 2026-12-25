@@ -52,9 +52,22 @@ check("cancel.eyeStartLevel", (flick(25.5, 18.7, {1,0,0}, {0.8,0,0.6})), nil)
 check("cancel.tipRise", (flick(0, 0, {1,0,0}, {0.83,0.4,0.39})), "cancel")
 check("cancel.tipUp", (flick(0, 0, {0.97,0,-0.25}, {0.92,0.35,0.16})), "cancel")
 
-local key = {0.27,0,0.9629}
-check("wristTwist.minForward", (classify({pose(0,0,0,key), pose(0,0,0,key,{-0.81,0.5403,0.227}),
-    pose(0,0,0,key,{-0.81,0.5403,0.227})}, {lock=true})), "Spell_Alohomora")
+local key = {0.27,0.9629,0}
+check("wristTwist.minForward", (classify({pose(0,0,0,key,{0,0,1}), pose(0,0,0,key,{0.81,-0.227,0.54}),
+    pose(0,0,0,key,{0.81,-0.227,0.54})}, {lock=true})), "Spell_Alohomora")
+
+-- An upright wand turned by `degrees` around itself while the hand moves by `travel`.
+local function lamp(tip, degrees, travel)
+    local forward, turn = {math.sqrt(1-tip*tip),0,tip}, math.rad(degrees)
+    local palm = {-forward[3]*math.sin(turn), math.cos(turn), forward[1]*math.sin(turn)}
+    return (classify({pose(0,0,0,forward), pose(0,travel/2,0,forward), pose(0,travel,0,forward,palm)}))
+end
+check("lumos.tipUp below", lamp(0.70, 60, 0), "Spell_TransformationOverland")
+check("lumos.tipUp above", lamp(0.80, 60, 0), "lumos")
+check("lumos.turn below", lamp(0.9, 36, 0), nil)
+check("lumos.turn above", lamp(0.9, 43, 0), "lumos")
+check("lumos.still within", lamp(0.9, 60, 8.5), "lumos")
+check("lumos.still beyond", lamp(0.9, 60, 9.5) ~= "lumos", true)
 
 local function offering(x, palmUp)
     local palm = {0,0,palmUp}

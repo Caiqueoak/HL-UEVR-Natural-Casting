@@ -15,7 +15,7 @@ local M = {readPose=pose.readPose, readRaw=pose.readRaw, readGripPoses=pose.read
 
 M.reference = {
     "Shops, spell lessons and locks use the game's own buttons. Cast Slots with RT + A/B/X/Y is an option for casting without movements.",
-    "Natural Spellcasting: hold RT, move like the spell, then briefly settle or let go; one press casts one spell. Wingardium Leviosa also holds the wand's grip. The game's spell menu shows each movement; only equipped spells are recognized. Basic Cast is a buttonless downward wrist flick.",
+    "Natural Spellcasting: hold RT, move like the spell, then briefly settle or let go; one press casts one spell. Wingardium Leviosa also holds the wand's grip; Lumos turns the wrist with the tip up. The game's spell menu shows each movement; only equipped spells are recognized. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One uses the movements of the original 2.1 mod. Hold RT and sweep right with the handle level (1), move quickly with the handle raised and the palm forward (2) or toward you (4), or thrust forward (3).",
     "All-in-One: hold LT and push the movement stick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
     "All-in-One: hold RT and move horizontally at a moderate speed with the handle straight up/down for Revelio/compass. RT with the hand above the head casts Lumos.",

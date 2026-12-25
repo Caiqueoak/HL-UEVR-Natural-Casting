@@ -1,5 +1,6 @@
 -- Reduces a hand path to the measurements used by the gesture rules.
-local FEATURE = require("natural_casting/gestures/catalog").individual.features
+local catalog = require("natural_casting/gestures/catalog").individual
+local FEATURE, LAMP = catalog.features, catalog.spells.lumos
 local V = require("natural_casting/gestures/vector")
 local vec,sub,dot,length,cross,angle,forward,palm = V.vec,V.sub,V.dot,V.length,V.cross,V.angle,V.forward,V.palm
 local M = {}
@@ -13,7 +14,7 @@ function M.measure(samples,hand,scale)
     M.addTravel(f,samples,hand,scale)
     M.addExtremes(f,samples,hand)
     M.addOnsets(f,samples,hand,scale)
-    M.addWrist(f,samples,hand)
+    M.addWrist(f,samples,hand,scale)
     f.efficiency=f.dist/math.max(f.travel,0.01)
     f.still=M.stillTime(last,samples,hand,scale)
     f.tipToHead=length(sub(vec(last.x+WAND_LENGTH*last.fx,last.y+WAND_LENGTH*last.fy,last.z+WAND_LENGTH*last.fz),HEAD))
@@ -73,19 +74,31 @@ function M.addOnsets(f,samples,hand,scale)
     end
 end
 
--- How far the tip turned away and how far the palm rolled around the wand.
-function M.addWrist(f,samples,hand)
+-- How far the tip turned away and how far the palm rolled around the wand,
+-- in all and since the wand is upright in one place.
+function M.addWrist(f,samples,hand,scale)
     local start,roll=forward(f.first),0
-    f.aim,f.roll=angle(start,start),0
+    local upright,rollBefore=nil,0
+    f.aim,f.roll,f.uprightRoll=angle(start,start),0,0
     for i=2,#samples do
         local before,p=samples[i-1][hand],samples[i][hand]
-        local axis,nextPalm=forward(before),palm(p)
-        local along=dot(nextPalm,axis)
-        local across=sub(nextPalm,vec(axis.x*along,axis.y*along,axis.z*along))
         f.aim=math.max(f.aim,angle(start,forward(p)))
-        roll=roll+math.atan(dot(cross(palm(before),across),axis),dot(palm(before),across))
+        if math.min(before.fz,p.fz)<LAMP.tipUp or upright and length(sub(p,upright))>LAMP.still*scale then
+            upright,f.uprightRoll=nil,0
+        elseif not upright then
+            upright,rollBefore=before,roll
+        end
+        roll=roll+M.rollStep(before,p)
         f.roll=math.max(f.roll,math.abs(roll))
+        if upright then f.uprightRoll=math.max(f.uprightRoll,math.abs(roll-rollBefore)) end
     end
+end
+
+function M.rollStep(before,p)
+    local axis,nextPalm=forward(before),palm(p)
+    local along=dot(nextPalm,axis)
+    local across=sub(nextPalm,vec(axis.x*along,axis.y*along,axis.z*along))
+    return math.atan(dot(cross(palm(before),across),axis),dot(palm(before),across))
 end
 
 -- How long the hand has been where it ends.

@@ -34,7 +34,6 @@ function Capture:update(dt, inputs, wand, off, heading, rightHand, scale, contex
     if not inputs or not wand or not off or heading == nil then self:reset("tracking lost"); return end
     if self:released(inputs) then return self:conclude(inputs) end
     if not self:armed(inputs) or self.spent then return end
-    local pressed = not self.triggerDown
     self.triggerDown = true
     self.time = self.time+dt
     self.scale, self.rightHand = scale, rightHand
@@ -48,11 +47,7 @@ function Capture:update(dt, inputs, wand, off, heading, rightHand, scale, contex
         self:reset("tracking jump")
         return nil, "tracking jump"
     end
-    if pressed and sample.wand.z >= CAPTURE.overheadHeight then
-        self:accept("lumos", {sample})
-    else
-        self:follow(dt, sample)
-    end
+    self:follow(dt, sample)
     return self:answer()
 end
 

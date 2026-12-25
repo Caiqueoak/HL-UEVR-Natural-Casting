@@ -143,9 +143,9 @@ def references(catalog):
             stroke(shifted(rest, x=36, pitch=0), shifted(rest, x=38, z=-28, pitch=72), 0.36) + [Key(0.36 + 1.6 * hold, shifted(rest, x=38, z=-28, pitch=72))],
             0.36 + 1.6 * hold)
     above = s["overhead"]["enter"]
-    natural("lumos", "Lumos", shaped, "Raise the wand above your head, then press RT.", "Any direction.",
-            stroke(shifted(rest, z=-20, pitch=30), shifted(rest, x=22, y=22, z=above + 8, pitch=62), 0.55), 0.55,
-            expected="spell:Spell_Lumos", inputs=held(start=0.62), input_text="Press RT above the head", anchor="pose")
+    lamp = shifted(rest, z=-30, pitch=72)
+    natural("lumos", "Lumos", shaped, "Turn the wrist as if lighting a lamp.", "Tip up; keep the hand in place.",
+            [Key(0, lamp), Key(0.36, shifted(lamp, roll=twist))], 0.36, expected="spell:Spell_Lumos")
 
     contextual = "Contextual"
     turned = [Key(0, rest), Key(0.36, shifted(rest, roll=twist))]
