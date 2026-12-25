@@ -40,6 +40,7 @@ local skin = require('helpers/skin')
 local holster = require('helpers/holster')
 local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
+local headButtons = require('natural_casting/game/head_buttons')
 
 local tutorial = require('libs/tutorial')
 local spokenWords = require('natural_casting/casting/spoken_words')
@@ -1077,59 +1078,9 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	if not castingModes.natural() and configui.getValue("left_arm_block") and status.isBlocking and (not configui.getValue("left_arm_block_combat_only") or (pawn and pawn.bInCombatMode)) then
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
 	end
-
-	local gripMouthLeft, gripEyesLeft, gripHeadLeft, gripEarLeft, triggerMouthLeft, triggerEyesLeft, triggerHeadLeft, triggerEarLeft = gestures.getHeadGestures(state, Handed.Left, true)
-	local gripMouthRight, gripEyesRight, gripHeadRight, gripEarRight, triggerMouthRight, triggerEyesRight, triggerHeadRight, triggerEarRight = gestures.getHeadGestures(state, Handed.Right, false)
-	-- While an item from Physical Item Grab is in the left hand, a left grip collects or drops it instead of opening the menu or drinking.
-	local holdingItem = interactions.isHoldingItem(Handed.Left)
-	if gripEarLeft and not holdingItem then uevrUtils.pressButton(state, XINPUT_GAMEPAD_START) end
-	-- Left ear scratch (left trigger pulled at the ear) opens the map (Back). The pull must start at the ear: one that passed 128
-	-- (the palette's tap and the gesture's default trigger threshold) elsewhere first already belongs to the palette or the game.
-	-- Until the trigger is nearly released it is hidden from every later handler, so the palette sees no tap (wheel toggle) and
-	-- the game sees no LT. The tutorial's left eye scratch runs before this callback and hides its own pull.
-	local leftTrigger = state.Gamepad.bLeftTrigger
-	if status.earScratchLeft then
-		if leftTrigger > 30 then
-			state.Gamepad.bLeftTrigger = 0
-			uevrUtils.pressButton(state, XINPUT_GAMEPAD_BACK)
-		else
-			status.earScratchLeft = nil
-		end
-	elseif triggerEarLeft and not status.leftTriggerWasHeld then
-		status.earScratchLeft = true
-		state.Gamepad.bLeftTrigger = 0
-		uevrUtils.pressButton(state, XINPUT_GAMEPAD_BACK)
-	end
-	status.leftTriggerWasHeld = leftTrigger > 128
-	if gripEarRight then regenerateHands(configui.getValue("hands_type")) end
-	-- With the 3D potion wheel (Potion Wheel = 2) the palette drinks at the mouth, so the grip does not also press D-pad down.
-	if gripMouthLeft and not holdingItem and configui.getValue("widget_wheel_type") ~= 2 then uevrUtils.pressButton(state, XINPUT_GAMEPAD_DPAD_DOWN) end
-	-- A left grip that fires a head gesture belongs to the gesture. When the palette is not handling the grip,
-	-- nothing else hides it, so the game would see a short LB tap and use the selected quick item (e.g. drink a potion).
-	if gripEarLeft or gripMouthLeft then
-		status.headGestureGripLeft = true
-	elseif not uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_LEFT_SHOULDER) then
-		status.headGestureGripLeft = nil
-	end
-
 end, 20)
 
--- Grip arbitration (libs/grip): a left grip that starts at the ear belongs to the menu gesture, so the palette doesn't make a gadget
--- copy and an item grab or interaction doesn't start. An open palette wheel still wins, and an item already being carried keeps the
--- grip (its release at the ear collects it); see helpers/grip_priority. The mouth is not claimed: the palette drinks there. The gesture's own
--- hiding stays below (headGestureGripLeft), so the claim hides nothing.
-grip.registerClaim("head_gesture", function(hand, state, press)
-	if hand ~= Handed.Left then return nil end
-	local _, _, _, gripEar = gestures.getHeadGestures(state, Handed.Left, true)
-	if gripEar then return GRIP_PRIORITY.HEAD_GESTURE end
-	return nil
-end, {hide = grip.Hide.None})
-
--- Grip hiding (libs/grip): a left grip that fires an ear or mouth gesture is hidden from the game until it is released. Only from the
--- game: input callbacks still see it (the palette needs it to drink at the mouth).
-grip.registerHider("head_gesture", function(hand, press)
-	return hand == Handed.Left and status.headGestureGripLeft == true
-end)
+headButtons.install({regenerateHands = function() regenerateHands(configui.getValue("hands_type")) end})
 
 local function isWearingRobeAndGloves()
 	local character = mounts.getMountType() ~= nil and mounts.getMountPawn(pawn) or pawn
