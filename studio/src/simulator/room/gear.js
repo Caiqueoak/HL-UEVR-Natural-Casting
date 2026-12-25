@@ -18,7 +18,7 @@ export class Gear {
   }
 
   // `seen` turns a place in the player's room into one in the scene.
-  update({ zones, yaw, head, inside, holding, left, rightHanded, stowed, seen }) {
+  update({ zones, yaw, head, inside, holding, left, rightHanded, stowed, seen, itemColor = 0x8f6bff }) {
     this.root.visible = Boolean(zones);
     if (!zones) return;
     const wandSide = rightHanded ? 1 : -1;
@@ -28,10 +28,11 @@ export class Gear {
       item.visible = !(holding === 'heal' && name === 'heal') && !(holding === 'item' && name === 'selected');
       item.traverse(({ material: surface }) => { if (surface) { surface.emissive.set(inside.includes(name) ? 0xffb020 : 0); surface.emissiveIntensity = 0.9; } });
     }
+    this.items.selected.children[0].material.color.set(itemColor);
     this.items.wand.children[0].visible = stowed;
     this.held.visible = Boolean(holding);
     this.held.position.copy(toScene(seen(left.location))).add(v(0, 0.05, 0));
-    this.held.children[0].material.color.set(holding === 'item' ? 0x8f6bff : 0x3ddc6f);
+    this.held.children[0].material.color.set(holding === 'item' ? itemColor : 0x3ddc6f);
   }
 }
 
@@ -51,7 +52,7 @@ function book() {
   return group;
 }
 
-function vial(color) {
+export function vial(color) {
   const group = new THREE.Group();
   const glass = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 14), material(color, { roughness: 0.2 }));
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.045, 14), material(0xdfeaf2, { roughness: 0.2 }));

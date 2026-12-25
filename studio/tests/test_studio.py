@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generator"))
+STUDIO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(STUDIO / "generator"))
 import attempts
 import generate
 import live
@@ -27,6 +28,23 @@ class StudioTest(unittest.TestCase):
     def setUpClass(cls):
         cls.recognizer = generate.Recognizer()
         cls.gestures = references.references(cls.recognizer.catalog)
+
+    def test_the_duel_starts_with_the_spells_that_can_be_equipped(self):
+        sets = json.loads((STUDIO / "src/simulator/duel/equipped.json").read_text(encoding="utf-8"))
+        known = self.recognizer.lua.eval('(require("natural_casting/gestures/spells/classifier")).EQUIPPED')
+        self.assertEqual({f"Spell_{name}" for names in sets for name in names}, set(known))
+
+    def test_the_left_stick_selects_a_set_in_all_in_one(self):
+        pose, off = references.OFF_REST, references.OFF_REST
+        head = dict(location=generate.HEAD, direction=(1, 0, 0), right=(0, 1, 0))
+        for stick, key in (((0, 1), "key:5"), ((1, 0), "key:6"), ((0, -1), "key:7"), ((-1, 0), "key:8")):
+            session, casts = live.Session(self.recognizer, dict(mode="slots", context={}, rightHanded=True)), []
+            for i in range(120):
+                inputs = dict(offTrigger=i > 40, leftStick=stick if i > 70 else (0, 0))
+                casts += [event["cast"] for event in session.step(dict(
+                    dt=1 / 72, head=head, tracked=True, inputs=inputs, right=generate.controller(pose, True), left=generate.controller(off, False)))
+                    if "cast" in event]
+            self.assertEqual(casts, [key])
 
     def test_every_catalog_action_has_a_reference(self):
         catalog = self.recognizer.catalog

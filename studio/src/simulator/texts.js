@@ -4,7 +4,16 @@ import source from '../../controls.json' with { type: 'json' };
 const byGesture = new Map(source.controls.filter(control => control.gesture).map(control => [control.gesture, control]));
 const SAME = { 'slots/compass': 'slots/revelio' };
 
+const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
+  Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
+
 export const control = id => source.controls.find(item => item.id === id);
+
+// The title of a spell by the game's name for it, without the prefix.
+export function spellTitle(name) {
+  const id = OTHER_SPELLS[name] ?? `natural/Spell_${name}`;
+  return words({ id, title: name }).title;
+}
 
 export function words(gesture) {
   const spell = source.spells[gesture.id];

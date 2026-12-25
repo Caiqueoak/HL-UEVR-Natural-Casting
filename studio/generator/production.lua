@@ -91,7 +91,9 @@ end
 local function trigger(value) return value == true and 255 or math.floor((value or 0)*255) end
 
 local function gamepad(inputs)
-    return {Gamepad={wButtons=0, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger)}}
+    local stick = inputs.leftStick or {0, 0} -- -1 to 1, up is positive
+    return {Gamepad={wButtons=0, bRightTrigger=trigger(inputs.wandTrigger), bLeftTrigger=trigger(inputs.offTrigger),
+        sThumbLX=math.floor(stick[1]*32767), sThumbLY=math.floor(stick[2]*32767)}}
 end
 
 local function rotate(v, axis, angle)

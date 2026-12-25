@@ -56,6 +56,7 @@ export class QuestInput {
       ...this.last, head, anchor: this.anchor ?? head, tracked: this.tracked,
       inputs: {
         wandTrigger: wand?.trigger ?? 0, offTrigger: off?.trigger ?? 0, wandGrip: wand?.grip ?? false, offGrip: off?.grip ?? false,
+        leftStick: hands.left?.stick ? [hands.left.stick[0], -hands.left.stick[1]] : [0, 0], // up is positive, as in the game
       },
     }, dt);
   }

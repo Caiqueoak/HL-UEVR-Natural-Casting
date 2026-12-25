@@ -10,7 +10,8 @@ const MOUTH = 16; // cm
 export class Body {
   constructor() { this.reset(); }
 
-  reset() { Object.assign(this, { stowed: false, holding: undefined, zones: [], leaving: false, grips: { wand: true, off: true } }); }
+  // `drinksItem` says whether the chosen item is a potion.
+  reset() { Object.assign(this, { stowed: false, drinksItem: false, holding: undefined, zones: [], leaving: false, grips: { wand: true, off: true } }); }
 
   // Returns what happened in this frame.
   step({ inputs, wand, off, head }, rightHanded) {
@@ -33,11 +34,17 @@ export class Body {
       this.holding = at('heal') ? 'heal' : at('selected') ? 'item' : undefined;
       if (this.holding) events.push(this.holding);
     }
-    if (this.holding && !leftGrip) { this.holding = undefined; events.push('drop'); }
+    if (this.holding && !leftGrip) { this.dropped = this.holding; this.holding = undefined; events.push('drop'); }
     if (this.holding === 'heal' && nearMouth(left.location, head)) { this.holding = undefined; events.push('drink'); }
+    if (this.holding === 'item' && this.drinksItem && nearMouth(left.location, head)) { this.holding = undefined; events.push('sip'); }
     this.grips = { wand: inputs.wandGrip, off: inputs.offGrip };
     return events;
   }
+
+  // The left hand took the item elsewhere, with a grip that is still held.
+  hold(name) { this.holding = name; this.ignoreHeldGrips(); }
+
+  ignoreHeldGrips() { this.grips = { wand: true, off: true }; }
 }
 
 function nearMouth(location, { location: eyes, direction }) {

@@ -5,6 +5,8 @@ import { Attempts } from './attempts.js';
 import { Body, TASKS } from './input/body.js';
 import { Coach } from './room/coach.js';
 import * as connection from './connection.js';
+import { Duel } from './duel/duel.js';
+import EQUIPPED from './duel/equipped.json' with { type: 'json' };
 import { Gear } from './room/gear.js';
 import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
@@ -14,7 +16,7 @@ import { pathInWords } from './path-words.js';
 import { seenFromHead } from './input/poses.js';
 import { QuestInput } from './input/quest.js';
 import { Room } from './room/room.js';
-import { words } from './texts.js';
+import { spellTitle, words } from './texts.js';
 
 const MISSES = {
   'no match': 'O movimento não lembra nenhum feitiço.', ambiguous: 'Ficou entre dois feitiços.', short: 'Movimento curto demais.',
@@ -22,9 +24,12 @@ const MISSES = {
   'context reset': 'Movimento interrompido.', 'no answer': 'O mod não viu um feitiço nesse movimento.',
 };
 const NOTHING = 'Nada saiu';
+const SET_KEYS = /^key:[5-8]$/;
 const HISTORY = 8, RESULT_SECONDS = 4;
 const MODES = { natural: 'Natural', slots: 'All-in-One' };
-const ACTIVITIES = { target: 'Treinar um feitiço', free: 'Livre', body: 'Varinha e poções' };
+const ACTIVITIES = { target: 'Treinar um feitiço', game: 'Duelo', free: 'Livre', body: 'Varinha e poções' };
+const DUEL = { title: 'Duelo', how: 'SÓ OS FEITIÇOS EQUIPADOS SAEM', text: 'Protego quando o anel vermelho aparecer. Toque o gatilho livre: itens. Grip no quadril livre: feitiços.' };
+const DUEL_SETS = 'Gatilho livre + analógico esquerdo: troca o conjunto.';
 const DONE = { stow: 'Varinha guardada', draw: 'Varinha na mão', heal: 'Poção na mão', drink: 'Você bebeu a poção', item: 'Item na mão', book: 'Livro de feitiços' };
 const HEADSET_HELP = 'B: menu   ·   Analógico para os lados: outro feitiço';
 
@@ -44,6 +49,7 @@ export class Simulator {
     this.coach = new Coach(scene);
     this.gear = new Gear(scene);
     this.menu = new Menu(scene);
+    this.duel = new Duel(scene, this.room, { say: (text, tone) => this.show(text, tone), shake: () => { this.quest.pulse('left', 0.9, 160); this.quest.pulse('right', 0.9, 160); } });
     this.body = new Body();
     this.attempts = new Attempts(connection.save, attempt => this.review(attempt));
     this.quest = new QuestInput(this.view, {
@@ -66,7 +72,7 @@ export class Simulator {
   }
 
   restart() {
-    this.context = this.activity === 'target' ? this.gesture.conditions : {};
+    this.context = { target: this.gesture.conditions, game: this.duel.context }[this.activity] ?? {};
     this.attempts.clear();
     this.room.setTarget(this.activity === 'target' ? this.gesture.expected : 'spell:Spell_PewPew');
     this.onGuide(this.guide && this.activity === 'target');
@@ -78,6 +84,8 @@ export class Simulator {
     this.mouse.release();
     this.quest.stop();
     this.menu.close();
+    if (this.activity === 'game') this.setActivity('target');
+    this.duel.stop();
     this.room.leave();
     this.gear.root.visible = this.coach.root.visible = this.view.board.mesh.visible = false;
     this.onGuide(true);
@@ -101,8 +109,10 @@ export class Simulator {
     const choosing = this.menu.open;
     if (choosing) this.pointAtMenu(seen.wand, frame.inputs);
     const inputs = this.inputsForCasting(frame.inputs, choosing);
-    const sent = this.sendToRecognizer(frame, inputs, dt, choosing);
-    if (!choosing) this.followAttempt(frame, sent);
+    const silent = choosing || this.duel.choosingItem;
+    const sent = this.sendToRecognizer(frame, inputs, dt, silent);
+    if (!silent) this.followAttempt(frame, sent);
+    if (this.activity === 'game') this.updateDuel(seen, inputs, dt, choosing);
     this.updateRoom(frame, seen, dt);
     this.onPose({
       wand: seen.wand, off: seen.off, stowed: this.body.stowed,
@@ -130,9 +140,9 @@ export class Simulator {
     return this.waitingForRelease ? { ...inputs, wandTrigger: 0 } : inputs;
   }
 
-  sendToRecognizer({ wand, off, head, tracked }, inputs, dt, choosing) {
+  sendToRecognizer({ wand, off, head, tracked }, { leftStick, ...inputs }, dt, silent) {
     const [right, left] = this.rightHanded ? [wand, off] : [off, wand];
-    const sent = { dt, right, left, head, tracked, inputs, stowed: this.body.stowed || choosing };
+    const sent = { dt, right, left, head, tracked, inputs: this.activity === 'game' ? { ...inputs, leftStick } : inputs, stowed: this.body.stowed || silent };
     connection.sendFrame(sent);
     return sent;
   }
@@ -142,10 +152,23 @@ export class Simulator {
     this.useBody(this.body.step(frame, this.rightHanded), frame.inputs);
   }
 
+  updateDuel({ wand, off }, inputs, dt, paused) {
+    const { rightHanded } = this, { wandGrip, offGrip } = inputs;
+    const wasChoosing = this.duel.choosingItem;
+    const taken = this.duel.update(dt, {
+      eyes: this.seenHead.location, left: rightHanded ? off : wand, right: rightHanded ? wand : off,
+      leftGrip: rightHanded ? offGrip : wandGrip, rightGrip: rightHanded ? wandGrip : offGrip, trigger: !paused && pulled(inputs.offTrigger),
+    }, paused);
+    this.body.drinksItem = Boolean(this.duel.game.item.drink);
+    if (taken) this.body.hold('item');
+    else if (wasChoosing) this.body.ignoreHeldGrips();
+  }
+
   updateRoom({ wand, off, head }, seen, dt) {
     this.gear.update({
       zones: this.zones, yaw: this.yaw, head, inside: this.body.zones, holding: this.body.holding, left: this.rightHanded ? off : wand,
       rightHanded: this.rightHanded, stowed: this.body.stowed, seen: seen.place,
+      itemColor: this.activity === 'game' ? this.duel.game.item.color : undefined,
     });
     this.coach.root.visible = this.coachShown && this.activity === 'target' && this.immersed;
     this.coach.update(dt);
@@ -154,6 +177,7 @@ export class Simulator {
   }
 
   useBody(events, inputs) {
+    if (this.activity === 'game') { for (const event of events) this.useInDuel(event); return; }
     const task = this.activity === 'body' && TASKS[this.task];
     const missed = task && this.gripStarted(inputs) && !events.length;
     for (const event of events.filter(name => name !== 'drop')) {
@@ -166,6 +190,13 @@ export class Simulator {
       this.show('Nada aqui', 'nothing');
     }
     if (events.length || missed) this.render();
+  }
+
+  useInDuel(event) {
+    const actions = { drink: () => this.duel.drinkPotion(), sip: () => this.duel.drinkItem(), drop: () => this.body.dropped === 'item' && this.duel.letGo() };
+    if (actions[event]) actions[event]();
+    else this.show(DONE[event], 'other');
+    if (event === 'book' && this.immersed) this.openMenu('equip');
   }
 
   gripStarted({ wandGrip, offGrip }) {
@@ -188,8 +219,15 @@ export class Simulator {
     if (inside) this.enterZones(inside, yaw);
     if (error) { this.problem = error; this.render(); }
     if (this.activity === 'body') return;
-    if (cast) { this.room.play(cast); this.attempts.finish({ cast }); }
+    if (cast) this.useCast(cast);
     if (miss && miss !== 'return stroke') this.attempts.finish({ miss });
+  }
+
+  useCast(cast) {
+    if (this.activity !== 'game') { this.room.play(cast); this.attempts.finish({ cast }); return; }
+    // The duel speaks last: it knows whether the spell was ready.
+    if (!SET_KEYS.test(cast)) this.attempts.finish({ cast });
+    this.duel.cast(cast);
   }
 
   enterZones(inside, yaw) {
@@ -222,7 +260,7 @@ export class Simulator {
 
   // What the player had chosen, which may not be what they tried.
   selectedId() {
-    return { target: this.gesture.id, body: `body/${TASKS[this.task].event}`, free: null }[this.activity];
+    return { target: this.gesture.id, body: `body/${TASKS[this.task].event}`, free: null, game: null }[this.activity];
   }
 
   count(id, selected, recognized) {
@@ -278,12 +316,13 @@ export class Simulator {
   }
 
   openMenu(page = 'main') { this.menu.page = page; this.drawMenu(); this.render(); }
-  closeMenu() { this.menu.close(); this.render(); }
+  closeMenu() { this.menu.close(); this.slot = undefined; this.render(); }
 
   drawMenu() {
     this.menu.show({
       page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.gesture.id, guide: this.guide, coach: this.coachShown,
       gestures: this.own.map(({ id, title }) => ({ id, title })),
+      equipment: { sets: this.duel.game.sets, activeSet: this.duel.game.activeSet, slot: this.slot, spells: EQUIPPED.flat().map(id => ({ id, title: spellTitle(id) })) },
     }, this.seenHead);
   }
 
@@ -294,6 +333,10 @@ export class Simulator {
       meant: () => { this.answer(value); this.closeMenu(); },
       activity: () => { this.setActivity(value); if (value === 'target') this.drawMenu(); else this.closeMenu(); },
       mode: () => { if (value !== this.gesture.mode) Promise.resolve(this.onMode(value)).then(() => this.menu.open && this.drawMenu()); },
+      page: () => { this.menu.page = value; this.drawMenu(); },
+      slot: () => { this.slot = value.split(':').map(Number); this.drawMenu(); },
+      set: () => { this.duel.game.activeSet = Number(value); this.changeEquipment(); },
+      equip: () => { this.duel.game.equip(...this.slot, value || null); this.slot = undefined; this.changeEquipment(); },
       guide: () => { this.guide = !this.guide; this.onGuide(this.guide && this.activity === 'target'); this.drawMenu(); },
       coach: () => { this.coachShown = !this.coachShown; this.drawMenu(); },
       centre: () => { this.quest.centre(); this.closeMenu(); },
@@ -303,10 +346,15 @@ export class Simulator {
     actions[kind]();
   }
 
+  // The mod must know the new spells before the next movement.
+  changeEquipment() { this.restart(); this.drawMenu(); }
+
   setActivity(activity) {
     if (activity === this.activity) return;
+    if (this.activity === 'game') this.duel.stop();
+    if (activity === 'game') this.duel.start(this.gesture.head);
     Object.assign(this, { activity, question: undefined, detail: [], tries: 0, hits: 0, task: 0 });
-    if (activity === 'body') this.body.reset();
+    if (activity === 'body' || activity === 'game') this.body.reset();
     this.restart();
     this.render();
   }
@@ -339,6 +387,7 @@ export class Simulator {
   get assignment() {
     if (this.activity === 'body') { const { title, how, text } = TASKS[this.task]; return { title, how, text }; }
     if (this.activity === 'free') return { title: 'Lance o que quiser', how: 'MODO LIVRE', text: 'Depois diga qual feitiço você queria.' };
+    if (this.activity === 'game') return this.gesture.mode === 'slots' ? { ...DUEL, text: `${DUEL_SETS} ${DUEL.text}` } : DUEL;
     return words(this.gesture);
   }
 

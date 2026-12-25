@@ -5,9 +5,10 @@ import { directionToScene, toScene } from '../../scene/space.js';
 
 const WIDTH = 1500, HEIGHT = 1100, METRES = 1.5, MARGIN = 40, COLUMNS = 5;
 const DISTANCE = 1.25;
+const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?', equip: 'Feitiços: escolha um slot e depois o feitiço' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, mode, gestures, selected, guide, coach }) {
+export function layout({ page, activity, mode, gestures, selected, guide, coach, equipment }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
@@ -19,10 +20,18 @@ export function layout({ page, activity, mode, gestures, selected, guide, coach 
     row(HEIGHT - 110, 76, [['cancel', 'Não sei dizer']]);
     return items;
   }
-  row(110, 84, [['activity:target', 'Treinar um feitiço', activity === 'target'], ['activity:free', 'Livre', activity === 'free'], ['activity:body', 'Varinha e poções', activity === 'body']]);
+  if (page === 'equip') {
+    const { sets, activeSet, slot, spells: known } = equipment;
+    const name = id => known.find(entry => entry.id === id)?.title ?? 'vazio';
+    row(130, 70, sets.flatMap((names, set) => [[`set:${set}`, `Conjunto ${set + 1}`, set === activeSet], ...names.map((id, i) => [`slot:${set}:${i}`, name(id), slot?.[0] === set && slot[1] === i])]), 5);
+    if (slot) row(530, 70, [...known.map(({ id, title }) => [`equip:${id}`, title]), ['equip:', 'Deixar vazio']], 5);
+    row(HEIGHT - 110, 76, [['page:main', 'Sala de treino'], ['cancel', 'Fechar']]);
+    return items;
+  }
+  row(110, 84, [['activity:target', 'Treinar um feitiço', activity === 'target'], ['activity:game', 'Duelo', activity === 'game'], ['activity:free', 'Livre', activity === 'free'], ['activity:body', 'Varinha e poções', activity === 'body']]);
   row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['coach', 'Instrutor', coach]]);
   row(306, 74, spells('select'), COLUMNS);
-  row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);
+  row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity === 'game' ? [['page:equip', 'Feitiços equipados']] : []), ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);
   return items;
 }
 
@@ -80,7 +89,7 @@ export class Menu {
     board.show([items, hovered], context => {
       context.fillStyle = '#101926f2';
       context.beginPath(); context.roundRect(0, 0, WIDTH, HEIGHT, 36); context.fill();
-      board.write(this.state.page === 'which' ? 'Qual feitiço você queria?' : 'Sala de treino', MARGIN, 34, 52, '#f2f5fa', { weight: 700 });
+      board.write(TITLES[this.state.page], MARGIN, 34, 52, '#f2f5fa', { weight: 700 });
       for (const { id, label, x, y, w, h, on } of items) {
         context.fillStyle = id === hovered ? '#3b6ea0' : on ? '#22466b' : '#1a2838';
         context.strokeStyle = on ? '#ffd078' : '#38516a';
