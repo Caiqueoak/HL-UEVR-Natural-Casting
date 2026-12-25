@@ -98,19 +98,23 @@ function M:findStop()
         and distance(arrival, from) >= FLOW.cornerLeg*self.scale then return arrival end
 end
 
--- The wrist cocks one way and then snaps back while the hand stays in place.
+-- The wrist cocks or twists one way and then turns back while the hand stays in place.
 function M:findWristTurn()
     local samples, from = self.samples, self.starts[#self.starts]
     local live, tip = self:last(), V.forward(from.wand)
     local peak, reached = nil, FLOW.wristTurn
+    local twist, most = nil, catalog.shape.twistRoll
     for i = #samples-1, 1, -1 do
         local sample = samples[i]
         if sample.time <= from.time then break end
         if distance(sample, from) > FLOW.wristTravel*self.scale then return end
         local turned = V.angle(tip, V.forward(sample.wand))
         if turned > reached then peak, reached = sample, turned end
+        local twisted = V.angle(V.palm(from.wand), V.palm(sample.wand))
+        if twisted > most and turned < catalog.spells.wristTwist.maxAim then twist, most = sample, twisted end
     end
     if peak and V.angle(V.forward(peak.wand), V.forward(live.wand)) >= FLOW.wristTurn then return peak end
+    if twist and V.angle(V.palm(twist.wand), V.palm(live.wand)) >= FLOW.wristTurn then return twist end
 end
 
 -- Where the hand leaves its place after `start`, if the wrist turned there first.

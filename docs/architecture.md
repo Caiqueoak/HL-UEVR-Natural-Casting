@@ -80,6 +80,8 @@ RT with a face button always casts the game's own slot. `natural_casting.lua` re
 - a closed, round loop;
 - the hand stops while the wrist keeps turning, or the wrist cocks and snaps back.
 
+**Likeness.** `gesture_classifier.lua` gives each spell the player may mean a likeness from 0 to 1, and the closest wins; there are no exact shapes to draw. `spells.lua` reads the four sets from the game's `QuickActionManager` once a second. Spells outside the sets are not considered, and the selected set gets a small advantage. When the answer looks incomplete, every spell stays possible.
+
 The longest movement that forms a gesture wins. Next to other motion, a straight gesture needs at least 12 cm and a fairly straight path. An isolated stroke keeps the classifier's own limits.
 
 **Prefixes.** Some gestures begin with another complete gesture. The shorter one waits only while the hand still moves toward the longer one:
@@ -87,11 +89,18 @@ The longest movement that forms a gesture wins. Next to other motion, a straight
 | Finished movement | Waits for | While |
 | --- | --- | --- |
 | Down | Flipendo | the hand turns up |
-| Sideways, palm up | Wingardium Leviosa | the hand turns up |
+| Sideways | Wingardium Leviosa | the hand turns up |
+| Lift | Bombarda | the hand turns forward and down |
+| Hand drawn back, tip raised | Confringo | the hand turns forward |
+| Lift that ends with the tip up | Arresto Momentum | the hand rests |
 | Lift, palm up (room) | Conjuration | the hand turns forward |
 | Sideways, palm forward (room) | Evanesco | the hand turns down |
 | Push that started to twist | Transformation | the wrist still turns |
 | Any corner | A circle | corners keep turning the same way |
+
+Only equipped spells are waited for.
+
+**Curses.** `natural_motion.lua` compares where each gripped hand was during the last second. Distance and direction decide, not speed or synchrony. Imperio waits until the wand hand stops, because drawing back may be the start of a thrust.
 
 **Duplicates.** Each part of the path belongs to at most one cast. There is no general cooldown between named spells. Moving straight back over the last gesture within 0.5 s is its return, not a new spell. To cast Accio after Depulso, wait half a second or pull past the starting point.
 

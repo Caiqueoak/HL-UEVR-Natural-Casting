@@ -45,9 +45,9 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(events[-1]["stage"], "published")
 
     def test_gestures_chain_with_rt_held(self):
-        """Every ordered pair, the second starting where the first ended, 0.35 s apart."""
+        """Every ordered pair, the second starting where the first ended, 0.35 s apart. Gestures at the head cannot be moved."""
         chained = [g for g in self.gestures if g.mode == "natural" and not g.context
-                   and g.group in ("Directional", "Shaped") and g.id != "natural/lumos"]
+                   and g.group in ("Directional", "Shaped") and g.id not in ("natural/lumos", "natural/Spell_Disillusionment")]
         failed = [f"{a.title} > {b.title}: {outputs}" for a in chained for b in chained
                   if (outputs := self.chain(a, b, 0.35)) != [a.expected, b.expected]]
         # The rest are deliberate: moving straight back is a return, and down then up is Flipendo.

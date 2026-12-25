@@ -11,19 +11,19 @@ local GESTURES = {
     Spell_Levioso = {steps={{0,0,25}}},
     Spell_Descendo = {steps={{0,0,-25}}},
     Spell_Diffindo = {steps={{0,25,0}}},
-    Spell_TransformationOverland = {steps={{25,0,0,0,65}}},
+    Spell_TransformationOverland = {steps={{0,0,0,0,65}}},
     Spell_Expelliarmus = {steps={{0,18,16}}},
-    Spell_Expulso = {steps={{0,18,-16}}},
-    Spell_Incendio = {steps={{18,0,15}}, roll=90},
-    Spell_Glacius = {steps={{18,0,-15}}, roll=-90},
-    Spell_Wingardium = {steps={{0,18,0},{0,0,18}}, roll=75, slow=0.8},
+    Spell_Expulso = {steps={{-2,0,20,30},{16,0,-20,-30}}, slow=0.8},
+    Spell_Incendio = {steps={{6,24,0}}, roll=80},
+    Spell_Glacius = {steps={{24,0,0}}, pitch=65},
+    Spell_Wingardium = {steps={{0,18,0},{0,0,18}}, slow=0.8},
     Spell_Flipendo = {steps={{5,0,-13},{6,0,28}}, slow=0.8},
-    Spell_Disillusionment = {steps={{0,-25,0}}, inward=true},
+    Spell_Disillusionment = {steps={{-18,-9,23,130}}, fixed=true},
     Spell_Reparo = {ring="vertical"},
     revelio = {ring="horizontal", pitch=80},
     compass = {ring="horizontal", pitch=-80},
-    Spell_ArrestoMomentum = {steps={{0,0,0,75}}},
-    Spell_Confringo = {steps={{0,0,0,-60}}, pitch=65},
+    Spell_ArrestoMomentum = {steps={{2,0,6,75}}},
+    Spell_Confringo = {steps={{-10,0,8,85},{24,0,-6,-85}}, slow=0.8},
     Spell_Alohomora = {steps={{0,0,0,0,70}}, context={lock=true}},
     Spell_Petrificus = {steps={{0,0,0,0,70}}, context={stealth=true}},
     Spell_Transformation = {steps={{0,0,0,0,70}}, context={room=true}},
@@ -47,7 +47,6 @@ local function controller(s, gesture, side)
     local p, r = math.rad(s.pitch), math.rad(s.roll)
     local fx, fy, fz = math.cos(p), 0, math.sin(p)
     local px, py, pz = -math.sin(p)*math.sin(r), -math.cos(r), math.cos(p)*math.sin(r)
-    if gesture.inward then fx, fy, px, py = -0.6, -0.8, 0.8, -0.6 end
     if gesture.palmForward then fx, fy, px, py = 0, 1, 1, 0 end
     return {x=s.x, y=s.y*side, z=s.z, fx=fx, fy=fy*side, fz=fz, px=px, py=py*side, pz=pz, visible=true}
 end
@@ -96,7 +95,7 @@ local function perform(name, gesture, case, mode)
     if mode == "embedded" then
         for _ = 1, 3 do move(wand, {rnd(-3.5,3.5), rnd(-3.5,3.5), rnd(-3.5,3.5)}, rnd(0.1,0.2)) end
     end
-    local size = rnd(0.95,1.25)*scale
+    local size = gesture.fixed and 1 or rnd(0.95,1.25)*scale
     local seconds = mode == "slow" and rnd(1,2.5) or rnd(0.2,0.7)
     if gesture.ring then ring(gesture.ring, 11*size, seconds*1.6)
     else

@@ -80,12 +80,11 @@ def references(catalog):
     c, s = catalog["individual"], catalog["shared"]
     shape, spell = c["shape"], c["spells"]
     # Comfortable sizes stay well inside the smallest accepted movement.
-    reach = 2.75 * shape["straight"]["distance"]
-    diagonal = 2.1 * shape["straight"]["distance"]
+    reach = 3.2 * shape["stroke"]["distance"]
+    diagonal = 2.5 * shape["stroke"]["distance"]
     radius = 1.9 * shape["circle"]["span"]
     twist = math.degrees(shape["twistRoll"]) * 1.5
     palm = math.degrees(math.asin(shape["palmVertical"])) * 4
-    wrist = math.degrees(shape["wristAim"]) * 2.4
     rest = WAND_REST
     level = shifted(rest, pitch=0)
     result = []
@@ -105,42 +104,44 @@ def references(catalog):
             stroke(shifted(rest, z=-44), shifted(rest, z=-44 + reach, pitch=14), 0.42, dict(x=2)), 0.42)
     natural("Spell_Descendo", "Descendo", basic, "Lower the forearm.", "Any direction except toward yourself.",
             stroke(shifted(rest, z=-22, pitch=12), shifted(rest, z=-22 - reach, pitch=0), 0.40, dict(x=2)), 0.40)
-    natural("Spell_Diffindo", "Diffindo", basic, "Slash sideways, in either direction.", "Tip roughly level.",
-            stroke(shifted(level, y=8), shifted(level, y=8 + reach, yaw=12), 0.38, dict(x=3)), 0.38)
-    natural("Spell_Expelliarmus", "Expelliarmus", basic, "Slash sideways and up on a diagonal.", "Any direction except toward yourself.",
-            stroke(shifted(rest, y=10, z=-42), shifted(rest, y=10 + diagonal, z=-42 + diagonal * 0.88, pitch=16, yaw=8), 0.42, dict(x=3)), 0.42)
-    natural("Spell_Expulso", "Bombarda", basic, "Strike sideways and down on a diagonal.", "Any direction except toward yourself.",
-            stroke(shifted(rest, y=10, z=-26, pitch=14), shifted(rest, y=10 + diagonal, z=-26 - diagonal * 0.88, pitch=0, yaw=8), 0.40, dict(x=3)), 0.40)
-    natural("Spell_Incendio", "Incendio", basic, "Move forward and up on a diagonal.", "Palm up.",
-            stroke(shifted(rest, x=28, z=-42, roll=palm), shifted(rest, x=28 + diagonal, z=-42 + diagonal * 0.82, roll=palm, pitch=14), 0.45), 0.45)
-    natural("Spell_Glacius", "Glacius", basic, "Move forward and down on a diagonal.", "Palm down.",
-            stroke(shifted(rest, x=28, z=-26, roll=-palm), shifted(rest, x=28 + diagonal, z=-26 - diagonal * 0.82, roll=-palm, pitch=2), 0.45), 0.45)
+    natural("Spell_Diffindo", "Diffindo", basic, "Cut across, sideways or on a downward diagonal.", "Any direction, to either side.",
+            stroke(shifted(level, y=6, z=-22, pitch=14), shifted(level, y=6 + reach, z=-34, yaw=12, pitch=-8), 0.38, dict(x=3)), 0.38)
+    natural("Spell_Expelliarmus", "Expelliarmus", basic, "Slap outward and up, as if knocking something out of a hand.", "Any direction.",
+            stroke(shifted(rest, y=8, z=-42), shifted(rest, y=8 + diagonal, z=-42 + diagonal * 0.95, pitch=16, yaw=8), 0.42, dict(x=3)), 0.42)
+    natural("Spell_Incendio", "Incendio", basic, "Sweep a fan of fire in front of you.", "Palm up.",
+            stroke(shifted(rest, y=4, roll=palm, yaw=-18), shifted(rest, x=38, y=4 + reach, roll=palm, yaw=24), 0.48, dict(x=5)), 0.48)
+    natural("Spell_Glacius", "Glacius", basic, "Push forward, as if raising a wall of ice.", "Wand upright, tip up.",
+            stroke(shifted(rest, x=26, z=-28, pitch=72), shifted(rest, x=26 + reach, z=-27, pitch=74), 0.48), 0.48)
 
     shaped = "Shaped"
-    natural("Spell_TransformationOverland", "Transformation", shaped, "Push forward while twisting the wrist.", "Twist about the wand during the push.",
-            stroke(shifted(rest, x=26), shifted(rest, x=26 + reach, roll=twist), 0.50, dict(z=1)), 0.50)
+    natural("Spell_TransformationOverland", "Transformation", shaped, "Turn the wrist over, as if turning the target into something else.", "Tip forward; the hand may stay in place.",
+            [Key(0, rest), Key(0.36, shifted(rest, roll=twist))], 0.36)
     dip = 2.4 * shape["scoop"]["dip"]
     lift = 3.0 * shape["scoop"]["rise"]
-    natural("Spell_Flipendo", "Flipendo", shaped, "Scoop down, then up.", "Any direction.",
+    natural("Spell_Flipendo", "Flipendo", shaped, "Hook from below: drop the hand, then swing it up.", "Any direction.",
             [Key(0, shifted(rest, z=-30)), Key(0.24, shifted(rest, x=38, z=-30 - dip, pitch=2), stop=False),
              Key(0.60, shifted(rest, x=44, z=-30 - dip + lift, pitch=24))], 0.60)
-    natural("Spell_Wingardium", "Wingardium Leviosa", shaped, "Move sideways, then lift.", "Palm up.",
-            [Key(0, shifted(rest, y=8, z=-42, roll=palm)), Key(0.30, shifted(rest, y=8 + diagonal, z=-41, roll=palm), stop=False),
-             Key(0.66, shifted(rest, y=11 + diagonal, z=-41 + diagonal, roll=palm, pitch=14))], 0.66)
+    natural("Spell_Wingardium", "Wingardium Leviosa", shaped, "Swish to the side, then lift.", "Any direction.",
+            [Key(0, shifted(rest, y=6, z=-42)), Key(0.30, shifted(rest, y=6 + diagonal, z=-41), stop=False),
+             Key(0.66, shifted(rest, y=9 + diagonal, z=-41 + diagonal, pitch=20))], 0.66)
+    natural("Spell_Expulso", "Bombarda", shaped, "Raise the wand high, then slam it forward.", "Any direction.",
+            [Key(0, shifted(rest, x=30, z=-34, pitch=12)), Key(0.34, shifted(rest, x=28, z=-8, pitch=58), stop=False),
+             Key(0.62, shifted(rest, x=46, z=-33, pitch=-4))], 0.62)
     natural("Spell_Reparo", "Reparo", shaped, "Draw a vertical circle in front of you.", "Tip forward.",
             circle(shifted(level, z=-22), radius, 0.95, "vertical"), 0.95)
     natural("revelio", "Revelio", shaped, "Draw a horizontal circle.", "Tip up.",
             circle(shifted(rest, pitch=72), radius, 0.95, "horizontal"), 0.95, expected="spell:Spell_Revelio")
     natural("compass", "Compass", shaped, "Draw a horizontal circle.", "Tip down.",
             circle(shifted(rest, pitch=-68, z=-28), radius, 0.95, "horizontal"), 0.95, expected="spell:Spell_Viaspecto")
-    natural("Spell_Disillusionment", "Disillusionment", shaped, "Draw the hand across your chest.", "Tip turned back toward your body.",
-            stroke(shifted(rest, y=16, yaw=-112), shifted(rest, x=30, y=16 - reach, yaw=-118), 0.45, dict(x=3)), 0.45)
-    natural("Spell_Confringo", "Confringo", shaped, "Snap the wrist forward from an upright wand.", "Tip ends pointing forward; keep the hand in place.",
-            stroke(shifted(rest, x=36, z=-30, pitch=wrist), shifted(rest, x=39, z=-32, pitch=0), 0.26), 0.26)
+    natural("Spell_Disillusionment", "Disillusionment", shaped, "Touch your own head with the wand.", "Tip ends on your head.",
+            stroke(shifted(rest, x=33, y=14, z=-32, pitch=20), shifted(rest, x=16, y=7, z=-12, pitch=130), 0.60), 0.60)
+    natural("Spell_Confringo", "Confringo", shaped, "Throw it over the shoulder.", "Tip goes back, then ends pointing forward.",
+            [Key(0, shifted(rest, x=40, z=-28, pitch=20)), Key(0.32, shifted(rest, x=22, y=22, z=-10, pitch=112), stop=False),
+             Key(0.62, shifted(rest, x=52, z=-22, pitch=0))], 0.62)
     hold = spell["Spell_ArrestoMomentum"]["hold"]
-    natural("Spell_ArrestoMomentum", "Arresto Momentum", shaped, "Tilt the wand upright and hold it briefly.", "Tip up.",
-            stroke(shifted(rest, x=36, pitch=0), shifted(rest, x=35, z=-32, pitch=70), 0.32) + [Key(0.32 + 1.5 * hold, shifted(rest, x=35, z=-32, pitch=70))],
-            0.32 + 1.5 * hold)
+    natural("Spell_ArrestoMomentum", "Arresto Momentum", shaped, "Raise the wand and stop: halt!", "Tip up.",
+            stroke(shifted(rest, x=36, pitch=0), shifted(rest, x=38, z=-28, pitch=72), 0.36) + [Key(0.36 + 1.6 * hold, shifted(rest, x=38, z=-28, pitch=72))],
+            0.36 + 1.6 * hold)
     above = s["overhead"]["enter"]
     natural("lumos", "Lumos", shaped, "Raise the wand above your head, then press RT.", "Any direction.",
             stroke(shifted(rest, z=-20, pitch=30), shifted(rest, x=22, y=22, z=above + 8, pitch=62), 0.55), 0.55,
@@ -196,22 +197,22 @@ def references(catalog):
             seconds=0.90, expected="spell:Spell_Tormentum", input_text="Grip the wand hand while smashing down", inputs=[(0.62, 99, dict(wandGrip=True))],
            wand=[Key(0, shifted(rest, z=-20, pitch=25)), Key(0.50, shifted(rest, x=28, z=above + 9, pitch=66)),
                  Key(0.68, shifted(rest, x=28, z=above + 9, pitch=66)), Key(0.90, shifted(rest, x=34, z=above + 9 - smash, pitch=4))])
-    curse = s["curse"]
+    span = 1.7 * s["curse"]["reach"]
     grips = [(0, 99, dict(wandGrip=True, offGrip=True))]
     shake = lambda base, up: [Key(i * 0.11, shifted(base, z=base["z"] + (up if i % 2 else 0)), stop=i in (0, 8)) for i in range(9)]
-    natural("crucio", "Crucio", "Curses", "Shake both hands up and down.", "Any direction; avoid pushing or pulling.",
+    natural("crucio", "Crucio", "Curses", "Shake both hands up and down.", "Any direction; the speed does not matter.",
             seconds=0.88, expected="spell:Spell_Crucio", input_text="Hold both grips", inputs=grips,
-           repeats=True, notes="Shaking for longer than the 0.5 s cooldown casts again.",
+           repeats=True, notes="Casts again while you keep shaking.",
            wand=shake(shifted(rest, z=-36), 13), off=shake(shifted(OFF_REST, z=-36), 13))
-    pull = lambda base, speed: stroke(shifted(base, x=62), shifted(base, x=62 - 0.125 * speed), 0.16)
-    natural("imperio", "Imperio", "Curses", "Pull both hands back quickly.", "Any direction.",
-            seconds=0.16, expected="spell:Spell_Imperius", input_text="Hold both grips", inputs=grips,
-           wand=pull(rest, curse["thrustSpeed"]), off=pull(shifted(OFF_REST, z=-36), curse["thrustSpeed"]))
-    thrust = 0.125 * curse["thrustSpeed"]
-    natural("avada", "Avada Kedavra", "Curses", "Pull the free hand back, then thrust the wand.", "Wand tip forward.",
-            seconds=0.56, expected="spell:Spell_Avadakedavra", input_text="Hold both grips", inputs=grips,
-           wand=[Key(0, shifted(rest, x=24)), Key(0.40, shifted(rest, x=24)), Key(0.56, shifted(rest, x=24 + thrust, pitch=0))],
-           off=pull(shifted(OFF_REST, z=-36), curse["thrustSpeed"]))
+    pull = lambda base, x: stroke(shifted(base, x=x), shifted(base, x=x - span), 0.30)
+    natural("imperio", "Imperio", "Curses", "Pull both hands back, as if drawing strings.", "Any direction; the speed does not matter.",
+            seconds=0.30, expected="spell:Spell_Imperius", input_text="Hold both grips", inputs=grips,
+           wand=pull(rest, 54), off=pull(shifted(OFF_REST, z=-36), 54))
+    natural("avada", "Avada Kedavra", "Curses", "Thrust the wand while the free hand draws back.", "Wand tip forward.",
+            seconds=0.36, expected="spell:Spell_Avadakedavra", input_text="Hold both grips", inputs=grips,
+            notes="The hands may move together or one after the other, at any speed.",
+           wand=[Key(0, shifted(rest, x=24)), Key(0.06, shifted(rest, x=24)), Key(0.36, shifted(rest, x=24 + span, pitch=0))],
+           off=pull(shifted(OFF_REST, z=-36), 46))
 
     result.extend(all_in_one(catalog["allInOne"]))
     return result

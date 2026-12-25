@@ -135,7 +135,7 @@ The simulator does not run the game, so availability, cooldown and holster rules
 
 Software tests use synthetic motion. They do not establish comfort, real tracking noise or in-game response. In a safe area with diagnostics enabled:
 
-1. **Axes.** Hold each controller level with the palm facing inward, then palm up. Cast Incendio (palm up) and Glacius (palm down) with each hand. A swap means the palm sign is wrong. The Studio simulator can check this first.
+1. **Axes.** Hold each controller level with the palm facing inward, then palm up. Sweep sideways with the palm up (Incendio) and with the palm inward (Diffindo) with each hand. A swap means the palm sign is wrong. The Studio simulator can check this first.
 2. **Chains.** With RT held, cast Diffindo then Depulso, Levioso then Depulso, and Revelio then Diffindo without pausing.
 3. **Returns.** Push and bring the hand back at once: only Depulso. Push, wait half a second and pull: Depulso, then Accio.
 4. **Tempo.** Cast Depulso, Flipendo and Reparo quickly, normally and very slowly.

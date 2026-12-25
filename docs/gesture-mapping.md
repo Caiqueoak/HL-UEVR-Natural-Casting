@@ -4,23 +4,30 @@ Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → 
 
 ## Natural Spellcasting
 
-The default individual mode restores the named-spell classifier from alpha.16. Hold RT at chest height and perform a gesture. Keep RT held to cast more: change direction, close the circle or stop the hand, then start the next gesture from where you are. Speed does not matter. Moving straight back within half a second counts as returning the hand, so pause before casting Accio after Depulso. See [the capture rules](architecture.md#continuous-natural-spellcasting). Individual spells are dispatched by name, independent of the equipped slots. Basic Cast uses a downward wrist flick without buttons while the wand is visible. Raise your wand above your head, then press RT for Lumos. Flick upwards near eye level with RT held to cancel a continuous spell. See F4 pages 13-21 for the complete illustrated guide.
+Hold RT at chest height and make a movement that resembles what the spell does. The movement does not need a precise path, size or speed: it is compared with the spells in your four sets, and the closest one is cast. Between two likely spells, the one in the selected set wins. If the game does not say which spells are equipped, every spell is considered.
 
-| Spell | Gesture |
+Keep RT held to cast more. Moving straight back within half a second counts as returning the hand, so pause before casting Accio after Depulso. See [the capture rules](architecture.md#continuous-natural-spellcasting). Basic Cast is a downward wrist flick without buttons while the wand is visible. Raise the wand above your head, then press RT for Lumos. Flick upwards near eye level with RT held to cancel a continuous spell. The game's spell menu plays the movement of each spell.
+
+| Spell | Movement |
 | --- | --- |
-| Accio / Depulso | Pull toward chest / push forward |
-| Descendo / Levioso | Lower / lift forearm |
-| Flipendo | Down then up in a scoop |
-| Diffindo | Horizontal slash |
-| Expelliarmus / Bombarda | Outward diagonal up / down |
-| Incendio / Glacius | Forward diagonal up, palm up / forward diagonal down, palm down |
-| Confringo | Forward wrist snap |
-| Arresto Momentum | Tip upright, briefly hold |
-| Transformation | Forward push with axial twist |
-| Wingardium Leviosa | Side then lift, palm up |
+| Accio / Depulso | Pull toward you / push away |
+| Levioso / Descendo | Lift / strike down |
+| Wingardium Leviosa | Swish to the side, then lift |
+| Flipendo | Hook from below: drop the hand, then swing it up |
+| Diffindo | Cut across, sideways or on a downward diagonal |
+| Expelliarmus | Slap outward and up |
+| Incendio | Sweep a fan in front of you, palm up |
+| Glacius | Push forward with the wand upright, like a wall of ice |
+| Confringo | Throw over the shoulder, or snap the wrist forward from an upright wand |
+| Bombarda | Raise the wand high, then slam it forward |
+| Arresto Momentum | Raise the wand and stop |
+| Transformation | Turn the wrist over |
 | Reparo | Vertical circle |
+| Disillusionment | Touch your own head with the wand |
 | Revelio / Compass | Horizontal circle, tip up / down |
-| Disillusionment | Across chest, tip inward |
+| Crucio | Both grips: shake both hands up and down |
+| Imperio | Both grips: pull both hands back |
+| Avada Kedavra | Both grips: draw the free hand back and thrust the wand, together or one after the other |
 
 ## All-in-One (Slots)
 

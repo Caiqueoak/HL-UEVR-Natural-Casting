@@ -10,8 +10,8 @@ local sub, dot, length, angle, forward, palm = V.sub, V.dot, V.length, V.angle, 
 local LOOPS = {revelio=true, compass=true, Spell_Reparo=true}
 -- Gestures drawn as one straight line. Next to other motion they need more evidence.
 local STRAIGHT = {Spell_Accio=true, Spell_Depulso=true, Spell_TransformationOverland=true, Spell_Levioso=true,
-    Spell_Descendo=true, Spell_Diffindo=true, Spell_Expelliarmus=true, Spell_Expulso=true, Spell_Incendio=true,
-    Spell_Glacius=true, Spell_Disillusionment=true}
+    Spell_Descendo=true, Spell_Diffindo=true, Spell_Expelliarmus=true, Spell_Incendio=true,
+    Spell_Glacius=true}
 local M = {}
 
 local function changed(a, b, scale)
@@ -132,6 +132,8 @@ function Capture:measureRest(dt, sample)
 end
 
 function Capture:startPathAtRest(sample)
+    -- The wrist may still be turning back from the last gesture.
+    sample.afterCast = self.path:last().afterCast and self.quiet < CAPTURE.endQuiet
     self.path = pathOf.new(sample, self.scale)
 end
 
@@ -143,6 +145,7 @@ function Capture:ignoring(sample)
     local stopped = self.handSpeed <= CAPTURE.settled.minSpeed*self.scale
     if stopped or self.quiet >= CAPTURE.endQuiet or self.path:last().travel >= limit then
         self.ignoreUntil = nil
+        sample.afterCast = true
         self:startPath(sample)
     end
     return true
@@ -193,6 +196,7 @@ end
 -- First try as soon as the hand settles; then allow a held pose to complete.
 function Capture:endOfMovement()
     if self.quiet >= math.max(CAPTURE.maxQuiet, self:turnPause()) then
+        if self.quiet < CAPTURE.halfPause and self:unfinished() then return end
         self:resolve("end")
         self:startPath(self.path:last())
     elseif self.quiet >= self.nextTry then
@@ -200,6 +204,15 @@ function Capture:endOfMovement()
         self:resolve("settling")
         if not self.path.starts[1] then self:startPath(self.path:last()) end
     end
+end
+
+-- Raising the wand for a slam or a throw is not a failed gesture yet.
+function Capture:unfinished()
+    local start = self.path.starts[1]
+    if not start then return false end
+    local stroke = self.path:between(start, self.path:last())
+    return not self.classify(stroke, self.context, self.scale, self:newAudit())
+        and prefix.unfinished(stroke, self.context, self.scale)
 end
 
 -- The hand slows down between the halves of a slowly drawn gesture.
@@ -254,7 +267,7 @@ function Capture:longestGesture(start, atRest)
         audit.reason = reason
         firstAudit = firstAudit or audit
         local isolated = #path.starts == 1 and atRest
-        if STRAIGHT[name] and start.afterCast then name, stroke, audit = self:withoutWristReset(start, ends[i], name, stroke, audit) end
+        if start.afterCast and (STRAIGHT[name] or name == "Spell_Confringo") then name, stroke, audit = self:withoutWristReset(start, ends[i], name, stroke, audit) end
         if name and (isolated or self:clearlyDrawn(name, audit)) then return name, stroke, ends[i], audit end
     end
     return nil, nil, nil, firstAudit
@@ -262,16 +275,23 @@ end
 
 -- Turning the wrist back after a cast is not part of the next stroke.
 function Capture:withoutWristReset(start, finish, name, stroke, audit)
+    -- Lowering a tip that the last gesture left upright is not a snap.
+    local function deliberate(named, part, measured)
+        if named == "Spell_Confringo" and measured.features.drawBack < catalog.spells.Spell_Confringo.back*self.scale
+            and part[1].wand.fz >= measured.features.raised-0.1 then return nil end
+        return named, part, measured
+    end
     local launch = self.path:launch(start)
-    if not launch then return name, stroke, audit end
+    if not launch then return deliberate(name, stroke, audit) end
     local trimmed, trimmedAudit = self.path:between(launch, finish), self:newAudit()
     local trimmedName = self.classify(trimmed, self.context, self.scale, trimmedAudit)
-    if not trimmedName then return name, stroke, audit end
-    return trimmedName, trimmed, trimmedAudit
+    if not trimmedName then return deliberate(name, stroke, audit) end
+    return deliberate(trimmedName, trimmed, trimmedAudit)
 end
 
 function Capture:clearlyDrawn(name, audit)
     local f = audit.features
+    if name == "Spell_TransformationOverland" and f.maxDistance < catalog.shape.compactDistance*self.scale then return true end
     return not STRAIGHT[name] or f.dist >= FLOW.minDistance*self.scale and f.efficiency >= FLOW.minEfficiency
 end
 
@@ -282,6 +302,11 @@ function Capture:mayGrow(name, stroke, moment)
     end
     if moment == "settling" and prefix.firstHalf(name, self.path:last(), self.context) and self.quiet < self:turnPause() then
         self.nextTry = self:turnPause()
+        return true
+    end
+    if not name and moment == "stop" and prefix.raising(stroke, self.path:last(), self.context) then return true end
+    if moment == "settling" and prefix.stopping(name, self.path:last(), self.context) then
+        self.nextTry = math.huge -- the hold decides at the end of the pause
         return true
     end
     return name ~= nil and prefix.twisting(name, self.path:between(self.path.starts[1], self.path:last()), self.scale)
@@ -332,9 +357,12 @@ end
 
 -- The wrist only undoes the turn of the previous gesture.
 function Capture:turnsBack(last, stroke)
-    local turned = angle(forward(last.from),forward(last.to))
-    return turned >= FLOW.wristTurn
-        and angle(forward(last.from),forward(stroke[#stroke].wand)) <= RETURN.slack*turned
+    local now = stroke[#stroke].wand
+    local function undone(axis)
+        local turned = angle(axis(last.from),axis(last.to))
+        return turned >= FLOW.wristTurn and angle(axis(last.from),axis(now)) <= RETURN.slack*turned
+    end
+    return undone(forward) or angle(forward(last.from),forward(last.to)) < FLOW.wristTurn and undone(palm)
 end
 
 -- One cast per tick, in the order the gestures were drawn.

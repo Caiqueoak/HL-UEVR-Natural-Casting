@@ -23,63 +23,79 @@ end
 function Detector:reset()
     self.priorWand,self.priorOff,self.heading = nil,nil,nil
     self.above,self.armedUntil,self.pending = nil,nil,nil
-    self.leftBack,self.rightBack,self.rightForward = nil,nil,nil
-    self.leftShake,self.rightShake,self.lastShake,self.lastAction = nil,nil,nil,nil
-    self.leftDepth,self.rightDepth,self.forehead = nil,nil,false
+    self.wandPath,self.offPath,self.lastAction,self.forehead = nil,nil,nil,false
     self.basicHistory,self.basicEvidence,self.basicBlockedUntil,self.basicLow = nil,nil,self.time+BASIC.rearmDelay,nil
 end
 
-local function recent(time, event)
-    return event ~= nil and time-event <= catalog.voteWindow
+local CURSE = catalog.curse
+
+-- The path of one hand while its grip is held, for the length of a curse.
+function Detector:follow(key, held, hand)
+    local path = self[key] or {}
+    self[key] = path
+    if held then path[#path+1] = {x=hand.x, y=hand.y, z=hand.z, time=self.time} end
+    while path[1] and self.time-path[1].time > CURSE.window do table.remove(path, 1) end
+    return path
 end
 
-function Detector:curse(inputs, right, left, wand, scale)
-    local time = self.time
-    local curse, shake = catalog.curse, catalog.crucio
-    if math.abs(right.x) >= curse.depthSpeed*scale then self.rightDepth = time end
-    if math.abs(left.x) >= curse.depthSpeed*scale then self.leftDepth = time end
-
-    -- Keep the last valid pull or thrust for one second, including after the
-    -- first grip is released. Either hand can finish the pair.
-    local function sample(key, active)
-        if active and not self[key] then self.pending[key] = time end
-        self[key] = active
+-- True when the hand has come straight forward (1) or back (-1) by an arm's reach, at any speed.
+local function reached(path, way, scale)
+    local now = path[#path]
+    for i = 1, #path-1 do
+        local x, y, z = (now.x-path[i].x)*way, now.y-path[i].y, now.z-path[i].z
+        if x >= CURSE.reach*scale and x >= CURSE.straight*math.sqrt(y*y+z*z) then return true end
     end
-    sample("leftBack", inputs.offGrip and left.x < 0 and left.speed >= curse.pullSpeed*scale
-        and dominant(left.x,left.y,left.z))
-    sample("rightBack", inputs.wandGrip and right.x < 0 and right.speed >= curse.thrustSpeed*scale
-        and dominant(right.x,right.y,right.z))
-    sample("rightForward", inputs.wandGrip and right.x > 0 and right.speed >= curse.thrustSpeed*scale
-        and wand.fz > curse.thrustMinTip and dominant(right.x,right.y,right.z))
-
-    local votes = self.pending
-    for _, key in ipairs({"leftBack","rightBack","rightForward"}) do
-        if not recent(time,votes[key]) then votes[key] = nil end
-    end
-    if votes.leftBack and (votes.rightBack or votes.rightForward) then
-        local retract = votes.rightBack and (not votes.rightForward or votes.rightBack > votes.rightForward)
-        self.pending = {}
-        return retract and "imperio" or "avada"
-    end
-
-    -- A fast motion in depth belongs to a pull/thrust. Its deceleration
-    -- should not start Crucio as the two controllers slow down.
-    local function shaking(move, lastDepth, previous)
-        return (lastDepth == nil or time-lastDepth > shake.afterDepth)
-            and math.abs(move.x) < shake.maxDepthSpeed*scale
-            and move.speed >= (previous and shake.keepSpeed or shake.startSpeed)*scale
-            and (previous or move.speed < shake.maxStartSpeed*scale)
-    end
-    self.leftShake = inputs.offGrip and shaking(left,self.leftDepth,self.leftShake)
-    self.rightShake = inputs.wandGrip and shaking(right,self.rightDepth,self.rightShake)
-    local together = self.leftShake and self.rightShake
-    local entered = together and not self.lastShake
-    self.lastShake = together
-    if entered then return "crucio" end
+    return false
 end
 
--- A basic attack is a deliberate downward rotation of the wand, not a
--- fast translation of the controller.
+-- How often the hand turned around while moving up and down.
+local function shakes(path, scale)
+    local turns, way, peak = 0, 0, nil
+    local low, high = math.huge, -math.huge
+    for _, p in ipairs(path) do
+        low, high, peak = math.min(low, p.x), math.max(high, p.x), peak or p.z
+        local moved = p.z-peak
+        if way == 0 and math.abs(moved) >= CURSE.shake*scale then way, peak = moved > 0 and 1 or -1, p.z
+        elseif way*moved > 0 then peak = p.z
+        elseif way ~= 0 and math.abs(moved) >= CURSE.shake*scale then turns, way, peak = turns+1, -way, p.z end
+    end
+    return high-low < CURSE.reach*scale and turns or 0
+end
+
+local function resting(path, scale)
+    local now = path[#path]
+    if not now or now.time-path[1].time < CURSE.pause then return false end
+    for i = #path, 1, -1 do
+        local dx, dy, dz = now.x-path[i].x, now.y-path[i].y, now.z-path[i].z
+        if dx*dx+dy*dy+dz*dz > (CURSE.still*scale)^2 then return false end
+        if now.time-path[i].time >= CURSE.pause then return true end
+    end
+    return false
+end
+
+-- Curses use both hands, in any order or together. Only the shape counts: the
+-- free hand draws back while the wand thrusts (Avada) or draws back too (Imperio).
+function Detector:curse(inputs, wand, off, scale)
+    local right, left = self:follow("wandPath", inputs.wandGrip, wand), self:follow("offPath", inputs.offGrip, off)
+    local pending = self.pending
+    if inputs.offGrip and reached(left, -1, scale) then pending.leftBack = self.time end
+    if inputs.wandGrip then
+        if wand.fz > CURSE.thrustMinTip and reached(right, 1, scale) and not reached(right, -1, scale) then
+            pending.right, pending.rightAt = "avada", self.time
+        elseif reached(right, -1, scale) and not reached(right, 1, scale) then
+            pending.right, pending.rightAt = "imperio", self.time
+        end
+    end
+    local result
+    if pending.leftBack and pending.right and math.abs(pending.leftBack-pending.rightAt) <= CURSE.window
+        and self.time-math.max(pending.leftBack, pending.rightAt) <= CURSE.window then
+        -- A hand drawn back may only be winding up for the thrust, so Imperio waits for it to stop.
+        if pending.right == "avada" and inputs.wandGrip or pending.right == "imperio" and resting(right, scale) then result = pending.right end
+    elseif shakes(right, scale) >= CURSE.turns and shakes(left, scale) >= CURSE.turns then result = "crucio" end
+    if result then self.wandPath, self.offPath, self.pending = nil, nil, {} end
+    return result
+end
+
 function Detector:recognizeBasic(inputs, wand, scale, block)
     if inputs.wandTrigger or inputs.basicInhibited or inputs.offTrigger or inputs.wandGrip
         or inputs.offGrip or block or wand.visible == false or wand.z >= 0 then
@@ -93,6 +109,8 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         if pitch-self.basicLow < BASIC.recovery then return end
         self.basicLow = nil
     end
+    -- A wand coming back from the head or shoulder is not a flick.
+    if wand.fx < 0 then self.basicBlockedUntil = math.max(self.basicBlockedUntil or 0, self.time+BASIC.afterBehind) end
     if self.time < (self.basicBlockedUntil or 0) then return end
     local history = self.basicHistory or {}
     self.basicHistory = history
@@ -146,7 +164,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
         and not inputs.wandTrigger and not inputs.offTrigger
     self.forehead = block
 
-    local action = self:curse(inputs,right,left,wand,scale)
+    local action = self:curse(inputs,wand,off,scale)
     local depth = dominant(right.x,right.y,right.z)
     local throw = catalog.throw
     local pull = wand.fz > throw.minTip and wand.px < throw.maxPalm and right.speed > throw.speed*scale

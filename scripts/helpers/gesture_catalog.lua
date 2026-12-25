@@ -15,55 +15,38 @@ M.individual = {
     -- Movement shapes shared by several spells.
     shape = {
         minSamples=3,
-        straight={efficiency=0.55, distance=8},
+        stroke={efficiency=0.45, distance=7},   -- a movement in one direction, however curved
         compactDistance=9,
         wristAim=0.47,
         twistRoll=0.75,
         palmVertical=0.32,
-        diagonal={distance=5, ratio=0.32},
+        diagonal={distance=5, ratio=0.32},      -- parts of the Room of Requirement gestures
         forward={distance=6, ratio=0.34},
         lateral={distance=7, ratio=0.32},
-        planeRatio=1.22,
         circle={travel=20, closeDistance=5, closeRatio=0.29, efficiency=0.32, span=6, flatness=0.8},
-        scoop={dip=5, rise=9, up=9},
-        selfAim=-0.28,
-        depthDominance=1.5,
-        verticalDominance=1.5,
-        sideDominance={forward=1.15, vertical=1.5},
+        scoop={dip=5, rise=9, up=9, lift=3, share=0.6},
     },
-    -- A candidate wins only when it beats the runner-up by this margin.
-    ambiguityMargin=0.08,
+    -- The closest spell wins. A movement with a second cue (palm, tip, turn)
+    -- outranks the plain direction it contains.
+    likeness = {minimum=0.5, plain=0.90, wrist=0.95, cued=1.05, shaped=1.12, activeSet=1.15},
     spells = {
-        cancel={score=1, eyeLevel=19, eyeStartLevel=25, tipRise=0.36, tipUp=0.15},
+        cancel={eyeLevel=19, eyeStartLevel=25, tipRise=0.36, tipUp=0.15},
         wristTwist={maxAim=0.65, minForward=0.25},
-        Spell_Alohomora={score=1},
-        Spell_Petrificus={score=1},
-        Spell_Transformation={score=1},
         roomDismiss={palmForward=0.35},
-        Spell_Conjuration={score=0.9},
-        Spell_Vanishment={score=0.9},
         offhand={distance=8, travelRatio=1.35},
-        Spell_Nutritio={score=0.9, palmUp=0.25, reach=6, efficiency=0.45},
-        Spell_Placato={score=0.9, lateral=16, reversal=5},
-        Spell_Sanctuarium={score=0.95, inward=5},
-        revelio={score=0.95, tipUp=0.6},
-        compass={score=0.95, tipDown=-0.6},
-        Spell_Reparo={score=0.95, tipForward=0.3},
-        Spell_Flipendo={score=0.9},
-        Spell_Disillusionment={score=0.95, inward=5, across=8},
-        Spell_Accio={score=0.8, dominanceWeight=0.2},
-        Spell_Depulso={score=0.8, dominanceWeight=0.2},
-        Spell_TransformationOverland={score=0.95},
-        Spell_Levioso={score=0.8, dominanceWeight=0.2},
-        Spell_Descendo={score=0.8, dominanceWeight=0.2},
-        Spell_Diffindo={score=0.8, dominanceWeight=0.2, maxTip=0.8},
-        Spell_Wingardium={score=0.95},
-        Spell_Expelliarmus={score=0.88},
-        Spell_Expulso={score=0.88},
-        Spell_Incendio={score=0.93},
-        Spell_Glacius={score=0.93},
-        Spell_ArrestoMomentum={score=0.9, tipUp=0.75, hold=0.22, tipRise=0.3},
-        Spell_Confringo={score=0.9, tipForward=0.6, forwardGain=0.24},
+        Spell_Nutritio={palmUp=0.25, reach=6, efficiency=0.45},
+        Spell_Placato={lateral=16, reversal=5},
+        Spell_Sanctuarium={inward=5},
+        revelio={tipUp=0.5},
+        compass={tipDown=-0.5},
+        Spell_Reparo={tipForward=0.1},
+        Spell_Disillusionment={tipToHead=18},   -- from the wand tip to the head
+        Spell_Expulso={climb=11, fall=9, reach=6, direction={0.6,0,-0.8}},
+        Spell_Wingardium={side=7, lift=7, riseBySide=0.42},  -- share of the lift done while still going sideways
+        Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0},
+        Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
+        Spell_ArrestoMomentum={distance=26, tipUp=0.70, hold=0.22, tipRise=0.3, back=5},
+        Spell_Glacius={tipUp=0.55},
     },
     -- How a stroke is followed while the trigger is held.
     capture = {
@@ -79,6 +62,7 @@ M.individual = {
         endQuiet=0.10,
         quietDecay=4,         -- how fast renewed motion cancels accumulated rest
         maxQuiet=0.24,        -- keep waiting this long for a longer gesture
+        halfPause=0.70,       -- and this long after a first half that is no gesture by itself
         turnPause={share=0.25, max=0.45}, -- a slow two-part gesture also turns slowly
         sampleDistance=1.2,   -- closer samples replace each other
         sampleAngle=0.05,
@@ -98,7 +82,7 @@ M.individual = {
     -- Movements that start another gesture. The shorter one waits only while
     -- the hand is still moving toward the longer one.
     prefix = {
-        rise=0.30, sideRise=0.50, extend=0.30, fall=0.30, twist=0.30,
+        rise=0.30, sideRise=0.50, extend=0.30, fall=0.30, twist=0.30, strike=0.25,
         loop={axis=0.80, steepTip=0.60, levelTip=0.30, maxCorners=8, reversal=-0.85},
     },
     -- Moving back to where the last gesture began is not a new gesture.
@@ -115,16 +99,15 @@ M.shared = {
     -- Squared distance from the free hand to a point in front of the forehead.
     protego={x=15, z=5, enterSquared=200, staySquared=400},
     dominance=1.5,            -- one axis against the sum of the other two
-    voteWindow=1,             -- both halves of a curse must land within this
-    curse={depthSpeed=100, pullSpeed=283, thrustSpeed=316, thrustMinTip=-0.30},
-    crucio={afterDepth=0.5, maxDepthSpeed=100, startSpeed=100, keepSpeed=80, maxStartSpeed=300},
+    -- Curses go by distance, never by speed: both hands act within `window` seconds.
+    curse={window=1, reach=15, straight=1.2, thrustMinTip=-0.30, pause=0.10, still=2, shake=4, turns=2},
     ancient={armed=2, speed=math.sqrt(15)*100},
     throw={minTip=0.50, maxPalm=-0.50, speed=math.sqrt(3)*100, thrustSpeed=316},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
         minDrop=math.rad(18), minRate=math.rad(110), maxPitch=math.rad(30),
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
-        recovery=math.rad(12), repeatDelay=0.20,
+        recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.5,
     },
 }
 

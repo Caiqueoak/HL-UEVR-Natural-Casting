@@ -2,6 +2,7 @@
 -- These checks say whether the hand is still on the way to the longer gesture.
 local catalog = require("helpers/gesture_catalog").individual
 local features = require("helpers/gesture_features")
+local allowed = require("helpers/gesture_classifier").allowed
 local V = require("helpers/gesture_vector")
 local PREFIX, SHAPE, SPELL = catalog.prefix, catalog.shape, catalog.spells
 local M = {}
@@ -34,8 +35,12 @@ function M.mayContinue(stroke, starts, live, context, scale)
     local corner, d, palmUp = starts[#starts], f.delta, live.wand.pz > SHAPE.palmVertical
     local next = direction(corner, live)
     local side, reach = math.abs(d.y), math.max(math.abs(d.x), math.abs(d.z))
-    if f.dip >= SHAPE.scoop.dip*scale and next.z > PREFIX.rise then return true end
-    if side > reach and palmUp and next.z > PREFIX.sideRise then return true end
+    if (context.beast or allowed(context, "Spell_Flipendo")) and f.dip >= SHAPE.scoop.dip*scale and next.z > PREFIX.rise then return true end
+    if allowed(context, "Spell_Wingardium") and side > reach and next.z > PREFIX.sideRise then return true end
+    if allowed(context, "Spell_Expulso") and f.climb >= SPELL.Spell_Expulso.climb*scale and next.x > PREFIX.strike and next.z < 0 then return true end
+    if allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop and next.x > PREFIX.strike then return true end
+    if allowed(context, "Spell_Confringo") and -d.x >= SPELL.Spell_Confringo.back*scale and next.x > PREFIX.strike
+        and V.angle(V.forward(f.last), V.forward(live.wand)) >= SPELL.Spell_Confringo.swing/2 then return true end
     if context.room and palmUp and d.z > SHAPE.diagonal.distance*scale and next.x > PREFIX.extend then return true end
     if context.room and side > reach and live.wand.px > SPELL.roomDismiss.palmForward and next.z < -PREFIX.fall then return true end
     return false
@@ -44,9 +49,36 @@ end
 -- A finished movement that is also the first half of a two-part gesture.
 function M.firstHalf(name, last, context)
     local palmUp = last.wand.pz > SHAPE.palmVertical
-    return name == "Spell_Descendo" or name == "Spell_Diffindo" and palmUp
+    return name == "Spell_Descendo" and (context.beast or allowed(context, "Spell_Flipendo"))
+        or (name == "Spell_Diffindo" or name == "Spell_Incendio") and allowed(context, "Spell_Wingardium")
+        or name == "Spell_Levioso" and allowed(context, "Spell_Expulso")
+        or name == "Spell_Accio" and last.wand.fz > SPELL.Spell_ArrestoMomentum.tipUp and allowed(context, "Spell_Confringo")
         or context.room and (name == "Spell_Levioso" and palmUp
-            or name == "Spell_Diffindo" and last.wand.px > SPELL.roomDismiss.palmForward)
+            or (name == "Spell_Diffindo" or name == "Spell_Incendio") and last.wand.px > SPELL.roomDismiss.palmForward)
+        or false
+end
+
+-- The hand rests after a movement that is only the start of an equipped spell.
+function M.unfinished(stroke, context, scale)
+    if #stroke < 2 then return false end
+    local f = features.measure(stroke, "wand", scale)
+    local d = f.delta
+    return allowed(context, "Spell_Expulso") and d.z >= SPELL.Spell_Expulso.climb*scale
+        or allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop
+        or allowed(context, "Spell_Wingardium") and math.abs(d.y) >= SPELL.Spell_Wingardium.side*scale and math.abs(d.y) > math.abs(d.z)
+        or allowed(context, "Spell_Flipendo") and d.z <= -SHAPE.scoop.dip*scale
+end
+
+-- The hand arrived first and the tip is still going up.
+function M.raising(stroke, last, context)
+    return allowed(context, "Spell_ArrestoMomentum") and last.wand.fz > stroke[#stroke].wand.fz
+        and last.wand.fz-stroke[1].wand.fz > SPELL.Spell_ArrestoMomentum.tipRise
+end
+
+-- A wand raised upright may be about to stop there.
+function M.stopping(name, last, context)
+    return (name == "Spell_Levioso" or name == "Spell_Expelliarmus") and allowed(context, "Spell_ArrestoMomentum")
+        and last.wand.fz > SPELL.Spell_ArrestoMomentum.tipUp
 end
 
 -- A push that already started to roll may become a twisting push.

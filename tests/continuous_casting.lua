@@ -76,7 +76,7 @@ for _, seconds in ipairs({0.12, 0.25, 0.6, 1.25, 2.5}) do
     local label = (" in %.2fs"):format(seconds)
     expect("push"..label, {{seconds,25,0,0}}, "Depulso")
     expect("eased pull"..label, {eased({seconds,-25,0,0})}, "Accio")
-    expect("twisting push"..label, {{seconds,25,0,0,0,60}}, "TransformationOverland")
+    expect("twisting push"..label, {{seconds,25,0,0,0,90}}, "TransformationOverland")
     expect("slash"..label, {{seconds,0,25,0}}, "Diffindo")
     expect("scoop"..label, {{seconds/2,6,0,-12}, {seconds/2,6,0,24}}, "Flipendo")
 end
@@ -85,8 +85,8 @@ end
 expect("down alone", {{0.25,0,0,-25}}, "Descendo")
 expect("down then up", {{0.25,0,0,-16}, {0.25,6,0,32}}, "Flipendo")
 expect("down and immediate return", {{0.25,0,0,-16}, {0.25,0,0,16}}, "Descendo")
-expect("side then lift, palm up", {{0.25,0,18,0}, {0.25,0,0,18}}, "Wingardium", {roll=60})
-expect("push, then twist in place", {{0.25,25,0,0}, {0.3,0,0,0,0,60}}, "TransformationOverland")
+expect("swish then lift", {{0.25,0,18,0}, {0.25,0,0,18}}, "Wingardium")
+expect("push, then twist in place", {{0.25,25,0,0}, {0.3,0,0,0,0,90}}, "TransformationOverland")
 expect("squared vertical circle", {{0.2,0,20,0}, {0.2,0,0,-20}, {0.2,0,-20,0}, {0.2,0,0,20}}, "Reparo")
 
 -- Gestures inside unrelated motion.
@@ -117,9 +117,15 @@ end
 expect("cock the wrist, then snap", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo")
 expect("tip-up circle, level the tip, push", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,-80}, {0.3,25,0,0}), "revelio,Depulso", {pitch=80})
 expect("tip-down circle, level the tip, slash", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,80}, {0.3,0,25,0}), "compass,Diffindo", {pitch=-80})
-expect("palm-up diagonal, turn the palm back, push", {{0.3,18,0,15}, {0.3,0,0,0,0,-80}, {0.3,25,0,0}}, "Incendio,Depulso", {roll=80})
+expect("palm-up fan, turn the palm back, push", {{0.3,6,20,0}, {0.3,0,0,0,0,-80}, {0.3,25,0,0}}, "Incendio,Depulso", {roll=80})
 expect("strike down, then circle", after({{0.25,0,0,-25}, {0.3,0,0,0,80}}, table.unpack(ring(12, 0.9, "horizontal", 1))), "Descendo,revelio")
 expect("raise the tip, hold, lower it", {{0.25,0,0,0,75}, rest(0.4), {0.25,0,0,0,-75}}, "ArrestoMomentum")
+
+expect("twist and turn back", {{0.3,0,0,0,0,70}, {0.3,0,0,0,0,-70}}, "TransformationOverland")
+expect("draw back over the shoulder, then throw", {{0.3,-18,3,14,95}, {0.25,34,0,-14,-90}}, "Confringo")
+expect("raise high, then slam", {{0.35,-2,0,22,40}, {0.3,18,0,-24,-50}}, "Expulso")
+expect("push with an upright wand", {{0.4,24,0,1}}, "Glacius", {pitch=70})
+expect("raise and stop", {{0.3,3,0,8,75}, rest(0.4)}, "ArrestoMomentum")
 
 -- Things that must not cast.
 expect("rest with jitter", {rest(2)}, "", {jitter=0.25})

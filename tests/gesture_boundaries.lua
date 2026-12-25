@@ -20,7 +20,8 @@ local IDLE_OFFHAND = pose(35, -25, -30)
 local function classify(wand, context, off, times)
     local samples = {}
     for i = 1, math.max(#wand, off and #off or 0) do
-        samples[i] = {wand=wand[math.min(i,#wand)], off=off and off[math.min(i,#off)] or IDLE_OFFHAND,
+        local p = wand[math.min(i,#wand)]
+        samples[i] = {wand=setmetatable({x=p.x+30}, {__index=p}), off=off and off[math.min(i,#off)] or IDLE_OFFHAND,
             time=times and times[i] or (i-1)*0.1}
     end
     local audit = {}
@@ -47,7 +48,7 @@ check("circle.travel", (classify({pose(0,0,0,{0.6,0,0.8}), pose(6.6,0,0,{0.6,0,0
 local function flick(fromZ, toZ, from, to)
     return classify({pose(0,0,fromZ,from), pose(0,0,(fromZ+toZ)/2,to), pose(0,0,toZ,to)}, {cancel=true})
 end
-check("cancel.eyeStartLevel", (flick(25.5, 18.5, {1,0,0}, {0.8,0,0.6})), nil)
+check("cancel.eyeStartLevel", (flick(25.5, 18.7, {1,0,0}, {0.8,0,0.6})), nil)
 check("cancel.tipRise", (flick(0, 0, {1,0,0}, {0.83,0.4,0.39})), "cancel")
 check("cancel.tipUp", (flick(0, 0, {0.97,0,-0.25}, {0.92,0.35,0.16})), "cancel")
 
@@ -69,8 +70,8 @@ check("Nutritio.efficiency", (classify({pose(0,0,0)}, {beast=true},
 check("Sanctuarium.inward", (classify({pose(0,0,0), pose(-2,0,-10), pose(-5.4,0,6)}, {beast=true})),
     "Spell_Sanctuarium")
 
-check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0.65,0,0.76}),
-    pose(0,0,0,{0.65,0,0.76})})), "Spell_Confringo")
+check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0.86,0,0.5}),
+    pose(0,0,0,{0.86,0,0.5})})), "Spell_Confringo")
 
 -- Individual capture --------------------------------------------------------
 

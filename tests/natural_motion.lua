@@ -65,9 +65,28 @@ for _, hz in ipairs({30,72,120}) do
             {0.17,WAND_GRIP,rest},
         },spell)
     end
-    gesture(rest,BOTH_GRIPS,function(t,w,o)
-        return hand(w.x,w.y,w.z+25*t),hand(o.x,o.y,o.z+25*t)
-    end,"crucio",hz)
+    local function shake(way) return {0.14,BOTH_GRIPS,function(t,w,o)
+        return hand(w.x,w.y,w.z+way*12*t),hand(o.x,o.y,o.z+way*12*t)
+    end} end
+    exercise(hz,{{0.12,{},rest},shake(1),{0.1,BOTH_GRIPS,rest}},"")
+    exercise(hz,{{0.12,{},rest},shake(1),shake(-1),shake(1),{0.1,BOTH_GRIPS,rest}},"crucio")
+
+    -- The hands may move together, one after the other or in between, fast or slowly.
+    for _, seconds in ipairs({0.12,0.3,0.7}) do
+        for _, lag in ipairs({-0.3,-0.1,0,0.1,0.3}) do
+            for _, way in ipairs({1,-1}) do
+                local total = seconds+math.abs(lag)
+                local function part(t,from) return math.max(0,math.min(1,(t*total-from)/seconds)) end
+                exercise(hz,{{0.12,{},rest},{total,BOTH_GRIPS,function(t,w,o)
+                    local a,b = part(t,math.max(0,lag)),part(t,math.max(0,-lag))
+                    return hand(40+way*28*a,w.y,-27+4*a),hand(37-25*b,o.y,-27-3*b)
+                end},{0.3,BOTH_GRIPS,function() return hand(40+way*28,22,-23),hand(12,-22,-30) end}},
+                    way == 1 and "avada" or "imperio")
+            end
+        end
+    end
+    exercise(hz,{{0.12,{},rest},{0.2,BOTH_GRIPS,function(t,w,o) return hand(w.x-18*t,w.y,w.z),hand(o.x-24*t,o.y,o.z) end},
+        {0.2,BOTH_GRIPS,function(t,w,o) return hand(w.x+36*t,w.y,w.z),o end},{0.2,BOTH_GRIPS,rest}},"avada")
 end
 
 exercise(72,{
