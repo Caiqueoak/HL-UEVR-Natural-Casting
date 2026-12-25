@@ -1,6 +1,6 @@
 // Reads the real Quest controllers through WebXR. The headset is worn, or stands
 // awake where it sees the controllers and the head is a fixed point.
-import { controllerFromXR, headAtBrow, headFromXR } from './poses.js';
+import { controllerFromXR, headAtBrow, headFacing, headFacingAtBrow, headFromXR } from './poses.js';
 
 const PRESSED = 0.6, STICK_BACK = 0.3;
 const LEAVE_SECONDS = 1;
@@ -8,7 +8,7 @@ const LEAVE_SECONDS = 1;
 export class QuestInput {
   // `onStick` gets 'left', 'right', 'up' or 'down' once per push.
   constructor(view, { onFrame, onChange, onStick }) {
-    Object.assign(this, { view, onFrame, onChange, onStick, worn: true });
+    Object.assign(this, { view, onFrame, onChange, onStick, worn: true, facing: true });
   }
 
   get running() { return Boolean(this.session); }
@@ -21,7 +21,7 @@ export class QuestInput {
     const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'layers'] });
     Object.assign(this, {
       session, rightHanded, origin, head: undefined, anchor: undefined, last: undefined, previous: undefined, tracked: undefined,
-      facePressed: true, stickPushed: true, leaving: 0,
+      held: { lower: true, upper: true }, stickPushed: true, leaving: 0,
     });
     session.addEventListener('end', () => { this.session = undefined; this.onChange(); });
     try {
@@ -43,8 +43,10 @@ export class QuestInput {
     const hands = this.readHands(xrFrame);
     const wand = hands[this.rightHanded ? 'right' : 'left'], off = hands[this.rightHanded ? 'left' : 'right'];
     this.reportTracking(Boolean(wand?.pose && off?.pose));
-    const viewer = this.worn ? this.wornHead(xrFrame) : undefined;
-    this.useButtons(wand, off, viewer, dt);
+    const viewer = this.headsetPose(xrFrame);
+    if (this.worn) this.useWorn(wand, off, viewer, dt); else this.placeHead(wand, off, viewer);
+    if (!this.session) return;
+    this.useStick([wand, off].map(hand => hand?.stick ?? [0, 0]));
     const head = this.worn ? viewer : this.head;
     if (!head || dt <= 0) return;
     // Without a pose the last one is repeated and marked as not tracked, as in the game.
@@ -83,22 +85,32 @@ export class QuestInput {
   }
 
   // The recognizer uses neither the face buttons nor the sticks.
-  useButtons(wand, off, viewer, dt) {
-    const lower = Boolean(wand?.lower || off?.lower), upper = Boolean(wand?.upper || off?.upper);
-    const pressed = lower || (upper && !this.worn), fresh = pressed && !this.facePressed;
-    this.facePressed = pressed;
-    if (!this.worn) {
-      if (fresh && wand?.pose) { this.head = headAtBrow(wand.pose) ?? this.head; this.onChange(); }
-      return;
-    }
-    if (viewer && (fresh || !this.anchor)) {
+  pressed(name, ...hands) {
+    const now = hands.some(hand => hand?.[name]), fresh = now && !this.held[name];
+    this.held[name] = now;
+    return fresh;
+  }
+
+  useWorn(wand, off, viewer, dt) {
+    const centre = this.pressed('lower', wand, off);
+    if (viewer && (centre || !this.anchor)) {
       this.anchor = viewer;
       this.view.place(viewer, this.origin);
       this.onChange();
     }
-    this.leaving = upper ? this.leaving + dt : 0;
-    if (this.leaving > LEAVE_SECONDS) { this.stop(); return; }
-    this.useStick([wand, off].map(hand => hand?.stick ?? [0, 0]));
+    this.leaving = wand?.upper || off?.upper ? this.leaving + dt : 0;
+    if (this.leaving > LEAVE_SECONDS) this.stop();
+  }
+
+  // A headset nobody wears does not say where the player's head is.
+  placeHead(wand, off, headset) {
+    const lower = this.pressed('lower', wand, off), upper = this.pressed('upper', wand, off);
+    let head;
+    if (!this.facing) head = (lower || upper) && wand?.pose && headAtBrow(wand.pose);
+    else if (!headset) return;
+    else if (upper && wand?.pose) head = headFacingAtBrow(headset, wand.pose);
+    else if ((lower || !this.head) && wand?.pose && off?.pose) head = headFacing(headset, [wand.pose, off.pose]);
+    if (head) { this.head = head; this.onChange(); }
   }
 
   useStick(sticks) {
@@ -110,7 +122,7 @@ export class QuestInput {
     this.onStick(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
   }
 
-  wornHead(xrFrame) {
+  headsetPose(xrFrame) {
     const viewer = xrFrame.getViewerPose(this.space);
     return viewer && headFromXR(list(viewer.transform.position), list(viewer.transform.orientation, true));
   }

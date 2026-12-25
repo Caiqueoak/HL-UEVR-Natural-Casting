@@ -155,24 +155,31 @@ export class Simulator {
 
   questPanel() {
     const { quest } = this;
-    const worn = element('label', '', 'layer'), box = document.createElement('input');
-    box.type = 'checkbox';
-    box.checked = quest.worn;
-    box.disabled = quest.running;
-    box.onchange = () => { quest.worn = box.checked; this.render(); };
-    worn.append(box, 'I am wearing the headset');
+    const option = (name, text) => {
+      const label = element('label', '', 'layer'), box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = quest[name];
+      box.disabled = quest.running;
+      box.onchange = () => { quest[name] = box.checked; this.render(); };
+      label.append(box, text);
+      return label;
+    };
     const button = element('button', quest.running ? 'Stop' : quest.worn ? 'Enter VR' : 'Start controllers');
     button.onclick = () => quest.running ? quest.stop() : this.startQuest();
-    return [worn, button, element('p', this.questStatus(), quest.ready && quest.tracked ? 'good' : '')];
+    return [option('worn', 'I am wearing the headset'), ...(quest.worn ? [] : [option('facing', 'The headset faces me (inverted)')]), button, element('p', this.questStatus(), quest.ready && quest.tracked ? 'good' : '')];
   }
 
   questStatus() {
     const { quest } = this;
     if (!quest.running) {
       return quest.worn ? 'Connect Virtual Desktop, open this page in Chrome and press Enter VR. The task and the result appear in front of you.'
-        : 'Connect Virtual Desktop, cover the sensor between the lenses so the headset stays awake, and stand it at chest height facing you.';
+        : 'Connect Virtual Desktop, cover the sensor between the lenses so the headset stays awake, and stand it at chest height where it sees your hands.';
     }
     if (!quest.tracked) return 'The headset does not see both controllers.';
+    if (!quest.worn && quest.facing) {
+      return quest.ready ? 'Ready. Hold both hands in front of your chest and press A or X to centre. For the exact head height, hold the wand controller at your brow and press B or Y.'
+        : 'Turn the headset toward you, not up or down.';
+    }
     if (!quest.ready) return 'Hold the wand controller against your brow, pointing straight ahead, and press A, B, X or Y.';
     return quest.worn ? `Ready. ${HEADSET_HELP}` : 'Ready. Press A, B, X or Y at your brow again if you move.';
   }

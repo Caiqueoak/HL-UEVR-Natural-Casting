@@ -52,6 +52,26 @@ export function headAtBrow({ location, direction }) {
   return { location: location.map((value, i) => value - 8 * forward[i]), direction: forward };
 }
 
+// The player looks back at a headset that stands in front of them. The hands, held
+// in front of the chest, give the place of the head.
+export function headFacing(headset, hands) {
+  const forward = opposite(headset.direction);
+  if (!forward) return undefined;
+  const middle = [0, 1, 2].map(i => (hands[0].location[i] + hands[1].location[i]) / 2);
+  return { location: [middle[0] - 30 * forward[0], middle[1] - 30 * forward[1], middle[2] + 38], direction: forward };
+}
+
+// The same, with the exact place taken from the wand controller at the brow.
+export function headFacingAtBrow(headset, wand) {
+  const forward = opposite(headset.direction);
+  return forward && headAtBrow({ location: wand.location, direction: forward });
+}
+
+function opposite([x, y]) {
+  const length = Math.hypot(x, y);
+  return length < 0.3 ? undefined : [-x / length, -y / length, 0]; // looking straight up or down tells nothing
+}
+
 // Turns and moves a pose so that `head` looks along x from `origin`.
 export function seenFromHead(controller, head, origin) {
   const length = Math.hypot(head.direction[0], head.direction[1]) || 1;

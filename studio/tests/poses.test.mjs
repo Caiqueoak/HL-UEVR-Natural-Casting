@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { sceneFromRoom, wrapped } from '../src/live/headset.js';
-import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, headFromXR, seenFromHead } from '../src/live/poses.js';
+import { controllerFromHand, controllerFromXR, handFromController, headAtBrow, headFacing, headFacingAtBrow, headFromXR, seenFromHead } from '../src/live/poses.js';
 import { QuestInput } from '../src/live/quest.js';
 import { toScene } from '../src/space.js';
 
@@ -58,6 +58,19 @@ test('panel text wraps at words and keeps a word that is too long', () => {
   assert.deepEqual(wrapped('unbreakable', 4, text => text.length), ['unbreakable']);
 });
 
+test('a headset that faces the player gives a head that looks back at it', () => {
+  // The headset at the origin looks along -z; the player stands 90 cm in front of it.
+  const headset = headFromXR([0, 1.2, 0], LEVEL);
+  const right = controllerFromXR([-0.2, 1.3, -0.6], [0, 1, 0, 0]), left = controllerFromXR([0.2, 1.3, -0.6], [0, 1, 0, 0]);
+  const head = headFacing(headset, [right, left]);
+  near(head.location, [90, 0, 168]);
+  const seen = seenFromHead(right, head, [0, 0, 165]);
+  near(seen.location, [30, 20, 127]); // in front and on the right, although the headset sees it on its left
+  near(seen.direction, [1, 0, 0]);
+  near(headFacingAtBrow(headset, controllerFromXR([0, 1.7, -0.8], LEVEL)).location, [88, 0, 170]);
+  assert.equal(headFacing({ direction: [0.1, 0, -0.99] }, [right, left]), undefined);
+});
+
 function questFrames(input) {
   const pressed = { value: 1, pressed: true }, idle = { value: 0, pressed: false };
   const at = (x, y, z) => ({ transform: { position: { x, y, z }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
@@ -74,7 +87,7 @@ test('a worn headset works at once and is operated with sticks and face buttons'
   const frames = [], ways = [], places = [];
   let ended = 0;
   const input = new QuestInput({ place: anchor => places.push(anchor) }, { onFrame: frame => frames.push(frame), onChange() {}, onStick: way => ways.push(way) });
-  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], facePressed: true, stickPushed: true, leaving: 0, session: { end: () => { ended += 1; } } });
+  Object.assign(input, { rightHanded: true, origin: [0, 0, 165], held: { lower: true, upper: true }, stickPushed: true, leaving: 0, session: { end: () => { ended += 1; } } });
   const frame = questFrames(input);
   frame(); frame();
   assert.equal(places.length, 1);
