@@ -8,7 +8,7 @@ import { GENERATOR, runPython, STUDIO } from './python.mjs';
 
 const RULES = resolve(STUDIO, '../mod/scripts');
 const DATA = resolve(STUDIO, 'data');
-const WANTED_LOGS = resolve(STUDIO, 'wanted-logs.json');
+const LISTS = ['controls.json', 'wanted-logs.json'].map(name => resolve(STUDIO, name)); // what the debug sequence reads
 const DEBOUNCE_MS = 400;
 
 export function gestureData() {
@@ -32,7 +32,7 @@ export function gestureData() {
       server.ws.on('studio:approve', () => generation.approve());
       server.ws.on('studio:record', record => recordings.add(record));
       server.ws.on('connection', socket => socket.once('close', () => { if (!server.ws.clients.size) { live.stop(); voice.stop(); } }));
-      server.watcher.add([RULES, GENERATOR, WANTED_LOGS]);
+      server.watcher.add([RULES, GENERATOR, ...LISTS]);
       server.watcher.on('all', (_, file) => {
         if (!isDefinition(file)) return;
         clearTimeout(timer);
@@ -47,7 +47,7 @@ export function gestureData() {
 function isDefinition(file) {
   const path = resolve(file);
   const inside = folder => !relative(folder, path).startsWith('..');
-  return path === WANTED_LOGS || (inside(RULES) && extname(path) === '.lua') || (inside(GENERATOR) && ['.lua', '.py'].includes(extname(path)));
+  return LISTS.includes(path) || (inside(RULES) && extname(path) === '.lua') || (inside(GENERATOR) && ['.lua', '.py'].includes(extname(path)));
 }
 
 function serveData(request, response) {
