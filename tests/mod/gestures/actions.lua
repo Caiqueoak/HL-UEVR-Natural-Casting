@@ -29,7 +29,7 @@ local function exercise(hz, steps, expected)
 end
 
 local function rest(_, wand, off) return wand,off end
-local function flick(t, wand, off) return hand(wand.x,wand.y,wand.z-5*t,-70*t),off end
+local function flick(t, wand, off) return hand(wand.x,wand.y,wand.z-5*t,-80*t*t*(3-2*t)),off end
 local function gesture(pose, controls, move, expected, hz)
     exercise(hz,{{0.12,{},pose},{0.14,controls,move},{0.16,controls,rest}},expected)
 end
@@ -40,6 +40,11 @@ for _, hz in ipairs({30,72,120}) do
     gesture(rest,{},flick,"basic",hz)
     -- Lowering the hand turns the same way, but slowly.
     exercise(hz,{{0.12,{},rest},{0.3,{},flick},{0.2,{},rest}},"")
+    -- A flick counts at any height, out of sight and right after the wand comes back from the shoulder.
+    gesture(function(_,w,o) return hand(w.x,w.y,8),o end,{},flick,"basic",hz)
+    gesture(function(_,w,o) local p=hand(w.x,w.y,w.z); p.visible=false; return p,o end,{},flick,"basic",hz)
+    exercise(hz,{{0.12,{},function(_,w,o) return hand(w.x,w.y,w.z,110),o end},{0.1,{},function(_,w,o) return hand(w.x,w.y,w.z,10),o end},
+        {0.12,{},rest},{0.14,{},flick},{0.2,{},rest}},"basic")
     gesture(rest,CAST,flick,"",hz)
     gesture(rest,{basicInhibited=true},flick,"",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z,35*t),o end,"",hz)

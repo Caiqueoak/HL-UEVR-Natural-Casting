@@ -239,11 +239,13 @@ local function wrist(dt, steps)
     end
     return play(frames)
 end
-check("basic.minRate", wrist(0.05, {{20}, {1}}), "")
-check("basic.minRate", wrist(0.045, {{20}, {1}}), "basic")
+check("basic.minRate below", wrist(0.040, {{25}, {-1}}), "")
+check("basic.minRate above", wrist(0.036, {{25}, {-1}}), "basic")
+check("basic.minDrop below", wrist(0.018, {{17}, {8}, {0}}), "")
 -- Raised for one frame only, so no older sample can satisfy the rule instead.
-check("basic.minDuration", wrist(0.038, {{10}, {30}, {10}}), "basic")
-check("basic.maxHeadingChange", wrist(0.05, {{30}, {0,38}}), "")
-check("basic.maxTravel", wrist(0.05, {{30}, {0,0,30}}), "")
+check("basic.minDuration", wrist(0.038, {{10}, {38}, {10}}), "basic")
+check("basic.maxHeadingChange", wrist(0.036, {{30}, {0,38}}), "")
+check("basic.maxHeadingChange within", wrist(0.036, {{30}, {0,30}}), "basic")
+check("basic.maxTravel", wrist(0.036, {{30}, {0,0,30}}), "")
 
 print("Gesture threshold boundaries passed")

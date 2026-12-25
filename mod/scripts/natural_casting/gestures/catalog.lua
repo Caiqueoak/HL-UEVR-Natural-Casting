@@ -103,9 +103,9 @@ M.shared = {
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
         minDrop=math.rad(18), maxPitch=math.rad(30),
-        minRate=math.rad(400),    -- per second; lowering the hand turned it at up to 334, flicks at 600 or more
+        minRate=math.rad(700), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
-        recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.5,
+        recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.05,
     },
 }
 

@@ -96,9 +96,18 @@ function Detector:curse(inputs, wand, off, scale)
     return result
 end
 
+-- How fast the tip has just been falling, in radians per second.
+local function fallingRate(history, now, pitch)
+    for i=#history,1,-1 do
+        local elapsed = now-history[i].time
+        if elapsed >= BASIC.rateDuration then return (history[i].pitch-pitch)/elapsed end
+    end
+    return 0
+end
+
 function Detector:recognizeBasic(inputs, wand, scale, block)
     if inputs.wandTrigger or inputs.basicInhibited or inputs.offTrigger or inputs.wandGrip
-        or inputs.offGrip or block or wand.visible == false or wand.z >= 0 then
+        or inputs.offGrip or block then
         self.basicHistory,self.basicEvidence = nil,nil
         self.basicBlockedUntil = self.time+BASIC.rearmDelay
         return
@@ -114,24 +123,26 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
     if self.time < (self.basicBlockedUntil or 0) then return end
     local history = self.basicHistory or {}
     self.basicHistory = history
-    history[#history+1] = {time=self.time,pose=wand}
+    history[#history+1] = {time=self.time,pose=wand,pitch=pitch,rate=fallingRate(history,self.time,pitch)}
     while #history>1 and self.time-history[1].time>BASIC.window do table.remove(history,1) end
+    local peakRate = 0
     for i=#history-1,1,-1 do
+        peakRate = math.max(peakRate,history[i+1].rate)
         local first = history[i].pose
         local elapsed = self.time-history[i].time
-        local drop = math.asin(math.max(-1,math.min(1,first.fz)))-pitch
+        local drop = history[i].pitch-pitch
         local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
         local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
         local distance = math.sqrt((wand.x-first.x)^2+(wand.y-first.y)^2+(wand.z-first.z)^2)
-        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and drop/elapsed >= BASIC.minRate
+        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= BASIC.minRate
             and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward
             and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
             and distance <= BASIC.maxTravel*scale then
             self.basicHistory = nil
             self.basicLow = pitch
             self.basicBlockedUntil = self.time+BASIC.repeatDelay
-            self.basicEvidence = string.format("downward wrist pitch=%.1fdeg duration=%.0fms hand=%.1fcm",
-                math.deg(drop),elapsed*1000,distance)
+            self.basicEvidence = string.format("downward wrist pitch=%.1fdeg peak=%.0fdeg/s duration=%.0fms hand=%.1fcm",
+                math.deg(drop),math.deg(peakRate),elapsed*1000,distance)
             return "basic"
         end
     end
