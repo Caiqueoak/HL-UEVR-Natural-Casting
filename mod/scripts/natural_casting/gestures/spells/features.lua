@@ -60,6 +60,7 @@ function M.addExtremes(f,samples,hand)
     f.climb,f.fall,f.strike=peak.z-first.z,peak.z-last.z,sub(last,peak) -- raised, then struck
     f.tipDrop,f.raised=raised.fz-last.fz,raised.fz                      -- cocked, then snapped
     f.drawBack,f.release,f.swing=first.x-back.x,front.x-back.x,0        -- drawn back, then thrown
+    f.backTip=back.fx                                                   -- where the tip pointed there
     for i=backAt,1,-1 do f.swing=math.max(f.swing,angle(forward(samples[i][hand]),forward(last))) end
 end
 

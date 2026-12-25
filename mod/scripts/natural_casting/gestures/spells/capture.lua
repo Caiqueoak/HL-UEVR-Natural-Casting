@@ -5,6 +5,7 @@ local catalog = require("natural_casting/gestures/catalog").individual
 local pose = require("natural_casting/gestures/pose")
 local pathOf = require("natural_casting/gestures/spells/path")
 local prefix = require("natural_casting/gestures/spells/prefix")
+local leavesTheHand = require("natural_casting/gestures/spells/classifier").leavesTheHand
 local shakeOf = require("natural_casting/gestures/spells/shake")
 local V = require("natural_casting/gestures/vector")
 local CAPTURE, FLOW = catalog.capture, catalog.flow
@@ -132,7 +133,16 @@ function Capture:follow(dt, sample)
         return
     end
     if self.path:append(sample, self.context.beast) then self:splitStrokes() end
+    if not self.spent then self:releaseThrow() end
     if not self.spent and self.moving and self.quiet >= CAPTURE.endQuiet then self:endOfMovement() end
+end
+
+-- The spell leaves the hand like a thrown object, without waiting for the hand to stop.
+function Capture:releaseThrow()
+    local start = self.path.starts[1]
+    if not start then return end
+    local stroke = self.path:between(start, self.path:last())
+    if leavesTheHand(stroke, self.context, self.scale) then self:accept("Spell_Confringo", stroke) end
 end
 
 -- Speed is compared over a short window, relative to the stroke's own peak, so

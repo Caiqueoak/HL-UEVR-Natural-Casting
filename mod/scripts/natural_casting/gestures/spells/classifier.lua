@@ -22,6 +22,21 @@ function M.preference(context,name)
     return context.activeSpells and context.activeSpells[name] and LIKE.activeSet or 1
 end
 
+-- The hand was drawn back and went forward again, turning the wand over.
+local function thrown(f,scale)
+    local throw=SPELL.Spell_Confringo
+    return f.drawBack>=throw.back*scale and f.release>=throw.release*scale and f.swing>=throw.swing and f.raised>=throw.cocked
+end
+
+-- A throw from behind the shoulder is over when the tip has come through, although the hand still moves.
+function M.leavesTheHand(samples,context,scale)
+    local throw=SPELL.Spell_Confringo
+    if #samples<SHAPE.minSamples or context.grab or samples[#samples].wand.fx<throw.through
+        or not M.allowed(context,"Spell_Confringo") then return false end
+    local f=features.measure(samples,"wand",scale)
+    return f.backTip<throw.behind and thrown(f,scale)
+end
+
 function M.classify(samples,context,scale,audit)
     if #samples<SHAPE.minSamples then return nil,"short" end
     scale=scale or 1
@@ -150,21 +165,23 @@ function M.addShaped(candidate,f,shape,scale,ordinary)
     local slam,throw,halt=SPELL.Spell_Expulso,SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
     local slams=f.climb>=slam.climb*scale and f.fall>=slam.fall*scale and f.strike.x>=slam.reach*scale
     local snaps=f.tipDrop>=throw.tipDrop and shape.compact and f.raised>=throw.tipUp and not shape.upright
-    local throws=f.drawBack>=throw.back*scale and f.release>=throw.release*scale and f.swing>=throw.swing and f.raised>=throw.cocked
+    local throws=thrown(f,scale)
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
         and f.last.fz-f.first.fz>halt.tipRise and f.delta.x> -halt.back*scale
     local turns=shape.compact and shape.twist and f.aim<SPELL.wristTwist.maxAim
         or f.roll>=SPELL.Spell_TransformationOverland.pushRoll and toward(f.delta,{{1,0,0}})>=LIKE.minimum
     candidate("Spell_Flipendo",gesture and shape.scoop,LIKE.shaped,"hook from below")
-    candidate("Spell_Expulso",gesture and slams,LIKE.shaped*toward(f.strike,{slam.direction}),"raise high, then slam forward")
-    candidate("Spell_Confringo",gesture and f.last.fx>throw.tipForward and (snaps or throws),LIKE.shaped,"throw over the shoulder")
+    candidate("Spell_Expulso",gesture and slams and not throws,LIKE.shaped*toward(f.strike,{slam.direction}),"raise high, then slam forward")
+    candidate("Spell_Confringo",gesture and (snaps and f.last.fx>throw.tipForward or throws and f.last.fx>throw.thrown),LIKE.shaped,"throw over the shoulder")
     candidate("Spell_ArrestoMomentum",gesture and halts,LIKE.cued,"raise the wand and stop; a hand drawn back is a throw")
     candidate("Spell_TransformationOverland",gesture and turns,LIKE.cued,"turn the wrist")
 end
 
 -- A single stroke is named by its direction. The hand decides between spells that share one.
+-- With the tip over the shoulder the hand is only getting ready to throw.
 function M.addStrokes(candidate,f,shape,ordinary)
-    local stroke=ordinary and not shape.captures and shape.moved and not shape.scoop
+    local overTheShoulder=f.last.fx<=SHAPE.stroke.tipBack
+    local stroke=ordinary and not shape.captures and shape.moved and not shape.scoop and not overTheShoulder
     local function direct(name,directions,cue,eligible,reason)
         local likeness=toward(f.delta,directions)
         candidate(name,stroke and eligible and likeness>=LIKE.minimum,cue*likeness,reason)

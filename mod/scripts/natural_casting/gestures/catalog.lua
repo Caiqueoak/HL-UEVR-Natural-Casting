@@ -15,7 +15,7 @@ M.individual = {
     -- Movement shapes shared by several spells.
     shape = {
         minSamples=3,
-        stroke={efficiency=0.45, distance=7},   -- a movement in one direction, however curved
+        stroke={efficiency=0.45, distance=7, tipBack=-0.3}, -- a movement in one direction, however curved
         compactDistance=9,
         wristAim=0.47,
         twistRoll=0.75,
@@ -44,7 +44,10 @@ M.individual = {
         Spell_Disillusionment={tipToHead=18},   -- from the wand tip to the head
         Spell_Expulso={climb=11, fall=9, reach=6, direction={0.6,0,-0.8}},
         Spell_Wingardium={lift=7, steep=0.5},  -- steep: the share of the way that goes up
-        Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0},
+        -- The wrist snaps from `tipUp` to `tipForward`, or the hand is drawn back and thrown. A throw may end
+        -- before the tip is level (`thrown`); from behind the shoulder it casts as soon as the tip is through.
+        Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0,
+            thrown=-0.3, behind=-0.2, through=0.60},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
         Spell_ArrestoMomentum={distance=45, tipUp=0.70, hold=0.22, tipRise=0.3, back=14},
         Spell_Glacius={tipUp=0.55},

@@ -14,6 +14,7 @@ end
 
 -- A step is {seconds, dx, dy, dz, dpitch, droll}; eased steps accelerate and brake.
 -- RT is open during a step marked `open`, and with `options.release` right after the last step.
+-- With `options.atOnce` the spell must come before the last step ends, without a pause.
 -- The wand hand holds its grip during a step marked `grip`, and to the end with `options.grip`.
 local function play(hz, steps, options)
     options = options or {}
@@ -40,7 +41,7 @@ local function play(hz, steps, options)
             frame(not step.open, step.grip or options.grip)
         end
     end
-    for _ = 1, math.ceil(0.5*hz) do frame(not options.release, options.grip) end
+    if not options.atOnce then for _ = 1, math.ceil(0.5*hz) do frame(not options.release, options.grip) end end
     return table.concat(casts, ",")
 end
 
@@ -175,6 +176,11 @@ expect("raise the tip, hold, lower it", {{0.25,0,0,0,75}, rest(0.4), {0.25,0,0,0
 
 expect("twist and turn back", {{0.3,0,0,0,0,70}, {0.3,0,0,0,0,-70}}, "TransformationOverland")
 expect("draw back over the shoulder, then throw", {{0.3,-18,3,14,95}, {0.25,34,0,-14,-90}}, "Confringo")
+-- The hand slows down behind the shoulder, which is no pull, and the spell leaves with the wand.
+expect("draw far back, wait, then throw", {{0.5,-45,2,16,150}, rest(0.18), {0.25,62,0,-14,-150}}, "Confringo")
+expect("a throw casts as the tip comes forward", {{0.4,-30,2,14,120}, {0.25,55,0,-14,-130}}, "Confringo", {atOnce=true})
+expect("a throw from up high that ends low", {{0.4,-14,2,28,110}, {0.3,40,0,-34,-120}}, "Confringo")
+expect("draw back over the shoulder and stop", {{0.5,-45,2,16,150}, rest(0.9)}, "")
 expect("raise high, then slam", {{0.35,-2,0,22,40}, {0.3,18,0,-24,-50}}, "Expulso")
 expect("push with an upright wand", {{0.4,24,0,1}}, "Glacius", {pitch=70})
 expect("raise and stop", {{0.3,3,0,8,75}, rest(0.4)}, "ArrestoMomentum")
