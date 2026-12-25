@@ -36,27 +36,6 @@ const BUILDERS = {
     wand.position.set(-0.36, 0.1, 0.18);
     bone(wand, DARK_WOOD, 0.01, [0, 0, 0], [0, 0.08, 0.3]);
   },
-  // The duel's opponent: the dummy's parts under a dark robe, so the same effects move them.
-  enemy(root) {
-    const robe = material(0x23202e, { roughness: 0.95 }), lower = part(root, 'lower'), upper = part(root, 'upper', 1.02);
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.32, 1.02, 24), robe);
-    skirt.position.y = 0.51;
-    lower.add(skirt);
-    ellipsoid(upper, robe, [0.21, 0.32, 0.15], [0, 0.18, 0]);
-    for (const side of [-1, 1]) {
-      bone(upper, 0x23202e, 0.055, [side * 0.18, 0.36, 0], [side * 0.36, 0.12, 0.2]);
-      ellipsoid(upper, material(0xd8b59a), [0.035, 0.035, 0.04], [side * 0.36, 0.1, 0.22]);
-      ellipsoid(upper, material(0xff5a3c, { emissive: 0xff3a1c, emissiveIntensity: 0.9 }), [0.014, 0.01, 0.01], [side * 0.04, 0.63, 0.115]);
-    }
-    ellipsoid(upper, material(0xbfc4cc, { roughness: 0.4 }), [0.1, 0.13, 0.1], [0, 0.6, 0.02]);
-    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.36, 24), robe);
-    hood.position.set(0, 0.74, -0.05);
-    hood.rotation.x = -0.25;
-    upper.add(hood);
-    const wand = part(upper, 'wand');
-    wand.position.set(-0.36, 0.1, 0.22);
-    bone(wand, DARK_WOOD, 0.01, [0, 0, 0], [0, 0.08, 0.3]);
-  },
   crate(root) {
     const body = part(root, 'body', 0.25);
     box(body, WOOD, [0.46, 0.46, 0.46], [0, 0, 0]);

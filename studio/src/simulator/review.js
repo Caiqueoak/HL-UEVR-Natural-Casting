@@ -22,7 +22,7 @@ export class Review {
     this.reset();
   }
 
-  reset() { Object.assign(this, { question: undefined, detail: [], tries: 0, hits: 0 }); }
+  reset() { Object.assign(this, { question: undefined, detail: [] }); }
 
   // The gesture an output of the adapter belongs to.
   gestureOf(output) {
@@ -39,8 +39,7 @@ export class Review {
     const about = { mode, rightHanded, source, activity, context, selected, recognized };
     if (activity === 'streak') { this.reviewStreak(attempt, about); return; }
     this.attempts.store(attempt, about);
-    if (activity === 'body') return;
-    this.count(attempt.id, selected, recognized);
+    this.list(attempt.id, selected, recognized);
     this.explain(attempt, selected, recognized);
     // Without an answer the attempt stays unconfirmed; the meaning is never guessed.
     this.question = { id: attempt.id, asked: selected ?? recognized };
@@ -52,16 +51,14 @@ export class Review {
     const { verdict, streak, text, tone } = this.judge(attempt, about.recognized);
     this.attempts.store(attempt, { ...about, streak });
     if (verdict === 'ignored') return;
-    this.count(attempt.id, about.selected, about.recognized);
+    this.list(attempt.id, about.selected, about.recognized);
     this.explain(attempt, about.selected, about.recognized);
     this.show(text, tone);
     this.onChange();
   }
 
-  count(id, selected, recognized) {
+  list(id, selected, recognized) {
     const hit = recognized !== null && recognized === selected;
-    this.tries += 1;
-    this.hits += hit;
     this.remember({ id, text: recognized ? this.titleOf(recognized) : NOTHING, className: hit ? 'good' : recognized ? '' : 'quiet' });
   }
 
@@ -83,8 +80,8 @@ export class Review {
   nameOf(outcome) { return MISSES[outcome] ?? this.titleOf(outcome); }
 
   pathOf({ frames }) {
-    const { activity, gesture, rightHanded } = this.situation();
-    const probe = ['target', 'streak'].includes(activity) && gesture.probe === 'off' ? 'off' : 'wand';
+    const { selected, gesture, rightHanded } = this.situation();
+    const probe = selected && gesture.probe === 'off' ? 'off' : 'wand';
     const side = (probe === 'wand') === rightHanded ? 1 : -1, hand = side === 1 ? 'right' : 'left';
     return pathInWords(frames.map(frame => {
       const [x, y, z] = seenFromHead(frame[hand], frames[0].head, [0, 0, 0]).location;

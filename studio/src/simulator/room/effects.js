@@ -113,7 +113,6 @@ export const EFFECTS = {
   Nutritio: beast((t, c) => { c.prop.position.z += 1.2 * between(t, 0, 1); c.part('head').rotation.x = 0.35 * Math.sin(t * 9) * between(t, 1, 1.3); c.sparks(0x8cff9a, 'rise', t); }, 4),
   Placato: beast((t, c) => { c.part('tail').rotation.y = Math.sin(t * 14) * 0.7; c.part('head').rotation.z = 0.3 * Math.sin(t * 4); c.sparks(0xffc6e4, 'rise', t); }, 4),
   Sanctuarium: beast((t, c) => { const k = between(t, 0.2, 1.3); c.prop.scale.setScalar(Math.max(0.001, 1 - k)); c.prop.position.z += 2.5 * k; c.prop.position.y += 1.1 * k; c.sparks(0xd0b3ff, 'rise', t); }),
-  Plant: dummy((t, c) => { if (t < 0.4) c.sparks(0x7ed957, 'fly', t / 0.4, { y: 0.6 }); else c.sparks(0x7ed957, 'burst', t - 0.4, { y: 0.6 }); c.prop.rotation.z = 0.2 * Math.sin(t * 20) * between(t, 0.4, 0.5) * (1 - between(t, 1.4, 2)); }, 2),
   PewPew: dummy((t, c) => { bolt(t, c, 0xff5b4d); c.prop.rotation.x = -0.18 * Math.sin(Math.max(0, t - HIT) * 14) * Math.exp(-4 * Math.max(0, t - HIT)); }, 1.6),
   Protego: dummy((t, c) => { c.shield(0x7fb8ff, 0.75, 0.4 * (1 - between(t, 1.4, 2)), 'player'); if (t > 0.3 && t < 1.2) c.sparks(0xff5b4d, 'burst', t - 0.3, { player: true }); }, 2),
   Oppugno: { ...dummy((t, c) => { c.extra('crate', between(t, 0.1, 0.55)); if (t > 0.55) { c.sparks(0xc59a6a, 'burst', t - 0.55, { y: CHEST }); fall(t, c, 0.55); } }) },
@@ -124,8 +123,8 @@ export const EFFECTS = {
 };
 const KEYS = { 1: 'PewPew', 2: 'PewPew', 3: 'PewPew', 4: 'PewPew', R: 'Revelio', V: 'Viaspecto', LCLICK: 'PewPew', Q: 'Protego', Z: 'Oppugno', X: 'Tormentum', Y: 'Protego', cancel: 'cancel' };
 
-// The spell an output of the adapter stands for. All-in-One casts by slot; outside the
-// duel nothing is equipped, so the room only shows that something was cast.
+// The spell an output of the adapter stands for. All-in-One casts by slot and
+// nothing is equipped here, so the room only shows that something was cast.
 export function spellOf(output) {
   const name = output.split(':')[1].replace('Spell_', '');
   return KEYS[name] ?? name;

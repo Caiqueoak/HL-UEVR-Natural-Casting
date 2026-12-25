@@ -5,10 +5,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import source from '../controls.json' with { type: 'json' };
-import START from '../src/simulator/duel/equipped.json' with { type: 'json' };
 import { createRecordings } from '../server/recordings.mjs';
 import { Attempts } from '../src/simulator/attempts.js';
-import { Body, TASKS } from '../src/simulator/input/body.js';
+import { Body } from '../src/simulator/input/body.js';
 import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
@@ -185,20 +184,6 @@ test('a left-handed player takes potions with the wand hand', () => {
   assert.deepEqual(bodyStep(body, { rightHanded: false, wandGrip: true, zones: ['heal'] }), ['heal']);
 });
 
-test('the chosen potion is drunk at the mouth, a plant is only let go', () => {
-  const body = new Body();
-  bodyStep(body, {});
-  body.drinksItem = true;
-  body.hold('item'); // from the wheel, with the grip still held
-  assert.deepEqual(bodyStep(body, { offGrip: true, mouth: true }), ['sip']);
-  bodyStep(body, {});
-  body.drinksItem = false;
-  body.hold('item');
-  assert.deepEqual(bodyStep(body, { offGrip: true, mouth: true }), []);
-  assert.deepEqual(bodyStep(body, {}), ['drop']);
-  assert.equal(body.dropped, 'item');
-});
-
 test('the headset never gets a projection layer, which received no frames', () => {
   class Binding { createProjectionLayer() {} getSubImage() {} }
   useBaseLayer(Binding);
@@ -207,8 +192,7 @@ test('the headset never gets a projection layer, which received no frames', () =
   useBaseLayer(undefined); // a browser without layers
 });
 
-test('every task and gesture has its words in the list of controls', () => {
-  for (const { how, text, title } of TASKS) assert.ok(how && text && title);
+test('every gesture has its words in the list of controls', () => {
   for (const id of ['natural/Spell_Accio', 'natural/avada', 'slots/slot1', 'slots/compass', 'slots/avada']) {
     assert.notEqual(words({ id, title: '?', movement: '?', inputs: '?' }).text, '?', id);
   }
@@ -224,16 +208,14 @@ test('a path is told in words', () => {
 
 test('menu buttons stay on the board, do not overlap and keep every gesture', () => {
   const gestures = Array.from({ length: 37 }, (_, i) => ({ id: `natural/${i}`, title: `${i}` }));
-  const equipment = { sets: START, activeSet: 0, slot: [0, 1], spells: START.flat().map((id, i) => ({ id, title: `Feitiço ${i}` })) };
-  for (const [page, activity] of [['main', 'target'], ['main', 'streak'], ['main', 'game'], ['which', 'game'], ['equip', 'game']]) {
-    const items = layout({ page, activity, mode: 'natural', selected: 'natural/3', gestures, equipment, voice: false, needed: 5 });
+  for (const [page, activity] of [['main', 'streak'], ['main', 'free'], ['which', 'free']]) {
+    const items = layout({ page, activity, mode: 'natural', selected: 'natural/3', gestures, voice: false, needed: 5 });
     for (const [i, a] of items.entries()) {
       assert.ok(a.x >= 0 && a.x + a.w <= 1500 && a.y + a.h <= 1100, `${page} ${a.id}`);
       assert.equal(itemAt(items, a.x + a.w / 2, a.y + a.h / 2), a);
       for (const b of items.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.id} ${b.id}`);
     }
-    if (page === 'equip') assert.equal(items.filter(({ id }) => id.startsWith('slot:')).length, 16);
-    else assert.equal(items.filter(({ label }) => /^\d+$/.test(label)).length, 37);
+    assert.equal(items.filter(({ label }) => /^\d+$/.test(label)).length, 37);
   }
 });
 

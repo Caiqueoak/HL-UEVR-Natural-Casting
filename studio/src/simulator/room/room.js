@@ -35,7 +35,6 @@ export class Room {
   }
 
   get visible() { return this.root.visible; }
-  get busy() { return Boolean(this.effect); }
 
   enter() { this.root.visible = true; }
 
@@ -63,13 +62,10 @@ export class Room {
     this.cloak(1);
   }
 
-  // `actor` stands in for the dummy and the crate during a duel; `absent` hides it.
   place(effect, name = effect.prop) {
-    const standsIn = Boolean(this.actor) && ['dummy', 'crate'].includes(name);
     if (this.prop) dispose(this.prop);
     if (this.other) { dispose(this.other); this.other = undefined; }
-    this.prop = buildProp(standsIn ? this.actor : name);
-    this.prop.visible = !(standsIn && this.absent && !this.effect);
+    this.prop = buildProp(name);
     this.prop.position.copy(TARGET);
     this.root.add(this.prop);
     this.untouched = [];

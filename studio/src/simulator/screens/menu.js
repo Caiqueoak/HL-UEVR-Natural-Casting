@@ -5,33 +5,25 @@ import { directionToScene, toScene } from '../../scene/space.js';
 
 const WIDTH = 1500, HEIGHT = 1100, METRES = 1.5, MARGIN = 40, COLUMNS = 5;
 const DISTANCE = 1.25;
-const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?', equip: 'Feitiços: escolha um slot e depois o feitiço' };
+const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, mode, gestures, selected, guide, coach, voice, needed, equipment }) {
+export function layout({ page, activity, mode, gestures, selected, guide, voice, needed }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
     entries.forEach(([id, label, on = false], i) => items.push({ id, label, on, x: MARGIN + (i % columns) * (w + gap), y: y + Math.floor(i / columns) * (h + gap), w, h }));
   };
-  const spells = prefix => gestures.map(({ id, title }) => [`${prefix}:${id}`, title, prefix === 'select' && ['target', 'streak'].includes(activity) && id === selected]);
+  const spells = prefix => gestures.map(({ id, title }) => [`${prefix}:${id}`, title, prefix === 'select' && activity === 'streak' && id === selected]);
   if (page === 'which') {
     row(150, 78, spells('meant'), COLUMNS);
     row(HEIGHT - 110, 76, [['cancel', 'Não sei dizer']]);
     return items;
   }
-  if (page === 'equip') {
-    const { sets, activeSet, slot, spells: known } = equipment;
-    const name = id => known.find(entry => entry.id === id)?.title ?? 'vazio';
-    row(130, 70, sets.flatMap((names, set) => [[`set:${set}`, `Conjunto ${set + 1}`, set === activeSet], ...names.map((id, i) => [`slot:${set}:${i}`, name(id), slot?.[0] === set && slot[1] === i])]), 5);
-    if (slot) row(530, 70, [...known.map(({ id, title }) => [`equip:${id}`, title]), ['equip:', 'Deixar vazio']], 5);
-    row(HEIGHT - 110, 76, [['page:main', 'Sala de treino'], ['cancel', 'Fechar']]);
-    return items;
-  }
-  row(110, 84, [['activity:target', 'Treinar um feitiço', activity === 'target'], ['activity:streak', 'Sequência', activity === 'streak'], ['activity:game', 'Duelo', activity === 'game'], ['activity:free', 'Livre', activity === 'free'], ['activity:body', 'Varinha e poções', activity === 'body']]);
-  row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['coach', 'Instrutor', coach], ['voice', 'Voz', voice]]);
+  row(110, 84, [['activity:free', 'Livre', activity === 'free'], ['activity:streak', 'Sequência completa', activity === 'streak']]);
+  row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['voice', 'Voz', voice]]);
   row(306, 74, spells('select'), COLUMNS);
-  row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity === 'game' ? [['page:equip', 'Feitiços equipados']] : []), ...(activity === 'streak' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} seguidas`], [`needed:${needed + 1}`, '+'], ['restart', 'Recomeçar']] : []),
+  row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity === 'streak' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} seguidas`], [`needed:${needed + 1}`, '+'], ['restart', 'Recomeçar']] : []),
     ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);
   return items;
 }

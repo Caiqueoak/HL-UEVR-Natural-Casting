@@ -1,21 +1,16 @@
 // What the player reads: the task, the state of the headset and the board inside it.
-import { TASKS } from '../input/body.js';
 import { words } from '../texts.js';
 
-export const ACTIVITIES = { target: 'Treinar um feitiço', streak: 'Sequência', game: 'Duelo', free: 'Livre', body: 'Varinha e poções' };
+export const ACTIVITIES = { free: 'Livre', streak: 'Sequência completa' };
 export const DONE = { stow: 'Varinha guardada', draw: 'Varinha na mão', heal: 'Poção na mão', drink: 'Você bebeu a poção', item: 'Item na mão', book: 'Livro de feitiços' };
 const MODES = { natural: 'Natural', slots: 'All-in-One' };
-const DUEL = { title: 'Duelo', how: 'SÓ OS FEITIÇOS EQUIPADOS SAEM', text: 'Protego quando o anel vermelho aparecer. Toque o gatilho livre: itens. Grip no quadril livre: feitiços.' };
-const DUEL_SETS = 'Gatilho livre + analógico esquerdo: troca o conjunto.';
-const HEADSET_HELP = 'B: menu   ·   Analógico para os lados: outro feitiço';
+const HEADSET_HELP = 'B: menu   ·   A: era esse feitiço';
 const STREAK_HELP = 'A: fiz e nada saiu   ·   B: menu   ·   Analógico: pular';
 const HARDEST = 5;
 
 // What to do now, for the page and for the board in the headset.
-export function assignment(activity, gesture, task) {
-  if (activity === 'body') { const { title, how, text } = TASKS[task]; return { title, how, text }; }
+export function assignment(activity, gesture) {
   if (activity === 'free') return { title: 'Lance o que quiser', how: 'MODO LIVRE', text: 'Depois diga qual feitiço você queria.' };
-  if (activity === 'game') return gesture.mode === 'slots' ? { ...DUEL, text: `${DUEL_SETS} ${DUEL.text}` } : DUEL;
   return words(gesture);
 }
 
@@ -38,8 +33,8 @@ export function streakSummary({ count, needed, results }, gestures, nameOf) {
 
 // The same task and result as on the page, in the form HeadsetView shows.
 export function headsetBoard({ activity, mode, assignment: { title, how, text }, streak, review, voice, warning }) {
-  const { question, tries, hits, detail, asking } = review;
-  const score = streak ? `  ·  ${streak.progress}` : activity === 'target' && tries ? `  ·  ${hits} de ${tries}` : '';
+  const { question, detail, asking } = review;
+  const score = streak ? `  ·  ${streak.progress}` : '';
   return {
     heading: `${MODES[mode]}  ·  ${ACTIVITIES[activity]}${score}${voice ? '  ·  ouvindo' : ''}`, title,
     lines: [...(streak && !streak.finished ? [{ text: streak.marks, tone: 'hit', size: 60 }] : []), { text: how, tone: 'hit', size: 30 }, { text }, ...(warning ? [{ text: warning, tone: 'bad' }] : detail.map(line => ({ ...line, size: 34 })))],

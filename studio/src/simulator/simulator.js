@@ -2,15 +2,12 @@
 // mod's own recognizer and the spell it casts acts on the room.
 import { directionToScene, toScene, WAND_LENGTH } from '../scene/space.js';
 import * as connection from './connection.js';
-import { Duel } from './duel/duel.js';
-import EQUIPPED from './duel/equipped.json' with { type: 'json' };
-import { Body, TASKS } from './input/body.js';
+import { Body } from './input/body.js';
 import { Microphone } from './input/microphone.js';
 import { MouseInput } from './input/mouse.js';
 import { seenFromHead } from './input/poses.js';
 import { QuestInput } from './input/quest.js';
 import { Review } from './review.js';
-import { Coach } from './room/coach.js';
 import { spellOf } from './room/effects.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
@@ -21,11 +18,9 @@ import { renderPagePanel } from './screens/page-panel.js';
 import { REPORTED, Streak } from './streak.js';
 import { spellTitle, words } from './texts.js';
 
-const SET_KEYS = /^key:[5-8]$/;
 const RESULT_SECONDS = 4;
 const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before the next spell
 const REPORTED_SECONDS = 4; // of movement kept when the player says that nothing came out
-const HURT = { strength: 0.9, milliseconds: 160 };
 
 const pulled = trigger => trigger > 0.6;
 
@@ -35,14 +30,12 @@ export class Simulator {
   constructor({ scene, surface, panel, result, onPose, onSelect, onMode, onGuide, cloak }) {
     Object.assign(this, {
       panel, result, onPose, onSelect, onMode, onGuide,
-      active: false, source: 'mouse', activity: 'target', guide: true, coachShown: true, yaw: 0, problem: '', task: 0, waiting: 0,
+      active: false, source: 'mouse', activity: 'streak', guide: true, yaw: 0, problem: '', waiting: 0,
     });
     this.view = new HeadsetView(scene);
     this.room = new Room(scene, cloak);
-    this.coach = new Coach(scene);
     this.gear = new Gear(scene);
     this.menu = new Menu(scene);
-    this.duel = new Duel(scene, this.room, { say: (text, tone) => this.show(text, tone), shake: () => this.shake() });
     this.body = new Body();
     this.streak = new Streak();
     this.review = new Review({
@@ -69,14 +62,13 @@ export class Simulator {
     this.quest.rightHanded = rightHanded;
     this.streak.aim(gesture.id);
     this.waiting = 0;
-    this.coach.load(gesture, rightHanded);
     this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded, gesture.mode);
     this.restart();
     this.render();
   }
 
   restart() {
-    this.context = { target: this.gesture.conditions, streak: this.gesture.conditions, game: this.duel.context }[this.activity] ?? {};
+    this.context = this.practising ? this.gesture.conditions : {};
     this.review.attempts.clear();
     this.room.setTarget(this.practising ? this.gesture.expected : 'spell:Spell_PewPew');
     this.showGuide();
@@ -89,26 +81,22 @@ export class Simulator {
     this.quest.stop();
     this.voice.stop();
     this.menu.close();
-    if (this.activity === 'game') this.setActivity('target');
-    this.duel.stop();
     this.room.leave();
-    this.gear.root.visible = this.coach.root.visible = this.view.board.mesh.visible = false;
+    this.gear.root.visible = this.view.board.mesh.visible = false;
     this.onGuide(true);
     connection.end();
     this.show('');
   }
 
   get own() { return this.gestures.filter(({ mode }) => mode === this.gesture.mode); }
-  // Doing one given spell, alone or as part of the streak.
-  get practising() { return ['target', 'streak'].includes(this.activity); }
+  // Doing one given spell.
+  get practising() { return this.activity === 'streak'; }
   get immersed() { return this.quest.running && this.quest.worn; }
 
   // What a movement was made for, as the recordings keep it.
   situation() {
     const { gesture, gestures, rightHanded, source, activity, context } = this;
-    // What the player had chosen, which may not be what they tried.
-    const selected = { target: gesture.id, streak: gesture.id, body: `body/${TASKS[this.task].event}` }[activity] ?? null;
-    return { gesture, gestures, mode: gesture.mode, rightHanded, source, activity, context, selected };
+    return { gesture, gestures, mode: gesture.mode, rightHanded, source, activity, context, selected: this.practising ? gesture.id : null };
   }
 
   // Frames --------------------------------------------------------------------
@@ -123,10 +111,8 @@ export class Simulator {
     const choosing = this.menu.open;
     if (choosing) this.pointAtMenu(seen.wand, frame.inputs);
     const inputs = this.inputsForCasting(frame.inputs, choosing);
-    const silent = choosing || this.duel.choosingItem;
-    const sent = this.sendToRecognizer(frame, inputs, dt, silent);
-    if (!silent) this.followAttempt(frame, sent);
-    if (this.activity === 'game') this.updateDuel(seen, inputs, dt, choosing);
+    const sent = this.sendToRecognizer(frame, inputs, dt, choosing);
+    if (!choosing) this.followAttempt(frame, sent);
     this.updateRoom(frame, seen, dt);
     this.onPose({
       wand: seen.wand, off: seen.off, stowed: this.body.stowed, stance: { head: seen.head, facing: seen.facing, solid: this.immersed },
@@ -158,77 +144,32 @@ export class Simulator {
     return this.waitingForRelease ? { ...inputs, wandTrigger: 0 } : inputs;
   }
 
-  sendToRecognizer({ wand, off, head, tracked }, { leftStick, ...inputs }, dt, silent) {
+  sendToRecognizer({ wand, off, head, tracked }, inputs, dt, silent) {
     const [right, left] = this.rightHanded ? [wand, off] : [off, wand];
-    const sent = { dt, right, left, head, tracked, inputs: this.activity === 'game' ? { ...inputs, leftStick } : inputs, stowed: this.body.stowed || silent };
+    const sent = { dt, right, left, head, tracked, inputs, stowed: this.body.stowed || silent };
     connection.sendFrame(sent);
     return sent;
   }
 
   followAttempt(frame, sent) {
     if (!sent.stowed) this.review.attempts.add(sent);
-    this.useBody(this.body.step(frame, this.rightHanded), frame.inputs);
-  }
-
-  updateDuel({ wand, off }, inputs, dt, paused) {
-    const { rightHanded } = this, { wandGrip, offGrip } = inputs;
-    const wasChoosing = this.duel.choosingItem;
-    const taken = this.duel.update(dt, {
-      eyes: this.seenHead.location, left: rightHanded ? off : wand, right: rightHanded ? wand : off,
-      leftGrip: rightHanded ? offGrip : wandGrip, rightGrip: rightHanded ? wandGrip : offGrip, trigger: !paused && pulled(inputs.offTrigger),
-    }, paused);
-    this.body.drinksItem = Boolean(this.duel.game.item.drink);
-    if (taken) this.body.hold('item');
-    else if (wasChoosing) this.body.ignoreHeldGrips();
+    this.useBody(this.body.step(frame, this.rightHanded));
   }
 
   updateRoom({ wand, off, head }, seen, dt) {
     this.gear.update({
       zones: this.zones, yaw: this.yaw, head, inside: this.body.zones, holding: this.body.holding, left: this.rightHanded ? off : wand,
       rightHanded: this.rightHanded, stowed: this.body.stowed, seen: seen.place,
-      itemColor: this.activity === 'game' ? this.duel.game.item.color : undefined,
     });
-    this.coach.root.visible = this.coachShown && this.practising && this.immersed;
-    this.coach.update(dt);
     const along = directionToScene(seen.wand.direction);
     this.room.update(dt, toScene(seen.wand.location).addScaledVector(along, WAND_LENGTH), along);
   }
 
   // The body: wand, book, potions and items ------------------------------------
 
-  useBody(events, inputs) {
-    if (this.activity === 'game') { for (const event of events) this.useInDuel(event); return; }
-    const task = this.activity === 'body' && TASKS[this.task];
-    const missed = task && this.gripStarted(inputs) && !events.length;
-    for (const event of events.filter(name => name !== 'drop')) {
-      if (task?.event === event) this.completeTask(event);
-      else this.show(DONE[event], 'other');
-      if (event === 'book' && this.immersed) this.openMenu();
-    }
-    if (missed) {
-      this.review.attempts.finish({ miss: 'outside' });
-      this.show('Nada aqui', 'nothing');
-    }
-    if (events.length || missed) this.render();
-  }
-
-  useInDuel(event) {
-    const actions = { drink: () => this.duel.drinkPotion(), sip: () => this.duel.drinkItem(), drop: () => this.body.dropped === 'item' && this.duel.letGo() };
-    if (actions[event]) actions[event]();
-    else this.show(DONE[event], 'other');
-    if (event === 'book' && this.immersed) this.openMenu('equip');
-  }
-
-  gripStarted({ wandGrip, offGrip }) {
-    const before = this.gripped;
-    this.gripped = wandGrip || offGrip;
-    return this.gripped && !before;
-  }
-
-  completeTask(event) {
-    this.review.attempts.finish({ cast: `body:${event}` });
-    this.task = (this.task + 1) % TASKS.length;
-    this.show(DONE[event], 'hit');
+  useBody(events) {
+    for (const event of events.filter(name => name !== 'drop')) this.show(DONE[event], 'other');
+    if (events.includes('book') && this.immersed) this.openMenu();
   }
 
   // The streak -----------------------------------------------------------------
@@ -264,7 +205,7 @@ export class Simulator {
     this.onSelect(this.own[0].id);
   }
 
-  confirm() { if (this.activity === 'streak') this.reportNothing(); else this.review.confirm(); }
+  confirm() { if (this.practising) this.reportNothing(); else this.review.confirm(); }
 
   // The recognizers ------------------------------------------------------------
 
@@ -274,16 +215,13 @@ export class Simulator {
     if (zones) this.zones = zones;
     if (inside) this.enterZones(inside, yaw);
     if (error) { this.problem = error; this.render(); }
-    if (this.activity === 'body') return;
     if (cast) this.useCast(cast);
     if (miss && miss !== 'return stroke') this.review.attempts.finish({ miss });
   }
 
   useCast(cast) {
-    if (this.activity !== 'game') { this.room.play(cast); this.review.attempts.finish({ cast }); return; }
-    // The duel speaks last: it knows whether the spell was ready.
-    if (!SET_KEYS.test(cast)) this.review.attempts.finish({ cast });
-    this.duel.cast(cast);
+    this.room.play(cast);
+    this.review.attempts.finish({ cast });
   }
 
   // A spoken spell. It is not a movement, so it is neither recorded nor asked about.
@@ -292,8 +230,8 @@ export class Simulator {
     if (this.body.stowed) { this.show('Saque a varinha primeiro', 'nothing'); return; }
     const output = `spell:${name}`, title = spellTitle(spellOf(output));
     this.review.remember({ text: `${title} (voz)`, className: output === this.gesture.expected ? 'good' : '' });
-    if (this.activity === 'game') this.duel.cast(output);
-    else { this.room.play(output); this.show(title, 'hit'); }
+    this.room.play(output);
+    this.show(title, 'hit');
     this.render();
   }
 
@@ -308,8 +246,6 @@ export class Simulator {
     const wandSide = this.rightHanded ? 'right' : 'left', offSide = this.rightHanded ? 'left' : 'right';
     this.quest.pulse({ wand: wandSide, book: offSide }[zone] ?? 'left');
   }
-
-  shake() { for (const side of ['left', 'right']) this.quest.pulse(side, HURT.strength, HURT.milliseconds); }
 
   // The player's choices ---------------------------------------------------------
 
@@ -327,31 +263,25 @@ export class Simulator {
   }
 
   openMenu(page = 'main') { this.menu.page = page; this.drawMenu(); this.render(); }
-  closeMenu() { this.menu.close(); this.slot = undefined; this.render(); }
+  closeMenu() { this.menu.close(); this.render(); }
 
   drawMenu() {
     this.menu.show({
-      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.gesture.id, guide: this.guide, coach: this.coachShown, voice: this.voice.on, needed: this.streak.needed,
+      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.gesture.id, guide: this.guide, voice: this.voice.on, needed: this.streak.needed,
       gestures: this.own.map(({ id, title }) => ({ id, title })),
-      equipment: { sets: this.duel.game.sets, activeSet: this.duel.game.activeSet, slot: this.slot, spells: EQUIPPED.flat().map(id => ({ id, title: spellTitle(id) })) },
     }, this.seenHead);
   }
 
   choose(choice) {
     const at = choice.indexOf(':'), kind = at < 0 ? choice : choice.slice(0, at), value = choice.slice(at + 1);
     const actions = {
-      select: () => { if (!this.practising) this.setActivity('target'); this.onSelect(value); this.closeMenu(); },
+      select: () => { this.setActivity('streak'); this.onSelect(value); this.closeMenu(); },
       meant: () => { this.review.answer(value); this.closeMenu(); },
       activity: () => { this.setActivity(value); if (this.practising) this.drawMenu(); else this.closeMenu(); },
       mode: () => { if (value !== this.gesture.mode) Promise.resolve(this.onMode(value)).then(() => this.menu.open && this.drawMenu()); },
       needed: () => { this.setNeeded(Number(value)); this.drawMenu(); },
       restart: () => { this.restartStreak(); this.closeMenu(); },
-      page: () => { this.menu.page = value; this.drawMenu(); },
-      slot: () => { this.slot = value.split(':').map(Number); this.drawMenu(); },
-      set: () => { this.duel.game.activeSet = Number(value); this.changeEquipment(); },
-      equip: () => { this.duel.game.equip(...this.slot, value || null); this.slot = undefined; this.changeEquipment(); },
       guide: () => { this.guide = !this.guide; this.showGuide(); this.drawMenu(); },
-      coach: () => { this.coachShown = !this.coachShown; this.drawMenu(); },
       voice: () => { this.voice.toggle(); this.closeMenu(); },
       centre: () => { this.quest.centre(); this.closeMenu(); },
       cancel: () => { this.review.question = undefined; this.closeMenu(); },
@@ -362,16 +292,11 @@ export class Simulator {
 
   showGuide() { this.onGuide(this.guide && this.practising); }
 
-  // The mod must know the new spells before the next movement.
-  changeEquipment() { this.restart(); this.drawMenu(); }
-
   setActivity(activity) {
     if (activity === this.activity) return;
-    if (this.activity === 'game') this.duel.stop();
-    if (activity === 'game') this.duel.start(this.gesture.head);
-    Object.assign(this, { activity, task: 0, waiting: 0 });
+    Object.assign(this, { activity, waiting: 0 });
     this.review.reset();
-    if (activity === 'body' || activity === 'game') this.body.reset();
+    this.body.reset();
     this.restart();
     this.render();
   }
@@ -409,8 +334,8 @@ export class Simulator {
   }
 
   get briefing() {
-    const summary = this.activity === 'streak' ? streakSummary(this.streak, this.own, outcome => this.review.nameOf(outcome)) : undefined;
-    return { summary, assignment: summary?.finished ? summary.finished : assignment(this.activity, this.gesture, this.task) };
+    const summary = this.practising ? streakSummary(this.streak, this.own, outcome => this.review.nameOf(outcome)) : undefined;
+    return { summary, assignment: summary?.finished ? summary.finished : assignment(this.activity, this.gesture) };
   }
 
   renderPage() {
