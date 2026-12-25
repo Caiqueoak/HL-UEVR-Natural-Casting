@@ -2,7 +2,8 @@
 
 A gesture or command is chosen when its definition changed, when the recorded movements give another
 result now, when it is mistaken for one that changed or when it uses the same button. A command is also
-chosen until the player completed it once, because the generator never tries a command by itself. `wanted-logs.json`
+chosen until the player completed it once, because the generator never tries a command by itself. A gesture that
+the player completed without a miss, and whose recordings still give it, is not asked for again. `wanted-logs.json`
 adds what somebody wants recorded. Every entry says why it is there.
 Usage: python studio/generator/selection.py [--approve]
 """
@@ -88,13 +89,25 @@ def current_state(recognizer, recorded):
             buttons[item] = command_buttons(control)
     owners = {(g.mode, g.expected): g.id for g in reversed(gestures)}
     asked = [a for a in recorded if a["selected"] in movements and a["activity"] != "body"]
-    return dict(definitions=definitions, movements=movements, buttons=buttons,
-                results={a["id"]: result_of(recognizer, a, owners) for a in asked}, completed=completed(recorded))
+    results = {a["id"]: result_of(recognizer, a, owners) for a in asked}
+    return dict(definitions=definitions, movements=movements, buttons=buttons, results=results,
+                completed=completed(recorded), proven=proven(asked, movements, results))
 
 
 def completed(recorded):
     """The commands that the player did as often as the sequence asked for."""
     return sorted({a["selected"] for a in recorded if (a["selected"] or "").startswith("command/") and a.get("streak", {}).get("verdict") == "done"})
+
+
+def proven(asked, movements, results):
+    """The gestures that the player completed without a miss, with the movement of today, and that still come out."""
+    streaks = defaultdict(list)
+    for attempt in asked:
+        streak = attempt.get("streak")
+        if streak and streak["verdict"] != "ignored" and attempt.get("movement") == movements[attempt["selected"]]:
+            still_right = results[attempt["id"]]["gave"] == attempt["selected"]
+            streaks[attempt["selected"], streak["run"]].append(streak["verdict"] if still_right else "miss")
+    return sorted({item for (item, _), verdicts in streaks.items() if "done" in verdicts and "miss" not in verdicts})
 
 
 def limits(catalog, gesture_id):
@@ -130,13 +143,15 @@ def choose(state, approved, wanted):
     approved = approved or dict(definitions={}, movements={}, results={}, first={})
     known = [item for item in state["definitions"] if item in approved["definitions"]]
     for item in known:
+        if item in state["proven"]:
+            continue
         if state["movements"].get(item) != approved["movements"].get(item):
             reasons[item].append(dict(text="movimento novo"))
         elif state["definitions"][item] != approved["definitions"][item]:
             reasons[item].append(dict(text="limites novos" if item in state["movements"] else "comando mudou"))
     valid = {key: r for key, r in state["results"].items() if still_asked(r, state, approved)}
     for item, (better, worse) in changed_results(valid, approved["results"]).items():
-        if better + worse >= OFTEN:
+        if better + worse >= OFTEN and item not in state["proven"]:
             reasons[item].append(dict(text=f"nas gravações, {better} agora certas e {worse} agora erradas"))
     changed = list(reasons)
     for first, second in mistaken(valid):

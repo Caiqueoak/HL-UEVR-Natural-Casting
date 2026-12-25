@@ -266,7 +266,7 @@ class StudioTest(unittest.TestCase):
             ids = ("g/a", "g/b", "g/c", "g/d", "command/x", "command/y")
             return dict(definitions={**dict.fromkeys(ids, "same"), "g/a": rules}, movements={**dict.fromkeys(ids[:4], "same"), "g/a": movement},
                         buttons={"g/a": ["wand grip"], "g/b": [], "g/c": [], "g/d": [], "command/x": ["wand grip"], "command/y": ["free grip"]},
-                        results={str(i): dict(asked="g/a", movement=None, gave=result) for i in range(3)}, completed=["command/x", "command/y"])
+                        results={str(i): dict(asked="g/a", movement=None, gave=result) for i in range(3)}, completed=["command/x", "command/y"], proven=[])
 
         def chosen(now, wanted=()):
             return {c["id"]: [r["text"] + r.get("other", "") for r in c["reasons"]] for c in selection.choose(now, approved, wanted)}
@@ -280,12 +280,27 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(chosen(state(), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
 
     def test_a_command_is_asked_for_until_the_player_completed_it(self):
-        state = dict(definitions={"command/x": "same", "command/y": "same", "g/a": "same"}, movements={"g/a": "same"}, buttons={}, results={}, completed=["command/x"])
+        state = dict(definitions={"command/x": "same", "command/y": "same", "g/a": "same"}, movements={"g/a": "same"}, buttons={}, results={}, completed=["command/x"], proven=[])
         chosen = selection.choose(state, {**state, "first": {}}, [])
         self.assertEqual(chosen, [dict(id="command/y", reasons=[dict(text="ainda sem gravação sua completa")])])
         attempt = lambda verdict, item: dict(selected=item, activity="debug", streak=dict(verdict=verdict))
         self.assertEqual(selection.completed([attempt("done", "command/x"), attempt("hit", "command/y"), attempt("done", "g/a"),
                                               dict(selected="command/y", activity="free")]), ["command/x"])
+
+    def test_a_gesture_the_player_completed_cleanly_is_not_asked_for_again(self):
+        movements = {"g/a": "today"}
+        def tried(verdicts, movement="today", gave="g/a", run="r"):
+            asked = [dict(id=f"{run}{i}", selected="g/a", movement=movement, streak=dict(run=run, verdict=v)) for i, v in enumerate(verdicts)]
+            return asked, movements, {a["id"]: dict(gave=gave) for a in asked}
+        self.assertEqual(selection.proven(*tried(["hit", "ignored", "done"])), ["g/a"])
+        self.assertEqual(selection.proven(*tried(["hit", "hit"])), [], "not completed")
+        self.assertEqual(selection.proven(*tried(["miss", "hit", "done"])), [], "not clean")
+        self.assertEqual(selection.proven(*tried(["hit", "done"], movement="before")), [], "another movement")
+        self.assertEqual(selection.proven(*tried(["hit", "done"], gave="g/b")), [], "no longer comes out")
+        state = dict(definitions={"g/a": "new"}, movements=movements, buttons={}, results={}, completed=[], proven=["g/a"])
+        approved = dict(definitions={"g/a": "old"}, movements=movements, results={}, first={})
+        self.assertEqual(selection.choose(state, approved, []), [])
+        self.assertEqual([c["id"] for c in selection.choose(state, approved, [dict(id="g/a", reason="x")])], ["g/a"])
 
     def test_the_approved_version_is_the_one_compared_with(self):
         with TemporaryDirectory() as folder:
@@ -303,7 +318,7 @@ class StudioTest(unittest.TestCase):
             self.recorded(folder, "b", activity="streak", selected="natural/Spell_Depulso")
             selection.approve(folder, folder, approved)
             self.assertEqual(sorted(generate.read_json(approved)["results"]), ["a", "b"])
-        self.assertEqual(chosen[0], dict(id="natural/Spell_Accio", reasons=[dict(text="limites novos")]))
+        self.assertEqual((chosen[0]["id"], chosen[0]["reasons"][0]), ("natural/Spell_Accio", dict(text="limites novos")))
         self.assertTrue(all(item["id"] in first["definitions"] for item in chosen))
 
     def test_every_wanted_log_names_something_that_exists(self):
