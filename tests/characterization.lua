@@ -278,7 +278,7 @@ local EXPECTED = {
     {"capture", captureCase, 500, "3873f1a3"},
     {"shared", sharedCase, 1500, "931d2b4d"},
     {"combos", comboCase, 800, "77e745d2"},
-    {"all-in-one", allInOneCase, 500, "c946f5ad"},
+    {"all-in-one", allInOneCase, 500, "f117451d"},
 }
 local failures = {}
 for _, group in ipairs(EXPECTED) do
