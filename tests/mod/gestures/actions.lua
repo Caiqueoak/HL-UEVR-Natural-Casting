@@ -54,19 +54,40 @@ for _, hz in ipairs({30,72,120}) do
         {0.3,{},rest},
     },"")
 
-    exercise(hz,{
-        {0.12,{},function(_,w,o) return hand(w.x,w.y,30,65),o end},
-        {0.28,{},rest},
-        {0.14,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-64*t),o end}
-    },"ancient")
+    -- Ancient Magic goes by how far the raised hand falls, not by its speed.
+    local function smash(from, fall, seconds, forward)
+        return {{0.12,{},function(_,w,o) return hand(w.x,w.y,from,65),o end}, {0.28,{},rest},
+            {seconds,WAND_GRIP,function(t,w,o) return hand(w.x+(forward or 0)*t,w.y,w.z-fall*t),o end}}
+    end
+    exercise(hz,smash(30,64,0.14),"ancient")
+    exercise(hz,smash(12,60,0.36,40),"ancient")
+    exercise(hz,smash(30,25,0.2),"")
+    exercise(hz,smash(30,64,1.2),"")
     gesture(rest,WAND_GRIP,function(t,w,o) return hand(w.x,w.y,w.z-64*t),o end,"",hz)
-    gesture(function(_,w,o) return hand(w.x,w.y,w.z,46,-0.62),o end,WAND_GRIP,
-        function(t,w,o) return hand(w.x-28*t,w.y,w.z,46,-0.62),o end,"throw",hz)
+    -- The throw: palm forward, tip up, and the hand goes forward at any speed.
+    local PALM_OUT, PALM_IN = 0.7, -0.62
+    local function push(reach, palm, seconds, pitch)
+        return {{0.12,{},function(_,w,o) return hand(15,w.y,-20,pitch or 46,palm),o end},
+            {seconds,WAND_GRIP,function(t,w,o) return hand(w.x+reach*t,w.y,w.z,pitch or 46,palm),o end}, {0.16,WAND_GRIP,rest}}
+    end
+    exercise(hz,push(30,PALM_OUT,0.14),"throw")
+    exercise(hz,push(30,PALM_OUT,0.36),"throw")
+    exercise(hz,push(30,PALM_IN,0.14),"")
+    exercise(hz,push(12,PALM_OUT,0.14),"")
+    exercise(hz,push(30,PALM_OUT,0.14,5),"")
+    -- Only the way forward throws: neither drawing the hand back first nor taking it back afterwards.
+    local forth = push(30,PALM_OUT,0.2)
+    exercise(hz,{forth[1],{0.2,WAND_GRIP,function(t,w,o) return hand(w.x-12*t,w.y,w.z,46,PALM_OUT),o end},forth[2],
+        {0.3,WAND_GRIP,function(t,w,o) return hand(w.x-30*t,w.y,w.z,46,PALM_OUT),o end}},"throw")
+    -- Raising the hand from the front to the head for Ancient Magic throws nothing on the way.
+    exercise(hz,{{0.12,{},function(_,w,o) return hand(40,w.y,-35,30,0.3),o end},
+        {0.35,WAND_GRIP,function(t,w,o) return hand(w.x-45*t,w.y,-35+55*t,30+60*t,0.4),o end},
+        {0.3,WAND_GRIP,function(t,w,o) return hand(w.x+45*t,w.y,20-65*t,90-90*t,0.4),o end}},"ancient")
     -- A grip that lifted something with RT is spent until the hand opens.
     exercise(hz,{
-        {0.12,{},function(_,w,o) return hand(w.x,w.y,w.z,46,-0.62),o end},
+        {0.12,{},function(_,w,o) return hand(w.x-22,w.y,w.z,46,PALM_OUT),o end},
         {0.2,{wandTrigger=true,wandGrip=true},rest},
-        {0.14,WAND_GRIP,function(t,w,o) return hand(w.x-28*t,w.y,w.z,46,-0.62),o end},
+        {0.14,WAND_GRIP,function(t,w,o) return hand(w.x+28*t,w.y,w.z,46,PALM_OUT),o end},
     },"")
 
     for _, spell in ipairs({"imperio","avada"}) do

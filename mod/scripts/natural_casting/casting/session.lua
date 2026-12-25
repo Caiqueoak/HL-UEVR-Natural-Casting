@@ -20,7 +20,7 @@ M.reference = {
     "All-in-One: hold LT and push the movement stick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
     "All-in-One: hold RT and move horizontally at a moderate speed with the handle straight up/down for Revelio/compass. RT with the hand above the head casts Lumos.",
     "All-in-One basic: a fast swing without trigger or grip. Protego: offhand in front of forehead.",
-    "Grip and pull for Ancient Magic Throw; raise wand overhead, then grip and smash down for Ancient Magic.",
+    "All-in-One: grip and pull for Ancient Magic Throw. Natural: grip, palm forward and tip up, and throw the hand forward. Raise the wand overhead, then grip and smash down for Ancient Magic.",
     "Both grips: shake both hands for Crucio, pull both for Imperio, or pull offhand and thrust wand, together or in turn, for Avada Kedavra.",
     "Select Glyph mode to draw the original glyphs with LT and repeat a selected spell by flicking down. Flick up cancels continuous spells.",
 }

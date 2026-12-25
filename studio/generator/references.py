@@ -142,7 +142,6 @@ def references(catalog):
     natural("Spell_ArrestoMomentum", "Arresto Momentum", shaped, "Raise the wand and stop: halt!", "Tip up.",
             stroke(shifted(rest, x=36, pitch=0), shifted(rest, x=38, z=-28, pitch=72), 0.36) + [Key(0.36 + 1.6 * hold, shifted(rest, x=38, z=-28, pitch=72))],
             0.36 + 1.6 * hold)
-    above = s["overhead"]["enter"]
     lamp = shifted(rest, z=-30, pitch=72)
     natural("lumos", "Lumos", shaped, "Turn the wrist as if lighting a lamp.", "Tip up; keep the hand in place.",
             [Key(0, lamp), Key(0.36, shifted(lamp, roll=twist))], 0.36, expected="spell:Spell_Lumos")
@@ -191,14 +190,14 @@ def references(catalog):
             seconds=0.40, expected="button:Y", inputs=[], input_text="No buttons", probe="off", anchor="pose",
            wand=[Key(0, rest)], off=stroke(OFF_REST, dict(x=guard["x"] + 3, y=2, z=guard["z"], pitch=62, yaw=0, roll=-75), 0.40))
     throw = s["throw"]
-    natural("throw", "Ancient Magic Throw", combat, "Pull the hand back quickly.", "Tip raised, palm toward yourself.",
-            seconds=0.24, expected="spell:Spell_Oppugno", input_text="Hold the wand-hand grip", inputs=[(0, 99, dict(wandGrip=True))],
-           wand=stroke(shifted(rest, x=54, z=-24, pitch=52, roll=82), shifted(rest, x=54 - 0.18 * throw["speed"], z=-22, pitch=58, roll=88), 0.24))
-    smash = 0.17 * s["ancient"]["speed"]
+    natural("throw", "Ancient Magic Throw", combat, "Throw the hand forward from the shoulder.", "Tip raised, palm forward.",
+            seconds=0.36, expected="spell:Spell_Oppugno", input_text="Hold the wand-hand grip", inputs=[(0, 99, dict(wandGrip=True))],
+           wand=stroke(shifted(rest, x=14, y=24, z=-16, pitch=68, roll=-80), shifted(rest, x=14 + 1.7 * throw["reach"], y=20, z=-19, pitch=52, roll=-75), 0.36))
+    above, smash = s["ancient"]["raised"] + 20, 1.6 * s["ancient"]["fall"]
     natural("ancient", "Ancient Magic", combat, "Raise the wand above your head, then smash down.", "Any direction.",
             seconds=0.90, expected="spell:Spell_Tormentum", input_text="Grip the wand hand while smashing down", inputs=[(0.62, 99, dict(wandGrip=True))],
-           wand=[Key(0, shifted(rest, z=-20, pitch=25)), Key(0.50, shifted(rest, x=28, z=above + 9, pitch=66)),
-                 Key(0.68, shifted(rest, x=28, z=above + 9, pitch=66)), Key(0.90, shifted(rest, x=34, z=above + 9 - smash, pitch=4))])
+           wand=[Key(0, shifted(rest, z=-20, pitch=25)), Key(0.50, shifted(rest, x=28, z=above, pitch=66)),
+                 Key(0.68, shifted(rest, x=28, z=above, pitch=66)), Key(0.90, shifted(rest, x=34, z=above - smash, pitch=4))])
     span = 1.7 * s["curse"]["reach"]
     grips = [(0, 99, dict(wandGrip=True, offGrip=True))]
     shake = lambda base, up: [Key(i * 0.11, shifted(base, z=base["z"] + (up if i % 2 else 0)), stop=i in (0, 8)) for i in range(9)]

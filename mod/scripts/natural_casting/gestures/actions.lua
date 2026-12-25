@@ -1,5 +1,5 @@
 -- VR poses are head-relative centimetres. Positive x is forward, y is
--- player-right and z is up. Velocities and the effort multiplier are local.
+-- player-right and z is up. The effort multiplier scales every distance.
 local M = {}
 local Detector = {}
 Detector.__index = Detector
@@ -7,14 +7,7 @@ Detector.__index = Detector
 local catalog = require("natural_casting/gestures/catalog").shared
 local BASIC = catalog.basic
 
-local function velocity(position, prior, dt)
-    local x,y,z = (position.x-prior.x)/dt,(position.y-prior.y)/dt,(position.z-prior.z)/dt
-    return {x=x, y=y, z=z, speed=math.sqrt(x*x+y*y+z*z), horizontal=math.sqrt(x*x+y*y)}
-end
-
-local function dominant(primary, second, third)
-    return math.abs(primary) > catalog.dominance*(math.abs(second)+math.abs(third))
-end
+local function distance(a, b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
 
 function M.new()
     return setmetatable({time=0, cooldown={}}, Detector)
@@ -22,7 +15,7 @@ end
 
 function Detector:reset()
     self.priorWand,self.priorOff,self.heading = nil,nil,nil
-    self.above,self.armedUntil,self.pending = nil,nil,nil
+    self.pending = nil
     self.wandPath,self.offPath,self.lastAction,self.forehead = nil,nil,nil,false
     self.basicHistory,self.basicEvidence,self.basicBlockedUntil,self.basicLow = nil,nil,self.time+BASIC.rearmDelay,nil
 end
@@ -96,6 +89,42 @@ function Detector:curse(inputs, wand, off, scale)
     return result
 end
 
+-- True when `matches(from, now)` holds for a place where the hand was within the last `window` seconds.
+local function came(path, window, matches)
+    local now = path[#path]
+    for i = #path-1, 1, -1 do
+        if now.time-path[i].time > window then return false end
+        if matches(path[i], now) then return true end
+    end
+    return false
+end
+
+-- The raised hand falls.
+local function smashes(path, scale)
+    local ancient = catalog.ancient
+    return came(path, ancient.window, function(from, now)
+        local fall = from.z-now.z
+        return from.z >= ancient.raised and fall >= ancient.fall*scale and fall >= ancient.down*distance(from, now)
+    end)
+end
+
+-- The hand goes forward with the palm in front and the tip up. A hand coming down from the head is a smash.
+local function throws(path, wand, scale)
+    local throw = catalog.throw
+    if wand.px < throw.palmForward or wand.fz < throw.minTip then return false end
+    return came(path, throw.window, function(from, now)
+        local ahead, aside = now.x-from.x, math.sqrt((now.y-from.y)^2+(now.z-from.z)^2)
+        return from.z < catalog.ancient.raised and ahead >= throw.reach*scale and ahead >= throw.straight*aside
+    end)
+end
+
+-- What the wand's grip alone does.
+function Detector:grabbed(inputs, wand, scale)
+    if not inputs.wandGrip or inputs.offGrip or self.gripSpent then return nil end
+    if smashes(self.wandPath, scale) then return "ancient" end
+    if throws(self.wandPath, wand, scale) then return "throw" end
+end
+
 -- How fast the tip has just been falling, in radians per second.
 local function fallingRate(history, now, pitch)
     for i=#history,1,-1 do
@@ -133,16 +162,16 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         local drop = history[i].pitch-pitch
         local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
         local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
-        local distance = math.sqrt((wand.x-first.x)^2+(wand.y-first.y)^2+(wand.z-first.z)^2)
+        local travel = distance(wand,first)
         if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= BASIC.minRate
             and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward
             and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
-            and distance <= BASIC.maxTravel*scale then
+            and travel <= BASIC.maxTravel*scale then
             self.basicHistory = nil
             self.basicLow = pitch
             self.basicBlockedUntil = self.time+BASIC.repeatDelay
             self.basicEvidence = string.format("downward wrist pitch=%.1fdeg peak=%.0fdeg/s duration=%.0fms hand=%.1fcm",
-                math.deg(drop),math.deg(peakRate),elapsed*1000,distance)
+                math.deg(drop),math.deg(peakRate),elapsed*1000,travel)
             return "basic"
         end
     end
@@ -157,13 +186,9 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
     self.pending = self.pending or {}
     local lastW,lastO,lastHeading = self.priorWand,self.priorOff,self.heading
     self.priorWand,self.priorOff,self.heading = wand,off,heading
-    local overhead = wand.z >= (self.above and catalog.overhead.stay or catalog.overhead.enter)
-    if overhead and not self.above then self.armedUntil = self.time+catalog.ancient.armed end
-    self.above = overhead
     if not lastW then return nil,false end
 
-    local right,left = velocity(wand,lastW,dt),velocity(off,lastO,dt)
-    if right.speed*dt > catalog.tracking.maxJump or left.speed*dt > catalog.tracking.maxJump
+    if distance(wand,lastW) > catalog.tracking.maxJump or distance(off,lastO) > catalog.tracking.maxJump
         or math.cos(heading-lastHeading) < catalog.tracking.minHeadingCosine then
         self:reset()
         return nil,false
@@ -177,19 +202,7 @@ function Detector:update(dt, inputs, wand, off, scale, heading)
 
     -- A grip that took hold of something together with RT does nothing else until the hand opens.
     self.gripSpent = inputs.wandGrip and (self.gripSpent or inputs.wandTrigger)
-    local action = self:curse(inputs,wand,off,scale)
-    local depth = dominant(right.x,right.y,right.z)
-    local throw = catalog.throw
-    local pull = wand.fz > throw.minTip and wand.px < throw.maxPalm and right.speed > throw.speed*scale
-    if inputs.wandGrip and not self.gripSpent and not inputs.offGrip and not action then
-        if self.armedUntil and self.time <= self.armedUntil and right.z < 0 and right.speed >= catalog.ancient.speed*scale
-            and dominant(right.z,right.x,right.y) then
-            self.armedUntil = nil
-            action = "ancient"
-        elseif pull and not (depth and right.speed >= throw.thrustSpeed*scale) then
-            action = "throw"
-        end
-    end
+    local action = self:curse(inputs,wand,off,scale) or self:grabbed(inputs,wand,scale)
     local basic = self:recognizeBasic(inputs,wand,scale,block or action ~= nil)
     if not action then action = basic end
 

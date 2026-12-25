@@ -92,14 +92,15 @@ M.shared = {
         basic=0.20, ancient=0.40, throw=0.20, crucio=0.50, imperio=0.50, avada=0.50,
     },
     tracking={maxJump=42, minHeadingCosine=0.985},
-    overhead={enter=20, stay=10},
     -- Squared distance from the free hand to a point in front of the forehead.
     protego={x=15, z=5, enterSquared=200, staySquared=400},
-    dominance=1.5,            -- one axis against the sum of the other two
     -- Curses go by distance, never by speed: both hands act within `window` seconds.
     curse={window=1, reach=15, straight=1.2, thrustMinTip=-0.30, pause=0.10, still=2, shake=4, turns=2},
-    ancient={armed=2, speed=math.sqrt(15)*100},
-    throw={minTip=0.50, maxPalm=-0.50, speed=math.sqrt(3)*100, thrustSpeed=316},
+    -- Ancient Magic and the throw go by distance too. The hand falls from `raised`, or goes forward from below it,
+    -- within `window` seconds. `down` is the share of the way that falls, `straight` how much more it goes
+    -- forward than aside. The palm forward tells the throw from the thrust of a curse.
+    ancient={raised=5, fall=40, down=0.6, window=0.4},
+    throw={reach=20, straight=2, minTip=0.30, palmForward=0.35, window=0.4},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
         minDrop=math.rad(18), maxPitch=math.rad(30),
