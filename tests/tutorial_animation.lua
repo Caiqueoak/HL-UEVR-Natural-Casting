@@ -77,7 +77,7 @@ loaded, broken = {}, {}
 local menu = animation.new({
     definitions={pages={["13"]={
         {files={"natural-Spell_Accio-01.png", "natural-Spell_Accio-02.png"}, ends={2}},
-        {files={"slots-set1-01.png", "slots-set2-01.png", "slots-set2-02.png"}, ends={1, 3}},
+        {files={"slots-lumos-01.png", "slots-slot2-01.png", "slots-slot2-02.png"}, ends={1, 3}},
         {files={"natural-Spell_Expulso-01.png"}, ends={1}}, {files={"slots-ancient-01.png"}, ends={1}},
     }}},
     newImage=newImage, loadTexture=function(file)

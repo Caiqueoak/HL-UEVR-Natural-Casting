@@ -69,7 +69,6 @@ local function pull(m) if m.forward < 0 and inDepth(m) then return m.speed end e
 local function thrust(m) if m.forward > 0 and inDepth(m) and m.tip > catalog.slot3.minTip then return m.speed end end
 
 local RULES = {
-    set1=sweep("up", 1), set2=sweep("right", 1), set3=sweep("up", -1), set4=sweep("right", -1),
     slot1=sweep("right", 1),
     slot2=function(m, rule) if m.tip > rule.minTip and m.tip < rule.maxTip and m.palm > rule.minPalm then return m.speed end end,
     slot3=thrust,
@@ -207,7 +206,6 @@ function Detector:update(dt, inputs, pose)
     local lumos, lit = self:advance("lumos", catalog.lumos, height, inputs.wandTrigger)
     if lit then started[#started+1] = "lumos" end
 
-    self:first({"set1","set3","set4","set2"}, off, inputs.offTrigger, started)
     local casting = self:first({"revelio","compass","slot1","slot3","slot2","slot4"}, wand, inputs.wandTrigger and not lumos, started)
     local throwing = self:grips(inputs, wand, off, started)
     self:first({"basic"}, wand, not inputs.wandTrigger and not inputs.wandGrip, started)

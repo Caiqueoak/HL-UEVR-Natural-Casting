@@ -265,16 +265,6 @@ def all_in_one(rules):
           stroke(shifted(rest, z=-20), shifted(rest, x=22, y=22, z=above, pitch=100), 0.55),
           inputs=held(start=0.62), anchor="pose", input_text="Hold RT above the head")
 
-    tray = reach(rules["set1"]["enter"], 0.30) * 1.3
-    free = shifted(off_rest, x=36, y=14, z=-34, pitch=0)
-    for number, (label, y, z) in enumerate((("up", 0, 1), ("right", 1, 0), ("down", 0, -1), ("left", -1, 0)), 1):
-        # `y` is outward: the free hand of a left-handed player is the right one.
-        across = lambda sign: stroke(shifted(free, y=14 - sign * y * tray / 2, z=-34 - z * tray / 2),
-                                     shifted(free, y=14 + sign * y * tray / 2, z=-34 + z * tray / 2), 0.30)
-        slots(f"set{number}", f"Spell set {number}", "Spell sets", f"Sweep the free hand {label}.", "Free handle level, so it points down and forward.",
-              f"key:{number + 4}", 0.30, off=across(-1), left_off=across(1), probe="off",
-              inputs=[(0, 99, dict(offTrigger=True))], input_text="Hold LT")
-
     combat = "Combat"
     swing = reach(rules["basic"]["enter"], 0.20)
     slots("basic", "Basic Cast", combat, "Swing the wand hand fast.", "Any direction except straight forward or back.", "key:LCLICK", 0.20,

@@ -94,6 +94,15 @@ def diagram(draw, area, kind):
     mid=(lx+rx)//2
     def dx(x,y): return lx+x,ty+y
     w=rx-lx
+    if kind=="set":
+        cx,cy=mid,(ty+by)//2
+        draw.ellipse((cx-30,cy-30,cx+30,cy+30),outline=END,width=5)
+        draw.ellipse((cx-9,cy-9,cx+9,cy+9),fill=END)
+        for (dx_,dy_),number in zip(((0,-1),(1,0),(0,1),(-1,0)),"1234"):
+            far=68 if dy_ else 118
+            arrow(draw,[(cx+36*dx_,cy+36*dy_),(cx+far*dx_,cy+far*dy_)],width=7,head=16)
+            write(draw,(cx+(far+22)*dx_+(20 if dy_ else 0),cy+(far-8)*dy_),number,25,MOTION,True,"mm")
+        return
     if kind in {"chest_heal","chest_gadget"}:
         player(draw,dx(115,47),True)
         write(draw,(lx+15,by-30),"Eixos em relação a você",20,MUTED)
@@ -312,11 +321,11 @@ GESTURE_PAGES={
     ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
     ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
  ]),
- "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e a mão livre para trocar conjuntos.",
+ "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e o analógico para trocar conjuntos.",
             "Para o flick de cancelamento original, selecione o modo HL_UEVR Glyph (página 12).", [
     ("Revelio","SEGURE O GATILHO DA VARINHA",("slots/revelio",),"Com o cabo apontado para cima, mova a mão na horizontal em velocidade moderada."),
     ("Bússola mágica","SEGURE O GATILHO DA VARINHA",("slots/compass",),"Com o cabo apontado para baixo, mova a mão na horizontal em velocidade moderada."),
-    ("Trocar o conjunto de feitiços","SEGURE LT E MOVA A MÃO LIVRE",("slots/set1","slots/set2","slots/set3","slots/set4",),"Com o cabo na horizontal, varra para cima (1), direita (2), baixo (3) ou esquerda (4)."),
+    ("Trocar o conjunto de feitiços","SEGURE LT E EMPURRE O ANALÓGICO DE ANDAR","set","Para cima (1), direita (2), baixo (3) ou esquerda (4). Volte ao centro para trocar de novo."),
     ("Modo glifo","HL_UEVR GLYPH","adjust","Troque Casting Mode no overlay para usar o desenho de glifos e o flick original."),
  ]),
  "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",

@@ -81,12 +81,7 @@ check("revelio rising", wand(RT, {1.1, 0.8, 0, tip=0.92}), "")
 check("compass", wand(RT, {0, 0, 1.1, tip=-0.82}), "compass")
 check("compass handle", wand(RT, {0, 0, 1.1, tip=-0.78}), "")
 
-for name, velocity in pairs({set1={0,1.1,0}, set2={1.1,0,0}, set3={0,-1.1,0}, set4={-1.1,0,0}}) do
-    check(name, free(LT, velocity), name)
-    check(name .. " without LT", free({}, velocity), "")
-end
-check("set slow", free(LT, {0.95, 0, 0}), "")
-check("set handle raised", free(LT, {1.1, 0, 0, tip=0.52}), "")
+check("the free hand chooses no set", free(LT, {1.1, 0, 0}), "")
 
 check("basic", wand({}, {2.3, -2.3, 0}), "basic")
 check("basic slow", wand({}, {2.2, -2.2, 0}), "")

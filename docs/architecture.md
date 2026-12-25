@@ -43,7 +43,7 @@ Adapter limits (pose reading, view test, grip zones) remain outside the catalog.
 
 ## All-in-One movements
 
-`all_in_one_motion.lua` follows the original 2.1 mod: each frame it measures speed, dominant axis and hand pose, and starts a gesture above one speed and ends it below a lower one. It supersedes the rolling-path strokes, the shared wrist flick and the thumbstick set selection described above for this mode.
+`all_in_one_motion.lua` follows the original 2.1 mod: each frame it measures speed, dominant axis and hand pose, and starts a gesture above one speed and ends it below a lower one. It supersedes the rolling-path strokes, and the shared wrist flick described above for this mode. Sets are the exception: at the user's request `set_selector.lua` selects them with LT and the movement stick instead of the original's free-hand sweep. The stick must be centred under LT first, so tapping LT while walking changes nothing.
 
 The measurements must match the original, so the detector does not use the head-relative aim poses of the other modes. `gesture_pose.readGripPoses` reads the raw UEVR poses with `vr.get_pose`, which returns the grip pose. Velocities are absolute in tracking space, with axes from the head's current heading. In the Studio the grip pose is derived from the aim pose with the Quest's 45° offset, or measured when real controllers are connected.
 

@@ -141,8 +141,6 @@ M.allInOne = {
     slot2={enter=math.sqrt(3), stay=math.sqrt(2), cooldown=0.2, minTip=0.5, maxTip=0.8, minPalm=0.5},
     slot3={enter=math.sqrt(10), stay=math.sqrt(8), cooldown=0.5, minTip=-0.3},
     slot4={enter=math.sqrt(3), stay=math.sqrt(2), cooldown=0.2, minTip=0.5, maxPalm=-0.5},
-    set1={enter=1, stay=1, cooldown=0.5}, set2={enter=1, stay=1, cooldown=0.5},
-    set3={enter=1, stay=1, cooldown=0.5}, set4={enter=1, stay=1, cooldown=0.5},
     revelio={enter=1, stay=1, maxSpeed=2, cooldown=1, minTip=0.9},
     compass={enter=1, stay=1, maxSpeed=2, cooldown=1, maxTip=-0.8},
     lumos={enter=0.20, stay=0.10, cooldown=0},  -- height above the head

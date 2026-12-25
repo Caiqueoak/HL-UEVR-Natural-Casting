@@ -3,12 +3,13 @@ local allInOne = require("helpers/all_in_one_motion")
 local individualCasting = require("helpers/individual_casting")
 local pose = require("helpers/gesture_pose")
 local dispatch = require("helpers/gesture_dispatch")
+local setSelector = require("helpers/set_selector")
 local M = {readPose=pose.readPose, inView=pose.inView, readRaw=pose.readRaw, readGripPoses=pose.readGripPoses}
 
 M.reference = {
     "Natural Spellcasting: hold RT, make the named gesture, then briefly settle. See F4 pages 13-21. Basic Cast is a buttonless downward wrist flick.",
     "All-in-One uses the movements of the original 2.1 mod. Hold RT and sweep right with the handle level (1), move quickly with the handle raised and the palm forward (2) or toward you (4), or thrust forward (3).",
-    "All-in-One: hold LT and sweep the free hand up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
+    "All-in-One: hold LT and push the movement stick up/right/down/left to switch sets 1/2/3/4. A short LT tap still opens the wheel.",
     "All-in-One: hold RT and move horizontally at a moderate speed with the handle straight up/down for Revelio/compass. RT with the hand above the head casts Lumos.",
     "All-in-One basic: a fast swing without trigger or grip. Protego: offhand in front of forehead.",
     "Grip and pull for Ancient Magic Throw; raise wand overhead, then grip and smash down for Ancient Magic.",
@@ -34,6 +35,8 @@ function M.install(deps)
     local hooks, grip = deps.hooks, deps.grip
     local detector = motion.new()
     local slots = allInOne.new()
+    local sets = setSelector.new()
+    local pendingSet, stickCaptured = nil, false
     local individual = individualCasting.new(deps.trace)
     local function individualMode() return deps.individual and deps.individual() end
     local nativeBlock = false
@@ -52,6 +55,8 @@ function M.install(deps)
         output.release()
         detector:reset()
         slots:reset()
+        sets.reset()
+        pendingSet, stickCaptured = nil, false
         individual:reset("context reset")
         nativeBlock=false
         ready, controls, ltOwned, ltStarted, ltUsed = false,nil,false,nil,false
@@ -107,6 +112,7 @@ function M.install(deps)
         if user ~= 0 or not state or not state.Gamepad then return end
         local pad = state.Gamepad
         if capturePoll then pad.bRightTrigger = 0 end
+        stickCaptured = false
         if not valid() then controls=nil; return end
         local rt = rawRT
         local lt = pad.bLeftTrigger > (ltOwned and 127 or 153)
@@ -119,6 +125,10 @@ function M.install(deps)
         if not individualMode() then
             if lt and not ltStarted then ltStarted,ltUsed = now,false end
             ltOwned = lt
+            local set
+            set,stickCaptured = sets.update(lt,not blocked and not rt,pad.sThumbLX or 0,pad.sThumbLY or 0)
+            if set then pendingSet,ltUsed = set,true end
+            if stickCaptured then pad.sThumbLX,pad.sThumbLY = 0,0 end
             if lt then
                 pad.bLeftTrigger = 0
             elseif ltStarted then
@@ -127,6 +137,7 @@ function M.install(deps)
             end
         else
             ltOwned,ltStarted,ltUsed=false,nil,false
+            sets.reset()
         end
         controls = not blocked and {wandTrigger=rt,offTrigger=lt,wandGrip=wg,offGrip=og,
             basicInhibited=physicalRT>30} or nil
@@ -135,6 +146,7 @@ function M.install(deps)
     hooks.registerOnPostInputGetStateCallback(function(_,user,state)
         if user == 0 and state and state.Gamepad then
             if capturePoll then state.Gamepad.bRightTrigger = 0 end
+            if stickCaptured then state.Gamepad.sThumbLX,state.Gamepad.sThumbLY = 0,0 end
             if valid() and nativeBlock and individualMode() then state.Gamepad.wButtons=state.Gamepad.wButtons | XINPUT_GAMEPAD_Y end
         end
     end,-160)
@@ -182,6 +194,7 @@ function M.install(deps)
             started[1]=action
         else
             started,forehead = slots:update(dt,controls,grips)
+            if pendingSet then started[#started+1],pendingSet = pendingSet,nil end
             action,active,evidence = started[1],slots.lastAction,slots.evidence
         end
         if deps.sharedFrame then deps.sharedFrame(dt,controls,wand,off,heading,action,forehead,1,deps.wandHand()==Handed.Right) end
@@ -191,7 +204,6 @@ function M.install(deps)
         for _,name in ipairs(started) do
             if rawRT then rtMatches = rtMatches + 1 end
             log("recognized "..name .. (evidence and " " .. evidence or ""))
-            if name:sub(1,3)=="set" then ltUsed=true end
             output.cast(name,context,namedMode)
         end
     end)

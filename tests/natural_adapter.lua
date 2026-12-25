@@ -95,15 +95,25 @@ pitch(0); rest(10)
 rest(42); wand.z=30; frame(); frame(255); frame(255); frame()
 assert(actions[#actions]=="Spell_Lumos","Overhead RT dispatches the original named Lumos action")
 rest(42); wand.z=-30; frame(); rest(10)
-for _,d in ipairs({{0,2,"5"},{2,0,"6"},{0,-2,"7"},{-2,0,"8"}}) do
-    for _=1,10 do off.y,off.z=off.y+d[1],off.z+d[2]; frame(0,255) end
-    assert(count("KeyPress:"..d[3])==1,"Each sweep of the free hand selects a set exactly once")
-    assert(frame().bLeftTrigger==0,"A set selection never opens the wheel")
-    for _=1,10 do off.y,off.z=off.y+d[1],off.z+d[2]; frame() end
-    assert(count("KeyPress:"..d[3])==1,"The free hand selects nothing without LT")
-    rest(40)
+for _=1,10 do off.y=off.y+2; frame(0,255) end
+for _=1,10 do off.y=off.y-2; frame(0,255) end
+for key=5,8 do assert(count("KeyPress:"..key)==0,"The free hand selects no set") end
+frame(0,255)
+for _,d in ipairs({{0,26000,"5"},{26000,0,"6"},{0,-26000,"7"},{-26000,0,"8"}}) do
+    for _=1,8 do
+        local pad=frame(0,255,0,d[1],d[2])
+        assert(pad.sThumbLX==0 and pad.sThumbLY==0,"Choosing a set does not walk")
+    end
+    assert(count("KeyPress:"..d[3])==1,"Each push selects its set exactly once")
+    frame(0,255)
 end
-assert(frame(0,255,0,26000,0).sThumbLX==26000,"LT leaves walking alone")
+frame(0,255,0,0,26000)
+assert(count("KeyPress:5")==2,"Another set can be chosen without releasing LT")
+assert(frame(0,0,0,0,26000).sThumbLY==0,"Releasing LT before centring the stick does not walk")
+assert(frame().bLeftTrigger==0,"A set selection never opens the wheel")
+assert(frame(0,0,0,26000,0).sThumbLX==26000,"The stick walks again once centred")
+assert(frame(0,255,0,26000,0).sThumbLX==26000,"Tapping LT while walking does not stop the player")
+assert(count("KeyPress:6")==1,"Walking does not select a set")
 frame()
 rest(42); frame(0,255); assert(frame().bLeftTrigger==255,"Short offhand tap still reaches the wheel")
 rest(10); enabled=false; session.reset(); local pad=frame(255,255,0x8000)
