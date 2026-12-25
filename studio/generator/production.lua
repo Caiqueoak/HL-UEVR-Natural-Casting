@@ -3,8 +3,8 @@
 -- pose reading, recognition and dispatch are the production modules.
 XINPUT_GAMEPAD_Y = 0x8000
 Handed = {Left=0, Right=1}
-local casting = require("helpers/natural_casting")
-local bodyZones = require("helpers/body_zones")
+local casting = require("natural_casting/casting/session")
+local bodyZones = require("natural_casting/gestures/body_zones")
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
 

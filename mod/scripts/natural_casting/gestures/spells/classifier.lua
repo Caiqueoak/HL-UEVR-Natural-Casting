@@ -1,7 +1,7 @@
 -- Names a movement by what it resembles most, not by a drawn shape. Every spell
 -- that could be meant gets a likeness from 0 to 1; the closest one wins.
-local catalog = require("helpers/gesture_catalog").individual
-local features = require("helpers/gesture_features")
+local catalog = require("natural_casting/gestures/catalog").individual
+local features = require("natural_casting/gestures/spells/features")
 local SHAPE, SPELL, LIKE = catalog.shape, catalog.spells, catalog.likeness
 local M = {}
 

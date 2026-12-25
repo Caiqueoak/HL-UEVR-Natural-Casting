@@ -164,7 +164,7 @@ class StudioTest(unittest.TestCase):
         """Forward, outward and up in a reference reach the rules with the same meaning."""
         pose = dict(references.WAND_REST, pitch=30, yaw=20, roll=90)
         read = self.recognizer.lua.execute('''
-            local pose, Handed = require("helpers/gesture_pose"), {Left=0, Right=1}
+            local pose, Handed = require("natural_casting/gestures/pose"), {Left=0, Right=1}
             return function(right, left, head)
                 local by = {[0]=left, [1]=right, [2]=head}
                 local function v(t) return {X=t[1], Y=t[2], Z=t[3]} end

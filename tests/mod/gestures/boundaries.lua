@@ -1,8 +1,8 @@
 -- Boundary cases for thresholds the seeded characterization does not reach.
 -- Each input sits just past a limit, so loosening or tightening it by 15%
 -- changes the outcome.
-local individual = require("helpers/individual_casting")
-local motion = require("helpers/natural_motion")
+local individual = require("natural_casting/gestures/spells/recognizer")
+local motion = require("natural_casting/gestures/actions")
 
 local function check(name, actual, expected)
     assert(actual == expected, ("%s: expected %s, got %s"):format(name, tostring(expected), tostring(actual)))
@@ -77,14 +77,14 @@ check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0
 
 -- Endless movement keeps a bounded path instead of growing or timing out.
 local function longestPath()
-    local path = require("helpers/gesture_path").new({wand=pose(0,0,0), off=IDLE_OFFHAND, time=0}, 1)
+    local path = require("natural_casting/gestures/spells/path").new({wand=pose(0,0,0), off=IDLE_OFFHAND, time=0}, 1)
     for i = 1, 700 do path:append({wand=pose(i,0,0), off=IDLE_OFFHAND, time=i*0.01}, false) end
     return #path.samples
 end
 check("capture.maxSamples", longestPath(), 110)
 
 -- Prefix rules: one finished half, then the hand leaves in direction `next`.
-local prefix = require("helpers/gesture_prefix")
+local prefix = require("natural_casting/gestures/spells/prefix")
 
 local function sample(p, time) return {wand=p, off=IDLE_OFFHAND, time=time} end
 local function continues(half, next, forward, palm, context)
@@ -160,7 +160,7 @@ check("capture.turnPause.max", waitAfter(5), 0.45)
 
 -- Shortest straight end recognized after unrelated motion.
 local function tailStart(distance)
-    local path = require("helpers/gesture_path").new(sample(pose(0,0,0), 0), 1)
+    local path = require("natural_casting/gestures/spells/path").new(sample(pose(0,0,0), 0), 1)
     for i = 1, 6 do path:append(sample(pose(0,(i%2)*4,0), i*0.01)) end
     for i = 1, 10 do path:append(sample(pose(distance*i/10,0,0), 0.1+i*0.01)) end
     return path:straightTail(path:last()) ~= nil

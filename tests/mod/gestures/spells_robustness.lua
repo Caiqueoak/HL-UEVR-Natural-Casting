@@ -1,7 +1,7 @@
 -- Seeded, human-like variations of every Natural Spellcasting gesture: size,
 -- curvature, tremor, speed, frame rate, handedness and arm scale vary together.
 -- The minimum rates are a regression floor, not an ergonomic result.
-local individual = require("helpers/individual_casting")
+local individual = require("natural_casting/gestures/spells/recognizer")
 local CASES = 60
 
 -- Steps are {forward, outward, up, pitch, roll}; `off` steps move the other hand.

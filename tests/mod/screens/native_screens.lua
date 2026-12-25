@@ -1,4 +1,4 @@
-local screens = require("helpers/native_screens")
+local screens = require("natural_casting/screens/native_screens")
 local callbacks, logs = {}, {}
 local s = screens.new(function(name, f) callbacks[name] = f end, function(m) logs[#logs+1] = m end)
 assert(not s.active(), "Casting is available at the start")

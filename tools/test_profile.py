@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--archive", type=Path)
     args = parser.parse_args()
     repository = Path(__file__).resolve().parents[1]
-    tests = sorted((repository / "tests").glob("*.lua"))
+    tests = sorted((repository / "tests/mod").rglob("*.lua"))
     if args.archive:
         # Load the executable test modules from the ZIP itself. Compilation
         # alone would miss a packaging regression in the shipped adapter.

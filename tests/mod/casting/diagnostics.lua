@@ -1,4 +1,4 @@
-local diagnostics = require("helpers/casting_diagnostics")
+local diagnostics = require("natural_casting/casting/diagnostics")
 local enabled, disk, failure, statuses = true, nil, "false", {}
 local journal = diagnostics.new({
     session="test", version="test", enabled=function() return enabled end,

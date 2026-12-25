@@ -28,7 +28,7 @@ function M.print(text, logLevel)
     end
 end
 
-local targeting = require("helpers/spell_targeting").new({
+local targeting = require("natural_casting/casting/targeting").new({
     valid = uevrUtils.getValid,
     headLocation = function() return controllers.getControllerLocation(2) end,
     headDirection = function() return controllers.getControllerDirection(2) end,
@@ -1059,7 +1059,7 @@ end
 -- is not trusted: nil then allows every spell.
 local equipped = { readAt = -math.huge }
 local spellNames = {}
-for name in pairs(require("helpers/gesture_classifier").EQUIPPED) do spellNames[name:lower()] = name end
+for name in pairs(require("natural_casting/gestures/spells/classifier").EQUIPPED) do spellNames[name:lower()] = name end
 
 local function readEquippedSpells()
     status.quickActions = uevrUtils.getValid(status.quickActions) or uevrUtils.find_first_of("Class /Script/Phoenix.QuickActionManager", false)

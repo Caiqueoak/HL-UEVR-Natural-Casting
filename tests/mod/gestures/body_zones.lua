@@ -1,4 +1,4 @@
-local zones = require("helpers/body_zones")
+local zones = require("natural_casting/gestures/body_zones")
 local poses, entered = {}, {}
 local function headPose(yaw, pitch)
     local c, s, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)

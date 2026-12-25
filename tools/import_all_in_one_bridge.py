@@ -10,6 +10,8 @@ import tempfile
 ARCHIVE_SHA256 = "37cca1d5a136fa1f6c49ed56a3a7423cdf2c29ff766da151319e4b2bc09cf547"
 BRIDGE_SHA256 = "3c1844943952d93aa7aba954f7b1c722d50328a1976782390bf52abad6176f5e"
 BRIDGE_NAME = "sim_input_bridge_UE.dll"
+# The script that talks to the bridge: its place now, and its place up to alpha.23.
+BRIDGE_CLIENTS = ("scripts/natural_casting/casting/keyboard.lua", "scripts/helpers/all_in_one_input.lua")
 
 
 def sha256(path):
@@ -19,6 +21,10 @@ def sha256(path):
 
 def cached_bridge(root):
     return root / "HL-UEVR-Natural-Casting-Packages" / "All-in-One-2.1" / BRIDGE_NAME
+
+
+def uses_bridge(profile):
+    return any((profile / client).is_file() for client in BRIDGE_CLIENTS)
 
 
 def import_archive(archive, root):

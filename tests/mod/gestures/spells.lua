@@ -1,4 +1,4 @@
-local individual=require("helpers/individual_casting")
+local individual=require("natural_casting/gestures/spells/recognizer")
 local function pose(x,y,z,pitch,roll)
     local p,r=math.rad(pitch or 0),math.rad(roll or 0)
     return {x=x,y=y,z=z,fx=math.cos(p),fy=0,fz=math.sin(p),

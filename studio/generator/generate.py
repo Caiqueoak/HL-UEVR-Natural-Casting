@@ -127,7 +127,7 @@ class Recognizer:
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute("package.path = ...", f"{SCRIPTS.as_posix()}/?.lua;{HERE.as_posix()}/?.lua")
         self.production = self.lua.eval('(require("production"))')
-        self.catalog = to_python(self.lua.eval('(require("helpers/gesture_catalog"))'))
+        self.catalog = to_python(self.lua.eval('(require("natural_casting/gestures/catalog"))'))
 
     def table(self, value):
         if isinstance(value, dict):
@@ -241,8 +241,7 @@ def read_json(path):
 
 def source_hash():
     digest = hashlib.sha256(str(FORMAT).encode())
-    names = ("natural_*.lua", "gesture_*.lua", "individual_casting.lua", "all_in_one_motion.lua")
-    files = sorted({p for name in names for p in (SCRIPTS / "helpers").glob(name)})
+    files = sorted(p for part in ("gestures", "casting") for p in (SCRIPTS / "natural_casting" / part).rglob("*.lua"))
     for path in [*files, HERE / "production.lua", HERE / "references.py", HERE / "generate.py"]:
         digest.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()[:16]

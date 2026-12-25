@@ -1,10 +1,10 @@
 -- Finds gestures while RT is held. The trigger only arms the capture: a pause,
 -- a sharp turn, a closed loop or a stopped hand ends a stroke.
-local catalog = require("helpers/gesture_catalog").individual
-local pose = require("helpers/gesture_pose")
-local pathOf = require("helpers/gesture_path")
-local prefix = require("helpers/gesture_prefix")
-local V = require("helpers/gesture_vector")
+local catalog = require("natural_casting/gestures/catalog").individual
+local pose = require("natural_casting/gestures/pose")
+local pathOf = require("natural_casting/gestures/spells/path")
+local prefix = require("natural_casting/gestures/spells/prefix")
+local V = require("natural_casting/gestures/vector")
 local CAPTURE, FLOW, RETURN = catalog.capture, catalog.flow, catalog.returnStroke
 local sub, dot, length, angle, forward, palm = V.sub, V.dot, V.length, V.angle, V.forward, V.palm
 local LOOPS = {revelio=true, compass=true, Spell_Reparo=true}

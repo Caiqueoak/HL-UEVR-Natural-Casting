@@ -1,6 +1,6 @@
 -- The hand path since the last gesture: thinned samples, corners and loops.
-local catalog = require("helpers/gesture_catalog").individual
-local V = require("helpers/gesture_vector")
+local catalog = require("natural_casting/gestures/catalog").individual
+local V = require("natural_casting/gestures/vector")
 local CAPTURE, FLOW = catalog.capture, catalog.flow
 local sub, dot, length = V.sub, V.dot, V.length
 local M = {}

@@ -26,10 +26,10 @@ local particles = require('libs/particles')
 local widgetcomponent = require('libs/widgetcomponent')
 local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
-local naturalCasting = require('helpers/natural_casting')
+local naturalCasting = require('natural_casting/casting/session')
 local gestureTrainer = require('libs/config/gesture_trainer')
-local allInOneInput = require('helpers/all_in_one_input')
-local cutsceneMode = require('helpers/cutscene_mode')
+local allInOneInput = require('natural_casting/casting/keyboard')
+local cutsceneMode = require('natural_casting/screens/cutscenes')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
 local mounts = require('helpers/mounts')
@@ -43,7 +43,7 @@ local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
 
 local tutorial = require('libs/tutorial')
-local guideAnimation = require('helpers/tutorial_animation').install(uevrUtils, widgetModule)
+local guideAnimation = require('natural_casting/screens/guide_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
     id = "natural_casting_short_pt_br",
     count = 8, -- the pages of studio/controls.json
@@ -770,7 +770,7 @@ end
 
 -- Keep a small local trace even when the injector filters Lua info logs.
 -- No microphone audio or unrelated game data is recorded.
-local diagnostics = require("helpers/casting_diagnostics").new({
+local diagnostics = require("natural_casting/casting/diagnostics").new({
     session = os.date("!%Y%m%dT%H%M%SZ") .. "-" .. tostring(math.floor(os.clock()*1000)),
     version = versionTxt,
     enabled = function() return configui.getValue("natural_diagnostics_enabled") == true end,
@@ -872,7 +872,7 @@ spells.setSpellFeedback(safeNaturalFeedback)
 spells.setAimDiagnostic(castingDiagnostic)
 
 -- Screens and minigames that need the game's own buttons while the world keeps running.
-local nativeScreens = require("helpers/native_screens").new(ui.registerWidgetChangeCallback, castingDiagnostic)
+local nativeScreens = require("natural_casting/screens/native_screens").new(ui.registerWidgetChangeCallback, castingDiagnostic)
 
 -- The waist, the other hip and the chest, where a grip takes the wand, the spell book and the potions.
 local bodyZones
@@ -884,7 +884,7 @@ local function canReachBody()
         and not ui.isRemapDisabled() and not ui.isInputDisabled() and not t:isOpen() and not ladder.getCurrentLadder()
         and not palette.isWheelOpen() and not nativeScreens.active()
 end
-bodyZones = require("helpers/body_zones").new(readTrackedPose, function(_, hand)
+bodyZones = require("natural_casting/gestures/body_zones").new(readTrackedPose, function(_, hand)
     if canReachBody() and not grip.isPressed(hand) then uevrUtils.triggerHapticVibration(hand, 0, 0.03, 1000, 0.25) end
 end)
 

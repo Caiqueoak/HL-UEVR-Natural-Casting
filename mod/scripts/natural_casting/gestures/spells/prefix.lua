@@ -1,9 +1,9 @@
 -- Prefix conflicts: some gestures begin with the complete movement of another.
 -- These checks say whether the hand is still on the way to the longer gesture.
-local catalog = require("helpers/gesture_catalog").individual
-local features = require("helpers/gesture_features")
-local allowed = require("helpers/gesture_classifier").allowed
-local V = require("helpers/gesture_vector")
+local catalog = require("natural_casting/gestures/catalog").individual
+local features = require("natural_casting/gestures/spells/features")
+local allowed = require("natural_casting/gestures/spells/classifier").allowed
+local V = require("natural_casting/gestures/vector")
 local PREFIX, SHAPE, SPELL = catalog.prefix, catalog.shape, catalog.spells
 local M = {}
 

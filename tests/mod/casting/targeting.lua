@@ -1,4 +1,4 @@
-local targeting = require("helpers/spell_targeting")
+local targeting = require("natural_casting/casting/targeting")
 local vector = {}
 vector.__index = vector
 local function v(x,y,z) return setmetatable({X=x,Y=y,Z=z},vector) end

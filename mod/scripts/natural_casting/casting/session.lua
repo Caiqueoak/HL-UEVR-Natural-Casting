@@ -1,9 +1,9 @@
-local motion = require("helpers/natural_motion")
-local allInOne = require("helpers/all_in_one_motion")
-local individualCasting = require("helpers/individual_casting")
-local pose = require("helpers/gesture_pose")
-local dispatch = require("helpers/gesture_dispatch")
-local setSelector = require("helpers/set_selector")
+local motion = require("natural_casting/gestures/actions")
+local allInOne = require("natural_casting/gestures/slots")
+local individualCasting = require("natural_casting/gestures/spells/recognizer")
+local pose = require("natural_casting/gestures/pose")
+local dispatch = require("natural_casting/casting/dispatch")
+local setSelector = require("natural_casting/casting/set_selector")
 local FACE_BUTTONS = 0xF000 -- A, B, X and Y
 local SLOT_BUTTON_DELAY, SLOT_BUTTON_MIN_PRESS = 0.05, 0.1 -- seconds
 local M = {readPose=pose.readPose, readRaw=pose.readRaw, readGripPoses=pose.readGripPoses}

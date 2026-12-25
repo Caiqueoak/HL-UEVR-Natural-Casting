@@ -1,7 +1,7 @@
 -- Continuous Natural Spellcasting while RT stays held: consecutive, embedded,
 -- slow and prefix-sharing gestures. Poses use the adapter's palm convention
 -- (the right palm faces left when the controller is level).
-local individual = require("helpers/individual_casting")
+local individual = require("natural_casting/gestures/spells/recognizer")
 
 local OFF = {x=35,y=-25,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local RATES = {30, 72, 120}

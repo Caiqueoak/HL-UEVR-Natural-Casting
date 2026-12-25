@@ -5,7 +5,7 @@
 -- Everything is measured as that mod measures it: raw tracking space in metres,
 -- axes from the head's current heading, and the controller's grip pose, whose
 -- tip points about 45 degrees above the aim direction.
-local catalog = require("helpers/gesture_catalog").allInOne
+local catalog = require("natural_casting/gestures/catalog").allInOne
 
 local M = {}
 local Detector = {}

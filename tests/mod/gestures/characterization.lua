@@ -1,9 +1,9 @@
 -- Characterization of the recognizers: seeded random trajectories, hashed
 -- decisions. A changed hash means observable recognition behaviour changed.
 -- Set CHARACTERIZATION_DUMP=true to print every decision and diff two revisions.
-local individual = require("helpers/individual_casting")
-local motion = require("helpers/natural_motion")
-local allInOne = require("helpers/all_in_one_motion")
+local individual = require("natural_casting/gestures/spells/recognizer")
+local motion = require("natural_casting/gestures/actions")
+local allInOne = require("natural_casting/gestures/slots")
 
 local function random(seed)
     local state = seed

@@ -1,4 +1,4 @@
-local cinema = require("helpers/cutscene_mode")
+local cinema = require("natural_casting/screens/cutscenes")
 
 local depth, screen, override = "0.92", false, nil
 local captures, depthWrites, overrideWrites, directRestores = 0,0,0,0

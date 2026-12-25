@@ -8,7 +8,7 @@ local env=setmetatable({io={open=function(name,mode)
     return {write=function(_,line,newline) commands[#commands+1]=line..newline; return true end,
         close=function() return true end}
 end}}, {__index=_G})
-local bridge=assert(loadfile("scripts/helpers/all_in_one_input.lua","t",env))()
+local bridge=assert(loadfile("scripts/natural_casting/casting/keyboard.lua","t",env))()
 assert(not bridge.available() and not bridge.setInput("KeyDown","1"))
 ready=true
 assert(bridge.available())

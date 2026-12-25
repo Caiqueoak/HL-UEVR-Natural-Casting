@@ -608,7 +608,7 @@ local function layoutPage(self, shown)
 	local navH = math.max(o.iconSize, o.fontSize * 1.5)
 	local totalH = imageH + NAV_GAP + navH
 	local top = -totalH / 2
-	self.imageTop = top -- for images laid over the page, see helpers/tutorial_animation
+	self.imageTop = top -- for images laid over the page, see natural_casting/screens/guide_animation
 	local navY = top + imageH + NAV_GAP + navH / 2
 	local leftCenter = uevrUtils.vector2D(0, 0.5)
 

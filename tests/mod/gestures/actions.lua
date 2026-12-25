@@ -1,4 +1,4 @@
-local motion = require("helpers/natural_motion")
+local motion = require("natural_casting/gestures/actions")
 
 local CAST = {wandTrigger=true}
 local WAND_GRIP = {wandGrip=true}

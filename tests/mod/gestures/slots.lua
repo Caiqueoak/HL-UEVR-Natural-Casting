@@ -1,8 +1,8 @@
 -- The All-in-One movements: which speed, axis and hand pose starts each one.
 -- Every limit is checked just below and just above.
 Handed = {Left=0, Right=1}
-local motion = require("helpers/all_in_one_motion")
-local pose = require("helpers/gesture_pose")
+local motion = require("natural_casting/gestures/slots")
+local pose = require("natural_casting/gestures/pose")
 
 local function check(name, actual, expected)
     assert(actual == expected, ("%s: expected '%s', got '%s'"):format(name, tostring(expected), tostring(actual)))

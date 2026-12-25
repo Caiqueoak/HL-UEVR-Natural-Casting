@@ -19,23 +19,14 @@ UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf6205800763511
 VERSION = "0.1.0-alpha.23"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 DOCS = ("controls", "gesture-mapping", "installation", "testing", "upstream")
+# A profile without one of these cannot cast. Every other file of mod/ is packed because Git lists it.
 REQUIRED = {
-    "scripts/main.lua", "scripts/helpers/natural_casting.lua", "scripts/helpers/natural_motion.lua",
-    "scripts/helpers/cutscene_mode.lua", "scripts/helpers/casting_diagnostics.lua", "scripts/helpers/spell_targeting.lua",
-    "plugins/uevr_utils.dll", "plugins/voice_recognizer.dll", "plugins/ort/onnxruntime.dll",
-    "plugins/voice/vosk/libvosk.dll",
-    "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
-    "scripts/libs/config/gesture_trainer.lua", "data/dev/gesture_trainer_parameters.json",
-    "plugins/voice/vosk/keywords.txt", "plugins/voice/vosk/model/am/final.mdl",
-    "scripts/helpers/all_in_one_input.lua", "scripts/helpers/individual_casting.lua",
-    "scripts/helpers/gesture_catalog.lua", "scripts/helpers/gesture_vector.lua", "scripts/helpers/gesture_pose.lua",
-    "scripts/helpers/gesture_features.lua", "scripts/helpers/gesture_classifier.lua",
-    "scripts/helpers/gesture_capture.lua", "scripts/helpers/gesture_path.lua", "scripts/helpers/gesture_prefix.lua",
-    "scripts/helpers/gesture_dispatch.lua", "scripts/helpers/all_in_one_motion.lua",
-    "scripts/helpers/set_selector.lua",
-    "scripts/helpers/native_screens.lua",
-    "scripts/helpers/body_zones.lua",
-    "scripts/helpers/tutorial_animation.lua", "data/tutorial/animations.json",
+    "scripts/main.lua", "scripts/natural_casting/casting/session.lua", "scripts/libs/config/gesture_trainer.lua",
+    "plugins/uevr_utils.dll",
+    "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx", "plugins/ort/onnxruntime.dll",
+    "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll", "plugins/voice/vosk/keywords.txt",
+    "plugins/voice/vosk/model/am/final.mdl",
+    "data/dev/gesture_trainer_parameters.json", "data/tutorial/animations.json",
 }
 ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
                          "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",

@@ -1,6 +1,6 @@
 -- A movement is only compared with the spells the player equipped, and the
 -- selected set wins between two likely ones.
-local classifier = require("helpers/gesture_classifier")
+local classifier = require("natural_casting/gestures/spells/classifier")
 
 local function pose(x, y, z) return {x=30+x, y=y, z=z-30, fx=1, fy=0, fz=0, px=0, py=1, pz=0} end
 local function cast(x, y, z, context)

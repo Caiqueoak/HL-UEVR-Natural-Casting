@@ -1,5 +1,5 @@
 Handed={Left=0,Right=1}
-local casting=require("helpers/natural_casting")
+local casting=require("natural_casting/casting/session")
 local tick,post
 local pre={}
 local actions,keys,logs={},{},{}

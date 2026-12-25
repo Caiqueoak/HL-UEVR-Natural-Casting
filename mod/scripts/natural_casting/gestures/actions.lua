@@ -4,7 +4,7 @@ local M = {}
 local Detector = {}
 Detector.__index = Detector
 
-local catalog = require("helpers/gesture_catalog").shared
+local catalog = require("natural_casting/gestures/catalog").shared
 local BASIC = catalog.basic
 
 local function velocity(position, prior, dt)

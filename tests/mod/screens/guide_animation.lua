@@ -1,5 +1,5 @@
 -- The guide's movement pictures: loading, timing, placing and cleaning up.
-local animation = require("helpers/tutorial_animation")
+local animation = require("natural_casting/screens/guide_animation")
 
 local function check(name, actual, expected)
     assert(actual == expected, ("%s: expected %s, got %s"):format(name, tostring(expected), tostring(actual)))

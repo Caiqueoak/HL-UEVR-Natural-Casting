@@ -1,6 +1,6 @@
 -- Reduces a hand path to the measurements used by the gesture rules.
-local FEATURE = require("helpers/gesture_catalog").individual.features
-local V = require("helpers/gesture_vector")
+local FEATURE = require("natural_casting/gestures/catalog").individual.features
+local V = require("natural_casting/gestures/vector")
 local vec,sub,dot,length,cross,angle,forward,palm = V.vec,V.sub,V.dot,V.length,V.cross,V.angle,V.forward,V.palm
 local M = {}
 local WAND_LENGTH = 22                 -- from the hand to the wand tip
