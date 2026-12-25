@@ -98,14 +98,13 @@ def diagram(draw, area, kind):
             for a,b,n,x,y in directions:
                 arrow(draw,[a,b],width=7,head=18)
                 write(draw,(x,y),n,25,MOTION,True,"mm")
-            draw.ellipse((cx-24,cy-24,cx+24,cy+24),outline=END,width=5)
-            draw.ellipse((cx-10,cy-10,cx+10,cy+10),fill=END)
-            write(draw,(lx+15,by-29),"Analógico esquerdo",21,MUTED)
+            controller(draw,(cx,cy),END)
+            write(draw,(lx+15,by-29),"Mão livre, vista de frente",21,MUTED)
         else:
             cx,cy=mid-38,ty+85
             arrow(draw,[(cx-96,cy),(cx+96,cy)],width=7,head=22)
             controller(draw,(cx,cy-23),END,-pi/2 if kind=="sky" else pi/2)
-            write(draw,(cx+165,cy-14),"PONTA",21,MUTED,True,"mm")
+            write(draw,(cx+165,cy-14),"CABO",21,MUTED,True,"mm")
             write(draw,(cx+165,cy+13),"PARA CIMA" if kind=="sky" else "PARA BAIXO",20,END,True,"mm")
             write(draw,(lx+15,by-28),"Trajeto visto de cima",21,MUTED)
         return
@@ -346,16 +345,16 @@ def feature(draw, area, kind):
 
 
 GESTURE_PAGES={
- "2.png": ("Feitiços equipados","Mantenha a mão na altura do peito, abaixo dos olhos. Incline a ponta conforme o feitiço.",
+ "2.png": ("Feitiços equipados","Movimentos rápidos, como no mod All-in-One original. O cabo do controle dá a inclinação.",
            "Mais gestos nas páginas 5, 10 e 12–14.", [
-    ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Deslize a mão para a direita, mantendo a distância do corpo."),
-    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Com a ponta inclinada para cima e a palma à frente, empurre em diagonal para baixo."),
+    ("Slot 1 · esquerda","SEGURE O GATILHO DA VARINHA","swipe","Com o cabo do controle na horizontal, varra rápido para a direita."),
+    ("Slot 2 · topo","SEGURE O GATILHO DA VARINHA","push","Com o cabo inclinado para cima e a palma à frente, empurre rápido para a frente e para baixo."),
     ("Slot 3 · direita","SEGURE O GATILHO DA VARINHA","thrust","Faça uma estocada rápida e reta para a frente, sem apontar a varinha para baixo."),
-    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline a ponta para cima e puxe rápido, com a palma voltada para você."),
+    ("Slot 4 · base","SEGURE O GATILHO DA VARINHA","pull","Incline o cabo para cima e puxe rápido, com a palma voltada para você."),
  ]),
  "3.png": ("Varinha e defesa","Ataque com a mão na altura do peito. Para bloquear, use a mão livre à altura da testa.",
            "Estes movimentos usam o modo All-in-One (Slots).", [
-    ("Ataque básico","SEM GATILHO NEM GRIP","basic_flick","Sem RT, vire rapidamente a ponta para baixo com o pulso. Não precisa balançar o braço."),
+    ("Ataque básico","SEM GATILHO NEM GRIP","swing","Dê um golpe rápido com o braço em qualquer direção, menos reto para a frente ou para trás."),
     ("Sacar a varinha","GRIP PERTO DA CINTURA","holster","Aproxime a mão da varinha da cintura e aperte o grip. Não precisa apontar para baixo."),
     ("Lumos","SEGURE O GATILHO","lumos","Segure o gatilho e eleve a mão 20 cm acima dos olhos. A luz ativa ao chegar à altura."),
     ("Protego","SEM BOTÃO","block","Fique com a mão à frente da testa. Sustente a pose para Stupefy quando disponível."),
@@ -365,11 +364,11 @@ GESTURE_PAGES={
     ("Pegar Wiggenweld","GRIP ESQUERDO","chest_heal","Com a mão esquerda, aperte o grip perto do peito esquerdo para pegar a poção de cura."),
     ("Beber uma poção","MANTENHA O GRIP ESQUERDO","drink","Com o frasco na mão esquerda, leve-o à boca sem soltar o grip."),
  ]),
- "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e o analógico para trocar conjuntos.",
+ "12.png": ("Exploração e conjuntos","Modo All-in-One: mova a varinha na altura do peito. Use LT e a mão livre para trocar conjuntos.",
             "Para o flick de cancelamento original, selecione o modo HL_UEVR Glyph (página 12).", [
-    ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Faça um movimento horizontal com a ponta da varinha para cima."),
-    ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Faça um movimento horizontal com a ponta da varinha para baixo."),
-    ("Trocar o conjunto de feitiços","SEGURE LT + ANALÓGICO ESQUERDO","set","Mova o analógico para cima (1), direita (2), baixo (3) ou esquerda (4)."),
+    ("Revelio","SEGURE O GATILHO DA VARINHA","sky","Com o cabo apontado para cima, mova a mão na horizontal em velocidade moderada."),
+    ("Bússola mágica","SEGURE O GATILHO DA VARINHA","floor","Com o cabo apontado para baixo, mova a mão na horizontal em velocidade moderada."),
+    ("Trocar o conjunto de feitiços","SEGURE LT E MOVA A MÃO LIVRE","set","Com o cabo na horizontal, varra para cima (1), direita (2), baixo (3) ou esquerda (4)."),
     ("Modo glifo","HL_UEVR GLYPH","adjust","Troque Casting Mode no overlay para usar o desenho de glifos e o flick original."),
  ]),
  "13.png": ("Magia antiga","Comece o arremesso com a mão no peito. Para Magia Antiga, levante a mão acima da cabeça.",
