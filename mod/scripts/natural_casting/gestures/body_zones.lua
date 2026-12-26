@@ -8,8 +8,11 @@ local M = {}
 -- Centimetres from the base of the neck: forward, out (toward the zone's own
 -- side) and up. `stay` widens a zone while the hand is inside it.
 M.ZONES = {
-    waist={minForward=-22, maxForward=24, minOut=6,  maxOut=46, minUp=-82, maxUp=-38, stay=7},
-    chest={minForward=-4,  maxForward=21, minOut=0,  maxOut=24, minUp=-35, maxUp=-14, stay=3}, -- below the way to the mouth
+    waist={minForward=-22, maxForward=24, minOut=6,  maxOut=46, minUp=-82, maxUp=-50, stay=7}, -- below the hands that begin a curse
+    -- Below the way to the mouth. The left hand that takes the healing potion often passes the middle, and the one that
+    -- takes the item goes well to the other side, so they part to the right of the middle.
+    chest={minForward=-4,  maxForward=21, minOut=-7, maxOut=24, minUp=-35, maxUp=-14, stay=3},
+    item={minForward=-4,   maxForward=21, minOut=7,  maxOut=24, minUp=-35, maxUp=-14, stay=3, calibratedAs="chest"},
 }
 M.LIMIT = 15               -- the furthest a calibration may move a zone, per axis
 local NECK_BACK, NECK_DOWN = 8, 10  -- from the headset to the base of the neck
@@ -54,7 +57,8 @@ function M.new(raw, onEnter)
 
     -- side: 1 for the right of the body, -1 for the left.
     local function within(name, side, hand, margin)
-        local p, zone, offset = hands[hand], M.ZONES[name], self.offsets[name] or {0,0,0}
+        local p, zone = hands[hand], M.ZONES[name]
+        local offset = self.offsets[zone.calibratedAs or name] or {0,0,0}
         if not p then return false end
         local forward, out, up = p.forward-offset[1], p.right*side-offset[2], p.up-offset[3]
         return forward >= zone.minForward-margin and forward <= zone.maxForward+margin
@@ -83,7 +87,7 @@ function M.new(raw, onEnter)
         track("book", "waist", -wandSide, 1-handed)
         -- Potions are always taken with the left hand, from either side of the chest.
         track("heal", "chest", -1, 0)
-        track("selected", "chest", 1, 0)
+        track("selected", "item", 1, 0)
     end
 
     function self.inside(key)

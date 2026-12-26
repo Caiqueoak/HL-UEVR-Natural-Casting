@@ -21,7 +21,7 @@ export class Gear {
     this.root.visible = Boolean(zones);
     if (!zones) return;
     const wandSide = rightHanded ? 1 : -1;
-    for (const [name, zone, side] of [['wand', 'waist', wandSide], ['book', 'waist', -wandSide], ['heal', 'chest', -1], ['selected', 'chest', 1]]) {
+    for (const [name, zone, side] of [['wand', 'waist', wandSide], ['book', 'waist', -wandSide], ['heal', 'chest', -1], ['selected', 'item', 1]]) {
       const item = this.items[name];
       item.position.copy(toScene(seen(zonePlace(zones[zone], side, head, yaw))));
       item.visible = !(holding === 'heal' && name === 'heal') && !(holding === 'item' && name === 'selected');

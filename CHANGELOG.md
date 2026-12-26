@@ -10,9 +10,10 @@
 - A blow of Bombarda that comes down forward is no longer Confringo: a hammer goes up, a throw goes back. An uneven circle is still Revelio, and Flipendo, Descendo, Glacius, Sanctuarium and Nutritio accept looser movements.
 - Similar movements no longer cast each other: beast and Room movements win where there is no fight, wide arms still stop for Arresto Momentum, and a repeated Imperio is no Avada Kedavra. Crucio also accepts shaking from side to side, and Ancient Magic a slow smash.
 - In combat, leaning the body quickly to a side or back dodges that way. It needs no step, and an option turns it off.
-- A hand on its way to the mouth no longer takes an item from the chest. The chest has no gap in the middle and reaches a little lower.
+- A hand on its way to the mouth no longer takes an item from the chest. The chest has no gap in the middle and reaches a little lower, and a left hand just past the middle still takes the healing potion.
 - Arresto Momentum needs a shorter stop, so it is no longer cast as Levioso or Expelliarmus.
-- Walking, getting up, bending down and putting the controllers away no longer dodge.
+- Walking, getting up, bending down, putting the controllers away and moving while the tracking comes back no longer dodge.
+- The waist begins lower, so the wand's grip no longer goes to the holster when a curse starts with the hands low.
 - In Natural Spellcasting the wand's grip also starts Ancient Magic with the hand low in front of the body.
 - Confringo casts as the wand comes forward, without waiting for the hand to stop, and drawing the wand over the shoulder no longer casts Accio.
 - Basic Cast in Natural Spellcasting needs a real flick of the wrist, at any height. Lowering the hand no longer attacks.

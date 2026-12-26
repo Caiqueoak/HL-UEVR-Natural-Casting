@@ -153,6 +153,7 @@ M.allInOne = {
 -- until the player is back within `home`, or has stayed there for `stay` seconds.
 -- A lean starts from a place where the player stood: in the window before it the neck moved less than `rest`, unlike in
 -- a walk. It also goes up or down less than `steep` times as far as aside, unlike getting up or bending down.
-M.bodyDodge = {distance=10, window=0.25, rest=5, steep=0.4, home=5, stay=3}
+-- The place of the neck must be known for `known` seconds first.
+M.bodyDodge = {distance=10, window=0.25, known=0.375, rest=5, steep=0.4, home=5, stay=3}
 
 return M

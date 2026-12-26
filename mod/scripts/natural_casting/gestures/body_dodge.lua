@@ -35,7 +35,8 @@ function M.new()
     end
 
     local function isLean(start, neck, way, size)
-        return size >= DODGE.distance and way.forward <= math.abs(way.right)
+        local stoodLongEnough = time-path[1].time >= DODGE.known -- the tracking may have just come back
+        return stoodLongEnough and size >= DODGE.distance and way.forward <= math.abs(way.right)
             and distance(path[1], start) <= DODGE.rest and math.abs(neck.y-start.y) <= DODGE.steep*size
     end
 

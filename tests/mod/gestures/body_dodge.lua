@@ -62,4 +62,6 @@ expect("with the hands busy", {{0.2,15,0}, {0.5}}, "", false)
 local dodge = dodgeOf.new()
 for _ = 1, 20 do dodge.update(1/72, headAt(0,0), true) end
 assert(dodge.update(1/72, nil, true) == nil and dodge.update(1/72, headAt(40,0), true) == nil, "A jump of the tracking is no dodge")
+for _ = 1, 60 do dodge.update(1/72, nil, true) end
+for i = 1, 24 do assert(not dodge.update(1/72, headAt(0.7*i,0), true), "A player who is moving when the tracking comes back does not dodge") end
 print("Body dodge passed")

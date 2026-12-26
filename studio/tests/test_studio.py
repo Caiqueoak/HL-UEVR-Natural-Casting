@@ -211,7 +211,8 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(hold("left", (2, -12, -31))[-1]["inside"], ["heal"])
         self.assertEqual(hold("left", (2, 12, -31))[-1]["inside"], ["selected"])
         self.assertEqual(self.body_session(False)("left", (-8, -24, -70))[-1]["inside"], ["wand"])
-        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest"})
+        self.assertEqual(hold("left", (2, 3, -31))[-1]["inside"], ["heal"], "just past the middle")
+        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item"})
 
     def test_a_stowed_wand_casts_nothing(self):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
