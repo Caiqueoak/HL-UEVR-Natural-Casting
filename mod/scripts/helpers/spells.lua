@@ -429,25 +429,25 @@ local function startCooldown(pawn, spellRecord)
 	pawn:AdjustCooldown(spellRecord.LookupName, time, true)
 end
 
---spells like lumos will remain active unless cancelled
-local function cancelContinuousActiveSpells(pawn)
+local ENDS_WHEN_CANCELLED = {Spell_Lumos=true, Spell_Accio=true, Spell_Wingardium=true}
+
+-- The active spell that lasts until it is cancelled: its name and its tool.
+local function lastingSpell(pawn)
 	local wand = getWand(pawn)
-	if wand ~= nil then
-		local currentActiveSpell = wand:GetActiveSpellTool()
-		if currentActiveSpell ~= nil then
-			local spellName = currentActiveSpell:GetSpellToolRecord().LookupName:to_string()
-			if spellName == "Spell_Lumos" or spellName == "Spell_Accio" or spellName == "Spell_Wingardium" then
-				wand:CancelCurrentSpell()
-			end
-			if spellName == "Spell_Accio" then
-				M.clearAccioFX()
-			end
-		end
-	end
+	local tool = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
+	local record = tool and tool.GetSpellToolRecord and tool:GetSpellToolRecord()
+	local name = record and record.LookupName:to_string()
+	if ENDS_WHEN_CANCELLED[name] then return name, tool end
 end
 
-function M.cancelContinuousActiveSpells(pawn)
-	cancelContinuousActiveSpells(pawn)
+-- Returns the name of the spell it cancelled. `again` also stops the tool, for a spell that stayed after a cancel.
+function M.cancelContinuousActiveSpells(pawn, again)
+	local name, tool = lastingSpell(pawn)
+	if not name then return end
+	getWand(pawn):CancelCurrentSpell()
+	if again and tool.StopActive ~= nil then tool:StopActive() end
+	if name == "Spell_Accio" then M.clearAccioFX() end
+	return name
 end
 
 -- Accio channel FX can stick after the spell is no longer active (e.g. VFX_NS_Accio_ReelInBeam).
@@ -987,11 +987,7 @@ end
 function M.getIndividualGestureContext(caster)
     local all, active = equippedSpells.get()
     local context = { spells = all, activeSpells = active }
-    local wand = getWand(caster)
-    local tool = wand and uevrUtils.getValid(wand:GetActiveSpellTool())
-    local record = tool and tool.GetSpellToolRecord and tool:GetSpellToolRecord()
-    local name = record and record.LookupName:to_string()
-    context.cancel = name == "Spell_Lumos" or name == "Spell_Accio" or name == "Spell_Wingardium"
+    context.cancel = lastingSpell(caster) ~= nil
     context.room = isInRoomOfRequirement() and not caster.bInCombatMode
     context.beast = not caster.bInCombatMode and (status.capturableCreatureInRange == true)
     local target = uevrUtils.getValid(caster, {"Controller", "CurrentInteractTarget"})

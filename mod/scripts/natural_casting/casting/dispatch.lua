@@ -5,6 +5,8 @@ local SPELLS = {basic="Spell_PewPew", lumos="Spell_Lumos", revelio="Spell_Reveli
     compass="Spell_Viaspecto", throw="Spell_Oppugno", ancient="Spell_Tormentum",
     crucio="Spell_Crucio", imperio="Spell_Imperius", avada="Spell_Avadakedavra"}
 
+local CANCEL_CHECK_MS = 300 -- the game may keep the spell after the first request
+
 local function outcome(ok, result)
     return ok and tostring(result) or "error: " .. tostring(result)
 end
@@ -24,8 +26,15 @@ function M.new(deps, log)
     end
 
     function dispatch.cancel(caster)
-        local ok, result = pcall(deps.cancelSpell, caster)
-        log("cancel request " .. tostring(ok and result or "error"))
+        local ok, spell = pcall(deps.cancelSpell, caster)
+        log("cancel " .. outcome(ok, spell or "found no active spell"))
+        if ok and spell then deps.later(CANCEL_CHECK_MS, function() dispatch.confirmCancel(caster) end) end
+    end
+
+    -- A second request, only for a spell that is still active.
+    function dispatch.confirmCancel(caster)
+        local ok, spell = pcall(deps.cancelSpell, caster, true)
+        log("cancel " .. outcome(ok, spell and "stopped " .. spell .. ", which was still active" or "ended the spell"))
     end
 
     function dispatch.castSpell(action, caster)

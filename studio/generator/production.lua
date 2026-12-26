@@ -69,7 +69,7 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
         allowBlock=function() return true end,
         namedSpell=function(_, name) output("spell", name) return "native cast requested" end,
-        cancelSpell=function() output("cancel", "cancel") return true end,
+        cancelSpell=function() output("cancel", "cancel") end,
     })
 end
 

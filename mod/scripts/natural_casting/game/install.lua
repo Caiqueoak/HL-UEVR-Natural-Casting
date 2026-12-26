@@ -65,6 +65,7 @@ function M.startSession(recorder, availability, feedback, body)
         gestureContext = spells.getIndividualGestureContext,
         namedSpell = function(caster, name) return spells.castSpell(caster, name, false) end,
         cancelSpell = spells.cancelContinuousActiveSpells,
+        later = delay,
         triggerCaptured = spells.setNaturalTriggerCaptured,
         sharedFrame = recorder.sharedFrame,
         diagnostics = recorder.enabled,
