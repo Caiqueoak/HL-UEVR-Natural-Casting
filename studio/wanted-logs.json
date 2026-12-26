@@ -1,12 +1,1 @@
-[
-  {"id": "natural/Spell_ArrestoMomentum", "reason": "a parada agora pode ser mais curta: erga e pare do seu jeito"},
-  {"id": "natural/Spell_Levioso", "reason": "vizinho do Arresto: erga sem parar"},
-  {"id": "natural/Spell_Expelliarmus", "reason": "vizinho do Arresto: tapa com a palma"},
-  {"id": "natural/ancient", "reason": "o grip agora vale com a mão baixa, na frente do corpo"},
-  {"id": "natural/avada", "reason": "os gatilhos atrapalharam: use só os dois grips"},
-  {"id": "natural/Spell_Sanctuarium", "reason": "uma pausa embaixo virou Descendo"},
-  {"id": "command/lean", "reason": "a regra mudou: comece parado e incline rápido"},
-  {"id": "command/drink", "reason": "o peito não tem mais vão no meio e vai um pouco mais baixo"},
-  {"id": "command/heal", "reason": "o peito não tem mais vão no meio e vai um pouco mais baixo"},
-  {"id": "command/item", "reason": "vizinho da poção de cura: agora os dois lados se encostam"}
-]
+[]

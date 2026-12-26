@@ -3,8 +3,8 @@
 A gesture or command is chosen when its definition changed, when the recorded movements give another
 result now, when it is mistaken for one that changed or when it uses the same button. A command is also
 chosen until the player completed it once, because the generator never tries a command by itself. A gesture that
-the player completed without a miss, and whose recordings still give it, is not asked for again. `wanted-logs.json`
-adds what somebody wants recorded. Every entry says why it is there.
+the player completed without a miss, and whose recordings still give it, is not asked for again. While
+`wanted-logs.json` names something, only that is asked for. Every entry says why it is there.
 Usage: python studio/generator/selection.py [--approve]
 """
 import argparse
@@ -138,7 +138,9 @@ def result_of(recognizer, attempt, owners):
 # The choice --------------------------------------------------------------------------
 
 def choose(state, approved, wanted):
-    """[{id, reasons: [{text, other}]}]: first what changed, then what it may be mistaken for, then the wanted logs."""
+    """[{id, reasons: [{text, other}]}]: the wanted logs alone, or else what changed and what it may be mistaken for."""
+    if wanted:
+        return [dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) for entry in wanted if entry["id"] in state["definitions"]]
     reasons = defaultdict(list)
     approved = approved or dict(definitions={}, movements={}, results={}, first={})
     known = [item for item in state["definitions"] if item in approved["definitions"]]
@@ -163,8 +165,6 @@ def choose(state, approved, wanted):
     for item in state["definitions"]:
         if item.startswith("command/") and item not in state["completed"]:
             reasons[item].append(dict(text="ainda sem gravação sua completa"))
-    for entry in wanted:
-        reasons[entry["id"]].append(dict(text=entry["reason"]))
     return [dict(id=item, reasons=why) for item, why in reasons.items() if item in state["definitions"]]
 
 

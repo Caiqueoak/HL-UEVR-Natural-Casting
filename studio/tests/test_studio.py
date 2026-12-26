@@ -362,7 +362,7 @@ class StudioTest(unittest.TestCase):
             "g/a": ["nas gravações, 0 agora certas e 3 agora erradas"], "g/b": ["conflita comg/a"], "command/x": ["usa o mesmo botão queg/a"]})
         # What was recorded for another movement says nothing about the new one.
         self.assertEqual(chosen(state("new", "new", "g/b")), {"g/a": ["movimento novo"], "command/x": ["usa o mesmo botão queg/a"]})
-        self.assertEqual(chosen(state(), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
+        self.assertEqual(chosen(state(rules="new"), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
 
     def test_a_command_is_asked_for_until_the_player_completed_it(self):
         state = dict(definitions={"command/x": "same", "command/y": "same", "g/a": "same"}, movements={"g/a": "same"}, buttons={}, results={}, completed=["command/x"], proven=[])
@@ -391,6 +391,7 @@ class StudioTest(unittest.TestCase):
         with TemporaryDirectory() as folder:
             folder = Path(folder)
             approved = folder / "approved.json"
+            self.enterContext(mock.patch.object(selection, "WANTED", folder / "none.json"))
             self.recorded(folder, "a", activity="streak", selected="natural/Spell_Depulso")
             selection.refresh(folder, folder, approved)
             first = generate.read_json(folder / selection.SELECTION)
