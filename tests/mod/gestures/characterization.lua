@@ -227,10 +227,10 @@ local function digest(name, run, cases)
 end
 
 local EXPECTED = {
-    {"classifier", classifierCase, 6000, "73a9deef"},
+    {"classifier", classifierCase, 6000, "e519f1cf"},
     {"capture", captureCase, 500, "718a397a"},
-    {"shared", sharedCase, 1500, "24f2b970"},
-    {"combos", comboCase, 800, "6d6aa169"},
+    {"shared", sharedCase, 1500, "d9222006"},
+    {"combos", comboCase, 800, "322f99aa"},
 }
 local failures = {}
 for _, group in ipairs(EXPECTED) do

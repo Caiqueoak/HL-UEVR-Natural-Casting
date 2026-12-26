@@ -30,8 +30,9 @@ M.individual = {
     -- outranks the plain direction it contains.
     likeness = {minimum=0.5, plain=0.90, wrist=0.95, cued=1.05, shaped=1.12, activeSet=1.15},
     spells = {
-        cancel={turns=3, turn=math.rad(20), window=0.8, still=12},  -- shaking the wrist
-        wristTwist={maxAim=0.65, minForward=0.25},
+        cancel={turns=3, turn=math.rad(15), window=0.8, still=12},  -- shaking the wrist
+        -- `maxAim`: how far the tip may drift while the wrist turns; a wide turn takes it further.
+        wristTwist={maxAim=0.65, minForward=0.25, wide={roll=1.15, maxAim=0.85}},
         roomDismiss={palmForward=0.25},
         offhand={distance=8, travelRatio=1.35},
         Spell_Nutritio={palmUp=0.25, reach=4, efficiency=0.45, open=0.7}, -- `open`: a palm that offers, whatever the wand does
@@ -50,11 +51,11 @@ M.individual = {
         -- The wrist snaps from `tipUp` to `tipForward`, or the hand is drawn back and thrown. A throw may end
         -- before the tip is level (`thrown`); from behind the shoulder it casts as soon as the tip is through.
         Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0,
-            thrown=-0.3, behind=-0.2, through=0.60,
+            thrown=-0.3, behind=-0.2, over=0.5, through=0.60,
             -- A hand is drawn back when it rises less than `rise` times as far as it goes back, or, with the tip
             -- behind the shoulder, less than `behindRise` or if it then goes `onward` times as far forward as down.
-            -- `aside`: a throw is no slap to the side.
-            drawn={rise=1.5, behindRise=35, onward=2, aside=2}},
+            -- `aside`: a throw is no slap to the side. `straight`: nor a slash, when the tip never was up.
+            drawn={rise=1.5, behindRise=35, onward=2, aside=2, straight=0.5}},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
         Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.13, tipRise=0.3, back=20},
         Spell_Glacius={tipUp=0.55, endUp=0.15}, -- the tip may lean forward as the arm stretches
@@ -113,11 +114,11 @@ M.shared = {
     -- within `window` seconds. `down` is the share of the way that falls, `straight` how much more it goes
     -- forward than aside. The palm forward tells the throw from the thrust of a curse.
     ancient={raised=5, fall=40, down=0.6, window=0.8},
-    throw={reach=20, straight=2, minTip=0.30, palmForward=0.35, window=0.4},
+    throw={reach=20, straight=1.5, minTip=0.10, palmForward=0.35, window=0.4},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
         minDrop=math.rad(18), maxPitch=math.rad(30),
-        minRate=math.rad(700), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
+        minRate=math.rad(500), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
         recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.05,
     },

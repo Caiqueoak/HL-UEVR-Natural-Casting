@@ -55,6 +55,30 @@ local key = {0.27,0.9629,0}
 check("wristTwist.minForward", (classify({pose(0,0,0,key,{0,0,1}), pose(0,0,0,key,{0.81,-0.227,0.54}),
     pose(0,0,0,key,{0.81,-0.227,0.54})}, {lock=true})), "Spell_Alohomora")
 
+-- Turns the wrist by `roll` radians while the tip drifts aside by `drift`.
+local function drifting(roll, drift)
+    local aside = {math.cos(drift), math.sin(drift), 0}
+    local palm = {-aside[2]*math.sin(roll), aside[1]*math.sin(roll), math.cos(roll)}
+    return (classify({pose(0,0,0,{1,0,0},{0,0,1}), pose(0,0,0,aside,palm), pose(0,0,0,aside,palm)}, {lock=true}))
+end
+check("wristTwist.maxAim within", drifting(1.0, 0.60), "Spell_Alohomora")
+check("wristTwist.maxAim above", drifting(1.0, 0.70) ~= "Spell_Alohomora", true)
+check("wristTwist.wide within", drifting(1.3, 0.80), "Spell_Alohomora")
+check("wristTwist.wide above", drifting(1.3, 0.90) ~= "Spell_Alohomora", true)
+
+-- RT pressed only when the wand is already behind the shoulder, as recorded in the game. The tip comes over it and
+-- down; `aside` is how far the hand goes to the side meanwhile.
+local function fromBehind(aside)
+    local function at(x, share, z, forward, palm) return pose(x-30, 18+aside*share, z, forward, palm) end
+    return (classify({at(-18,0,-6,{-1,0.09,-0.03},{-0.09,-0.98,0.16}), at(-2,0.2,1,{-0.73,0.55,0.40},{-0.49,-0.83,0.26}),
+        at(16,0.4,6,{-0.27,0.75,0.61},{-0.40,-0.66,0.64}), at(40,0.6,6,{0.44,0.71,0.55},{0.15,-0.66,0.73}),
+        at(63,0.8,-3,{0.94,0.24,-0.25},{0.32,-0.87,0.36}), at(72,1,-24,{0.59,-0.11,-0.80},{0.10,-0.97,0.21})}))
+end
+check("a late throw over the shoulder", fromBehind(-17), "Spell_Confringo")
+check("a circle with the tip down is no throw", (classify({pose(-48,0,-20,{-0.4,0,-0.9}), pose(-38,8,-20,{0,0.4,-0.9}),
+    pose(-28,8,-20,{0.4,0.3,-0.87}), pose(-22,0,-20,{0.75,0,-0.66})})) ~= "Spell_Confringo", true)
+check("drawn.straight", fromBehind(60) ~= "Spell_Confringo", true)
+
 -- An upright wand turned by `degrees` around itself while the hand moves by `travel`.
 local function lamp(tip, degrees, travel)
     local forward, turn = {math.sqrt(1-tip*tip),0,tip}, math.rad(degrees)
@@ -167,8 +191,8 @@ local function turnsBack(degrees, seconds, travel)
     end
     return count
 end
-check("shake.turn below", turnsBack(18, 0.1, 0), 0)
-check("shake.turn above", turnsBack(23, 0.1, 0) >= 3, true)
+check("shake.turn below", turnsBack(13, 0.1, 0), 0)
+check("shake.turn above", turnsBack(18, 0.1, 0) >= 3, true)
 check("shake.window within", turnsBack(40, 0.30, 0) >= 3, true)
 check("shake.window beyond", turnsBack(40, 0.36, 0) < 3, true)
 check("shake.still within", turnsBack(40, 0.1, 11) >= 3, true)
@@ -314,8 +338,11 @@ local function wrist(dt, steps)
     end
     return play(frames)
 end
-check("basic.minRate below", wrist(0.040, {{25}, {-1}}), "")
-check("basic.minRate above", wrist(0.036, {{25}, {-1}}), "basic")
+check("basic.minRate below", wrist(0.054, {{25}, {-1}}), "")
+check("basic.minRate above", wrist(0.050, {{25}, {-1}}), "basic")
+-- The game often runs at 36 frames per second, where the rate is measured over two frames.
+check("basic at 36 frames per second", wrist(1/36, {{25}, {10}, {-5}}), "basic")
+check("basic is no slow lowering at 36 frames per second", wrist(1/36, {{25}, {13}, {1}, {-11}}), "")
 check("basic.minDrop below", wrist(0.018, {{17}, {8}, {0}}), "")
 -- Raised for one frame only, so no older sample can satisfy the rule instead.
 check("basic.minDuration", wrist(0.038, {{10}, {38}, {10}}), "basic")

@@ -89,7 +89,15 @@ for _, hz in ipairs({30,72,120}) do
     exercise(hz,push(30,PALM_OUT,0.36),"throw")
     exercise(hz,push(30,PALM_IN,0.14),"")
     exercise(hz,push(12,PALM_OUT,0.14),"")
-    exercise(hz,push(30,PALM_OUT,0.14,5),"")
+    exercise(hz,push(30,PALM_OUT,0.14,8),"throw")
+    exercise(hz,push(30,PALM_OUT,0.14,3),"")
+    -- The hand may drift aside, but not as far as it goes forward.
+    local function drifting(aside)
+        return {{0.12,{},function(_,w,o) return hand(15,w.y,-20,46,PALM_OUT),o end},
+            {0.2,WAND_GRIP,function(t,w,o) return hand(w.x+30*t,w.y-aside*t,w.z,46,PALM_OUT),o end}, {0.16,WAND_GRIP,rest}}
+    end
+    exercise(hz,drifting(17),"throw")
+    exercise(hz,drifting(26),"")
     -- Only the way forward throws: neither drawing the hand back first nor taking it back afterwards.
     local forth = push(30,PALM_OUT,0.2)
     exercise(hz,{forth[1],{0.2,WAND_GRIP,function(t,w,o) return hand(w.x-12*t,w.y,w.z,46,PALM_OUT),o end},forth[2],

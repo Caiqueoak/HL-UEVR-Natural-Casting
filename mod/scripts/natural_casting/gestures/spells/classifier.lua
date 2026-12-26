@@ -31,11 +31,13 @@ local function drawnBack(f,scale)
     return f.drawBack>=throw.back*scale and (f.climb<throw.drawn.rise*f.drawBack or overTheShoulder)
 end
 
--- The hand was drawn back and went forward again, turning the wand over.
+-- The hand was drawn back and went forward again, turning the wand over. The tip was up, or came straight over the
+-- shoulder; a slash may begin there too, but it goes aside, and a circle with the tip down never has it above.
 local function thrown(f,scale)
     local throw=SPELL.Spell_Confringo
+    local overTheShoulder=f.backTip<throw.behind and f.raised>=throw.over and math.abs(f.delta.y)<=throw.drawn.straight*f.release
     return drawnBack(f,scale) and f.release>=throw.release*scale and math.abs(f.delta.y)<=throw.drawn.aside*f.release
-        and f.swing>=throw.swing and f.raised>=throw.cocked
+        and f.swing>=throw.swing and (f.raised>=throw.cocked or overTheShoulder)
 end
 
 -- The hand went up and struck down with the tip, more down than forward.
@@ -115,6 +117,13 @@ function M.addGrab(candidate,f,scale)
     candidate("Spell_Wingardium",f.dist>=lift.lift*scale and f.delta.z/math.max(f.dist,0.01)>=lift.steep,1,"grab, then lift")
 end
 
+-- The wrist turned in place while the tip kept its direction.
+local function turnsWrist(f,scale)
+    local twist=SPELL.wristTwist
+    return f.maxDistance<SHAPE.compactDistance*scale and f.roll>=SHAPE.twistRoll
+        and f.aim<(f.roll>=twist.wide.roll and twist.wide.maxAim or twist.maxAim)
+end
+
 -- What the hand did, before asking which spell it means.
 function M.shape(f,scale)
     local d,total=f.delta,math.max(f.dist,0.01)
@@ -126,7 +135,7 @@ function M.shape(f,scale)
         compact=f.maxDistance<SHAPE.compactDistance*scale,
         moved=f.efficiency>=SHAPE.stroke.efficiency and f.dist>=SHAPE.stroke.distance*scale,
         wrist=f.aim>=SHAPE.wristAim,
-        twist=f.roll>=SHAPE.twistRoll,
+        twist=turnsWrist(f,scale),
         lamp=f.uprightRoll>=SPELL.lumos.turn,
         palmUp=f.last.pz>SHAPE.palmVertical,
         upright=math.min(f.first.fz,f.last.fz)>SPELL.Spell_Glacius.tipUp,
@@ -147,7 +156,7 @@ end
 -- Actions that only exist in some places reserve their movement there. True when this movement is reserved.
 function M.addContextual(candidate,f,shape,context)
     local lock,stealth,room=context.lock,context.stealth,context.room==true
-    local twist=shape.compact and shape.twist and not shape.lamp and f.aim<SPELL.wristTwist.maxAim and f.last.fx>SPELL.wristTwist.minForward
+    local twist=shape.twist and not shape.lamp and f.last.fx>SPELL.wristTwist.minForward
     local conjures=room and shape.moved and shape.palmUp and shape.extends and shape.lifts
         and f.upAt and f.forwardAt and f.upAt<=f.forwardAt
     local dismisses=room and shape.moved and shape.brushes and f.last.px>SPELL.roomDismiss.palmForward
@@ -198,7 +207,7 @@ function M.addShaped(candidate,f,shape,context,scale,ordinary)
     local slams=M.allowed(context,"Spell_Expulso") and hammers(f,scale)
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
         and f.last.fz-f.first.fz>halt.tipRise and f.delta.x> -halt.back*scale
-    local turns=shape.compact and shape.twist and f.aim<SPELL.wristTwist.maxAim
+    local turns=shape.twist
         or f.roll>=SPELL.Spell_TransformationOverland.pushRoll and toward(f.delta,{{1,0,0}})>=LIKE.minimum
     candidate("Spell_Flipendo",gesture and shape.scoop,LIKE.shaped,"hook from below")
     candidate("Spell_Expulso",gesture and slams,LIKE.shaped,"raise, then hammer down")
