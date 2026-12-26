@@ -13,7 +13,7 @@ An experimental Hogwarts Legacy VR profile based on JBusfield's HL_UEVR v2.1.1.
 - Full first person 6DOF motion controls
 - Optional IK arms or visible hands
 - Full body support
-- Individual natural spellcasting, All-in-One slot casting and original HL_UEVR glyph casting
+- Natural spellcasting: movements that resemble each spell
 - Optional built in low latency voice casting
 - Smooth Cutscene transitions
 - Physically controlled mounts
@@ -47,13 +47,11 @@ See this video for a demonstration
 
 ### Standalone Windows scripts
 
-Download and run [Update-UEVR-Standalone.bat](tools/Update-UEVR-Standalone.bat) to install the latest published release, or [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) to create a local diagnostics ZIP. Both scripts fetch their current implementation from this repository. The repository-local equivalents are `tools/Update-UEVR.bat` and `tools/Collect-Diagnostics.bat`.
+Download and run [Update-UEVR-Standalone.bat](tools/Update-UEVR-Standalone.bat) to install the newest build whose tests all passed, or [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) to create a local diagnostics ZIP. Both scripts fetch their current implementation from this repository. The repository-local equivalents are `tools/Update-UEVR.bat` and `tools/Collect-Diagnostics.bat`.
 
 ### Natural Spellcasting
 
-Open Hogwarts Legacy Config and select **Natural Spellcasting** (individual named gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)** in Casting Mode. All use the original voice recognition option. The [gesture mapping](docs/gesture-mapping.md) describes the directional motions, glyph drawing, flicks and diagnostic settings.
-
-For All-in-One keyboard/mouse casting, import the original SimInput Bridge from the verified All-in-One 2.1 archive using the [installation instructions](docs/installation.md).
+The [gesture mapping](docs/gesture-mapping.md) describes the movement of each spell. The settings are in Hogwarts Legacy Config.
 
 #### Voice Casting
 You can also cast spells by speaking the spell word. While most spell words correspond to the name of the spell in the Spells screen, there are some spells that do not have spell words in the original game. Here is a list of the spells that did not have spell words and the spell words you can use to cast them
@@ -69,7 +67,7 @@ You can also cast spells by speaking the spell word. While most spell words corr
 - Ancient Magic Throw - Oppugno
 - Ancient Magic - Tormentum
 
-The words also work with a Brazilian accent. The recognizer runs on your computer and is the same for every casting mode.
+The words also work with a Brazilian accent. The recognizer runs on your computer.
 
 The spell words can also be found in the Spell screen in the game. Hover over a spell in the Spell Screen to see its spoken word.
 

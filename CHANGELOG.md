@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.24
 
+- Natural Spellcasting is the only way of casting with movements. All-in-One (Slots), its keyboard bridge and the HL_UEVR glyphs are gone, with their options. Voice casting stays.
+- The diagnostics only add new lines to their file instead of writing and reading the whole session every two seconds, which made the game stall and cancelled gestures. They also record the frame rate, the slowest frames and each stall.
+- The updater installs the newest build whose tests passed, not the newest of a fixed list, and shows the version and commit.
 - Natural Spellcasting casts one spell for each press of RT, and releasing RT finishes the movement. The hand coming back no longer casts.
 - Wingardium Leviosa takes hold with RT and the wand's grip, then lifts. Lumos turns the wrist of an upright wand, like lighting a lamp. Shaking the wrist with RT held ends Lumos, Accio or Wingardium Leviosa. Arresto Momentum also accepts a wand drawn back upright.
 - The wand's grip works close to the body, also drawn back beside it, for the curses, Ancient Magic and the throw. Before, the game got it as its own button.
@@ -17,12 +20,10 @@
 - In Natural Spellcasting the wand's grip also starts Ancient Magic with the hand low in front of the body.
 - Confringo casts as the wand comes forward, without waiting for the hand to stop, and drawing the wand over the shoulder no longer casts Accio.
 - Basic Cast in Natural Spellcasting needs a real flick of the wrist, at any height. Lowering the hand no longer attacks.
-- Basic Cast in Natural Spellcasting and by voice, and the curses in All-in-One, no longer stop the character. An option, off by default, does the same for All-in-One slots.
+- Basic Cast, by movement and by voice, no longer stops the character.
 - Voice casting understands a Brazilian accent and answers sooner. Every official word still works.
-- All-in-One (Slots) recognizes the movements of the original 2.1 mod: the same speeds, directions, hand poses and pauses, read from the same controller pose.
-- In that mode sets are selected with LT and the movement stick, and Basic Cast is a fast swing instead of a wrist flick.
 - The in-game guide plays every movement, with its path, direction, start and end, drawn from the same reference motions that are tested against the rules.
-- The game's spell menu plays the movement of the spell under the cursor instead of its glyph, except in Glyph mode.
+- The game's spell menu plays the movement of the spell under the cursor instead of its glyph.
 - Shops, wand and appearance choices, the lesson that teaches a spell and lockpicking keep the game's own controls.
 - Natural Spellcasting recognizes what a movement resembles instead of an exact shape, among the equipped spells only. Several movements now resemble their effect: Glacius pushes a wall, Flipendo hooks from below, Confringo throws over the shoulder. No named spell or curse needs speed, and Avada Kedavra accepts both hands together or in turn.
 - The wand is taken from the waist, the spell menu from the other hip and potions from the chest, each inside a zone that follows the body, gives a pulse and can be calibrated. A grip elsewhere takes nothing, and a drawn wand shows at once.
@@ -30,7 +31,7 @@
 - Studio: the simulator is a training room for the headset with a menu and targets that react to each spell. It runs the mod's own grips, body zones and buttons, records attempts on the player's computer and can hear spells through the mod's own recognizer. The player has a body, also seen from inside the headset, and the room centres itself on entering VR.
 - Studio: the simulator warns when the wand is put away, and says so when a trigger was pulled for a spell that only uses the grips.
 - Studio: free play, a full sequence that asks for every spell and command several times in a row, and a debug sequence that asks only for what changed since the version the player approved and says why.
-- The guide has eight pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
+- The guide has seven pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
 
 ## 0.1.0-alpha.23
 

@@ -17,19 +17,11 @@ Use the existing **Local Profile** for Hogwarts Legacy in Deluxe. Installing a c
 
 ## Upgrade an existing Natural Casting installation
 
-For alpha.17 All-in-One Natural, import the original keyboard/mouse bridge from the genuine Nexus All-in-One 2.1 RAR before updating:
-
-```powershell
-python -B tools/import_all_in_one_bridge.py "C:\Downloads\All-in-One-2.1.rar"
-```
-
-The importer verifies the archive and DLL hashes and keeps the DLL in the local package cache. Run `tools/Update-UEVR.bat` to install the verified bridge and profile. The official HL_UEVR Glyph mode works without this optional archive; the profile falls back to Glyph until the bridge reports ready.
-
-On Windows, double-click [`Update-UEVR-Standalone.bat`](../tools/Update-UEVR-Standalone.bat) from any folder, or [`Update-UEVR.bat`](../tools/Update-UEVR.bat) from the cloned repository. Python 3.11+ and authenticated GitHub CLI (`gh auth login`) must be available on PATH. The standalone launcher downloads all Python tools from a single current commit, so new dependencies are included automatically. The updater selects the highest published release or validated preview version, skips withdrawn releases, verifies the ZIP checksum and runtime manifest, and caches packages in `%APPDATA%\HL-UEVR-Natural-Casting-Packages`. After download and baseline validation, it automatically closes Hogwarts Legacy and UEVR, forcibly terminates remaining processes, migrates settings and verifies a backup and the installed profile. Save your game before launching the updater. Each stage is printed as it happens. If the installed build is already current or newer, it leaves the profile and processes intact. The standalone launcher supports `--no-pause` for unattended use. Set `HL_UEVR_UPDATER_DEBUG=1` to show a full Python traceback for troubleshooting.
+On Windows, double-click [`Update-UEVR-Standalone.bat`](../tools/Update-UEVR-Standalone.bat) from any folder, or [`Update-UEVR.bat`](../tools/Update-UEVR.bat) from the cloned repository. Python 3.11+ and authenticated GitHub CLI (`gh auth login`) must be available on PATH. The standalone launcher downloads all Python tools from a single current commit, so new dependencies are included automatically. The updater installs the newest build of the `gesture-platform` branch whose tests all passed on GitHub, and prints the version and commit of the installed and the available build. It verifies the ZIP checksum and runtime manifest, and caches packages in `%APPDATA%\HL-UEVR-Natural-Casting-Packages`. After download and baseline validation, it automatically closes Hogwarts Legacy and UEVR, forcibly terminates remaining processes, migrates settings and verifies a backup and the installed profile. Save your game before launching the updater. Each stage is printed as it happens. If the installed build is the same one or has a higher version, it leaves the profile and processes intact. The standalone launcher supports `--no-pause` for unattended use. Set `HL_UEVR_UPDATER_DEBUG=1` to show a full Python traceback for troubleshooting.
 
 Pass the unmodified ZIP of the installed release as `--baseline` and the new release ZIP as the positional argument. The tool verifies the installed release manifest before migrating your overrides. Add `--diagnostics` to log recognized gestures and unmatched strokes to UEVR's `log.txt`.
 
-Alpha.7 preserves the alpha.5 gesture effort, wand/hand calibration, acoustic model, voice backend and confidence. The installer enables the individual extensions and reopens the updated illustrated tutorial. Each can be disabled in Hogwarts Legacy Config. Optional `python -B tools/tune_vr.py` applies the Quest/RTX graphics baseline with hashed local backups.
+After installing, the tool prints the version and commit. They are also in `NaturalCastingBuild.json` in the profile folder. Alpha.24 drops the settings of the removed casting modes and turns the diagnostics on. Optional `python -B tools/tune_vr.py` applies the Quest/RTX graphics baseline with hashed local backups.
 
 ## Rollback
 

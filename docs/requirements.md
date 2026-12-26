@@ -1,7 +1,7 @@
 # Requirements
 
 - **W002-R01** When the player completes a motion during eligible gameplay, the profile shall dispatch the corresponding [action](gesture-mapping.md) at most once.
-- **W002-R02** When a gesture selects an equipped slot or spell set, the profile shall use the game's current assignments and availability rules.
+- **W002-R02** When a gesture selects a spell, the profile shall use the game's current assignments and availability rules.
 - **W002-R03** When a named spell is cast, the profile shall check that it is learned and off cooldown.
 - **W002-R04** While the player is in a menu, cutscene, on a mount or ladder, holding a physical object, or lacks tracked input, the profile shall cancel unfinished gestures.
 - **W002-R05** The profile shall preserve voice casting, spell icons, 6DoF, hands and IK, riding, boats, climbing, pickup, holstering, the potion wheel, HUD, menus and native movement.

@@ -1,6 +1,6 @@
-# Gesture mapping — alpha.23
+# Gesture mapping — alpha.24
 
-Open Hogwarts Legacy Config with L3+R3 or Insert. In **Natural Spellcasting → Casting Mode**, select **Natural Spellcasting** (individual gestures), **HL_UEVR Glyph**, or **All-in-One (Slots)**. Voice casting works in all three. Press F4 or pull LT near the eyes to open the guide.
+Open Hogwarts Legacy Config with L3+R3 or Insert for the settings. Voice casting works beside the movements. Press F4 or pull LT near the eyes to open the guide.
 
 ## Natural Spellcasting
 
@@ -35,52 +35,7 @@ One press of RT casts one spell: release it and press again for the next one, so
 | Imperio | Both grips: pull both hands back |
 | Avada Kedavra | Both grips: draw the free hand back and thrust the wand, together or one after the other |
 
-## All-in-One (Slots)
-
-This mode recognizes the movements of the original All-in-One VR Mod 2.1 with the same speeds, directions, hand poses and pauses. It is an independent implementation. Actions go through the original SimInput Bridge imported from the user's archive, or the native spell tools. Check the bridge readiness indicator in the overlay.
-
-The original reads the controller's **handle** (its grip pose), which points about 45° above the wand tip on Quest controllers. "Handle level" therefore means the wand tip points down and forward.
-
-| Action | Movement | Fastest moment | Game input |
-| --- | --- | --- | --- |
-| Slot 1 | Hold RT, sweep right with the handle within 30° of level. | over 2 m/s | 1 |
-| Slot 2 | Hold RT, handle raised 30–53°, palm facing away; push. Any direction counts. | over 1.7 m/s | 2 |
-| Slot 3 | Hold RT, thrust straight forward, handle not pointing down. | over 3.2 m/s | 3 |
-| Slot 4 | Hold RT, handle raised over 30°, palm facing you; pull. Any direction counts. | over 1.7 m/s | 4 |
-| Sets 1–4 | Hold LT and push the movement stick up/right/down/left. Centre it to choose again. | – | 5–8 |
-| Basic attack | Swing without trigger or grip, except straight forward or back. | over 3.2 m/s | Left mouse |
-| Lumos | Hold RT with the wand hand 20 cm above the eyes. | – | Native named spell |
-| Revelio | Hold RT, handle nearly straight up, move horizontally. | 1–2 m/s | R |
-| Compass | Hold RT, handle pointing down, move horizontally. | 1–2 m/s | V |
-| Protego / Stupefy | Hold the free hand in front of the forehead. | – | Q |
-| Ancient Magic Throw | Grip the wand hand, then move as for Slot 4. | over 1.7 m/s | Z |
-| Ancient Magic | Raise the wand hand 20 cm above the eyes, then grip and smash down within two seconds. | over 3.9 m/s | X |
-| Crucio | Grip both controllers and shake both hands without pushing or pulling. | 1–3 m/s | Native named spell |
-| Imperio | Grip and pull both hands within one second. | over 3.2 m/s (free hand 2.8) | Native named spell |
-| Avada Kedavra | Grip and pull the free hand, grip and thrust the wand hand within one second. | over 3.2 m/s (free hand 2.8) | Native named spell |
-
-A spell is cast during the movement, as soon as it is fast enough, and keeps its key down until the movement slows down. RT may stay held; slots 1 and 3 wait half a second before they repeat. Slow movements do nothing. Sweeps, thrusts and pulls need one axis to be 1.5 times the other two together.
-
-Differences from the original:
-
-- After Imperio or Avada, the original can keep the free hand's half and cast the curse again from one hand. Here both hands must move again.
-- The grip gestures still need the hand away from the holster and chest zones of this profile, whose grip priorities are unchanged.
-- Sets use LT and the movement stick, not the original's free-hand sweep. The stick must be centred under LT first. A short LT tap still opens the wheel.
-- Movements bound to other features of that mod (mounts, potions, menus) are not included.
-- Left-handed play, which the original does not offer, swaps the hands but keeps the sweep directions.
-
-Spell and basic-attack aim use the live game-highlighted actor, independently of the casting movement. When there is no selected actor, aim follows the center of the headset view. The separate original HL_UEVR glyph mode retains the flick-to-repeat and flick-up cancellation rules.
-
-## HL_UEVR Glyph
-
-This mode restores the official v2.1.1 glyph recognizer DLL, model, assets, trainer and Lua dispatch. Enable **Glyph Recognition** and **Enable Flick Casting**. Keep the original confidence 0.60 and delay 0.30 seconds for initial testing.
-
-- Hold LT, draw the glyph with the wand, then release LT. The symbol is available in the game's spell screen. Learned spells do not need to occupy a slot.
-- The hand icon indicates the recognized spell. Flick the wand down to repeat it using the original HL_UEVR behavior.
-- Flick up to cancel Lumos, Accio or Wingardium Leviosa when active.
-- Native RT casting and ordinary controller inputs follow the original base profile.
-
-The modes are selectable because the All-in-One set-switching LT and buttonless attack would conflict with glyph capture and flick repetition if active together.
+Spell and basic-attack aim use the live game-highlighted actor, independently of the casting movement. When there is no selected actor, aim follows the center of the headset view.
 
 ## Voice casting
 
@@ -90,7 +45,7 @@ The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and sta
 
 See [controls](controls.md), generated from the same list as the guide inside the game.
 
-The waist, hip and chest zones apply to all three modes. Menus keep the game's own inputs, even while the wand is stowed. So do shops, wand and appearance choices, the lesson that teaches a spell and lockpicking, which the game runs without pausing. The targeting, cutscene, inventory and graphics settings remain available. The local diagnostic collector archives session traces, game/injector logs and profile settings.
+Menus keep the game's own inputs, even while the wand is stowed. So do shops, wand and appearance choices, the lesson that teaches a spell and lockpicking, which the game runs without pausing. The targeting, cutscene, inventory and graphics settings remain available. The local diagnostic collector archives session traces, game/injector logs and profile settings.
 
 ## Cutscene Mode
 
