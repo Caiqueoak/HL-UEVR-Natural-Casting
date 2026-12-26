@@ -18,7 +18,6 @@ export function renderDetails(container, gesture, rightHanded, overlays, onLayer
     definitions([
       ['Buttons', gesture.inputs], ['Hand', gesture.orientation],
       ...(gesture.context === 'Any' ? [] : [['Only when', gesture.context]]),
-      ...(gesture.mode === 'slots' ? [['Sends', gesture.expected.replace(/^\w+:/, '').replace('Spell_', '')]] : []),
       ...(gesture.notes ? [['Note', gesture.notes]] : []),
     ]),
     ...(gesture.checks.every(check => check.passed) ? [] : [element('p', 'The mod does not recognize this reference motion.', 'bad')]),

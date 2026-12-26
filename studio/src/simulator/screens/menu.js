@@ -8,7 +8,7 @@ const DISTANCE = 1.25;
 const TITLES = { main: 'Sala de treino', which: 'Qual feitiço você queria?' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, mode, items: choices, selected, guide, voice, needed, approvable }) {
+export function layout({ page, activity, items: choices, selected, guide, voice, needed, approvable }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
@@ -21,7 +21,7 @@ export function layout({ page, activity, mode, items: choices, selected, guide, 
     return items;
   }
   row(110, 84, [['activity:free', 'Livre', activity === 'free'], ['activity:streak', 'Sequência completa', activity === 'streak'], ['activity:debug', 'Sequência debug', activity === 'debug']]);
-  row(212, 66, [['mode:natural', 'Natural', mode === 'natural'], ['mode:slots', 'All-in-One', mode === 'slots'], ['guide', 'Guia nas mãos', guide], ['voice', 'Voz', voice]]);
+  row(212, 66, [['guide', 'Guia nas mãos', guide], ['voice', 'Voz', voice]]);
   row(306, 70, spells('select'), COLUMNS);
   row(HEIGHT - 110, 76, [['centre', 'Centralizar'], ...(activity !== 'free' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} seguidas`], [`needed:${needed + 1}`, '+'], ['restart', 'Recomeçar']] : []), ...(approvable ? [['approve', 'Aprovar versão']] : []),
     ['cancel', 'Fechar'], ['leave', 'Sair do VR']]);

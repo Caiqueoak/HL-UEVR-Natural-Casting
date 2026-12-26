@@ -3,6 +3,7 @@
 local uevrUtils = require("libs/uevr_utils")
 local configui = require("libs/configui")
 local diagnosticsFile = require("natural_casting/casting/diagnostics")
+local frameTimesOf = require("natural_casting/game/frame_times")
 
 local WINDOW_SAMPLES, SAMPLE_SECONDS = 60, 1/30
 local FLUSH_MS = 2000
@@ -16,6 +17,14 @@ local function showStatus(message)
     pcall(configui.setLabel, "natural_diagnostics_status", message)
 end
 
+-- UEVR resolves the name in the profile's data folder.
+local function append(filename, text)
+    local file, reason = io.open(filename, "ab")
+    if not file then return reason end
+    local written = file:write(text)
+    return file:close() ~= nil and written ~= nil
+end
+
 local function anyButton(inputs)
     return inputs and (inputs.wandTrigger or inputs.offTrigger or inputs.wandGrip or inputs.offGrip)
 end
@@ -25,12 +34,19 @@ function M.new(version, testSpells)
         session = os.date("!%Y%m%dT%H%M%SZ") .. "-" .. tostring(math.floor(os.clock()*1000)),
         version = version,
         enabled = enabled,
-        write = json.dump_file,
-        read = json.load_file,
+        encode = json.dump_string,
+        append = append,
         status = showStatus,
     })
     local window, elapsed -- the frames of the shared detector being collected
-    local recorder = { enabled = enabled, flush = file.flush }
+    local frameTimes, slowestFlush = frameTimesOf.new(os.clock), 0
+    local recorder = { enabled = enabled }
+
+    function recorder.flush()
+        local startedAt = os.clock()
+        file.flush()
+        slowestFlush = math.max(slowestFlush, os.clock()-startedAt)
+    end
 
     local function intendedSpell()
         return testSpells[tonumber(configui.getValue("natural_test_spell")) or 1] or "Unspecified"
@@ -38,14 +54,13 @@ function M.new(version, testSpells)
 
     function recorder.trace(trace)
         if not enabled() then return end
-        trace.time = os.clock()
         trace.intended = trace.intended or intendedSpell()
-        file.trace(trace)
+        file.record(trace.kind or "stroke", trace)
     end
 
     function recorder.event(message)
         if not enabled() then return end
-        file.event(message, intendedSpell())
+        file.record("event", {message=message, intended=intendedSpell()})
         pcall(uevrUtils.log_info, message)
     end
 
@@ -76,7 +91,14 @@ function M.new(version, testSpells)
 
     setInterval(FLUSH_MS, function()
         if window and #window.samples > 0 then recorder.flushWindow() end
-        file.flush()
+        recorder.flush()
+    end)
+    uevrUtils.registerPostEngineTickCallback(function()
+        if not enabled() then frameTimes.reset(); return end
+        local period = frameTimes.frame()
+        if not period then return end
+        period.slowestFlushMs, slowestFlush = slowestFlush*1000, 0
+        file.record("performance", period)
     end)
     return recorder
 end

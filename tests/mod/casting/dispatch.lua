@@ -1,20 +1,16 @@
--- What reaches the game for an action, in both movement modes.
-local sent, slots = {}, {}
+-- What reaches the game for an action.
+local sent, felt, answer = {}, {}, "native cast requested"
 local dispatch = require("natural_casting/casting/dispatch").new({
-    key=function(event, key) sent[#sent+1] = event .. ":" .. key end,
-    spell=function(_, name) sent[#sent+1] = "slots " .. name end,
-    namedSpell=function(_, name) sent[#sent+1] = "named " .. name; return "native cast requested" end,
-    slotSpell=function(slot) return slots[slot] end,
+    namedSpell=function(_, name) sent[#sent+1] = name; return answer end,
+    cancelSpell=function() sent[#sent+1] = "cancel" end,
+    feedback=function(name, kind) felt[#felt+1] = kind .. " " .. name end,
 }, function() end)
-local function after(action, named) sent = {}; dispatch.cast(action, {}, named); return table.concat(sent, ",") end
+local function after(action) sent, felt = {}, {}; dispatch.cast(action, {}); return table.concat(sent, ",") end
 
-assert(after("slot1") == "KeyDown:1", "A slot is the game's own key")
-dispatch.release()
-slots[1] = "Spell_Glacius"
-assert(after("slot1") == "slots Spell_Glacius", "A slot whose spell is known is cast by name")
-assert(after("slot2") == "KeyDown:2", "The other slots keep their key")
-dispatch.release()
-assert(after("set2") == "KeyPress:6" and after("basic") == "KeyPress:LCLICK")
-assert(after("crucio") == "slots Spell_Crucio")
-assert(after("basic", true) == "named Spell_PewPew" and after("Spell_Accio", true) == "named Spell_Accio" and after("slot1", true) == "")
-print("Actions become keys, slots by name and named spells")
+assert(after("basic") == "Spell_PewPew" and felt[1] == "gesture Spell_PewPew")
+assert(after("Spell_Accio") == "Spell_Accio" and after("crucio") == "Spell_Crucio" and after("compass") == "Spell_Viaspecto")
+assert(after("cancel") == "cancel" and #felt == 0)
+assert(after("slot1") == "", "An unknown action reaches nothing")
+answer = "cooldown"
+assert(after("Spell_Accio") == "Spell_Accio" and #felt == 0, "The spell helper tells why nothing was cast")
+print("Actions become the game's named spells")

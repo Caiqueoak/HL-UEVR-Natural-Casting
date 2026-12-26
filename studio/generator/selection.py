@@ -87,7 +87,7 @@ def current_state(recognizer, recorded):
             item = "command/" + control["id"]
             definitions[item] = digest_of([control["inputs"], control["sends"], control.get("after")])
             buttons[item] = command_buttons(control)
-    owners = {(g.mode, g.expected): g.id for g in reversed(gestures)}
+    owners = {g.expected: g.id for g in reversed(gestures)}
     asked = [a for a in recorded if a["selected"] in movements and a["activity"] != "body"]
     results = {a["id"]: result_of(recognizer, a, owners) for a in asked}
     return dict(definitions=definitions, movements=movements, buttons=buttons, results=results,
@@ -111,9 +111,7 @@ def proven(asked, movements, results):
 
 
 def limits(catalog, gesture_id):
-    mode, name = gesture_id.split("/")
-    if mode == "slots":
-        return catalog["allInOne"].get(name)
+    name = gesture_id.split("/")[1]
     return catalog["individual"]["spells"].get(name) or catalog["shared"].get(name)
 
 
@@ -131,7 +129,7 @@ def command_buttons(control):
 
 def result_of(recognizer, attempt, owners):
     """The first gesture that comes out, and what was asked for."""
-    given = [owners[attempt["mode"], cast] for cast in attempts.replay(recognizer, attempt) if (attempt["mode"], cast) in owners]
+    given = [owners[cast] for cast in attempts.replay(recognizer, attempt) if cast in owners]
     return dict(asked=attempt["selected"], movement=attempt.get("movement"), gave=given[0] if given else None)
 
 

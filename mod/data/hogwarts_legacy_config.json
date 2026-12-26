@@ -62,7 +62,6 @@
     "disable_spell_icons": false,
     "enable_holster": true,
     "enable_ladder_climbing": true,
-    "enable_stick_casting": false,
     "follow_broom_roll": false,
     "frame_compatibility": false,
     "graphorn_accessory_end_time": 0.0,
@@ -313,12 +312,6 @@
     "natural_spell_feedback": true,
     "natural_cutscene_mode": 1,
     "natural_cutscene_depth": 0.35,
-    "enable_flick_casting": true,
-    "gesture_cast_delay": 0.3,
-    "gesture_min_confidence": 0.6,
-    "uevr_gesture_config_flick_minThresholdAngleSpeed": 500.0,
-    "use_gesture_detection": true,
-    "spell_casting_mode": 1,
     "natural_diagnostics_enabled": true,
     "natural_test_spell": 1
 }

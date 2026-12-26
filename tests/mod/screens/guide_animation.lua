@@ -72,13 +72,13 @@ check("a missing file leaves the still picture", #images[4].shown, 0)
 check("the other card still plays", #images[5].shown > 1, true)
 player.stop()
 
--- The game's spell menu: one movement, chosen by casting mode and spell.
+-- The game's spell menu: one movement, chosen by spell.
 loaded, broken = {}, {}
 local menu = animation.new({
     definitions={pages={["13"]={
         {files={"natural-Spell_Accio-01.png", "natural-Spell_Accio-02.png"}, ends={2}},
-        {files={"slots-lumos-01.png", "slots-slot2-01.png", "slots-slot2-02.png"}, ends={1, 3}},
-        {files={"natural-Spell_Expulso-01.png"}, ends={1}}, {files={"slots-ancient-01.png"}, ends={1}},
+        {files={"natural-lumos-01.png", "natural-ancient-01.png", "natural-ancient-02.png"}, ends={1, 3}},
+        {files={"natural-Spell_Expulso-01.png"}, ends={1}},
     }}},
     newImage=newImage, loadTexture=function(file)
         loaded[#loaded+1] = file
@@ -86,17 +86,17 @@ local menu = animation.new({
     end,
 })
 local corner = {}
-check("spell with a movement", menu.showSpell("natural", "ACCIO", "menu", 300, corner), true)
+check("spell with a movement", menu.showSpell("ACCIO", "menu", 300, corner), true)
 local first = images[#images]
 menu.update(0.1)
 check("passing over a spell reads nothing", #loaded, 0)
 for _ = 1, 30 do menu.update(0.1) end
 check("plays only that movement", first.shown[1] .. " " .. first.shown[2], "natural-Spell_Accio-01.png natural-Spell_Accio-02.png")
 check("placed in the menu", first.host == "menu" and first.layout == corner, true)
-check("another name in the menu", menu.showSpell("natural", "Bombarda", "menu", 300, corner), true)
+check("another name in the menu", menu.showSpell("Bombarda", "menu", 300, corner), true)
 check("the previous movement is removed", first.removed, true)
-check("shared movement of the mode", menu.showSpell("slots", "Tormentum", "menu", 300, corner), true)
-check("a slot spell has no movement of its own", menu.showSpell("slots", "Accio", "menu", 300, corner), false)
+check("a movement that has its own name", menu.showSpell("Tormentum", "menu", 300, corner), true)
+check("a spell without a movement", menu.showSpell("Stealth", "menu", 300, corner), false)
 check("nothing is left playing", menu.active(), false)
 
 -- The library's texture cache is bypassed and the game's frames drive the player.

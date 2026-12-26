@@ -6,10 +6,10 @@ local function global(name, value) savedGlobals[name] = rawget(_G, name); replac
 local noop = function() end
 
 local pre, post, ticks, intervals, delays, claims = {}, {}, {}, {}, {}, {}
+local clock, seconds = os.clock, 1000 -- the game's time
 local values, onChange, labels, pulses, params, logs = {}, {}, {}, {}, {}, {}
 local pressed, state = {}, {cutscene=false, paused=false, walking=true, wheel=false, stowed=false, drawn=true, locked=false, book=false}
 local casts, guards, toSpells = {}, {}, {} -- what the layer gave to the other modules
-local bridge = false
 
 local function is(key) return function() return state[key] end end
 standIn("libs/uevr_utils", {
@@ -49,13 +49,12 @@ standIn("helpers/palette", {isWheelOpen=is("wheel"), getActiveMesh=noop, setClos
 standIn("helpers/holster", {isWandStowed=is("stowed"), setGameplayInputGuard=function(f) guards.gameplay = f end,
     setHipGesture=function(f) guards.hip = f end})
 standIn("helpers/spells", {
-    setMovementGuide=function(guide) toSpells.guide = guide end, setSpellFeedback=function(f) toSpells.feedback = f end,
+    setMovementMenu=function(menu) toSpells.menu = menu end, setSpellFeedback=function(f) toSpells.feedback = f end,
     setAimDiagnostic=noop, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
-    castNaturalSpell=noop, castsWhileMoving=function(_, name) return name ~= "Spell_Lumos" end, cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
+    cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
 })
-standIn("natural_casting/casting/keyboard", {available=function() return bridge end, setInput=noop})
 
 global("Handed", {Left=0, Right=1})
 global("XINPUT_GAMEPAD_DPAD_RIGHT", 8)
@@ -64,10 +63,14 @@ global("XINPUT_GAMEPAD_B", 0x2000)
 global("XINPUT_GAMEPAD_LEFT_SHOULDER", 0x100)
 global("XINPUT_GAMEPAD_RIGHT_SHOULDER", 0x200)
 global("pawn", {bInCombatMode=false})
-global("json", {dump_file=function(_, value) logs[#logs+1] = value; return true end, load_file=function() return logs[#logs] end})
+global("json", {dump_string=function(record) logs[#logs+1] = record; return "record" .. #logs end})
+local files = {}
+global("io", setmetatable({open=function(name, mode)
+    assert(mode == "ab", "The journal only adds")
+    return {write=function(self, text) files[name] = (files[name] or "") .. text; return self end, close=function() return true end}
+end}, {__index=io}))
 global("setInterval", function(ms, f) intervals[ms] = f end)
 global("delay", function(_, f) delays[#delays+1] = f end)
-local events = {}
 local poses = {
     [0]={x=-0.24, y=1.35, z=-0.38}, [1]={x=0.24, y=1.35, z=-0.38}, [2]={x=0, y=1.65, z=0},
 }
@@ -80,39 +83,33 @@ session.readRaw = function(_, hand)
     local p = poses[hand]
     return {x=p.x, y=p.y, z=p.z, fx=0, fy=0, fz=-1, rx=1, ry=0, rz=0}
 end
-global("uevr", {params={vr={}}, api={dispatch_custom_event=function(_, name) events[#events+1] = name end}})
+global("uevr", {params={vr={}}})
 
 local known = {}
 for name in pairs(_G) do known[name] = true end
-for _, name in ipairs({"SimInputBridge", "sim_input_bridge"}) do known[name] = true end
 local previousMeta = getmetatable(_G)
 setmetatable(_G, {__index=function(_, name) assert(known[name], "Unknown global " .. tostring(name)) end})
 
 for name in pairs(package.loaded) do if name:match("^natural_casting/game/") then package.loaded[name] = nil end end
-values.natural_diagnostics_enabled, values.spell_casting_mode, values.left_arm_block = true, 1, true
+values.natural_diagnostics_enabled, values.left_arm_block = true, true
 local icon = {setTexture=function(self, file) self.file = file end, setColor=function(self, color) self.color = color end}
+local menu = {}
+os.clock = function() return seconds end
 local layer = require("natural_casting/game/install").install({
-    version="test", guide={isOpen=function() return state.guide == true end}, guideMenu={},
+    version="test", guide={isOpen=function() return state.guide == true end}, guideMenu=menu,
     spellIcon={ready=function() return icon end, current=function() return icon end},
 })
-layer.start()
+assert(toSpells.menu == menu, "The spell menu shows the movements")
 
 local function frame(rt, dt)
     local input = {Gamepad={bRightTrigger=rt or 0, bLeftTrigger=0, wButtons=0, sThumbLX=0, sThumbLY=0}}
     for _, callback in ipairs(pre) do callback.f(0, 0, input) end
     for _, f in ipairs(post) do f(0, 0, input) end
+    seconds = seconds+(dt or 1/72)
     for _, f in ipairs(ticks) do f(nil, dt or 1/72) end
     return input.Gamepad
 end
 local function frames(n, rt) for _ = 1, n do frame(rt) end end
-
--- Modes -------------------------------------------------------------------
-assert(layer.modes.natural() and toSpells.guide.mode() == "natural" and events[#events] == "GestureStop")
-values.spell_casting_mode = 3; onChange.spell_casting_mode(3)
-assert(layer.modes.glyph() and toSpells.guide.mode() == nil and events[#events] == "GestureStart", "Slots without the bridge falls back to glyphs")
-bridge = true; intervals[1000]()
-assert(layer.modes.natural() and toSpells.guide.mode() == "slots" and labels.all_in_one_bridge_status:find("ready"), "The bridge is found while playing")
-values.spell_casting_mode = 1; onChange.spell_casting_mode(1)
 
 -- Where a movement may act --------------------------------------------------
 frames(60)
@@ -165,9 +162,6 @@ local down, stick = leanRight()
 assert(down >= 9 and down <= 13 and stick[1] > 32000 and math.abs(stick[2]) < 700, "In combat a lean presses B once, toward the lean")
 assert(leanRight(255) == 0, "Casting moves the body too")
 values.body_dodge = false; assert(leanRight() == 0, "The option turns it off"); values.body_dodge = nil
-values.spell_casting_mode = 3; onChange.spell_casting_mode(3)
-assert(leanRight() == 0, "All-in-One stays as the original mod")
-values.spell_casting_mode = 1; onChange.spell_casting_mode(1)
 state.paused = true; assert(leanRight() == 0); state.paused = false
 pawn.bInCombatMode = false
 
@@ -185,16 +179,24 @@ assert(#pulses == before+1, "The game's target lock is felt"); state.locked = fa
 -- Diagnostics -------------------------------------------------------------------
 values.natural_test_spell = 3 -- a labelled attempt
 frames(200); layer.recorder.flushWindow(); intervals[2000]()
-local trace = logs[#logs].traces[#logs[#logs].traces]
-assert(trace.kind == "shared-motion-window" and #trace.samples > 0 and trace.intended == "Protego", "The movement of a labelled attempt is written")
+local function last(kind)
+    for i = #logs, 1, -1 do if logs[i].kind == kind then return logs[i], i end end
+end
+local trace, at = last("shared-motion-window")
+assert(#trace.samples > 0 and trace.intended == "Protego", "The movement of a labelled attempt is written")
+assert(logs[1].kind == "session" and logs[1].schema == 3 and logs[1].version == "test")
+local fileName, text = next(files)
+assert(fileName:match("^natural_casting_diagnostics_.+%.jsonl$") and next(files, fileName) == nil, "One file for the session")
+assert(select(2, text:gsub("record" .. at .. "\n", "")) == 1, "Each record is written once")
+frames(10*72+2); local performance = last("performance")
+assert(math.abs(performance.fps-72) < 0.5 and #performance.stalls == 0 and performance.slowestFlushMs, "The frame rate is recorded")
+values.natural_diagnostics_enabled = false; intervals[2000]()
 local written = #logs
-values.natural_diagnostics_enabled = false; frames(200); layer.recorder.event("x"); intervals[2000]()
-assert(#logs <= written+1, "Turned off, nothing more is recorded")
+frames(200); layer.recorder.event("x"); intervals[2000]()
+assert(#logs == written, "Turned off, nothing more is recorded")
 
 -- Equipped spells ---------------------------------------------------------------
 local equipped = require("natural_casting/game/equipped_spells")
-local clock, seconds = os.clock, 1000
-os.clock = function() return seconds end
 local function name(text) return {to_string=function() return text end} end
 local function quickActions(slots)
     return {GetActiveGroupIndex=function() return 1 end,
@@ -202,17 +204,11 @@ local function quickActions(slots)
 end
 local slots = {["000"]="spell_accio", ["120"]="Spell_Glacius"}
 toSpells.quickActions = quickActions(slots)
+seconds = seconds+2
 local all, active = equipped.get()
 assert(all.Spell_Accio and all.Spell_Glacius and active.Spell_Glacius and not active.Spell_Accio)
-assert(equipped.inSlot(3) == "Spell_Glacius" and equipped.inSlot(1) == nil, "One argument order answers, so the slots are known")
-slots["102"] = "Spell_Glacius"
-assert(equipped.inSlot(3) == nil, "Two orders answer: which slot it is stays unknown")
--- Slots cast by name, so that the character does not stop, only when asked for and only spells that allow it
-slots["102"], slots["100"] = nil, "Spell_Lumos"
-local install = require("natural_casting/game/install")
-assert(install.slotSpell(3) == nil)
-values.slot_cast_while_moving = true
-assert(install.slotSpell(3) == "Spell_Glacius" and install.slotSpell(1) == nil and install.slotSpell(2) == nil)
+slots["120"] = nil; seconds = seconds+2
+assert(equipped.get() == nil, "An answer that only fills the first slot of each set is not trusted")
 os.clock = clock
 
 layer.restart(); layer.stop()
@@ -220,4 +216,4 @@ setmetatable(_G, previousMeta)
 session.readPose, session.readRaw = readPose, readRaw
 for key, module in pairs(savedModules) do package.loaded[key] = module or nil end
 for _, key in ipairs(replaced) do rawset(_G, key, savedGlobals[key]) end
-print("Installed layer: modes, places, body grips, feedback, diagnostics and equipped spells passed")
+print("Installed layer: places, body grips, feedback, diagnostics and equipped spells passed")

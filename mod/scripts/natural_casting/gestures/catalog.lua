@@ -123,32 +123,6 @@ M.shared = {
     },
 }
 
--- All-in-One (Slots): the conditions of the All-in-One VR Mod 2.1. Speeds are in
--- metres per second and lengths in metres. `tip` is the height of the direction
--- the controller's handle points to (its grip pose, not the aim direction).
--- A gesture starts above `enter`, ends below `stay`, then waits for `cooldown`.
-M.allInOne = {
-    purity=1.5,               -- one axis against the sum of the other two
-    levelTip=0.5,             -- sweeps need a handle within 30 degrees of level
-    slot1={enter=2, stay=1, cooldown=0.5},
-    slot2={enter=math.sqrt(3), stay=math.sqrt(2), cooldown=0.2, minTip=0.5, maxTip=0.8, minPalm=0.5},
-    slot3={enter=math.sqrt(10), stay=math.sqrt(8), cooldown=0.5, minTip=-0.3},
-    slot4={enter=math.sqrt(3), stay=math.sqrt(2), cooldown=0.2, minTip=0.5, maxPalm=-0.5},
-    revelio={enter=1, stay=1, maxSpeed=2, cooldown=1, minTip=0.9},
-    compass={enter=1, stay=1, maxSpeed=2, cooldown=1, maxTip=-0.8},
-    lumos={enter=0.20, stay=0.10, cooldown=0},  -- height above the head
-    basic={enter=math.sqrt(10), stay=math.sqrt(8), cooldown=0.2, steepTip=0.7, steepSpeed=1.5},
-    throw={enter=math.sqrt(3), stay=math.sqrt(2), cooldown=0.2, minTip=0.5, maxPalm=-0.5},
-    ancient={enter=math.sqrt(15), stay=math.sqrt(8), cooldown=0.5, armed=2},
-    crucio={enter=1, stay=1, maxSpeed=3, cooldown=0.2, maxDepth=1, afterDepth=0.5},
-    offPull={enter=math.sqrt(8), stay=math.sqrt(8), cooldown=0.5},
-    wandPull={enter=math.sqrt(10), stay=math.sqrt(8), cooldown=0.5},
-    wandThrust={enter=math.sqrt(10), stay=math.sqrt(8), cooldown=0.5},
-    curseWindow=1,            -- both halves of Imperio or Avada
-    -- Squared distance from the free hand to a point in front of the forehead.
-    protego={forward=0.15, up=0.05, enterSquared=0.02, staySquared=0.04},
-}
-
 -- A dodge leans the neck by `distance` centimetres within `window` seconds, to a side or backwards. The next one waits
 -- until the player is back within `home`, or has stayed there for `stay` seconds.
 -- A lean starts from a place where the player stood: in the window before it the neck moved less than `rest`, unlike in

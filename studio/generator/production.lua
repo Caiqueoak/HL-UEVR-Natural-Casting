@@ -57,8 +57,6 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
     local function canHoldTrigger() return world.canReachBody() and not world.holding and not world.holster.isWandStowed() end
     casting.install({
         hooks=world.hooks, grip=world.grip, gripPriority=GRIP_PRIORITY.NATURAL_CASTING,
-        enabled=function() return true end,
-        individual=function() return gesture.mode == "natural" end,
         diagnostics=function() return false end,
         log=function() end,
         trace=gesture.trace,
@@ -69,12 +67,7 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
         wandAtEar=world.headButtons.wandAtEar,
         gestureContext=function() return gesture.context end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
-        gripPoses=function()
-            return casting.readGripPoses(function(hand) return rawPose(current.frame[hand], hand == HEAD) end, wandHand)
-        end,
         allowBlock=function() return true end,
-        key=function(event, key) if event ~= "KeyUp" then output("key", key) end end,
-        spell=function(_, name) output("spell", name) return "native cast requested" end,
         namedSpell=function(_, name) output("spell", name) return "native cast requested" end,
         cancelSpell=function() output("cancel", "cancel") return true end,
     })
@@ -134,7 +127,7 @@ local function start(gesture)
     local function output(kind, value) outputs[#outputs+1] = {frame=current.index, kind=kind, value=value} end
     local controllers = controllersOf(current)
     local world = worldOf.new({
-        mode=gesture.mode, context=gesture.context, handedness=wandHand, controllers=controllers, report=output,
+        context=gesture.context, handedness=wandHand, controllers=controllers, report=output,
         rawPose=function(hand)
             local lost = hand ~= HEAD and current.frame and current.frame.tracked == false
             return current.frame and not lost and rawPose(current.frame[hand], hand == HEAD) or nil

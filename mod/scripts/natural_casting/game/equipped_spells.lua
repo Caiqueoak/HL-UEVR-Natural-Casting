@@ -23,40 +23,31 @@ local function read()
     quickActions = uevrUtils.getValid(quickActions) or uevrUtils.find_first_of("Class /Script/Phoenix.QuickActionManager", false)
     if quickActions == nil then return end
     local all, active, activeSet = {}, {}, quickActions:GetActiveGroupIndex()
-    local orders = {{slots={}}, {slots={}}}
+    local trusted = false
     for set = 0, SETS-1 do
         for slot = 0, SLOTS-1 do
-            for order, name in ipairs({nameAt(set, slot, 0) or false, nameAt(set, 0, slot) or false}) do
+            for _, name in ipairs({nameAt(set, slot, 0) or false, nameAt(set, 0, slot) or false}) do
                 if name then
                     all[name] = true
-                    orders[order].trusted = orders[order].trusted or slot > 0
-                    if set == activeSet then active[name] = true; orders[order].slots[slot+1] = name end
+                    trusted = trusted or slot > 0
+                    if set == activeSet then active[name] = true end
                 end
             end
         end
     end
-    local first, second = table.unpack(orders)
-    if first.trusted or second.trusted then return all, active, first.trusted ~= second.trusted and (first.trusted and first or second).slots end
+    if trusted then return all, active end
 end
 
 local function refresh()
     if os.clock() - latest.readAt < REFRESH_SECONDS then return end
-    local ok, all, active, slots = pcall(read)
-    latest = ok and {readAt=os.clock(), all=all, active=active, slots=slots or nil} or {readAt=os.clock()}
+    local ok, all, active = pcall(read)
+    latest = ok and {readAt=os.clock(), all=all, active=active} or {readAt=os.clock()}
 end
 
 -- Returns the spells of every set and those of the selected one, or nil when the game did not tell.
 function M.get()
     refresh()
     return latest.all, latest.active
-end
-
--- The spell in a slot (1 to 4) of the selected set, or nil when that is not certain. Read again each time,
--- because the player may just have changed the set.
-function M.inSlot(slot)
-    latest.readAt = -math.huge
-    refresh()
-    return latest.slots and latest.slots[slot]
 end
 
 return M

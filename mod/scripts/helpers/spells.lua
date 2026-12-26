@@ -112,7 +112,7 @@ function M.isNativeTargetLocked() return M.isNativeTargetingActive() and uevrUti
 
 local function updateAutoTargetSense()
 	if not useContextAutoTargetSense then return end
-	-- All-in-One's Manual Targeting mode uses the native game lock (R3).
+	-- Manual targeting uses the native game lock (R3).
 	-- Keep automatic targeting outside combat for puzzles and creature tools.
 	local caster = uevrUtils.getValid(pawn)
 	local manual = nativeLockEnabled and caster ~= nil and caster.bInCombatMode == true and mounts.isWalking()
@@ -357,10 +357,10 @@ function M.setDisableSpellIcons(val)
 	status.disableSpellIcons = val == true
 end
 
--- guide: { mode=function() returns "natural", "slots" or nil for glyphs end, menu=player from tutorial_animation }
-local movementGuide
-function M.setMovementGuide(guide)
-	movementGuide = guide
+-- The pictures of the movements in the game's spell menu; see natural_casting/screens/guide_animation.
+local movementMenu
+function M.setMovementMenu(menu)
+	movementMenu = menu
 end
 
 function M.setMuteSpellVoice(val)
@@ -603,46 +603,6 @@ local function castSpellNoAnim(pawn, spellTool)
 	return false
 end
 
-local function castCurrentFlickSpell(pawn)
-	local wand = getWand(pawn)
-	if wand ~= nil then
-		if status.currentFlickSpell == nil then
-			--print("Casting active spell\n")
-			status.currentFlickSpell =  wand:GetActiveSpellTool()
-		else
-			--print("Casting flick spell\n")
-			if status.currentFlickSpell ~= nil and UEVR_UObjectHook.exists(status.currentFlickSpell) then
-				pcall(function() --GetSpellToolRecord can be nil even if the test for currentFlickSpell succeeds
-					local spellToolRecord = status.currentFlickSpell:GetSpellToolRecord()
-					if spellToolRecord ~= nil and isSpellAvailable(spellToolRecord) and not isOnCooldown(pawn, spellToolRecord) then
-						wand:CancelCurrentSpell()
-						local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
-						if spellTool == nil then spellTool = status.currentFlickSpell end
-						if not castSpellNoAnim(pawn, spellTool) then
-							wand:CastSpell(spellTool, true)
-							--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastSpell(spellTool, true) end)
-						end
-					end
-				end)
-			else
-				status.currentFlickSpell = nil
-			end
-		end
-	end
-end
-
-function M.castCurrentFlickSpell(pawn)
-	if holster.isWandStowed() then return end
-	if status.muteSpellVoice then
-		beginSpellVoiceSuppress(pawn, 2000)
-	end
-	if status.currentFlickSpellName ~= nil then
-		M.castSpell(pawn, status.currentFlickSpellName)
-	else
-		castCurrentFlickSpell(pawn)
-	end
-end
-
 local function castAlohomora(pawn)
 	status.isAlohomoraCasting = true
 end
@@ -843,9 +803,6 @@ local function castSpellByName(pawn, spellName, muteVoice)
 		mute = mute == true
 
 		--special case handlers that the game doesnt handle on its own
-		if spellName == "Spell_Petrificus" or spellName == "Spell_Sanctuarium" or spellName == "Spell_Nutritio" or spellName == "Spell_Placato" then
-			status.currentFlickSpellName = spellName
-		end
 		if spellName == "Spell_Alohomora" then
 			if mute then
 				beginSpellVoiceSuppress(pawn, 2000)
@@ -891,9 +848,6 @@ local function castSpellByName(pawn, spellName, muteVoice)
 		if string.sub(spellName, 1, 6) == "Spell_" then -- this is a spell call
 			if spellName == "Spell_PewPew" then
 				castPewPew(pawn, true)
-				local currentActiveSpell = wand:GetActiveSpellTool()
-				status.currentFlickSpell = currentActiveSpell
-				status.currentFlickSpellName = nil
 			else
 				local toolsetComponent = wand.ToolSetComponent
 				if toolsetComponent ~= nil and toolsetComponent.GetToolRecords ~= nil then
@@ -926,8 +880,6 @@ local function castSpellByName(pawn, spellName, muteVoice)
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
 									end
 									--print("Casting spell complete","\n")
-									status.currentFlickSpell = spellTool
-									status.currentFlickSpellName = nil
                                     return "native cast requested"
 								end
                                 return "activation failed"
@@ -1032,35 +984,6 @@ function M.castSpell(pawn, spellName, muteVoice)
 end
 
 
--- The game's own cast stops the character. These spells can be cast without it.
-function M.castsWhileMoving(pawn, name)
-    return name ~= "Spell_Disillusionment" and not isChannelingSpellName(pawn, name)
-end
-
--- All-in-One named gestures: native tool activation, and the game's own cast for the spells that need it.
-function M.castNaturalSpell(pawn, name)
-    if holster.isWandStowed() then return "blocked: wand stowed" end
-    local wand = getWand(pawn)
-    if not wand or not wand.ToolSetComponent then return "blocked: no wand toolset" end
-    for _, record in pairs(wand.ToolSetComponent:GetToolRecords()) do
-        local lookup = record.LookupName:to_string()
-        if lookup == name then
-            if not isSpellAvailable(record) then notifySpellFeedback(name, "unavailable"); return "unavailable" end
-            if pawn:GetCooldownPercent(record) < 1 then notifySpellFeedback(name, "cooldown"); return "cooldown" end
-            local helper = getSpellHelper()
-            if helper and helper.PreloadSpell then pcall(function() helper:PreloadSpell(record) end) end
-            local tool = wand:ActivateSpellTool(record, true)
-            if tool ~= nil then
-                if not castSpellNoAnim(pawn, tool) then wand:CastActiveSpell() end
-                notifySpellFeedback(name, "gesture")
-                return "native cast requested"
-            end
-            return "activation failed"
-        end
-    end
-    return "unknown spell record"
-end
-
 function M.getIndividualGestureContext(caster)
     local all, active = equippedSpells.get()
     local context = { spells = all, activeSpells = active }
@@ -1084,9 +1007,6 @@ function M.getIndividualGestureContext(caster)
     return context
 end
 
-function M.getWandTrailMesh()
-	return wandTrailMesh
-end
 function M.setWandTrailMesh(mesh)
 	wandTrailMesh = mesh
 end
@@ -1550,7 +1470,7 @@ spellNameExpressions["Protego"] = ""
 --Riddikulus
 
 local function onSpellHover(spell)
-	if status.currentSpellIcon == nil then return end
+	if status.currentSpellText == nil then return end
 	if spell == nil or spell == "" then return end
 	-- get rid of the GD hidden null character in the spell name
 	spell = tostring(spell):gsub("%z", "")
@@ -1558,33 +1478,24 @@ local function onSpellHover(spell)
 	if spell ~= "" and spell ~= status.hoveredSpellName then
 		uevrUtils.print("onSpellHover " .. spell)
 		status.hoveredSpellName = spell
-		local mode = movementGuide and movementGuide.mode()
-		status.currentSpellIcon:setVisible(mode == nil)
-		if mode ~= nil then
-			-- Same corner as the glyph, above the spoken name
-			movementGuide.menu.showSpell(mode, spell, status.actionSelectionWidget, 300,
+		if movementMenu ~= nil then
+			-- Above the spoken name
+			movementMenu.showSpell(spell, status.actionSelectionWidget, 300,
 				{ align = widgetModule.Image.ALIGN.BOTTOM_RIGHT, offset = uevrUtils.vector2D(-170, -125) })
-		else
-			status.currentSpellIcon:setTexture(spell .. ".png")
 		end
-		if status.currentSpellText ~= nil then
-			status.currentSpellText:setText(spellNameExpressions[spell] or spell)
-		end
+		status.currentSpellText:setText(spellNameExpressions[spell] or spell)
 	end
 end
 
 local function hideMovement()
-	if movementGuide ~= nil then movementGuide.menu.stop() end
+	if movementMenu ~= nil then movementMenu.stop() end
 end
 
 local function onSpellUnhover()
 	hideMovement()
-	if status.currentSpellIcon == nil then return end
+	if status.currentSpellText == nil then return end
 	status.hoveredSpellName = nil
-	status.currentSpellIcon:setVisible(false)
-	if status.currentSpellText ~= nil then
-		status.currentSpellText:setText("")
-	end
+	status.currentSpellText:setText("")
 end
 
 -- Hover is polled from the selection screens; no hooks. Verified live: the MKB screen is the active one in VR,
@@ -1593,7 +1504,7 @@ end
 -- Essentials: IsItemHovering + HoveredItem. HoveredItem stays set after unhover, so the flag is required.
 -- Essential ItemId is not the spell name (Stupefy is "StupefySpecial_Send"); the widget's object name is.
 local function syncEssentialHoverFromSelection()
-	if status.currentSpellIcon == nil or status.actionSelectionWidget == nil then return end
+	if status.currentSpellText == nil or status.actionSelectionWidget == nil then return end
 	local sel = uevrUtils.getValid(status.actionSelectionWidget)
 	if sel == nil then
 		hideMovement()
@@ -1638,18 +1549,14 @@ end
 ui.registerWidgetChangeCallback("UI_BP_ActionSelection_PC_C", function(active, widget)
 	if active and not status.disableSpellIcons then
 		status.actionSelectionWidget = widget
-		status.currentSpellIcon = widgetModule.Image.new(300)
-		status.currentSpellIcon:addToWidget(widget, { align = widgetModule.Image.ALIGN.BOTTOM_RIGHT, offset = uevrUtils.vector2D(-170, -100)})
 		status.currentSpellText = widgetModule.Text.new("")
 		status.currentSpellText:addToWidget(widget, { align = widgetModule.Text.ALIGN.BOTTOM_RIGHT, alignment = uevrUtils.vector2D(0.5, 0), offset = uevrUtils.vector2D(-320, -115)})
 		status.currentSpellText:setColor("#F9C046FF")
 		status.currentSpellText:setFontSize(20)
 		status.currentSpellText:setFont(nil, "Regular")
 		status.hoveredSpellName = nil
-	elseif status.currentSpellIcon ~= nil then
+	elseif status.currentSpellText ~= nil then
 		hideMovement()
-		status.currentSpellIcon:remove()
-		status.currentSpellIcon = nil
 		status.currentSpellText:remove()
 		status.currentSpellText = nil
 		status.actionSelectionWidget = nil

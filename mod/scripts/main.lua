@@ -27,7 +27,6 @@ local widgetcomponent = require('libs/widgetcomponent')
 local plugin = require('libs/core/plugin')
 local widgetModule = require('libs/widget')
 local naturalCasting = require('natural_casting/casting/session')
-local gestureTrainer = require('libs/config/gesture_trainer')
 local cutsceneMode = require('natural_casting/screens/cutscenes')
 local spells = require('helpers/spells')
 local mouse = require('libs/mouse')
@@ -47,7 +46,7 @@ local spokenWords = require('natural_casting/casting/spoken_words')
 local guideAnimation = require('natural_casting/screens/guide_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
     id = "natural_casting_short_pt_br",
-    count = 8, -- the pages of studio/controls.json
+    count = 7, -- the pages of studio/controls.json
     rememberPage = false,
     onPageChanged = guideAnimation.onPageChanged,
     onClose = guideAnimation.onClose,
@@ -83,7 +82,6 @@ t:showOnce()               -- or t:show()
 --     uevrUtils.profiler:report("alpha")
 -- end)
 
-gestureTrainer.init()
 ui.init()
 ui.setRequireWidgetVisibility(true)
 montage.init()
@@ -122,7 +120,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.23"
+local versionTxt = "v2.1.1 Natural Casting alpha.24"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -222,30 +220,9 @@ local configDefinition = {
 				},
 				{
 					widgetType = "checkbox",
-					id = "enable_flick_casting",
-					label = "Enable Flick Casting",
-					initialValue = true
-				},
-				{ widgetType = "begin_group", id = "flick_gesture_group", isHidden = true },
-					{ widgetType = "indent", width = 20 },
-					expandArray(gestures.getConfigurationWidgets, {
-						select = {
-							{ id = "uevr_gesture_config_flick_minThresholdAngleSpeed", label = "Flick Effort Required", range = {100, 1000} },
-						},
-					}),
-					{ widgetType = "unindent", width = 20 },
-				{ widgetType = "end_group" },
-				{
-					widgetType = "checkbox",
 					id = "respect_spell_cooldowns",
 					label = "Voice/Gesture Spells Respect Cooldowns",
 					initialValue = true
-				},
-				{
-					widgetType = "checkbox",
-					id = "enable_stick_casting",
-					label = "Enable Stick Casting",
-					initialValue = false
 				},
 				{ widgetType = "tree_node", id = "wand_adjustment_tree", label = "Wand Adjustment" },
 				{
@@ -439,17 +416,11 @@ local configDefinition = {
 			{ widgetType = "end_group", },
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
-                { widgetType = "combo", id = "spell_casting_mode", label = "Casting Mode", selections = {"Natural Spellcasting", "HL_UEVR Glyph", "All-in-One (Slots)"}, initialValue = 1, width = 220 },
-                { widgetType = "text", id = "all_in_one_bridge_status", label = "All-in-One bridge status" },
-                { widgetType = "checkbox", id = "use_gesture_detection", label = "Enable Glyph Recognition", initialValue = true },
-                { widgetType = "slider_float", id = "gesture_min_confidence", label = "Glyph Confidence", initialValue = 0.60, speed = 0.01, range = {0,1} },
-                { widgetType = "slider_float", id = "gesture_cast_delay", label = "Glyph Cast Delay (secs)", initialValue = 0.30, speed = 0.01, range = {0,1} },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "button_slot_cast", label = "Cast Slots with RT + A/B/X/Y", initialValue = false },
-                { widgetType = "checkbox", id = "slot_cast_while_moving", label = "All-in-One: Cast Slots Without Stopping (experimental)", initialValue = false },
                 { widgetType = "checkbox", id = "thumbrest_dpad", label = "Directional Pad on Right Thumbrest + Left Stick", initialValue = false },
-                { widgetType = "checkbox", id = "body_dodge", label = "Natural: Dodge by Leaning in Combat", initialValue = true },
+                { widgetType = "checkbox", id = "body_dodge", label = "Dodge by Leaning in Combat", initialValue = true },
                 { widgetType = "button", id = "body_zones_calibrate", label = "Calibrate Waist and Chest" },
                 { widgetType = "text", id = "body_zones_status", wrapped = true, label = "Close this menu, then grip once with the wand hand at your waist and once with the left hand on the left side of your chest." },
                 { widgetType = "drag_float3", id = "body_zone_waist", label = "Waist (forward, out, up cm)", initialValue = {0,0,0}, speed = 0.5, range = {-15,15} },
@@ -610,10 +581,6 @@ local HandsType = {
 }
 
 
-gestureTrainer.registerGetMeshCallback(function()
-    return spells.getWandTrailMesh(), "MuzzleSocket"
-end)
-
 -- Hogwarts Legacy keeps live auto-exposure on its RenderSettingsSingleton
 local function getEV100()
 	-- Other worlds (e.g. /Temp SplineWorld) have their own singleton that never measures exposure
@@ -750,33 +717,9 @@ local casting = require("natural_casting/game/install").install({
         current = function() return status.handSpellIcon end,
     },
 })
-local castingModes, castingLog = casting.modes, casting.recorder.event
-
-gestures.registerFlickCallback(function(_,hand)
-    if castingModes.natural() or hand ~= uevrUtils.getHandedness() or uevrUtils.isInCutscene() then return end
-    delay(200,function()
-        if not castingModes.natural() and not uevrUtils.isInCutscene() then spells.castCurrentFlickSpell(getSpellPawn()) end
-    end)
-end,false,false)
-gestures.registerFlickUpCallback(function(_,hand)
-    if not castingModes.natural() and hand == uevrUtils.getHandedness() then spells.cancelContinuousActiveSpells(getSpellPawn()) end
-end,false,false)
-casting.start()
+local castingLog = casting.recorder.event
 
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
-    if eventName == "GestureRecognize" and castingModes.glyph() then
-        print("GestureRecognize ", eventName, tostring(eventData))
-		local data = json.load_string(eventData)
-		if data ~= nil and data.confidence ~= nil then
-			castingLog("[Glyph] " .. tostring(data.spell) .. " confidence=" .. tostring(data.confidence))
-			if data.confidence >= configui.getValue("gesture_min_confidence") then
-				local spellName = data.spell --spellMap[data.spell]
-				delay(configui.getValue("gesture_cast_delay") * 1000, function()
-					if castingModes.glyph() then onSpellRecognize(pawn, spellName) end
-				end)
-			end
-		end
-    end
 	if eventName == "VoiceRecognize" then
 		print("VoiceRecognize ", eventName, tostring(eventData))
 		local data = json.load_string(eventData)
@@ -1051,35 +994,6 @@ attachments.registerAttachmentChangeCallback(function(id, gripHand, attachment)
 		spells.setWandTrailMesh(mesh)
 	end
 end)
-
-uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
-	--stick casting implementation
-	if not castingModes.natural() and configui.getValue("enable_stick_casting") and not holster.isWandStowed() then
-		if state.Gamepad.bRightTrigger > 128 then
-			if state.Gamepad.sThumbRY > 22000 then
-				uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
-				state.Gamepad.sThumbRX = 0
-				state.Gamepad.sThumbRY = 0
-			elseif state.Gamepad.sThumbRY < -22000 then
-				uevrUtils.pressButton(state, XINPUT_GAMEPAD_A)
-				state.Gamepad.sThumbRX = 0
-				state.Gamepad.sThumbRY = 0
-			elseif state.Gamepad.sThumbRX > 22000 then
-				uevrUtils.pressButton(state, XINPUT_GAMEPAD_B)
-				state.Gamepad.sThumbRX = 0
-				state.Gamepad.sThumbRY = 0
-			elseif state.Gamepad.sThumbRX < -22000 then
-				uevrUtils.pressButton(state, XINPUT_GAMEPAD_X)
-				state.Gamepad.sThumbRX = 0
-				state.Gamepad.sThumbRY = 0
-			end
-		end
-	end
-
-	if not castingModes.natural() and configui.getValue("left_arm_block") and status.isBlocking and (not configui.getValue("left_arm_block_combat_only") or (pawn and pawn.bInCombatMode)) then
-		uevrUtils.pressButton(state, XINPUT_GAMEPAD_Y)
-	end
-end, 20)
 
 headButtons.install({regenerateHands = function() regenerateHands(configui.getValue("hands_type")) end})
 
@@ -1626,19 +1540,11 @@ end)
 
 configui.onCreateOrUpdate("left_arm_block", function(value)
 	configui.setHidden("left_arm_block_combat_only", value ~= true)
-	gestures.autoDetectGesture(gestures.Gesture.BLOCK, value == true, Handed.Left)
-	if value ~= true then
-		status.isBlocking = false
-	end
 end)
 
 configui.onCreateOrUpdate("frame_compatibility", function(value)
 	spells.setPewPewCastWhileMoving(not value)
 end)
-
-gestures.registerBlockCallback(function(active, hand)
-	status.isBlocking = active
-end, false, true)
 
 local function updateVolumetricFog()
     uevrUtils.set_cvar_int("r.VolumetricFog", configui.getValue("use_volumetric_fog") and 1 or 0)
@@ -1648,8 +1554,7 @@ configui.onCreateOrUpdate("use_volumetric_fog", function(value)
 end)
 
 configui.create(configDefinition)
-castingLog("[Startup] bridge=" .. tostring(castingModes.bridgeReady()) .. " mode=" .. tostring(configui.getValue("spell_casting_mode"))
-    .. " voice=" .. tostring(configui.getValue("use_voice_detection")))
+castingLog("[Startup] voice=" .. tostring(configui.getValue("use_voice_detection")))
 casting.recorder.flush()
 configui.onUpdate("natural_diagnostics_enabled", function(value)
     if value then

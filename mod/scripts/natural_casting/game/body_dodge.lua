@@ -18,9 +18,9 @@ end
 -- Somebody who puts the controllers down is not fighting.
 local function handsTracked(readPose) return readPose(Handed.Left) ~= nil and readPose(Handed.Right) ~= nil end
 
--- `readPose` returns nil for a hand or the head that is not tracked. `enabled` says whether the casting mode has this
--- movement and `availability` when the player fights on foot.
-function M.connect(readPose, availability, enabled)
+-- `readPose` returns nil for a hand or the head that is not tracked. `availability` says when the player fights
+-- on foot.
+function M.connect(readPose, availability)
     local dodge = dodgeOf.new()
     local free, way, pressLeft = false, nil, 0
 
@@ -35,7 +35,7 @@ function M.connect(readPose, availability, enabled)
     uevrUtils.registerPostEngineTickCallback(function(_, dt)
         pressLeft = pressLeft-dt
         if pressLeft <= 0 then way = nil end
-        local ready = free and enabled() and configui.getValue("body_dodge") ~= false and availability.fighting()
+        local ready = free and configui.getValue("body_dodge") ~= false and availability.fighting()
             and handsTracked(readPose)
         local leaned = dodge.update(dt, readPose(HEAD), ready)
         if leaned then way, pressLeft = leaned, PRESS_SECONDS end

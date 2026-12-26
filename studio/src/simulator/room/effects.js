@@ -121,13 +121,12 @@ export const EFFECTS = {
   Imperius: dummy((t, c) => { c.sparks(0x66ff8a, 'rise', t); c.prop.position.x += 0.5 * Math.sin(t * 1.6) * between(t, 0.5, 1); c.prop.rotation.y = 6.28 * between(t, 1, 3.4); }, 4),
   Avadakedavra: dummy((t, c) => { c.beam(0x35ff5a, 2.2, clamp(t / HIT), CHEST, t < 0.7); c.flash(0x35ff5a, t - HIT); if (t > HIT) c.sparks(0x35ff5a, 'burst', t - HIT, { y: CHEST }); fall(t, c, 0.35); }),
 };
-const KEYS = { 1: 'PewPew', 2: 'PewPew', 3: 'PewPew', 4: 'PewPew', R: 'Revelio', V: 'Viaspecto', LCLICK: 'PewPew', Q: 'Protego', Z: 'Oppugno', X: 'Tormentum', Y: 'Protego', cancel: 'cancel' };
+const BY_BUTTON = { Y: 'Protego' };
 
-// The spell an output of the adapter stands for. All-in-One casts by slot and
-// nothing is equipped here, so the room only shows that something was cast.
+// The spell an output of the adapter stands for.
 export function spellOf(output) {
   const name = output.split(':')[1].replace('Spell_', '');
-  return KEYS[name] ?? name;
+  return BY_BUTTON[name] ?? name;
 }
 
 // Buttons and what is on the body do nothing to the room.

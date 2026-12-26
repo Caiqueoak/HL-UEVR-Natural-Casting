@@ -1,7 +1,7 @@
 // Moves the hands with mouse and keyboard, starting from the selected gesture.
 import { controllerFromHand, handFromController } from './poses.js';
 
-const CM_PER_PIXEL = { natural: 0.06, slots: 0.14 }; // the All-in-One movements must be fast
+const CM_PER_PIXEL = 0.06;
 const DEGREES_PER_PIXEL = 0.3, ROLL_PER_SECOND = 260;
 const SMOOTHING = 0.04; // seconds; a hand does not jump the way a mouse does
 const LEAN = 16; // cm the head moves aside with J or L
@@ -53,8 +53,7 @@ export class MouseInput {
     this.onChange();
   }
 
-  startFrom(frame, head, rightHanded, mode) {
-    this.scale = CM_PER_PIXEL[mode];
+  startFrom(frame, head, rightHanded) {
     this.head = head;
     this.rightHanded = rightHanded;
     this.first = {
@@ -76,7 +75,7 @@ export class MouseInput {
     for (const name of this.moving) {
       const outward = (name === 'wand') === this.rightHanded ? right : -right;
       if (this.buttons.has(2)) this.change(name, { yaw: outward * DEGREES_PER_PIXEL, pitch: -down * DEGREES_PER_PIXEL });
-      else this.change(name, { outward: outward * this.scale, [this.shift ? 'x' : 'z']: -down * this.scale });
+      else this.change(name, { outward: outward * CM_PER_PIXEL, [this.shift ? 'x' : 'z']: -down * CM_PER_PIXEL });
     }
   }
 

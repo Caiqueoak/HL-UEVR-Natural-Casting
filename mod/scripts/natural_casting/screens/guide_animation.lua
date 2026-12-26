@@ -17,16 +17,16 @@ local MENU_GESTURES = {bombarda="spell_expulso", tormentum="ancient", ancientmag
     imperius="imperio", crucio="crucio", lumos="lumos", revelio="revelio", protego="protego", stupefy="protego", basiccast="basic",
     oppugno="throw", viaspecto="compass"}
 
--- The pictures of each movement by name, such as "natural/spell_accio". Letter case varies in the game.
+-- The pictures of each movement by name, such as "spell_accio". Letter case varies in the game.
 local function byGesture(definitions)
     local found = {}
     for _, pictures in pairs(definitions and definitions.pages or {}) do
         for _, picture in ipairs(pictures) do
             local first = 1
             for _, last in ipairs(picture.ends) do
-                local mode, gesture = picture.files[first]:lower():match("^(%a+)%-(.+)%-%d+%.png$")
-                if mode then
-                    found[mode .. "/" .. gesture] = {files={table.unpack(picture.files, first, last)}, ends={last-first+1}}
+                local gesture = picture.files[first]:lower():match("^natural%-(.+)%-%d+%.png$")
+                if gesture then
+                    found[gesture] = {files={table.unpack(picture.files, first, last)}, ends={last-first+1}}
                 end
                 first = last+1
             end
@@ -60,11 +60,11 @@ function M.new(deps)
         cards[#cards+1] = {picture=picture, textures={}, frame=0, left=0, image=deps.newImage(size), layout=layout}
     end
 
-    -- Shows one movement. False when the spell has none in this casting mode.
-    function self.showSpell(mode, spell, widget, size, layout)
+    -- Shows one movement. False when the spell has none.
+    function self.showSpell(spell, widget, size, layout)
         self.stop()
         local name = tostring(spell):lower()
-        local picture = gestures[mode .. "/" .. (MENU_GESTURES[name] or "spell_" .. name)]
+        local picture = gestures[MENU_GESTURES[name] or "spell_" .. name]
         if picture == nil or widget == nil then return false end
         host, wait = widget, M.HOVER_SECONDS
         add(picture, size, layout)

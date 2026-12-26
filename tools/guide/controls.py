@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[2]
 SOURCE = REPO / "studio" / "controls.json"
 DOCUMENT = REPO / "docs" / "controls.md"
 HEADINGS = dict(body="On your body", move="Moving, interacting and menus", items="Items, mounts and boat", wand="Wand and defence",
-                magic="Ancient Magic, curses and keys", room="Room of Requirement and beasts", slots="All-in-One (Slots) only", settings="Settings")
+                magic="Ancient Magic, curses and keys", room="Room of Requirement and beasts", settings="Settings")
 
 
 def load():
@@ -22,16 +22,14 @@ def on_page(controls, page):
 
 
 def conflicts(controls):
-    """Two controls that share a place, an input, a situation and a casting mode."""
+    """Two controls that share a place, an input and a situation."""
     seen, found = {}, []
     for control in controls["controls"]:
         for entry in control["inputs"]:
-            # The natural modes share every control that does not name a mode.
-            for mode in [control["mode"]] if "mode" in control else ["natural", "slots", "glyph"]:
-                key = (entry["at"], entry["press"], entry["when"], mode)
-                if key in seen and seen[key] != control["id"]:
-                    found.append((seen[key], control["id"], key))
-                seen[key] = control["id"]
+            key = (entry["at"], entry["press"], entry["when"])
+            if key in seen and seen[key] != control["id"]:
+                found.append((seen[key], control["id"], key))
+            seen[key] = control["id"]
     return found
 
 

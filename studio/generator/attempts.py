@@ -44,7 +44,7 @@ def judge(attempts, recognizer):
 
 
 def replay(recognizer, attempt):
-    session = live.Session(recognizer, {name: attempt[name] for name in ("mode", "context", "rightHanded")})
+    session = live.Session(recognizer, {name: attempt[name] for name in ("context", "rightHanded")})
     return [event["cast"] for frame in attempt["frames"] for event in session.step(frame) if "cast" in event]
 
 

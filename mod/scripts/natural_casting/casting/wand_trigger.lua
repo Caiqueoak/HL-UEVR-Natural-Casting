@@ -16,12 +16,12 @@ function M.new(options, log)
     -- Reads the buttons before the right stick is remapped to jump and dodge.
     -- The physical press is latched through a temporary loss of tracking or context: a partial release must never
     -- become a native Basic Cast.
-    function self.read(pad, enabled)
+    function self.read(pad)
         value, face = pad.bRightTrigger, pad.wButtons & FACE_BUTTONS
         local was = self.pressed
         self.pressed, self.touched = value > (was and HELD or PRESSED), value > RELEASED
         local wasHeld = held
-        captured = enabled and (capturable or held)
+        captured = capturable or held
         held = captured and self.touched
         if options.captured then options.captured(captured) end
         return self.pressed ~= was, held ~= wasHeld

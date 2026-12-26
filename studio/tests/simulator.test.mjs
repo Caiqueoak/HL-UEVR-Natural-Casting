@@ -243,7 +243,7 @@ test('the headset never gets a projection layer, which received no frames', () =
 });
 
 test('every gesture has its words in the list of controls', () => {
-  for (const id of ['natural/Spell_Accio', 'natural/avada', 'slots/slot1', 'slots/compass', 'slots/avada']) {
+  for (const id of ['natural/Spell_Accio', 'natural/avada', 'natural/compass']) {
     assert.notEqual(words({ id, title: '?', movement: '?', inputs: '?' }).text, '?', id);
   }
 });
@@ -259,7 +259,7 @@ test('a path is told in words', () => {
 test('menu buttons stay on the board, do not overlap and keep every gesture', () => {
   const items = Array.from({ length: 48 }, (_, i) => ({ id: `natural/${i}`, title: `${i}` }));
   for (const [page, activity] of [['main', 'streak'], ['main', 'debug'], ['main', 'free'], ['which', 'free']]) {
-    const buttons = layout({ page, activity, mode: 'natural', selected: 'natural/3', items, voice: false, needed: 5, approvable: true });
+    const buttons = layout({ page, activity, selected: 'natural/3', items, voice: false, needed: 5, approvable: true });
     for (const [i, a] of buttons.entries()) {
       assert.ok(a.x >= 0 && a.x + a.w <= 1500 && a.y + a.h <= 1100, `${page} ${a.id}`);
       assert.equal(itemAt(buttons, a.x + a.w / 2, a.y + a.h / 2), a);
@@ -285,7 +285,6 @@ test('every natural gesture acts on the room and every effect can run to its end
       assert.ok([...prop.position.toArray(), ...prop.scale.toArray()].every(Number.isFinite), `${name} at ${t}`);
     }
   }
-  assert.equal(effectOf('key:X'), EFFECTS.Tormentum);
   assert.equal(effectOf('button:Y'), EFFECTS.Protego);
-  assert.equal(effectOf('key:1'), EFFECTS.PewPew);
+  assert.equal(effectOf('spell:Spell_PewPew'), EFFECTS.PewPew);
 });

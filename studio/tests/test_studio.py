@@ -78,28 +78,12 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(events, [dict(ready=True), dict(spell="Spell_Avadakedavra"), dict(spell="Spell_Accio"), dict(ready=True)])
         said.close.assert_called_once()
 
-    def test_the_left_stick_selects_a_set_in_all_in_one(self):
-        pose, off = references.OFF_REST, references.OFF_REST
-        head = dict(location=generate.HEAD, direction=(1, 0, 0), right=(0, 1, 0))
-        for stick, key in (((0, 1), "key:5"), ((1, 0), "key:6"), ((0, -1), "key:7"), ((-1, 0), "key:8")):
-            session, casts = live.Session(self.recognizer, dict(mode="slots", context={}, rightHanded=True)), []
-            for i in range(120):
-                inputs = dict(offTrigger=i > 40, leftStick=stick if i > 70 else (0, 0))
-                casts += [event["cast"] for event in session.step(dict(
-                    dt=1 / 72, head=head, tracked=True, inputs=inputs, right=generate.controller(pose, True), left=generate.controller(off, False)))
-                    if "cast" in event]
-            self.assertEqual(casts, [key])
-
     def test_every_catalog_action_has_a_reference(self):
         catalog = self.recognizer.catalog
         names = {g.id.split("/")[1] for g in self.gestures}
         features = {"wristTwist", "roomDismiss", "offhand"}  # shared rule parts, not spells
         self.assertEqual(set(catalog["individual"]["spells"]) - features - names, set())
         self.assertEqual(set(catalog["shared"]["cooldowns"]) - names, set())
-        halves = {"offPull", "wandPull", "wandThrust"}  # two of these make a curse
-        slots = {g.id.split("/")[1] for g in self.gestures if g.mode == "slots"}
-        rules = {name for name, rule in catalog["allInOne"].items() if hasattr(rule, "items")}
-        self.assertEqual((rules - halves) | {"imperio", "avada"}, slots)
 
     def test_references_cast_only_their_spell(self):
         with TemporaryDirectory() as folder:
@@ -110,7 +94,7 @@ class StudioTest(unittest.TestCase):
 
     def test_spells_follow_each_other_with_a_new_press(self):
         """Every ordered pair, the second starting where the first ended. Gestures at the head cannot be moved."""
-        chained = [g for g in self.gestures if g.mode == "natural" and not g.context and g.inputs == references.held()
+        chained = [g for g in self.gestures if not g.context and g.inputs == references.held()
                    and g.group in ("Directional", "Shaped") and g.id not in ("natural/lumos", "natural/Spell_Disillusionment")]
         self.assertGreater(len(chained), 10)
         failed = [f"{a.title} > {b.title}: {outputs}" for a in chained for b in chained
@@ -126,7 +110,7 @@ class StudioTest(unittest.TestCase):
         moved = [references.Key(k.time + begin, {**k.pose, **{c: k.pose[c] + offset[c] for c in "xyz"}}, k.stop) for k in second.wand]
         trigger, last = dict(wandTrigger=True), begin + second.span[1]
         presses = [(0, first.span[1] + 0.05, trigger), (begin - 0.1, last + 1, trigger)] if open_between else references.held()
-        both = references.Gesture("chain", "", "", "natural", "", "", "", wand=[*first.wand, *moved], inputs=presses, span=(0, last))
+        both = references.Gesture("chain", "", "", "", "", "", wand=[*first.wand, *moved], inputs=presses, span=(0, last))
         frames = generate.build_frames(both, references.OFF_REST)
         return [o["output"] for o in self.recognizer.play(both, frames)]
 
@@ -140,14 +124,14 @@ class StudioTest(unittest.TestCase):
     def test_the_shown_motion_ends_in_the_final_pose(self):
         for gesture in self.gestures:
             last = generate.build_frames(gesture, references.OFF_REST)[-1]
-            self.assertEqual(last["wand"], generate.controller(gesture.wand[-1].pose, True, gesture.mode), gesture.id)
+            self.assertEqual(last["wand"], generate.controller(gesture.wand[-1].pose, True), gesture.id)
 
     def test_live_frames_cast_like_the_reference(self):
         for gesture in self.gestures:
             for right_handed in (True, False):
                 frames = generate.build_frames(gesture, references.OFF_REST, right_handed=right_handed)
                 wand, off = ("right", "left") if right_handed else ("left", "right")
-                session = live.Session(self.recognizer, dict(mode=gesture.mode, context=gesture.context, rightHanded=right_handed))
+                session = live.Session(self.recognizer, dict(context=gesture.context, rightHanded=right_handed))
                 head = dict(location=generate.HEAD, direction=(1, 0, 0))
                 casts = [e["cast"] for f in frames for e in session.step(json.loads(json.dumps(
                     dict(dt=1 / generate.RATE, head=head, tracked=True, inputs=f["inputs"], **{wand: f["wand"], off: f["off"]}))))
@@ -156,9 +140,9 @@ class StudioTest(unittest.TestCase):
 
     def test_a_gesture_drawn_loosely_never_becomes_another(self):
         chance, others = random.Random(1), []
-        for gesture in (g for g in self.gestures if g.mode == "natural"):
+        for gesture in self.gestures:
             for _ in range(15):
-                session = live.Session(self.recognizer, dict(mode="natural", context=gesture.context, rightHanded=True))
+                session = live.Session(self.recognizer, dict(context=gesture.context, rightHanded=True))
                 casts = [cast for frame in drawn_loosely(gesture, chance) for cast in outputs(session.step(frame))]
                 if casts and not generate.casts_itself(gesture, casts):
                     others.append(f"{gesture.id}: {casts}")
@@ -171,14 +155,14 @@ class StudioTest(unittest.TestCase):
         highest = max(f["wand"]["location"][2] for f in frames)
         there = next(i for i, f in enumerate(frames) if highest - f["wand"]["location"][2] < 0.3)
         head = dict(location=generate.HEAD, direction=(1, 0, 0))
-        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         casts = []
         for frame in frames[:there + round(0.12 * generate.RATE)] + [dict(frames[there], inputs={})] * 40:
             casts += outputs(session.step(dict(dt=1 / generate.RATE, head=head, tracked=True, inputs=frame["inputs"], right=frame["wand"], left=frame["off"])))
         self.assertEqual(casts, ["spell:Spell_ArrestoMomentum"])
 
     def test_live_strokes_that_cast_nothing_are_explained(self):
-        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         events = []
         for i in range(120):
             pose = dict(references.WAND_REST, x=33 + min(4, max(0, i - 40)))
@@ -190,7 +174,7 @@ class StudioTest(unittest.TestCase):
 
     def body_session(self, right_handed=True):
         """Moves one hand to a place relative to the head and returns the events."""
-        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=right_handed))
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=right_handed))
 
         def hold(hand, place, grip=False, seconds=0.5, **more):
             rest = {"right": (30, 20, -30), "left": (30, -20, -30), hand: place}
@@ -218,7 +202,7 @@ class StudioTest(unittest.TestCase):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
         frames = generate.build_frames(gesture, references.OFF_REST)
         for stowed in (True, False):
-            session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             if stowed:
                 hip = lambda grip: self.still(session, right=(-8, 24, -70), wandGrip=grip)
                 self.assertEqual(outputs(hip(False) + hip(True) + hip(False)), ["body:stow"])
@@ -249,7 +233,7 @@ class StudioTest(unittest.TestCase):
         controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
         self.assertEqual(set(steps), set(controls) - {"lean"})
         for name, held in steps.items():
-            session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             self.still(session)
             self.still(session, **{hand: place for hand, place in held[0].items() if hand in ("left", "right")})
             sent = [cast for step in held for cast in outputs(self.still(session, **step))]
@@ -259,13 +243,13 @@ class StudioTest(unittest.TestCase):
 
     def test_the_stick_still_jumps_and_dodges(self):
         for up, button in ((1, "button:A"), (-1, "button:B")):
-            session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             self.still(session)
             self.assertEqual(outputs(self.still(session, rightStick=(0, up))), [button])
 
-    def leaned(self, mode="natural", context=None, tracked=True, **inputs):
+    def leaned(self, context=None, tracked=True, **inputs):
         """The body leans 15 cm to the right in 0.2 s, waits and comes back."""
-        session = live.Session(self.recognizer, dict(mode=mode, context=context or {}, rightHanded=True))
+        session = live.Session(self.recognizer, dict(context=context or {}, rightHanded=True))
         self.still(session, **inputs)
         place = lambda p, y: dict(location=[generate.HEAD[i] + p[i] + (0, y, 0)[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0))
         way = [15 * i / 14 for i in range(15)]
@@ -277,18 +261,17 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(self.leaned(), ["button:B"])
         self.assertEqual(self.leaned(context=dict(beast=True)), [])
         self.assertNotIn("button:B", self.leaned(offGrip=True))
-        self.assertNotIn("button:B", self.leaned(mode="slots"))
         self.assertEqual(self.leaned(tracked=False), [], "somebody who puts the controllers down does not dodge")
 
     def test_a_potion_is_drunk_at_the_mouth_and_keeps_the_wand_quiet(self):
-        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         self.still(session, left=(2, -12, -31))
         self.assertEqual(outputs(self.still(session, left=(2, -12, -31), offGrip=True)), ["body:heal"])
         self.assertEqual(outputs(self.still(session, left=(9, 0, -9), offGrip=True)), ["body:drink"])
 
     def test_a_grip_that_nothing_takes_reaches_the_game(self):
         """The movements only own a grip in front of the body: the first gap of the old simulator."""
-        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         behind = (-30, 20, -30)
         self.still(session, right=behind)
         self.assertEqual(outputs(self.still(session, right=behind, wandGrip=True)), ["button:RB"])
@@ -296,14 +279,14 @@ class StudioTest(unittest.TestCase):
     def test_a_grip_low_in_front_starts_a_movement(self):
         """Ancient Magic begins where the arm rests, and the grip may come before the hand goes up."""
         low, hip = (30, 20, -64), (0, 24, -64)
-        for mode, place, expected in (("natural", low, []), ("slots", low, ["button:RB"]), ("natural", hip, ["body:stow"])):
-            session = live.Session(self.recognizer, dict(mode=mode, context={}, rightHanded=True))
+        for place, expected in ((low, []), (hip, ["body:stow"])):
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             self.still(session, right=place)
             pressed_and_released = self.still(session, right=place, wandGrip=True) + self.still(session, right=place)
-            self.assertEqual(outputs(pressed_and_released), expected, (mode, place))
+            self.assertEqual(outputs(pressed_and_released), expected, place)
 
     def test_a_paused_simulator_sends_nothing(self):
-        session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         rest = dict(location=generate.HEAD, direction=(1, 0, 0), right=(0, 1, 0))
         frame = dict(dt=1 / 72, head=HEAD, tracked=True, paused=True, right=rest, left=rest, inputs=dict(wandTrigger=1, offTrigger=1, wandGrip=True, offGrip=True))
         self.assertEqual(outputs([e for _ in range(60) for e in session.step(frame)]), [])

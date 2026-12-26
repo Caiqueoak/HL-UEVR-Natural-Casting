@@ -59,17 +59,6 @@ function M.readRaw(vr, index)
         rx=1-2*(y*y+z*z), ry=2*(x*y+w*z), rz=2*(x*z-w*y)}
 end
 
--- What the All-in-One movements are measured from. `raw` returns a grip pose for
--- a hand, or the head for 2; `palm` turns a right vector into the palm's side.
-function M.readGripPoses(raw, handed)
-    local free = handed == Handed.Right and Handed.Left or Handed.Right
-    local head,wand,off = raw(2),raw(handed),raw(free)
-    if not head or not wand or not off then return end
-    wand.palm = handed == Handed.Right and -1 or 1
-    off.palm = -wand.palm
-    return {head=head,wand=wand,off=off}
-end
-
 -- Rotates a pose back to the heading at the start of the stroke, so turning the
 -- head does not bend it, and mirrors the left hand onto the right-handed rules.
 function M.inStrokeFrame(p,heading,firstHeading,mirror)

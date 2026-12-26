@@ -2,7 +2,6 @@
 import source from '../../controls.json' with { type: 'json' };
 
 const byGesture = new Map(source.controls.filter(control => control.gesture).map(control => [control.gesture, control]));
-const SAME = { 'slots/compass': 'slots/revelio' };
 
 const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
   Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
@@ -31,8 +30,7 @@ export function spellTitle(name) {
 export function words(gesture) {
   const spell = source.spells[gesture.id];
   if (spell) return { ...spell, how: 'SEGURE O GATILHO DA VARINHA' };
-  // All-in-One shares the movements it has no entry for with the natural mode.
-  const found = byGesture.get(SAME[gesture.id] ?? gesture.id) ?? byGesture.get(gesture.id.replace('slots/', 'natural/'));
+  const found = byGesture.get(gesture.id);
   // `alone` has the words for the spell itself where the guide's card covers several.
-  return found ? { onlyGrips: found.inputs.some(({ press }) => press.includes('grip')), how: found.how, title: gesture.id === 'slots/compass' ? 'Bússola' : found.title, text: found.text, ...found.alone } : { title: gesture.title, text: gesture.movement, how: gesture.inputs };
+  return found ? { onlyGrips: found.inputs.some(({ press }) => press.includes('grip')), how: found.how, title: found.title, text: found.text, ...found.alone } : { title: gesture.title, text: gesture.movement, how: gesture.inputs };
 }

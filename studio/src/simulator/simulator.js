@@ -27,11 +27,11 @@ const EMPTY_BODY = { inside: [], yaw: 0, stowed: false, holding: null };
 const OPEN_HANDS = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: false };
 
 export class Simulator {
-  // `onPose` draws a frame seen from the mannequin's head, `onSelect` and `onMode`
-  // change the target, `onGuide` shows the path around the hands.
-  constructor({ scene, surface, panel, result, onPose, onSelect, onMode, onGuide, cloak }) {
+  // `onPose` draws a frame seen from the mannequin's head, `onSelect`
+  // changes the target, `onGuide` shows the path around the hands.
+  constructor({ scene, surface, panel, result, onPose, onSelect, onGuide, cloak }) {
     Object.assign(this, {
-      panel, result, onPose, onSelect, onMode, onGuide,
+      panel, result, onPose, onSelect, onGuide,
       active: false, source: 'mouse', activity: 'streak', guide: true, body: EMPTY_BODY, problem: '', waiting: 0,
     });
     this.view = new HeadsetView(scene);
@@ -61,11 +61,10 @@ export class Simulator {
   begin(gesture, gestures, rightHanded) {
     if (!this.active) this.room.enter();
     if (gesture.id !== this.gesture?.id) this.command = undefined;
-    const otherMode = this.gesture && gesture.mode !== this.gesture.mode;
     Object.assign(this, { active: true, gesture, rightHanded, spells: gestures.map(entry => ({ ...entry, ...words(entry), sends: [entry.expected] })) });
     this.quest.rightHanded = rightHanded;
-    this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded, gesture.mode);
-    if (otherMode && this.activity === 'debug') this.stayInTasks(); else this.aim();
+    this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded);
+    this.aim();
   }
 
   // Asks for the chosen spell or command, from zero.
@@ -83,7 +82,7 @@ export class Simulator {
     this.review.attempts.clear();
     this.room.setTarget(this.goal?.sends[0]);
     this.showGuide();
-    connection.begin({ mode: this.gesture.mode, context: this.context, rightHanded: this.rightHanded });
+    connection.begin({ context: this.context, rightHanded: this.rightHanded });
   }
 
   end() {
@@ -99,8 +98,8 @@ export class Simulator {
     this.show('');
   }
 
-  // Everything that can be asked for in the current mode.
-  get items() { return [...this.spells.filter(({ mode }) => mode === this.gesture.mode), ...COMMANDS]; }
+  // Everything that can be asked for.
+  get items() { return [...this.spells, ...COMMANDS]; }
   get practising() { return this.activity !== 'free'; }
   get streak() { return this.streaks[this.activity]; }
 
@@ -128,8 +127,8 @@ export class Simulator {
 
   // What a movement was made for, as the recordings keep it.
   situation() {
-    const { gesture, items, goal, rightHanded, source, activity, context } = this;
-    return { mode: gesture.mode, items, goal, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
+    const { items, goal, rightHanded, source, activity, context } = this;
+    return { items, goal, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
   }
 
   // Frames --------------------------------------------------------------------
@@ -320,7 +319,7 @@ export class Simulator {
 
   drawMenu() {
     this.menu.show({
-      page: this.menu.page, activity: this.activity, mode: this.gesture.mode, selected: this.goal?.id, guide: this.guide, voice: this.voice.on, needed: this.streak?.needed, approvable: this.approvable,
+      page: this.menu.page, activity: this.activity, selected: this.goal?.id, guide: this.guide, voice: this.voice.on, needed: this.streak?.needed, approvable: this.approvable,
       items: (this.menu.page === 'which' ? this.items : this.tasks).map(({ id, title }) => ({ id, title })),
     }, this.seenHead);
   }
@@ -331,7 +330,6 @@ export class Simulator {
       select: () => { if (!this.practising) this.setActivity('streak'); this.select(value); this.closeMenu(); },
       meant: () => { this.review.answer(value); this.closeMenu(); },
       activity: () => { this.setActivity(value); if (this.practising) this.drawMenu(); else this.closeMenu(); },
-      mode: () => { if (value !== this.gesture.mode) Promise.resolve(this.onMode(value)).then(() => this.menu.open && this.drawMenu()); },
       needed: () => { this.setNeeded(Number(value)); this.drawMenu(); },
       restart: () => { this.restartStreak(); this.closeMenu(); },
       approve: () => { this.approve(); this.closeMenu(); },
@@ -419,7 +417,7 @@ export class Simulator {
     if (!this.immersed) { this.view.board.mesh.visible = false; return; }
     const { summary, assignment: shown } = this.briefing;
     this.view.show(headsetBoard({
-      activity: this.activity, mode: this.gesture.mode, assignment: shown, streak: summary, review: this.review, voice: this.voice.on,
+      activity: this.activity, assignment: shown, streak: summary, review: this.review, voice: this.voice.on,
       warning: this.warning || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'O headset não vê os dois controles.'),
     }));
   }

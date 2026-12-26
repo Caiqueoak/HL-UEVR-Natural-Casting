@@ -1,4 +1,4 @@
--- The word that the voice or glyph recognizer reports, and the name the game has for its spell.
+-- The word that the voice recognizer reports, and the name the game has for its spell.
 local M = {}
 
 local DIFFERENT = {

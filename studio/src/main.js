@@ -41,7 +41,6 @@ const simulator = new Simulator({
     if (simulator.source === 'quest' && ++headsetFrames % 3 === 0) stage.render();
   },
   onSelect: id => select(id),
-  onMode: mode => selectMode(mode),
   onGuide: visible => { guides.visible = visible; stage.dirty = true; },
   cloak: opacity => mannequin.cloak(opacity),
 });
@@ -78,11 +77,6 @@ async function select(id, { keepTime = false } = {}) {
   showGesture(keepTime);
 }
 
-function selectMode(mode) {
-  const first = state.index?.gestures.find(gesture => gesture.mode === mode);
-  return first && select(first.id);
-}
-
 function showGesture(keepTime) {
   const { gesture, rightHanded } = state;
   const clip = gesture.clips[rightHanded ? 'right' : 'left'];
@@ -93,8 +87,7 @@ function showGesture(keepTime) {
   if (state.view === 'guide') setView('guide');
   if (simulator.active) simulator.begin(gesture, state.index.gestures, rightHanded);
   else renderDetails($('details'), gesture, rightHanded, overlays, showLayer);
-  renderLibrary($('gestures'), state.index.gestures.filter(g => g.mode === gesture.mode), gesture.id, select);
-  for (const button of $('mode').children) button.setAttribute('aria-pressed', String(button.dataset.mode === gesture.mode));
+  renderLibrary($('gestures'), state.index.gestures, gesture.id, select);
   state.shownFrame = -1;
 }
 
@@ -159,7 +152,6 @@ function connectControls() {
   $('speed').onchange = event => { player.speed = Number(event.target.value); };
   $('loop').onchange = event => { player.loop = event.target.checked; };
   $('lefty').onchange = event => { state.rightHanded = !event.target.checked; if (state.gesture) showGesture(true); };
-  $('mode').onclick = ({ target }) => selectMode(target.dataset.mode);
   $('views').onclick = ({ target }) => {
     if (target.dataset.view) { state.inspected = undefined; setView(target.dataset.view); }
     if (target.dataset.hand && state.gesture) inspect(target.dataset.hand);

@@ -1,6 +1,5 @@
 // What the player reads: the task, the state of the headset and the board inside it.
 export const ACTIVITIES = { free: 'Livre', streak: 'Sequência completa', debug: 'Sequência debug' };
-const MODES = { natural: 'Natural', slots: 'All-in-One' };
 const HEADSET_HELP = 'Y: menu   ·   X: era esse feitiço';
 const STREAK_HELP = 'X: fiz e nada saiu   ·   Y: menu   ·   Analógico: pular';
 const HARDEST = 5;
@@ -34,11 +33,11 @@ export function streakSummary({ count, needed, results }, gestures, nameOf) {
 }
 
 // The same task and result as on the page, in the form HeadsetView shows.
-export function headsetBoard({ activity, mode, assignment: { title, how, text, why }, streak, review, voice, warning }) {
+export function headsetBoard({ activity, assignment: { title, how, text, why }, streak, review, voice, warning }) {
   const { question, detail, asking } = review;
   const score = streak ? `  ·  ${streak.progress}` : '';
   return {
-    heading: `${MODES[mode]}  ·  ${ACTIVITIES[activity]}${score}${voice ? '  ·  ouvindo' : ''}`, title,
+    heading: `${ACTIVITIES[activity]}${score}${voice ? '  ·  ouvindo' : ''}`, title,
     lines: [...(streak && !streak.finished ? [{ text: streak.marks, tone: 'hit', size: 60 }] : []), { text: how, tone: 'hit', size: 30 }, { text }, ...(why ? [{ text: why, size: 28 }] : []), ...(warning ? [{ text: warning, tone: 'bad' }] : detail.map(line => ({ ...line, size: 34 })))],
     question: question && `${asking}  ${question.asked ? 'X: sim   ·   Y: era outro' : 'Y: escolher'}`,
     help: streak ? STREAK_HELP : HEADSET_HELP,

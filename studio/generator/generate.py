@@ -31,7 +31,6 @@ GRID_STEP, GRID_SIDE = 6, 9    # centimetres, samples per axis
 TILTS = range(-90, 91, 15)
 ROLLS = range(-180, 180, 15)
 FORMAT = 1
-HANDLE_TILT = math.radians(45)  # Quest handles above the aim direction; the same as in production.lua
 
 
 def report(**event):
@@ -70,7 +69,7 @@ def pose_at(keys, t):
     return {c: h00 * a.pose[c] + h10 * span * slope(i, c) + h01 * b.pose[c] + h11 * span * slope(i + 1, c) for c in a.pose}
 
 
-def controller(pose, right_hand, mode="natural"):
+def controller(pose, right_hand):
     """Head-relative pose to the world vectors UEVR reports for a controller."""
     pitch, yaw, roll = (math.radians(pose[c]) for c in ("pitch", "yaw", "roll"))
     cp, sp, cy, sy, cr, sr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw), math.cos(roll), math.sin(roll)
@@ -78,9 +77,6 @@ def controller(pose, right_hand, mode="natural"):
     palm = (-sp * sr * cy + cr * sy, -sp * sr * sy - cr * cy, cp * sr)
     palm = (palm[0], palm[1] * side, palm[2])
     direction, right = (cp * cy, cp * sy * side, sp), tuple(-side * v for v in palm)
-    if mode == "slots":  # these poses give the handle; the aim direction is below it
-        up = tuple(direction[i - 2] * right[i - 1] - direction[i - 1] * right[i - 2] for i in range(3))
-        direction = tuple(math.cos(HANDLE_TILT) * d - math.sin(HANDLE_TILT) * u for d, u in zip(direction, up))
     return dict(
         location=(HEAD[0] + pose["x"], HEAD[1] + pose["y"] * side, HEAD[2] + pose["z"]),
         direction=direction,
@@ -92,10 +88,7 @@ def controller(pose, right_hand, mode="natural"):
 def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False):
     """From the starting pose to the final one; `with_return` then brings the hands back."""
     end = gesture.span[1]
-    wand = gesture.wand if right_handed or not gesture.left_wand else gesture.left_wand
     off = gesture.off or [type(gesture.wand[0])(0, rest)]
-    if not right_handed and gesture.left_off:
-        off = gesture.left_off
     finish = end + HOLD
     count = round((PREROLL + finish + (RETURN if with_return else 0)) * rate)
     frames = []
@@ -115,7 +108,7 @@ def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False)
                     inputs.update(values)
         moved = min(1, max(0, t / max(end, 0.001)))
         progress = 1.0 if gesture.anchor == "pose" else moved * moved * (3 - 2 * moved)
-        wand_pose, off_pose = controller(sample(wand), right_handed, gesture.mode), controller(sample(off), not right_handed, gesture.mode)
+        wand_pose, off_pose = controller(sample(gesture.wand), right_handed), controller(sample(off), not right_handed)
         frames.append(dict(time=round(t, 5), progress=progress, inputs=inputs,
                            wand=wand_pose, off=off_pose))
     return frames
@@ -153,7 +146,7 @@ class Recognizer:
         wand, off = (1, 0) if right_handed else (0, 1)
         head = dict(location=HEAD, direction=(1, 0, 0), right=(0, 1, 0))
         rows = [{wand: f["wand"], off: f["off"], 2: head, "inputs": f["inputs"], "progress": f["progress"]} for f in frames]
-        setup = dict(mode=gesture.mode, context=gesture.context, rightHanded=right_handed)
+        setup = dict(context=gesture.context, rightHanded=right_handed)
         return self.table(setup), self.table(rows)
 
     def play(self, gesture, frames, rate=RATE, right_handed=True):
@@ -200,7 +193,7 @@ def describe(recognizer, gesture, rest):
         clips[hand] = dict(frames=frames, casts=recognizer.play(gesture, frames, right_handed=right_handed))
     checks = validate(recognizer, gesture, rest, clips)
     return dict(
-        id=gesture.id, title=gesture.title, group=gesture.group, mode=gesture.mode, expected=gesture.expected,
+        id=gesture.id, title=gesture.title, group=gesture.group, expected=gesture.expected,
         movement=gesture.movement, orientation=gesture.orientation, inputs=gesture.input_text, context=gesture.context_text, conditions=gesture.context, notes=gesture.notes,
         probe=gesture.probe, anchor=gesture.anchor, span=gesture.span, rate=RATE, head=HEAD, clips=clips, checks=checks,
         passed=all(c["passed"] for c in checks))
@@ -280,7 +273,7 @@ def generate(with_tolerances, output=DATA, first=None):
             report(stage="references", done=number, total=len(gestures), title=gesture.title)
         for item in described:
             write_json(output / file_name(item["id"]), item)
-            entries.append({k: item[k] for k in ("id", "title", "group", "mode", "expected", "passed")} | dict(file=file_name(item["id"]), sampled=False))
+            entries.append({k: item[k] for k in ("id", "title", "group", "expected", "passed")} | dict(file=file_name(item["id"]), sampled=False))
         index = dict(source=source, complete=False, gestures=entries)
         write_json(output / "index.json", index)
         report(stage="published", source=source)

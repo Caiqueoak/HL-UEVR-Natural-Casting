@@ -3,7 +3,6 @@
 -- Set CHARACTERIZATION_DUMP=true to print every decision and diff two revisions.
 local individual = require("natural_casting/gestures/spells/recognizer")
 local motion = require("natural_casting/gestures/actions")
-local allInOne = require("natural_casting/gestures/slots")
 
 local function random(seed)
     local state = seed
@@ -217,49 +216,6 @@ local function comboCase(seed)
     return table.concat(events, " ")
 end
 
--- The All-in-One rules look at speed, axis and hand pose, so each hand eases
--- through random velocities. This behaviour was compared with the original mod.
-local function allInOneCase(seed)
-    local between, chance, pick = random(seed)
-    local hz = pick({45, 72, 90, 120})
-    local detector, events, frame = allInOne.new(), {}, 0
-    local head = {x=0,y=1.6,z=0, fx=0,fy=0,fz=-1, rx=1,ry=0,rz=0}
-    local tops = {1.05, 1.5, 1.9, 2.3, 3, 3.4, 4.2}
-    local function stroke(hand)
-        local v = {between(-1,1), between(-1,1), between(-1,1)}
-        if chance(0.8) then
-            local main = pick({1, 2, 3})
-            for i = 1, 3 do if i ~= main then v[i] = v[i]*0.2 end end
-        end
-        local norm, top = math.sqrt(v[1]^2+v[2]^2+v[3]^2), pick(tops)
-        for i = 1, 3 do v[i] = v[i]*top/norm end
-        hand.v, hand.left, hand.count = v, 0, math.ceil(between(0.08,0.6)*hz)
-        if chance(0.4) then hand.tip, hand.palm = between(-1,1), between(-0.7,0.7) end
-        if chance(0.2) then hand.x, hand.y, hand.z = between(-0.15,0.15), 1.65+between(-0.15,0.15), between(-0.3,0) end
-    end
-    local wand, off = {x=0.2,y=1.3,z=-0.4,tip=0,palm=0}, {x=-0.2,y=1.3,z=-0.4,tip=0,palm=0}
-    local inputs = {}
-    local function advance(hand, side)
-        if not hand.v or hand.left >= hand.count then stroke(hand) end
-        hand.left = hand.left+1
-        local t = hand.left/hand.count
-        local ease = math.min(1, 6*t*(1-t))
-        hand.x, hand.y, hand.z = hand.x+hand.v[1]*ease/hz, hand.y+hand.v[2]*ease/hz, hand.z-hand.v[3]*ease/hz
-        if hand.y > 2.1 or hand.y < 0.9 then hand.v[2] = -hand.v[2] end
-        return {x=hand.x,y=hand.y,z=hand.z, fx=0,fy=hand.tip,fz=-math.sqrt(1-hand.tip^2), rx=1,ry=0,rz=-side*hand.palm, palm=side}
-    end
-    for _ = 1, 20 do
-        inputs = pick({{}, {wandTrigger=true}, {wandTrigger=true}, {wandTrigger=true,offTrigger=true}, {offTrigger=true},
-            {wandGrip=true}, {offGrip=true}, {wandGrip=true,offGrip=true}, {wandGrip=true,offGrip=true}})
-        for _ = 1, math.ceil(between(0.2,1.2)*hz) do
-            frame = frame+1
-            local started, block = detector:update(1/hz, inputs, {head=head, wand=advance(wand,-1), off=advance(off,1)})
-            if #started > 0 or block then events[#events+1] = frame .. ":" .. table.concat(started,"+") .. (block and "+block" or "") end
-        end
-    end
-    return table.concat(events, " ")
-end
-
 local function digest(name, run, cases)
     local hash = 2166136261
     for seed = 1, cases do
@@ -275,7 +231,6 @@ local EXPECTED = {
     {"capture", captureCase, 500, "718a397a"},
     {"shared", sharedCase, 1500, "24f2b970"},
     {"combos", comboCase, 800, "6d6aa169"},
-    {"all-in-one", allInOneCase, 500, "f117451d"},
 }
 local failures = {}
 for _, group in ipairs(EXPECTED) do

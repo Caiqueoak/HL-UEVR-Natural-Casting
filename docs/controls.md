@@ -79,27 +79,13 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Feed a beast | Hold the wand trigger and offer the free hand, palm up |
 | Brush a beast | Hold the wand trigger and brush with the free hand |
 
-## All-in-One (Slots) only
-
-| Action | How |
-| --- | --- |
-| Slot 1 | Hold the wand trigger, handle level, sweep right fast |
-| Slot 2 | Hold the wand trigger, handle raised, palm forward, push fast |
-| Slot 3 | Hold the wand trigger and thrust fast |
-| Slot 4 | Hold the wand trigger, handle raised, palm toward you, pull fast |
-| Revelio / compass | Hold the wand trigger, handle straight up or down, glide sideways |
-| Basic Cast | Swing fast, no buttons |
-| Change the spell set | Hold the left trigger and push the left stick up, right, down or left |
-
 ## Settings
 
 | Action | How |
 | --- | --- |
-| Casting mode | Natural, HL_UEVR Glyph or All-in-One |
 | Spell movements | Hover a spell in the game's spell menu to see its movement; only equipped spells are recognized |
 | Calibrate the body zones | Press the button, then grip at the waist and at the chest |
 | Voice casting | Say the spell's name |
-| Glyph mode | Hold the left trigger, draw the glyph, release; flick down to repeat, up to cancel |
 | Cast slots with buttons (optional, off) | Wand trigger + A/B/X/Y |
 | Directional pad (optional, off) | Rest the right thumb and use the left stick |
 | Cutscenes | 2D or 3D cinema, reduced depth or native VR |

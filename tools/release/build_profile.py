@@ -19,7 +19,7 @@ UPSTREAM_TAG = "v2.1.1"
 UPSTREAM_TAG_COMMIT = "5ff230d062289376b776b7f96a31a892b5905299"
 UPSTREAM_SOURCE = "053da65e4c68b3b6c0a021cdb921c4f57fd52dff"
 UPSTREAM_DIGEST = "0fb285f301ab8c75667b5bbc24d0eb0dc1a14c48fd593aaf620580076351176d"
-VERSION = "0.1.0-alpha.23"
+VERSION = "0.1.0-alpha.24"
 URL = f"https://github.com/jbusfield/HL_UEVR/releases/download/{UPSTREAM_TAG}/HogwartsLegacy.zip"
 RUNTIME = ("scripts", "plugins", "data", "cache", "config.txt", "cameras.txt", "cvars_data.txt", "imgui.ini")
 TUTORIAL = "data/tutorial/"  # ours alone: nothing of the official guide is kept
@@ -33,15 +33,13 @@ EXTRAS = {
 }
 # A profile without one of these cannot cast. Every other file of mod/ is packed because Git lists it.
 REQUIRED = {
-    "scripts/main.lua", "scripts/natural_casting/game/install.lua", "scripts/libs/config/gesture_trainer.lua",
-    "plugins/uevr_utils.dll",
-    "plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx", "plugins/ort/onnxruntime.dll",
+    "scripts/main.lua", "scripts/natural_casting/game/install.lua",
+    "plugins/uevr_utils.dll", "plugins/ort/onnxruntime.dll",
     "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll", "plugins/voice/vosk/keywords.txt",
     "plugins/voice/vosk/model/am/final.mdl",
-    "data/dev/gesture_trainer_parameters.json", "data/tutorial/animations.json",
+    "data/tutorial/animations.json",
 }
-ORIGINAL_SPELL_ASSETS = ("plugins/gesture_recognizer.dll", "plugins/gesture/model.onnx",
-                         "plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
+ORIGINAL_SPELL_ASSETS = ("plugins/voice_recognizer.dll", "plugins/voice/vosk/libvosk.dll",
                          "plugins/voice/vosk/model/am/final.mdl")
 
 

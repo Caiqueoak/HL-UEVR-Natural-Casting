@@ -24,7 +24,7 @@ class ControlsTest(unittest.TestCase):
         copy = json.loads(json.dumps(self.content))
         heal = next(c for c in copy["controls"] if c["id"] == "heal")
         copy["controls"].append({**heal, "id": "other"})
-        self.assertEqual([found[:2] for found in controls.conflicts(copy)], [("heal", "other")] * 3)
+        self.assertEqual([found[:2] for found in controls.conflicts(copy)], [("heal", "other")])
 
     def test_buttons_that_repeat_a_gesture_are_off(self):
         self.assertIn("VR_DPadShifting=false", (controls.REPO / "mod/config.txt").read_text(encoding="utf-8"))
