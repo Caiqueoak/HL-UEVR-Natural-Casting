@@ -7,7 +7,7 @@ What is true now and what proves it. The history of each version is in the [chan
 | Item | State |
 | --- | --- |
 | Last build in the game | 0.1.0-alpha.24, commit `6434e1d`. The user played 18 minutes and says that it is about 95% ready and behaves like the simulator |
-| Work in progress | Five corrections from that session, on the branch `gesture-platform`: tried on recordings only, not yet in the game and not in a build |
+| Work in progress | Five corrections from that session, on the branch `gesture-platform`: 0.1.0-alpha.25: tried on recordings only, not yet in the game. The updater installs its newest tested build |
 | Base | [HL_UEVR v2.1.1](docs/upstream.md), pinned by checksum |
 | Headset acceptance | Pending for everything below; follow [testing](docs/testing.md) and record the build identifier |
 
@@ -35,5 +35,5 @@ All of it is software testing with synthetic motion, sound and devices, unless a
 
 ## Next
 
-1. Do the debug sequence for the five corrections in the simulator, then make a build and try them in the game.
+1. Do the debug sequence for the five corrections in the simulator, then install alpha.25 with the updater and try them in the game.
 2. Do the debug sequence in the simulator after each change that the game asks for. A gesture is accepted with four of five right and no involuntary cast.

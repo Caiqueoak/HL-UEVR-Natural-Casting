@@ -1,4 +1,4 @@
-# Gesture mapping — alpha.24
+# Gesture mapping — alpha.25
 
 Open Hogwarts Legacy Config with L3+R3 or Insert for the settings. Voice casting works beside the movements. Press F4 or pull LT near the eyes to open the guide.
 

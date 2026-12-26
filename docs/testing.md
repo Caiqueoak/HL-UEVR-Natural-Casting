@@ -46,7 +46,7 @@ Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait 
 
 `tests/mod/casting/diagnostics.lua` proves that a flush adds only new lines, tries a failed write again and stops when the option is off. `tests/mod/game/frame_times.lua` covers the frame rate and the stalls. Speed on a real disk and inside the game was not measured.
 
-1. Install, and check that the updater names alpha.24 and that the overlay shows the same version. The Diagnostics status must say Recording.
+1. Install, and check that the updater names alpha.25 and that the overlay shows the same version. The Diagnostics status must say Recording.
 2. Play for ten minutes with fights. Lines with `"kind":"performance"` give, for ten seconds each, `fps`, `medianMs`, `p99Ms`, `slowestMs`, `slowestFlushMs` and the `stalls` with their time.
 3. There must be no stall every two seconds. `slowestFlushMs` should stay the same at the beginning and at the end of the session.
 4. Close the game, then collect the diagnostics before updating again.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.25
 
 - Basic Cast needs a slower flick, so it also comes out at the frame rate of the game.
 - The wrist turn (Transformation, Petrificus, Alohomora) lets the tip drift more when the wrist turns far.
