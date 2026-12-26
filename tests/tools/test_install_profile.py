@@ -1,17 +1,18 @@
 import unittest
 import tempfile
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
+from zipfile import ZipFile
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 sys.path.insert(0, str(TOOLS))
 from install_profile import apply_extension_defaults, merge_settings, migrate_cutscene_options, read_json, write_json
-from update_profile import close_profile_processes, installed_baseline, latest_release, version_key, verify_package
-from import_all_in_one_bridge import BRIDGE_NAME, cached_bridge, install_cached_bridge
+from update_profile import close_profile_processes, installed_baseline, tested_run, version_key, verify_package
 
 
 class MigrationTest(unittest.TestCase):
@@ -28,6 +29,11 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(merge_settings(
             {"obsolete": 3}, {"obsolete": 4, "profile_custom": 7}, {}
         ), {"profile_custom": 7})
+
+    def test_the_options_of_the_removed_modes_go_away(self):
+        old = {"spell_casting_mode": 1, "hands_type": 1}
+        user = {"spell_casting_mode": 3, "hands_type": 2, "slot_cast_while_moving": True, "button_slot_cast": True}
+        self.assertEqual(merge_settings(old, user, {"hands_type": 1}), {"hands_type": 2, "button_slot_cast": True})
 
     def test_rollback_restores_original_spell_settings_without_losing_other_preferences(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -61,16 +67,15 @@ class MigrationTest(unittest.TestCase):
                 self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True,
                                                     "voice_backend": 2, "spell_casting_mode": 2})
 
-    def test_alpha23_turns_diagnostics_on(self):
+    def test_alpha24_turns_diagnostics_on(self):
         with tempfile.TemporaryDirectory() as directory:
             stage = Path(directory)
             (stage / "data").mkdir()
             config = stage / "data/hogwarts_legacy_config.json"
             write_json(config, {"natural_diagnostics_enabled": False,
-                                "spell_casting_mode": 2, "voice_backend": 2})
-            apply_extension_defaults(stage, "0.1.0-alpha.23")
-            self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True,
-                                                "spell_casting_mode": 2, "voice_backend": 2})
+                                "voice_backend": 2})
+            apply_extension_defaults(stage, "0.1.0-alpha.24")
+            self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True, "voice_backend": 2})
 
     def test_extension_upgrade_preserves_voice_and_gesture_calibration(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -117,34 +122,57 @@ class MigrationTest(unittest.TestCase):
 
 
 class UpdaterTest(unittest.TestCase):
-    def test_existing_preview_baseline_is_used_before_network(self):
+    def stored(self, cache, name, **build):
+        """A package in the cache, as the CI makes it."""
+        content = b"print('hello')"
+        metadata = {**build, "files": {"scripts/main.lua": hashlib.sha256(content).hexdigest()}}
+        folder = cache / name
+        folder.mkdir()
+        archive = folder / "HogwartsLegacy.zip"
+        with ZipFile(archive, "w") as file:
+            file.writestr("scripts/main.lua", content)
+            file.writestr("NaturalCastingBuild.json", json.dumps(metadata))
+        (folder / "HogwartsLegacy.sha256").write_text(hashlib.sha256(archive.read_bytes()).hexdigest())
+        return archive, metadata
+
+    def test_the_installed_build_is_found_in_the_cache_by_its_contents(self):
+        """Two builds may have the same version, and older updaters named their folders in another way."""
+        with tempfile.TemporaryDirectory() as directory, patch("update_profile.gh") as network:
+            cache = Path(directory)
+            self.stored(cache, "build-b", version="0.1.0-alpha.23", commit="b")
+            archive, metadata = self.stored(cache, "v0.1.0-alpha.23-preview", version="0.1.0-alpha.23", commit="a")
+            self.assertEqual(installed_baseline(cache, metadata), archive)
+            network.assert_not_called()
+
+    def test_an_installed_build_that_is_not_in_the_cache_comes_from_its_own_commit(self):
         with tempfile.TemporaryDirectory() as directory:
             cache = Path(directory)
-            tag = "v0.1.0-alpha.16"
-            folder = cache / (tag + "-preview")
-            folder.mkdir()
-            metadata = {"version": "0.1.0-alpha.16", "commit": "preview"}
-            archive = folder / "HogwartsLegacy.zip"
-            with patch("update_profile.package", return_value=(archive, metadata)) as package:
-                self.assertEqual(installed_baseline(cache, metadata, "v0.1.0-alpha.17"), archive)
-                package.assert_called_once_with(cache, tag, True)
+            def download(arguments, folder):
+                self.assertEqual(arguments[:3], ["run", "download", "7"])
+                made, _ = self.stored(cache, "made", version="0.1.0-alpha.24", commit="a")
+                for path in made.parent.iterdir():
+                    path.rename(folder / path.name)
+                made.parent.rmdir()
+            _, installed = self.stored(cache, "sample", version="0.1.0-alpha.24", commit="a")
+            shutil.rmtree(cache / "sample")
+            with patch("update_profile.gh", return_value='[{"databaseId": 7, "headSha": "a"}]') as gh, \
+                    patch("update_profile.download_with_feedback", side_effect=download):
+                self.assertEqual(installed_baseline(cache, installed), cache / "build-a" / "HogwartsLegacy.zip")
+            self.assertEqual(gh.call_args.args[-2:], ("--commit", "a"))
 
-    def test_local_bridge_is_verified_and_not_overwritten(self):
-        import hashlib
+    def test_only_a_successful_push_build_is_offered(self):
+        with patch("update_profile.gh", return_value='[{"databaseId": 7, "headSha": "a"}]') as gh:
+            self.assertEqual(tested_run("--branch", "x")["databaseId"], 7)
+        arguments = " ".join(gh.call_args.args)
+        self.assertIn("--event push --status success", arguments)
+        with patch("update_profile.gh", return_value="[]"):
+            self.assertIsNone(tested_run("--branch", "x"))
+
+    def test_a_package_of_another_commit_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            profile = root / "profile"
-            (profile / "plugins").mkdir(parents=True)
-            self.assertFalse(install_cached_bridge(profile, root))
-            source = cached_bridge(root)
-            source.parent.mkdir(parents=True)
-            source.write_bytes(b"test bridge")
-            with patch("import_all_in_one_bridge.BRIDGE_SHA256", hashlib.sha256(b"test bridge").hexdigest()):
-                self.assertTrue(install_cached_bridge(profile, root))
-                self.assertFalse(install_cached_bridge(profile, root))
-                (profile / "plugins" / BRIDGE_NAME).write_bytes(b"unexpected bridge")
-                with self.assertRaisesRegex(ValueError, "unexpected input bridge"):
-                    install_cached_bridge(profile, root)
+            archive, _ = self.stored(Path(directory), "build", version="0.1.0-alpha.24", commit="a")
+            with self.assertRaisesRegex(ValueError, "Unexpected package"):
+                verify_package(archive.parent, dict(commit="b"))
 
     def test_update_closes_game_and_injector_before_verifying_exit(self):
         with patch("update_profile.subprocess.run") as run, patch("update_profile.ensure_closed") as closed:
@@ -156,16 +184,8 @@ class UpdaterTest(unittest.TestCase):
         self.assertTrue(run.call_args.kwargs["check"])
         closed.assert_called_once_with()
 
-    def test_release_order_is_numeric_and_skips_withdrawn_builds(self):
-        releases = [
-            {"tagName": "v0.1.0-alpha.9", "name": "Alpha 9", "isDraft": False},
-            {"tagName": "v0.1.0-alpha.12", "name": "Alpha 12", "isDraft": False},
-            {"tagName": "v0.1.0-alpha.13", "name": "Rolled back", "isDraft": False},
-            {"tagName": "v0.1.0-alpha.14", "name": "Draft", "isDraft": True},
-            {"tagName": "v0.1.0-alpha.11", "name": "Alpha 11", "isDraft": False},
-        ]
-        with patch("update_profile.gh", return_value=json.dumps(releases)):
-            self.assertEqual(latest_release(), "v0.1.0-alpha.12")
+    def test_version_order_is_numeric(self):
+        self.assertGreater(version_key("v0.1.0-alpha.24"), version_key("0.1.0-alpha.9"))
         self.assertGreater(version_key("v0.1.0"), version_key("v0.1.0-rc.2"))
 
     def test_wrong_checksum_rejected_before_install(self):
@@ -174,7 +194,7 @@ class UpdaterTest(unittest.TestCase):
             (folder / "HogwartsLegacy.zip").write_bytes(b"corrupted")
             (folder / "HogwartsLegacy.sha256").write_text("0" * 64)
             with self.assertRaisesRegex(ValueError, "checksum mismatch"):
-                verify_package(folder, "v0.1.0-alpha.12")
+                verify_package(folder, dict(commit="a"))
 
     def test_the_standalone_updater_needs_only_the_python_files_beside_it(self):
         """The distributed launcher downloads tools/*.py and nothing else of the repository."""

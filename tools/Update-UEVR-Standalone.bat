@@ -4,6 +4,7 @@ chcp 65001 >nul
 set "PYTHONUTF8=1"
 title Hogwarts Legacy VR - Atualizador
 set "REPO=Caiqueoak/HL-UEVR-Natural-Casting"
+set "BRANCH=gesture-platform"
 set "NO_PAUSE="
 set "STAGE_CREATED="
 if /i "%~1"=="--no-pause" set "NO_PAUSE=1"
@@ -25,9 +26,9 @@ if errorlevel 1 (
     goto :error
 )
 
-echo [2/3] Buscando o atualizador em %REPO%...
+echo [2/3] Buscando o atualizador em %REPO%, %BRANCH%...
 set "REV="
-for /f "delims=" %%S in ('gh api repos/%REPO%/branches/main --jq ".commit.sha"') do set "REV=%%S"
+for /f "delims=" %%S in ('gh api repos/%REPO%/branches/%BRANCH% --jq ".commit.sha"') do set "REV=%%S"
 if not defined REV goto :error
 echo Revisao %REV%
 set "STAGE=%TEMP%\HL-UEVR-Updater-%RANDOM%-%RANDOM%"
@@ -49,7 +50,7 @@ if not exist "%STAGE%\update_profile.py" goto :error
 echo [3/3] Executando o atualizador...
 echo O jogo e o UEVR serao fechados automaticamente se for necessario instalar.
 echo.
-python -B -u "%STAGE%\update_profile.py"
+python -B -u "%STAGE%\update_profile.py" --branch "%BRANCH%"
 set "UPDATE_EXIT=%ERRORLEVEL%"
 call :cleanup
 echo.

@@ -10,8 +10,7 @@ def digest(path):
 
 def excluded(name):
     """Files that belong to one computer, never to a release."""
-    return name in ("log.txt", "data/tutorial_state.json", "plugins/sim_input_bridge_UE.dll",
-                    "data/sim_input_bridge.status", "data/sim_input_bridge.queue") or name.startswith("data/natural_casting_diagnostics")
+    return name in ("log.txt", "data/tutorial_state.json") or name.startswith("data/natural_casting_diagnostics")
 
 
 def validate_names(names):

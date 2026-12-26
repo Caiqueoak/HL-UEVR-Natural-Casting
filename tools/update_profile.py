@@ -1,4 +1,5 @@
-"""Download the newest published Natural Casting build and safely upgrade UEVR."""
+"""Download the newest tested build of a branch and safely upgrade UEVR."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -9,22 +10,11 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-from install_profile import BUILD, PROFILE, PROFILE_PROCESSES, ensure_closed, install, read_json, verified_metadata
-from import_all_in_one_bridge import BRIDGE_NAME, cached_bridge, install_cached_bridge, uses_bridge
+from install_profile import BUILD, PROFILE, PROFILE_PROCESSES, build_name, ensure_closed, install, read_json, verified_metadata
 from profile_archive import digest
 
 REPO = "Caiqueoak/HL-UEVR-Natural-Casting"
-PREVIEW_RUNS = {
-    "v0.1.0-alpha.12": "50663255292",
-    "v0.1.0-alpha.13": "50678137178",
-    "v0.1.0-alpha.14": "50700224760",
-    "v0.1.0-alpha.15": "50702254152",
-    "v0.1.0-alpha.16": "50703218147",
-    "v0.1.0-alpha.18": "50846545964",
-    "v0.1.0-alpha.19": "50849244120",
-    "v0.1.0-alpha.22": "51042084654",
-    "v0.1.0-alpha.23": "51046925646",
-}
+WORKFLOW = "profile.yml"  # it packs the profile and only succeeds when every test passes
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?")
 ZIP = "HogwartsLegacy.zip"
 CHECKSUM = "HogwartsLegacy.sha256"
@@ -66,11 +56,11 @@ def download_with_feedback(arguments, folder):
             raise subprocess.CalledProcessError(code, command)
 
 
-def latest_release():
-    releases = json.loads(gh("release", "list", "--limit", "100", "--json", "tagName,isDraft,name"))
-    tags = [r["tagName"] for r in releases if not r["isDraft"] and VERSION.fullmatch(r["tagName"])
-            and "rolled back" not in r["name"].lower()]
-    return max(tags, key=version_key, default=None)
+def tested_run(*choice):
+    """The newest successful CI run, as {databaseId, headSha}, or None. Only a push to this repository counts."""
+    runs = gh("run", "list", "--workflow", WORKFLOW, "--event", "push", "--status", "success", "--limit", "1",
+              "--json", "databaseId,headSha", *choice)
+    return next(iter(json.loads(runs)), None)
 
 
 def close_profile_processes():
@@ -103,64 +93,74 @@ def close_profile_processes():
     report("  Processos encerrados. Perfil liberado para atualização.")
 
 
-def verify_package(folder, tag):
+def verify_package(folder, expected):
+    """`expected` holds the values that the build file inside the ZIP must have."""
     archive = folder / ZIP
     checksum = (folder / CHECKSUM).read_text(encoding="utf-8").split()[0].lower()
     if digest(archive) != checksum:
         raise ValueError(f"ZIP checksum mismatch: {archive}")
     with ZipFile(archive) as candidate:
         metadata = verified_metadata(candidate)
-    if version_key(metadata["version"]) != version_key(tag):
-        raise ValueError(f"Unexpected package version: {metadata['version']} (expected {tag})")
+    found = {name: metadata[name] for name in expected}
+    if found != expected:
+        raise ValueError(f"Unexpected package: {found} (expected {expected})")
     return archive, metadata
 
 
-def package(cache, tag, preview=False):
-    folder = cache / (tag + ("-preview" if preview else ""))
+def package(cache, name, download, expected):
+    """The verified ZIP of the folder `name` of the cache, downloaded with these `gh` arguments when it is not there."""
+    folder = cache / name
     if folder.is_dir():
+        report("  Pacote encontrado no cache. Verificando SHA-256 e manifesto...")
         try:
-            report(f"  Pacote {tag} encontrado no cache. Verificando SHA-256 e manifesto...")
-            archive, metadata = verify_package(folder, tag)
-            report(f"  Pacote íntegro, {len(metadata['files'])} arquivos verificados ({archive.stat().st_size / 1024**2:.1f} MiB).")
-            return archive, metadata
+            return verify_package(folder, expected)
         except (OSError, ValueError, KeyError):
             report(f"  Pacote em cache inválido: {folder}")
             raise
     with tempfile.TemporaryDirectory(prefix="download-", dir=cache) as temporary:
         stage = Path(temporary)
-        report(f"  Baixando {tag} do GitHub" + (" (build experimental validado)..." if preview else "..."))
-        if preview:
-            download_with_feedback(["run", "download", PREVIEW_RUNS[tag], "-n", PROFILE, "-D", str(stage)], stage)
-        else:
-            download_with_feedback(["release", "download", tag, "-p", ZIP, "-p", CHECKSUM, "-D", str(stage)], stage)
+        report("  Baixando do GitHub...")
+        download_with_feedback([*download, "-D", str(stage)], stage)
         report(f"  Download concluído ({(stage / ZIP).stat().st_size / 1024**2:.1f} MiB). Verificando SHA-256 e manifesto...")
-        _, metadata = verify_package(stage, tag)
+        _, metadata = verify_package(stage, expected)
         report(f"  Pacote íntegro, {len(metadata['files'])} arquivos verificados.")
         stage.rename(folder)
     return folder / ZIP, metadata
 
 
-def installed_baseline(cache, metadata, latest):
-    tag = "v" + metadata["version"]
-    # A preview and the release of the same version can have different manifests.
-    modes = [False, True] if tag in PREVIEW_RUNS else [False]
-    modes.sort(key=lambda preview: not (cache / (tag + ("-preview" if preview else ""))).exists())
-    for preview in modes:
-        folder = cache / (tag + ("-preview" if preview else ""))
-        if not folder.exists() and not preview and latest and version_key(tag) > version_key(latest):
-            continue
-        try:
-            archive, candidate = package(cache, tag, preview)
-        except subprocess.CalledProcessError:
-            if tag not in PREVIEW_RUNS or preview:
-                raise
-            continue
-        if candidate == metadata:
-            return archive
-    raise ValueError(f"No verified baseline matching the installed build {tag}")
+def package_of_run(cache, run):
+    return package(cache, f"build-{run['headSha']}", ["run", "download", str(run["databaseId"]), "-n", PROFILE],
+                   dict(commit=run["headSha"]))
+
+
+def package_of_release(cache, version):
+    tag = "v" + version
+    return package(cache, tag, ["release", "download", tag, "-p", ZIP, "-p", CHECKSUM], dict(version=version))
+
+
+def installed_baseline(cache, installed):
+    """The ZIP that the active profile came from. It tells the player's settings from the defaults."""
+    archive = cached_build(cache, installed)
+    if archive:
+        return archive
+    run = tested_run("--commit", installed["commit"])
+    archive, metadata = package_of_run(cache, run) if run else package_of_release(cache, installed["version"])
+    if metadata != installed:
+        raise ValueError(f"No verified package matches the installed build {build_name(installed)}")
+    return archive
+
+
+def cached_build(cache, installed):
+    for archive in cache.glob(f"*/{ZIP}"):
+        with ZipFile(archive) as candidate:
+            if json.loads(candidate.read(BUILD)) == installed:
+                return verify_package(archive.parent, dict(commit=installed["commit"]))[0]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--branch", required=True, help="the branch whose newest tested build is installed")
+    branch = parser.parse_args().branch
     root = Path(os.environ["APPDATA"]).resolve()
     active = root / "UnrealVRMod" / PROFILE
     backups = root / "HL-UEVR-Natural-Casting-Backups"
@@ -172,33 +172,28 @@ def main():
     if not shutil.which("gh"):
         raise RuntimeError("GitHub CLI (gh) is required")
     cache.mkdir(parents=True, exist_ok=True)
-    report("[1/6] Consultando versões no GitHub...")
+
+    report(f"[1/6] Consultando o build testado mais novo de {branch}...")
     current = read_json(active / BUILD)
-    released = latest_release()
-    preview_tag = max(PREVIEW_RUNS, key=version_key)
-    preview = released is None or version_key(released) < version_key(preview_tag)
-    tag = preview_tag if preview else released
-    report(f"  Instalada: {current['version']} | Disponível: {tag}" + (" (prévia validada)" if preview else ""))
-    if version_key(current["version"]) > version_key(tag):
+    report(f"  Instalada: {build_name(current)}")
+    run = tested_run("--branch", branch)
+    if not run:
+        raise ValueError(f"No tested build found for {branch}")
+    report("[2/6] Preparando o pacote de atualização...")
+    candidate, metadata = package_of_run(cache, run)
+    report(f"  Disponível: {build_name(metadata)}")
+    if metadata == current:
+        report("OK - O perfil já está atualizado. Nenhuma reinstalação necessária.")
+        return
+    if version_key(current["version"]) > version_key(metadata["version"]):
         report("A versão instalada é mais recente. Nenhuma atualização necessária.")
         return
-    report("[2/6] Preparando o pacote de atualização...")
-    candidate, metadata = package(cache, tag, preview)
-    if metadata == current:
-        if uses_bridge(active) and cached_bridge(root).is_file() \
-                and not (active / "plugins" / BRIDGE_NAME).is_file():
-            close_profile_processes()
-            if install_cached_bridge(active, root):
-                report("  Bridge original All-in-One instalada e verificada.")
-        report(f"OK - Perfil {current['version']} já está atualizado. Nenhuma reinstalação necessária.")
-        return
     report("[3/6] Verificando o pacote da versão instalada para preservar suas configurações...")
-    baseline = installed_baseline(cache, current, released)
+    baseline = installed_baseline(cache, current)
     close_profile_processes()
     report("[5/6] Extraindo a nova versão e migrando configurações...")
     install(active, candidate, baseline, backups)
-    report(f"[6/6] OK - {metadata['version']} instalada e verificada.")
-    report("Pode abrir Hogwarts Legacy e UEVR novamente.")
+    report("[6/6] OK - Pode abrir Hogwarts Legacy e UEVR novamente.")
 
 
 if __name__ == "__main__":

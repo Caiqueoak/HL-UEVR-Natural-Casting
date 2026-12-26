@@ -10,7 +10,6 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
-from import_all_in_one_bridge import install_cached_bridge, uses_bridge
 from profile_archive import digest, excluded, validate_names
 
 BASELINE_DIGEST = "d2fb2b74db85dc2bab039063b367016a4a30fe5dfd509bb3480da0a0cde87efb"
@@ -20,8 +19,12 @@ META = "ProfileMeta.json"
 SETTINGS = "data/hogwarts_legacy_config.json"
 DEVICE_FILES = ("config.txt", "cameras.txt", "cvars_standard.txt", "imgui.ini", "data/tutorial_state.json")
 OBSOLETE_KEYS = {"natural_individual_casting", "natural_casting_enabled", "natural_casting_effort",
-                 "natural_native_holster"}
+                 "natural_native_holster", "slot_cast_while_moving"}
 MISSING = object()
+
+
+def build_name(metadata):
+    return f"Natural Casting {metadata['version']}, commit {metadata['commit'][:7]}"
 
 
 def read_json(path):
@@ -79,7 +82,7 @@ def restore_user_settings(active, stage, baseline):
     if (active / META).is_file():
         meta = read_json(active / META)
         metadata = read_json(stage / BUILD)
-        meta["remarks"] = f"Natural Casting {metadata['version']} (HL_UEVR {metadata['upstream_tag']})"
+        meta["remarks"] = f"{build_name(metadata)} (HL_UEVR {metadata['upstream_tag']})"
         write_json(stage / META, meta)
     print("  Configurações migradas: " + (", ".join(preserved) or "arquivos do dispositivo"), flush=True)
 
@@ -138,6 +141,7 @@ PREVIEW_OPTIONS = {
     "0.1.0-alpha.18": record_diagnostics_only,
     "0.1.0-alpha.19": record_without_auto_aiming,
     "0.1.0-alpha.23": record_diagnostics,
+    "0.1.0-alpha.24": record_diagnostics,
 }
 
 
@@ -240,11 +244,11 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
             restore_user_settings(active, stage, base)
         apply_extension_defaults(stage, metadata["version"])
         migrate_cutscene_options(active, stage, metadata["version"])
-        if uses_bridge(stage) and install_cached_bridge(stage, backup_root.parent):
-            print("Installed verified local All-in-One SimInput Bridge")
         if diagnostics:
             enable_diagnostics(stage)
-        return swap(active, stage, backup_root)
+        backup = swap(active, stage, backup_root)
+        print(f"  Instalada: {build_name(metadata)}", flush=True)
+        return backup
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
