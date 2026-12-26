@@ -1,117 +1,149 @@
 # HL_UEVR Natural Casting
 
-An experimental Hogwarts Legacy VR profile based on JBusfield's HL_UEVR v2.1.1.
+Cast spells in Hogwarts Legacy VR with movements that resemble what each spell does. Push to push, pull to pull, throw to set something on fire. There are no shapes to trace and no slots to remember.
 
-- [Download experimental builds](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases)
-- [Gesture mapping](docs/gesture-mapping.md)
-- [Progress and evidence](progress.md)
-- [Installation and rollback](docs/installation.md)
-- [Build, tests and headset acceptance](docs/testing.md)
-- [Upstream sources and licensing](docs/upstream.md)
+This is a mod of a mod. [HL_UEVR](https://github.com/jbusfield/HL_UEVR), by **jbusfield**, turned Hogwarts Legacy into a full VR game: hands, body, mounts, boats, wheels, voice. Natural Casting is built on its version 2.1.1 and replaces the way you cast and reach for things. See [credits](#credits).
 
-## Features include:
-- Full first person 6DOF motion controls
-- Optional IK arms or visible hands
-- Full body support
-- Natural spellcasting: movements that resemble each spell
-- Optional built in low latency voice casting
-- Smooth Cutscene transitions
-- Physically controlled mounts
-- Controller based mouse movement in menus
-- Optional HUD widgets attached to hands
-- Boats can be ridden in and controlled
-- 3D Interactive Gadget Wheel
-- In game tutorial
-- Climb ladders with physical gestures
-- Pick up items with physical gestures
-- Wand Holstering
+> **Experimental.** It is played and tuned in the headset by its author, one session at a time. [Progress](progress.md) says what was tested, how, and what was not.
 
-## Guide:
-### Settings
-Setting for the mod can be accessed by pressing L3+R3 (or INS on your keyboard) and selecting the Hogwarts Legacy Config tab in the lower left column of the UEVR screen
-<BR><BR>
-<img width="344" height="348" alt="HL_Config" src="https://github.com/user-attachments/assets/c63b6d80-2079-475e-9e89-d2ac89a4eaab" />
+## Casting
 
-### Gadget Wheel
-The Gadget Wheel is where your potions and mounts can be accessed. Open the wheel by holding out your left hand and tapping the left trigger. You will then see all of your potions and combat plants in a circle around your hand. Grab one of the items with your left hand. To use a potion, bring it to your mouth. To use an plant, toss your hand forward while releasing the grip. You can also just release a grabbed item and it wont be consumed but will become your active item. See the video below for a tutorial on how to use the Gadget Wheel. If you prefer the standard Gadget Wheel that the game provides, set "Potion Wheel" to "2D Native" in the Hogwarts Legacy Config settings.
+Hold the wand trigger, move, and the spell goes to the target that the game highlights. One press casts one spell.
+
+| | | | |
+| :---: | :---: | :---: | :---: |
+| <img src="mod/data/tutorial/motion/natural-Spell_Glacius-09.png" width="200" alt="Glacius: push forward with the wand upright"> | <img src="mod/data/tutorial/motion/natural-Spell_Flipendo-11.png" width="200" alt="Flipendo: drop the hand, then swing it up"> | <img src="mod/data/tutorial/motion/natural-Spell_Expulso-11.png" width="200" alt="Bombarda: raise the wand, then strike down"> | <img src="mod/data/tutorial/motion/natural-Spell_Confringo-11.png" width="200" alt="Confringo: throw over the shoulder"> |
+| **Glacius**<br>push a wall of ice | **Flipendo**<br>hook from below | **Bombarda**<br>strike like a hammer | **Confringo**<br>throw over the shoulder |
+| <img src="mod/data/tutorial/motion/natural-lumos-07.png" width="200" alt="Lumos: turn the wrist of an upright wand"> | <img src="mod/data/tutorial/motion/natural-protego-07.png" width="200" alt="Protego: raise the free hand in front of the forehead"> | <img src="mod/data/tutorial/motion/natural-Spell_Accio-08.png" width="200" alt="Accio: pull toward you"> | <img src="mod/data/tutorial/motion/natural-avada-07.png" width="200" alt="Avada Kedavra: draw the free hand back and thrust the wand"> |
+| **Lumos**<br>light a lamp | **Protego**<br>raise your free hand | **Accio**<br>pull it to you | **Avada Kedavra**<br>both hands |
+
+These pictures come from the mod: its guide and the game's own spell menu play the movement of every spell. The [gesture mapping](docs/gesture-mapping.md) lists them all.
+
+What makes it work:
+
+- **Likeness, not shapes.** A movement is compared with the spells you equipped, and the closest one wins. Size and tempo are yours.
+- **No involuntary spells, as far as we can measure.** Similar movements are told apart by what the hand, the tip and the palm do. Every rule is checked against more than two thousand attempts recorded in the headset.
+- **Basic Cast is a flick of the wrist**, with no button.
+- **Your body is the menu.** The wand is at your waist, the spell book at the other hip, potions on your chest. Each place gives a pulse when your hand arrives.
+- **Lean to dodge.** In combat, a quick lean to a side or back is enough. You do not need a large room.
+- **You keep walking.** Most spells no longer stop the character.
+- **Voice too**, in English and with a Brazilian accent.
+- **A guide in the game**, in Brazilian Portuguese: press F4, or pull the left trigger at your eyes.
+
+## Install and update
+
+You need Hogwarts Legacy on PC, a working [UEVR](https://github.com/praydog/UEVR) and Windows.
+
+1. **First time:** follow the [installation guide](docs/installation.md).
+2. **Update:** run [Update-UEVR-Standalone.bat](tools/Update-UEVR-Standalone.bat). It installs the newest build whose tests all passed, keeps your settings and makes a backup. It closes the game and UEVR, so save first. It needs Python 3.11 or newer and the GitHub CLI, signed in.
+3. **Something went wrong?** [Go back to the previous version](docs/installation.md#rollback), or run [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) and look at the [troubleshooting](docs/troubleshooting.md). The diagnostics stay on your computer.
+
+To open the settings, press L3+R3 (or Insert) and choose **Hogwarts Legacy Config**.
+
+## Controls
+
+[Every control](docs/controls.md) is in one list, which also feeds the guide inside the game. The ones to know first:
+
+| Action | How |
+| --- | --- |
+| Draw or stow the wand | Grip with the wand hand at your waist |
+| Open the spell menu | Grip with the free hand at the other hip |
+| Take a healing potion, or the selected item | Left grip on the left, or on the right, side of the chest |
+| Basic Cast | Flick the wrist down |
+| Protego / Stupefy | Free hand in front of your forehead, palm away from you |
+| Lock on a target | Click the right stick |
+| Jump | A, or right stick forward |
+| Dodge | Lean, press B, or right stick back |
+| Pick up an object | Left grip next to it; release it at your left ear to keep it |
+| Climb a ladder | Grip the rungs and pull |
+
+### Voice
+
+Say the name of the spell. These have a word of their own:
+
+| Spell | Word | Spell | Word |
+| --- | --- | --- | --- |
+| Conjuration | Fabricaste | Disillusionment | Obscura |
+| Alteration | Mutatio | Magic compass trails | Viaspecto |
+| Vanishment | Evanesco | Ancient Magic Throw | Oppugno |
+| Capture creatures | Sanctuarium | Ancient Magic | Tormentum |
+| Feed creatures | Nutritio | Pet creatures | Placato |
+
+The recognizer runs on your computer. The game's spell menu also shows the word of each spell.
+
+### From HL_UEVR
+
+These parts are the work of jbusfield, and so are the videos.
+
+#### Gadget Wheel
+The Gadget Wheel is where your potions and mounts can be accessed. Open the wheel by holding out your left hand and tapping the left trigger. You will then see all of your potions and combat plants in a circle around your hand. Grab one of the items with your left hand. To use a potion, bring it to your mouth. To use a plant, toss your hand forward while releasing the grip. You can also just release a grabbed item and it won't be consumed but will become your active item. See the video below for a tutorial on how to use the Gadget Wheel. If you prefer the standard Gadget Wheel that the game provides, set "Potion Wheel" to "2D Native" in the Hogwarts Legacy Config settings.
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/ZKa1V_I1c-w/maxresdefault.jpg)](https://www.youtube.com/watch?v=ZKa1V_I1c-w)
 
-### Wand Holstering, Item Pickup and Ladder Climbing
-- Holstering - To holster or unholster, point your wand hand straight down at your side and grip. You will feel a slight vibration when done correctly. The location doesn't matter, it just matters that you are pointing straight down.
-- Pick up items - When prompted, grip with your left hand and the item will come to your hand. Release your grip to drop it or bring it near your left ear and release grip to put it in your inventory
-- Ladders - Walk up to the ladder until you are on the ladder. Once on it you can grip the rungs or sides of the ladder to pull yourself up or down
-See this video for a demonstration
-<BR><BR>
-[![Watch Video](https://img.youtube.com/vi/m4a_sXA0ZbU/maxresdefault.jpg)](https://www.youtube.com/watch?v=m4a_sXA0ZbU)
-
-### Standalone Windows scripts
-
-Download and run [Update-UEVR-Standalone.bat](tools/Update-UEVR-Standalone.bat) to install the newest build whose tests all passed, or [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) to create a local diagnostics ZIP. Both scripts fetch their current implementation from this repository. The repository-local equivalents are `tools/Update-UEVR.bat` and `tools/Collect-Diagnostics.bat`.
-
-### Natural Spellcasting
-
-The [gesture mapping](docs/gesture-mapping.md) describes the movement of each spell. The settings are in Hogwarts Legacy Config.
-
-#### Voice Casting
-You can also cast spells by speaking the spell word. While most spell words correspond to the name of the spell in the Spells screen, there are some spells that do not have spell words in the original game. Here is a list of the spells that did not have spell words and the spell words you can use to cast them
-
-- Conjuration - Fabricaste
-- Alteration - Mutatio
-- Vanishment - Evanesco
-- Capture creatures - Sanctuarium
-- Feed creatures - Nutritio
-- Pet creatures - Placato
-- Disillusionment - Obscura
-- Magic compass trails - Viaspecto
-- Ancient Magic Throw - Oppugno
-- Ancient Magic - Tormentum
-
-The words also work with a Brazilian accent. The recognizer runs on your computer.
-
-The spell words can also be found in the Spell screen in the game. Hover over a spell in the Spell Screen to see its spoken word.
-
-### Mounts
+#### Mounts
 In addition to the normal way to summon mounts, you can also summon mounts by voice command (if it is enabled). Here are the commands you can say to summon your mounts
 - Broom - Upbroom
 - Hippogriff - Uphippogriff
 - Graphorn - Upgraphorn
-  
-Once you are on your mount, you can optionally grab you mount with you left hand, right hand or both hands. If either or both hands are grabbing the mount you can then physically control the direction the mount is flying. Tilt your hands forward or back to make the mount go up and down (except for Graphorn of course) and tilt your hand left or right to make the mount go left or right. See the video below for a demonstration
+
+Once you are on your mount, you can optionally grab your mount with your left hand, right hand or both hands. If either or both hands are grabbing the mount you can then physically control the direction the mount is flying. Tilt your hands forward or back to make the mount go up and down (except for Graphorn of course) and tilt your hand left or right to make the mount go left or right. See the video below for a demonstration
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/TaxyOO4Irfo/maxresdefault.jpg)](https://www.youtube.com/watch?v=TaxyOO4Irfo)
 
-### Boats
-Have you ever been down at the boathouse or the docks and said "Why can't I ride in one of those boats?" Now you can. Just say "Navigato" when you are close to a body of water to apparate your boat. When you are on or near the boat, press X to control it. Press X again to release control. No need to put the boat away. Just leave it where it is and it will come to you the next time your say "Navigato". Watch a demo in the video below
+#### Boats
+Have you ever been down at the boathouse or the docks and said "Why can't I ride in one of those boats?" Now you can. Just say "Navigato" when you are close to a body of water to apparate your boat. When you are on or near the boat, press X to control it. Press X again to release control. No need to put the boat away. Just leave it where it is and it will come to you the next time you say "Navigato". Watch a demo in the video below
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/T0xsgd-tblQ/hqdefault.jpg)](https://www.youtube.com/watch?v=T0xsgd-tblQ)
 
-### Custom Gestures
-- [Protego and quick Wiggenweld](docs/gesture-mapping.md)
-- Open Inventory - Left grip near your ear
-- Jump - Right Stick forward
-- Dodge - Right stick back + Left Stick direction
+#### Item pickup and ladders
+[![Watch Video](https://img.youtube.com/vi/m4a_sXA0ZbU/maxresdefault.jpg)](https://www.youtube.com/watch?v=m4a_sXA0ZbU)
 
-### HUD
+The video also shows how the wand is holstered in HL_UEVR. Here the wand is at your waist instead.
+
+#### HUD
 The HUD widgets can be placed on your hands instead of the HUD for better immersion in the game. In the game settings, check the box that says "Enable Hand Placement". The HUD items will then be attached to your hands at default locations. If you are happy with their placement then that's all you need to do. You can also adjust the placement of each item by opening the tree for that item. Select "UI" for "Attach To" if you want that widget on the HUD. Select "None" if you don't want to see the widget at all. Otherwise, you can select the hand that the widget will attach to and adjust its location, rotation and scale.
 
 <img width="723" height="453" alt="HL_Widget_2" src="https://github.com/user-attachments/assets/da941137-bccc-4902-a6f0-a560de485d9b" />
 
+## Good to know
 
-## Notes:
-- Transition screen blinking is ok. In the past, the game may have crashed instead. It clears itself eventually
-- In the final Fastido challenge, the game itself flips the left controller stick directions on purpose. This is not a bug (although it is annoying).
+- Screens may blink during transitions. It clears by itself.
+- In the last Fastidio challenge the game itself flips the left stick on purpose.
 - If your installation of Hogwarts Legacy is from the Epic Games Store, then motion controls or some buttons might not work at first.
 
   To fix this, remove the file
   "C:\Program Files\Epic Games\Hogwarts Legacy\Phoenix\Binaries\Win64\EOSSDK-Win64-Shipping.dll"
   Either rename it or move it to another folder.<BR>
   ⚠ WARNING: without this file, you may experience issues connecting to your WB Games account and installing official mods.
-  
-## Contributors
-Thanks to LukasBlaster for finding a fix for world based widget environmental lighting issues.<BR>
-Thanks to JoeyHodge for his tireless work fixing UEVR<BR>
-Thanks to Pande4360 and DJ for their work in getting this mod off the ground<BR>
-Thanks to ShadoWalkeR for recommending Vosk as a voice recognition solution
 
-Optional Vosk recognizer uses Vosk (Apache 2.0) and the vosk-model-small-en-us-0.15 model (Apache 2.0); see mod/plugins/voice/vosk/THIRD_PARTY_NOTICES.txt
+
+## How it is made
+
+The [Studio](docs/architecture.md#studio) is a training room in the browser that also runs in the headset. It plays the mod's own rules, so a movement can be tried, recorded and corrected without opening the game.
+
+- [Architecture](docs/architecture.md): how a movement becomes a spell
+- [Tests](docs/testing.md): how to build it, and what to check in the headset
+- [Progress](progress.md) and [changelog](CHANGELOG.md)
+
+## Credits
+
+**HL_UEVR is by [jbusfield](https://github.com/jbusfield/HL_UEVR).** Without it there would be no hands, body, mounts, boats, gadget wheel, HUD or voice to build on, and most of the code in this repository is still that work. If you want Hogwarts Legacy in VR with its original glyph casting, use the original.
+
+**praydog** made [UEVR](https://github.com/praydog/UEVR), on which all of this runs.
+
+HL_UEVR thanks these people, and so do we:
+
+- **JoeyHodge**, for the tireless work fixing UEVR
+- **LukasBlaster**, for the fix to the lighting of widgets in the world
+- **Pande4360** and **DJ**, for getting the original mod off the ground
+- **ShadoWalkeR**, for recommending Vosk for the voice
+
+And to **CharlotteLiu-VR**, whose [All-in-One VR Mod](https://github.com/CharlotteLiu-VR/Hogwarts-Legacy-All-in-One-VR-Mod) was a reference for the first gestures. None of its files are here.
+
+Natural Casting (the gestures, body zones, guide, Studio, installer and tests) is by [Caiqueoak](https://github.com/Caiqueoak).
+
+## License
+
+[MIT](LICENSE), with the notice of jbusfield. The voice recognizer uses Vosk and the model vosk-model-small-en-us-0.15, both Apache 2.0: see the [notices](mod/plugins/voice/vosk/THIRD_PARTY_NOTICES.txt). [Upstream and licensing](docs/upstream.md) has the exact versions.
+
+This is a fan project, not affiliated with Warner Bros. Games, Avalanche Software or the owners of the Harry Potter rights.
