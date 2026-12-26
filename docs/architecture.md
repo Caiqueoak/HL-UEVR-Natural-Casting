@@ -141,7 +141,7 @@ Only equipped spells are waited for.
 
 | Pair | Difference |
 | --- | --- |
-| Bombarda, Confringo | the blow goes down more than forward |
+| Bombarda, Confringo | a hammer goes up, a throw is drawn back: the hand rises less than 1.5 times as far as it goes back |
 | Bombarda, Levioso | the tip strikes too; a lifted hand that only comes back down is still a lift |
 | Arresto Momentum, Levioso | the tip points up and the hand stops |
 | Expelliarmus, Diffindo or Levioso | the palm faces forward |

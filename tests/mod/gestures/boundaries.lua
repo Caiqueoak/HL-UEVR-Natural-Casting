@@ -69,7 +69,7 @@ end
 check("offhand.distance", (offering(8.6, 0.9)), "Spell_Nutritio")
 check("Nutritio.palmUp", (offering(12, 0.27)), "Spell_Nutritio")
 check("Nutritio.reach", (classify({pose(0,0,0)}, {beast=true},
-    {pose(0,0,0,nil,{0,0,0.9}), pose(3.2,3.5,0,nil,{0,0,0.9}), pose(6.4,7,0,nil,{0,0,0.9})})), "Spell_Nutritio")
+    {pose(0,0,0,nil,{0,0,0.9}), pose(2.3,3.5,0,nil,{0,0,0.9}), pose(4.4,7.4,0,nil,{0,0,0.9})})), "Spell_Nutritio")
 check("Nutritio.efficiency", (classify({pose(0,0,0)}, {beast=true},
     {pose(0,0,0,nil,{0,0,0.9}), pose(17,0,0,nil,{0,0,0.9}), pose(11,0,0,nil,{0,0,0.9})})), "Spell_Nutritio")
 
@@ -78,8 +78,8 @@ local function scoopUp(dip, rise)
 end
 check("Sanctuarium.dip above", scoopUp(5.4, 16), "Spell_Sanctuarium")
 check("Sanctuarium.dip below", scoopUp(4.6, 16) ~= "Spell_Sanctuarium", true)
-check("Sanctuarium.rise above", scoopUp(16, 9.7), "Spell_Sanctuarium")
-check("Sanctuarium.rise below", scoopUp(16, 8.3) ~= "Spell_Sanctuarium", true)
+check("Sanctuarium.rise above", scoopUp(16, 7.6), "Spell_Sanctuarium")
+check("Sanctuarium.rise below", scoopUp(16, 6.4) ~= "Spell_Sanctuarium", true)
 
 local function hammer(climb, fall, aside, tip)
     local up = tip or 0.5
@@ -93,6 +93,44 @@ check("Expulso.tipDrop above", hammer(24, 24, 3, 0.33), "Spell_Expulso")
 check("Expulso.tipDrop below", hammer(24, 24, 3, 0.27) ~= "Spell_Expulso", true)
 check("Expulso.steep above", hammer(24, 24, 22), "Spell_Expulso")
 check("Expulso.steep below", hammer(24, 24, 27) ~= "Spell_Expulso", true)
+
+-- The hand goes back, up and forward again. Going mostly back throws, going mostly up hammers.
+local function backAndUp(back, climb, tip, aside, forward)
+    local fx = tip or 0.1
+    local top = {fx,0,math.sqrt(1-fx*fx)}
+    return (classify({pose(0,0,0), pose(-back,0,climb,top), pose((forward or back*1.6)-back,aside or 0,climb-14,{0.9,0,-0.44})}))
+end
+check("Confringo.drawn.rise below", backAndUp(20, 28), "Spell_Confringo")
+check("Confringo.drawn.rise above", backAndUp(20, 32), "Spell_Expulso")
+check("Confringo.drawn.behindRise below", backAndUp(20, 34, -0.3, 0, 26), "Spell_Confringo")
+check("Confringo.drawn.behindRise above", backAndUp(20, 36, -0.3, 0, 26), "Spell_Expulso")
+check("Confringo.drawn.onward below", backAndUp(20, 40, -0.3, 0, 26), "Spell_Expulso")
+check("Confringo.drawn.onward above", backAndUp(20, 40, -0.3, 0, 30), "Spell_Confringo")
+check("Confringo.drawn.aside within", backAndUp(20, 20, 0.1, 58), "Spell_Confringo")
+check("Confringo.drawn.aside beyond", backAndUp(20, 20, 0.1, 70) ~= "Spell_Confringo", true)
+
+-- A blow that reaches forward is still a hammer, if the wrist strikes too.
+local function forwardBlow(tip)
+    return (classify({pose(0,0,0), pose(0,0,20,{math.sqrt(1-tip*tip),0,tip}), pose(30,0,8)}))
+end
+check("Expulso.forward.tipDrop above", forwardBlow(0.23), "Spell_Expulso")
+check("Expulso.forward.tipDrop below", forwardBlow(0.17) ~= "Spell_Expulso", true)
+
+local function wallPush(first, last)
+    local function tip(up) return {math.sqrt(1-up*up),0,up} end
+    return (classify({pose(0,0,0,tip(first)), pose(12,0,0,tip(first)), pose(24,0,0,tip(last))}))
+end
+check("Glacius.endUp above", wallPush(0.7, 0.18), "Spell_Glacius")
+check("Glacius.endUp below", wallPush(0.7, 0.12) ~= "Spell_Glacius", true)
+check("Glacius.tipUp at the start", wallPush(0.5, 0.9) ~= "Spell_Glacius", true)
+
+local function oval(length, width)
+    local ring = {}
+    for i = 0, 16 do ring[#ring+1] = pose(length/2*math.cos(i*math.pi/8), width/2*math.sin(i*math.pi/8), 0, {0.3,0,0.95}) end
+    return (classify(ring))
+end
+check("circle.roundness above", oval(40, 20), "revelio")
+check("circle.roundness below", oval(40, 16) ~= "revelio", true)
 
 check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0.86,0,0.5}),
     pose(0,0,0,{0.86,0,0.5})})), "Spell_Confringo")
@@ -136,17 +174,21 @@ local function continues(half, next, forward, palm, context)
     return prefix.mayContinue({start, middle, corner}, {start, corner}, live, context or {}, 1)
 end
 local level, palmUp, palmForward = {0.2,0,0}, {0,0,1}, {1,0,0} -- a tip that cannot start a ring
-check("prefix.rise below", continues({0,0,-15}, {9.7,0,2.4}, level), false)
-check("prefix.rise above", continues({0,0,-15}, {9.4,0,3.5}, level), true)
+check("prefix.rise below", continues({0,0,-15}, {-9.7,0,2.4}, level), false)
+check("prefix.rise above", continues({0,0,-15}, {-9.4,0,3.5}, level), true)
 check("prefix.extend below", continues({0,0,15}, {2.4,9.7,0}, level, palmUp, {room=true}), false)
 check("prefix.extend above", continues({0,0,15}, {3.5,9.4,0}, level, palmUp, {room=true}), true)
 check("prefix.extend needs the room", continues({0,0,15}, {3.5,9.4,0}, level, palmUp), false)
 check("prefix.fall below", continues({0,15,0}, {9.7,0,-2.4}, level, palmForward, {room=true}), false)
 check("prefix.fall above", continues({0,15,0}, {9.4,0,-3.5}, level, palmForward, {room=true}), true)
 
+local function hook(forward, up) return continues({0,0,-15}, {forward,0,up}, level) end
+check("a hook goes forward before it goes up", hook(9.8, -2), true)
+check("a hook does not go on falling", hook(9, -4.4), false)
+
 local function ringPlane(tip)
     return prefix.mayCloseLoop({sample(pose(0,0,0,{tip,0,0}), 0), sample(pose(0,15,0,{tip,0,0}), 0.1)},
-        sample(pose(0,15,10,{tip,0,0}), 0.2))
+        sample(pose(0,15,10,{tip,0,0}), 0.2), 1)
 end
 check("prefix.levelTip below", ringPlane(0.26), false)
 check("prefix.levelTip above", ringPlane(0.34), true)
@@ -159,10 +201,19 @@ local function staysRing(corners)
         starts[i+1] = sample(pose(0,x,z), i*0.1)
     end
     local a = (corners+1)*math.pi/6
-    return prefix.mayCloseLoop(starts, sample(pose(0,x+5*math.cos(a),z+5*math.sin(a)), 9))
+    return prefix.mayCloseLoop(starts, sample(pose(0,x+5*math.cos(a),z+5*math.sin(a)), 9), 1)
 end
 check("prefix.maxCorners at", staysRing(8), true)
 check("prefix.maxCorners beyond", staysRing(9), false)
+
+-- The hand wobbles outward by `size`, then draws a circle that turns the other way.
+local function afterWobble(size)
+    local starts = {}
+    for i, at in ipairs({{0,0}, {size,0}, {size,-15}, {size+15,-15}}) do starts[i] = sample(pose(0,at[1],at[2]), i*0.1) end
+    return prefix.mayCloseLoop(starts, sample(pose(0,size+15,0), 0.5), 1)
+end
+check("a wobble before the circle", afterWobble(5), true)
+check("a first side that turns the other way", afterWobble(7), false)
 
 -- A resting hand follows a turn of the player instead of keeping an old heading.
 local function headingAfterTurn(turn)

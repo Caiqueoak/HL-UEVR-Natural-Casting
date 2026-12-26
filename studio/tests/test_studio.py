@@ -2,8 +2,10 @@
 import contextlib
 import io
 import json
+import math
 import os
 from pathlib import Path
+import random
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -26,6 +28,34 @@ def quietly(run, *args, **options):
 
 
 HEAD = dict(location=generate.HEAD, direction=(1, 0, 0))
+
+
+def turned(vector, yaw, pitch):
+    x, y, z = vector
+    x, z = x * math.cos(pitch) - z * math.sin(pitch), x * math.sin(pitch) + z * math.cos(pitch)
+    return x * math.cos(yaw) - y * math.sin(yaw), x * math.sin(yaw) + y * math.cos(yaw), z
+
+
+def drawn_loosely(gesture, chance):
+    """The frames of a gesture as a careless player draws it: turned, tilted, larger, faster and with the wrist off."""
+    def within(degrees):
+        return math.radians(chance.uniform(-degrees, degrees))
+    turn, wrist = (within(20), within(15)), (within(15), within(12))
+    size, tempo = chance.uniform(0.75, 1.4), chance.uniform(0.6, 1.6)
+    frames = generate.build_frames(gesture, references.OFF_REST)
+    begin = next((f for f in frames if f["inputs"].get("wandTrigger") or f["inputs"].get("wandGrip")), frames[0])
+
+    def bent(frame, hand):
+        origin, pose = begin[hand]["location"], frame[hand]
+        moved = turned([size * (a - b) for a, b in zip(pose["location"], origin)], *turn)
+        result = dict(pose, location=[a + b for a, b in zip(origin, moved)],
+                      **{axis: turned(pose[axis], *wrist) for axis in ("direction", "right")})
+        if "grip" in pose:
+            result["grip"] = {axis: turned(vector, *wrist) for axis, vector in pose["grip"].items()}
+        return result
+    drawn = [dict(dt=1 / generate.RATE / tempo, head=HEAD, tracked=True, inputs=f["inputs"],
+                  right=bent(f, "wand"), left=bent(f, "off")) for f in frames]
+    return [dict(drawn[0], inputs={})] * 20 + drawn  # the hands are there before a button is pressed
 
 
 def outputs(events):
@@ -123,6 +153,16 @@ class StudioTest(unittest.TestCase):
                     dict(dt=1 / generate.RATE, head=head, tracked=True, inputs=f["inputs"], **{wand: f["wand"], off: f["off"]}))))
                     if "cast" in e]
                 self.assertTrue(generate.casts_itself(gesture, casts), f"{gesture.id}: {casts}")
+
+    def test_a_gesture_drawn_loosely_never_becomes_another(self):
+        chance, others = random.Random(1), []
+        for gesture in (g for g in self.gestures if g.mode == "natural"):
+            for _ in range(15):
+                session = live.Session(self.recognizer, dict(mode="natural", context=gesture.context, rightHanded=True))
+                casts = [cast for frame in drawn_loosely(gesture, chance) for cast in outputs(session.step(frame))]
+                if casts and not generate.casts_itself(gesture, casts):
+                    others.append(f"{gesture.id}: {casts}")
+        self.assertEqual(others, [])
 
     def test_live_strokes_that_cast_nothing_are_explained(self):
         session = live.Session(self.recognizer, dict(mode="natural", context={}, rightHanded=True))

@@ -13,11 +13,17 @@ local function direction(from, to)
     return V.vec(d.x/size, d.y/size, d.z/size)
 end
 
--- Consecutive corners turning around the same axis may close a circle.
-function M.mayCloseLoop(starts, live)
+-- The bottom of a hook may go forward before it goes up.
+local function leavesTheDip(next)
+    return next.z > PREFIX.rise or next.x > PREFIX.strike and next.z > -PREFIX.fall
+end
+
+-- Consecutive corners turning around the same axis may close a circle. A wobble before it says nothing.
+function M.mayCloseLoop(starts, live, scale)
     if #starts-1 > PREFIX.loop.maxCorners then return false end
     local tip, sense = live.wand, nil
-    for i = 2, #starts do
+    local wobble = V.length(V.sub(starts[2].wand, starts[1].wand)) < catalog.flow.cornerLeg*scale
+    for i = wobble and 3 or 2, #starts do
         local incoming, outgoing = direction(starts[i-1], starts[i]), direction(starts[i], starts[i+1] or live)
         if V.dot(incoming, outgoing) < PREFIX.loop.reversal then return false end
         local axis = V.cross(incoming, outgoing)
@@ -36,7 +42,7 @@ function M.mayContinue(stroke, starts, live, context, scale)
     local next = direction(corner, live)
     local side, reach = math.abs(d.y), math.max(math.abs(d.x), math.abs(d.z))
     if f.dip >= SHAPE.scoop.dip*scale and (context.beast
-        or allowed(context, "Spell_Flipendo") and next.z > PREFIX.rise) then return true end
+        or allowed(context, "Spell_Flipendo") and leavesTheDip(next)) then return true end
     if allowed(context, "Spell_Expulso") and f.climb >= SPELL.Spell_Expulso.forward.climb*scale
         and (next.z < -PREFIX.fall or next.x > PREFIX.strike and next.z < 0) then return true end
     if allowed(context, "Spell_Confringo") and f.last.fz-f.first.fz >= SPELL.Spell_Confringo.tipDrop and next.x > PREFIX.strike then return true end

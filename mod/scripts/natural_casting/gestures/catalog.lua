@@ -23,7 +23,7 @@ M.individual = {
         diagonal={distance=5, ratio=0.32},      -- parts of the Room of Requirement gestures
         forward={distance=6, ratio=0.34},
         lateral={distance=7, ratio=0.32},
-        circle={travel=20, closeDistance=5, closeRatio=0.29, efficiency=0.32, span=6, flatness=0.8},
+        circle={travel=20, closeDistance=5, closeRatio=0.29, efficiency=0.32, span=6, flatness=0.8, roundness=0.45},
         scoop={dip=5, rise=9, up=9, lift=3, share=0.6},
     },
     -- The closest spell wins. A movement with a second cue (palm, tip, turn)
@@ -34,26 +34,30 @@ M.individual = {
         wristTwist={maxAim=0.65, minForward=0.25},
         roomDismiss={palmForward=0.25},
         offhand={distance=8, travelRatio=1.35},
-        Spell_Nutritio={palmUp=0.25, reach=6, efficiency=0.45, open=0.7}, -- `open`: a palm that offers, whatever the wand does
+        Spell_Nutritio={palmUp=0.25, reach=4, efficiency=0.45, open=0.7}, -- `open`: a palm that offers, whatever the wand does
         Spell_Placato={lateral=16, reversal=5},
-        Spell_Sanctuarium={dip=5, rise=9},
+        Spell_Sanctuarium={dip=5, rise=7},
         revelio={tipUp=0.5},
         lumos={tipUp=0.75, still=9, turn=math.rad(40)},  -- like lighting a lamp
         compass={tipDown=-0.5},
         Spell_Reparo={tipForward=0.1},
-        Spell_Disillusionment={tipToHead=18},   -- from the wand tip to the head
-        -- A hammer: raised, then brought down. `steep` is how far it falls for each centimetre aside or forward;
-        -- a throw over the shoulder goes further forward than down. A blow that reaches forward counts too, unless
-        -- it began like that throw. `tipDrop`: the wrist strikes too, while a lifted hand that comes back down does not.
-        Spell_Expulso={climb=15, fall=12, steep=1.0, tipDrop=0.3, forward={climb=11, fall=9, reach=6}},
+        Spell_Disillusionment={tipToHead=20},   -- from the wand tip to the head
+        -- A hammer: raised, then brought down. `steep` is how far it falls for each centimetre aside or forward.
+        -- A blow that reaches forward counts too. `tipDrop`: the wrist strikes too, while a lifted hand that comes
+        -- back down does not. A hammer goes up and a throw goes back, see `drawn` of Confringo.
+        Spell_Expulso={climb=15, fall=12, steep=1.0, tipDrop=0.3, forward={climb=11, fall=9, reach=6, tipDrop=0.2}},
         Spell_Wingardium={lift=7, steep=0.5},  -- steep: the share of the way that goes up
         -- The wrist snaps from `tipUp` to `tipForward`, or the hand is drawn back and thrown. A throw may end
         -- before the tip is level (`thrown`); from behind the shoulder it casts as soon as the tip is through.
         Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0,
-            thrown=-0.3, behind=-0.2, through=0.60},
+            thrown=-0.3, behind=-0.2, through=0.60,
+            -- A hand is drawn back when it rises less than `rise` times as far as it goes back, or, with the tip
+            -- behind the shoulder, less than `behindRise` or if it then goes `onward` times as far forward as down.
+            -- `aside`: a throw is no slap to the side.
+            drawn={rise=1.5, behindRise=35, onward=2, aside=2}},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
-        Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.22, tipRise=0.3, back=14},
-        Spell_Glacius={tipUp=0.55},
+        Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.22, tipRise=0.3, back=20},
+        Spell_Glacius={tipUp=0.55, endUp=0.15}, -- the tip may lean forward as the arm stretches
         Spell_Expelliarmus={palmForward=0.35},  -- the palm slaps
     },
     -- How a stroke is followed while the trigger is held.
@@ -82,6 +86,7 @@ M.individual = {
         cornerLeg=6, cornerCosine=0.5,          -- a sharp turn separates strokes
         stoppedDistance=1.0, stoppedTime=0.10, stoppedTurn=0.10, -- the hand stopped but still rotates
         minDistance=12, minEfficiency=0.75,     -- evidence required next to other motion
+        long={distance=40, efficiency=0.60},    -- a long arm swing bends more
         tail={distance=12, efficiency=0.97},    -- a straight end after a curved movement
         loop={travel=34, closure=0.12, roundness=0.55, checkEvery=4},
     },
@@ -89,7 +94,7 @@ M.individual = {
     -- the hand is still moving toward the longer one.
     prefix = {
         rise=0.30, extend=0.30, fall=0.30, twist=0.30, strike=0.25,
-        loop={axis=0.80, steepTip=0.60, levelTip=0.30, maxCorners=8, reversal=-0.85},
+        loop={axis=0.45, steepTip=0.60, levelTip=0.30, maxCorners=8, reversal=-0.97}, -- the end of an oval turns sharply
     },
 }
 

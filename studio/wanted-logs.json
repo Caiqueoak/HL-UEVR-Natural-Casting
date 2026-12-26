@@ -1,6 +1,6 @@
 [
   {"id": "natural/Spell_Expulso", "reason": "o golpe para baixo nunca foi gravado: só foi simulado a partir das suas gravações"},
-  {"id": "natural/Spell_Confringo", "reason": "vizinho da Bombarda: o arremesso vai para a frente, o martelo para baixo"},
+  {"id": "natural/Spell_Confringo", "reason": "vizinho da Bombarda: o arremesso leva a mão para trás, o martelo para cima"},
   {"id": "natural/Spell_Descendo", "reason": "vizinho da Bombarda: golpe para baixo sem erguer antes"},
   {"id": "natural/Spell_Levioso", "reason": "vizinho da Bombarda: baixe a mão logo depois de erguer"},
   {"id": "natural/Spell_ArrestoMomentum", "reason": "faça também com o braço bem aberto"},

@@ -7,6 +7,7 @@
 - The wand's grip works close to the body, also drawn back beside it, for the curses, Ancient Magic and the throw. Before, the game got it as its own button.
 - In Natural Spellcasting the Ancient Magic Throw is a throw forward with the palm in front and the tip up. The throw and Ancient Magic go by distance, not by speed. Protego needs the palm away from the body.
 - Bombarda is a hammer: raise the wand, then strike down. The blow that reaches forward still works.
+- A blow of Bombarda that comes down forward is no longer Confringo: a hammer goes up, a throw goes back. An uneven circle is still Revelio, and Flipendo, Descendo, Glacius, Sanctuarium and Nutritio accept looser movements.
 - Similar movements no longer cast each other: beast and Room movements win where there is no fight, wide arms still stop for Arresto Momentum, and a repeated Imperio is no Avada Kedavra. Crucio also accepts shaking from side to side, and Ancient Magic a slow smash.
 - In combat, leaning the body quickly to a side or back dodges that way. It needs no step, and an option turns it off.
 - A hand on its way to the mouth no longer takes an item from the chest.

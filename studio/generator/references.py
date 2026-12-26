@@ -136,7 +136,7 @@ def references(catalog):
     natural("Spell_Disillusionment", "Disillusionment", shaped, "Touch your own head with the wand.", "Tip ends on your head.",
             stroke(shifted(rest, x=33, y=14, z=-32, pitch=20), shifted(rest, x=16, y=7, z=-12, pitch=130), 0.60), 0.60)
     natural("Spell_Confringo", "Confringo", shaped, "Throw it over the shoulder.", "Tip goes back, then ends pointing forward.",
-            [Key(0, shifted(rest, x=40, z=-28, pitch=20)), Key(0.32, shifted(rest, x=22, y=22, z=-10, pitch=112), stop=False),
+            [Key(0, shifted(rest, x=44, z=-28, pitch=20)), Key(0.32, shifted(rest, x=20, y=30, z=-14, pitch=118), stop=False),
              Key(0.62, shifted(rest, x=52, z=-22, pitch=0))], 0.62)
     hold = spell["Spell_ArrestoMomentum"]["hold"]
     natural("Spell_ArrestoMomentum", "Arresto Momentum", shaped, "Raise the wand and stop: halt!", "Tip up.",

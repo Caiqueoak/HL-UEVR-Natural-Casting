@@ -200,6 +200,9 @@ expect("raise the wand back over the shoulder, then hammer down", {{0.35,-18,3,6
 expect("lift, then lower the hand at once", {{0.35,2,0,25,10}, {0.3,-2,0,-25,-10}}, "Levioso")
 expect("raise high, then slam forward", {{0.35,-2,0,22,40}, {0.3,18,0,-24,-50}}, "Expulso")
 expect("raise high, then throw forward", {{0.4,-16,2,40,130}, {0.3,45,0,-20,-130}}, "Confringo")
+-- Shaped like the player's own movements: a throw goes back about 47 cm and up 32, a hammer mostly up.
+expect("a long throw drawn far back", {{0.35,-47,2,32,120}, {0.3,60,0,-22,-120}}, "Confringo")
+expect("a hammer that comes down forward", {{0.35,-10,2,34,75}, {0.3,42,0,-26,-85}}, "Expulso")
 expect("raise, then strike down without Bombarda", {{0.3,0,0,26,30}, {0.3,2,0,-28,-30}}, "Levioso",
     {context={spells={Spell_Levioso=true, Spell_Descendo=true}}})
 expect("push with an upright wand", {{0.4,24,0,1}}, "Glacius", {pitch=70})

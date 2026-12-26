@@ -232,7 +232,7 @@ function Capture:resolve(moment)
     if self.turnsBack > 0 and moment ~= "end" then return end -- the wrist may go on shaking
     local path = self.path
     local starts, atRest = path.starts, moment == "end" or moment == "settling"
-    if moment == "corner" and prefix.mayCloseLoop(starts, path:last()) then return end
+    if moment == "corner" and prefix.mayCloseLoop(starts, path:last(), self.scale) then return end
     while starts[1] do
         local start = starts[1]
         local name, stroke, finish, audit = self:longestGesture(start, atRest)
@@ -281,6 +281,7 @@ function Capture:clearlyDrawn(name, audit)
     local f = audit.features
     if name == "Spell_TransformationOverland" and f.maxDistance < catalog.shape.compactDistance*self.scale then return true end
     return not STRAIGHT[name] or f.dist >= FLOW.minDistance*self.scale and f.efficiency >= FLOW.minEfficiency
+        or f.dist >= FLOW.long.distance*self.scale and f.efficiency >= FLOW.long.efficiency
 end
 
 function Capture:mayGrow(name, stroke, moment)

@@ -22,14 +22,24 @@ function M.preference(context,name)
     return context.activeSpells and context.activeSpells[name] and LIKE.activeSet or 1
 end
 
+-- The hand went back to throw, or began behind the shoulder. A hand that mostly goes up raises a hammer.
+local function drawnBack(f,scale)
+    local throw=SPELL.Spell_Confringo
+    if f.first.x<0 and f.first.fx<throw.behind then return f.release>f.fall end
+    local overTheShoulder=f.backTip<throw.behind
+        and (f.climb<throw.drawn.behindRise*scale or f.release>=throw.drawn.onward*f.fall)
+    return f.drawBack>=throw.back*scale and (f.climb<throw.drawn.rise*f.drawBack or overTheShoulder)
+end
+
 -- The hand was drawn back and went forward again, turning the wand over.
 local function thrown(f,scale)
     local throw=SPELL.Spell_Confringo
-    return f.drawBack>=throw.back*scale and f.release>=throw.release*scale and f.swing>=throw.swing and f.raised>=throw.cocked
+    return drawnBack(f,scale) and f.release>=throw.release*scale and math.abs(f.delta.y)<=throw.drawn.aside*f.release
+        and f.swing>=throw.swing and f.raised>=throw.cocked
 end
 
 -- The hand went up and struck down with the tip, more down than forward.
-local function hammers(f,scale)
+local function strikesDown(f,scale)
     local hammer=SPELL.Spell_Expulso
     return f.tipDrop>=hammer.tipDrop and f.climb>=hammer.climb*scale and f.fall>=hammer.fall*scale
         and f.fall>=hammer.steep*math.sqrt(f.strike.x^2+f.strike.y^2)
@@ -37,7 +47,11 @@ end
 
 local function strikesForward(f,scale)
     local blow=SPELL.Spell_Expulso.forward
-    return f.climb>=blow.climb*scale and f.fall>=blow.fall*scale and f.strike.x>=blow.reach*scale
+    return f.tipDrop>=blow.tipDrop and f.climb>=blow.climb*scale and f.fall>=blow.fall*scale and f.strike.x>=blow.reach*scale
+end
+
+local function hammers(f,scale)
+    return not drawnBack(f,scale) and (strikesDown(f,scale) or strikesForward(f,scale))
 end
 
 -- A throw from behind the shoulder is over when the tip has come through, although the hand still moves.
@@ -46,7 +60,7 @@ function M.leavesTheHand(samples,context,scale)
     if #samples<SHAPE.minSamples or context.grab or samples[#samples].wand.fx<throw.through
         or not M.allowed(context,"Spell_Confringo") then return false end
     local f=features.measure(samples,"wand",scale)
-    return f.backTip<throw.behind and thrown(f,scale) and not (M.allowed(context,"Spell_Expulso") and hammers(f,scale))
+    return f.backTip<throw.behind and thrown(f,scale)
 end
 
 function M.classify(samples,context,scale,audit)
@@ -116,8 +130,10 @@ function M.shape(f,scale)
         lamp=f.uprightRoll>=SPELL.lumos.turn,
         palmUp=f.last.pz>SHAPE.palmVertical,
         upright=math.min(f.first.fz,f.last.fz)>SPELL.Spell_Glacius.tipUp,
+        wall=f.first.fz>SPELL.Spell_Glacius.tipUp and f.last.fz>SPELL.Spell_Glacius.endUp,
         horizontal=circle and f.span.x>=ring.span*scale and f.span.y>=ring.span*scale
-            and f.span.z<math.min(f.span.x,f.span.y)*ring.flatness,
+            and f.span.z<math.min(f.span.x,f.span.y)*ring.flatness
+            and math.min(f.span.x,f.span.y)>=ring.roundness*math.max(f.span.x,f.span.y),
         vertical=circle and f.span.z>=ring.span*scale and f.span.y>=ring.span*scale
             and f.span.x<math.min(f.span.z,f.span.y)*ring.flatness,
         scoop=f.dip>=scoop.dip*scale and f.rise>=scoop.rise*scale and f.up>=scoop.up*scale
@@ -179,7 +195,7 @@ function M.addShaped(candidate,f,shape,context,scale,ordinary)
     local throw,halt=SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
     local snaps=f.tipDrop>=throw.tipDrop and shape.compact and f.raised>=throw.tipUp and not shape.upright
     local throws=thrown(f,scale)
-    local slams=M.allowed(context,"Spell_Expulso") and (hammers(f,scale) or strikesForward(f,scale) and not throws)
+    local slams=M.allowed(context,"Spell_Expulso") and hammers(f,scale)
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
         and f.last.fz-f.first.fz>halt.tipRise and f.delta.x> -halt.back*scale
     local turns=shape.compact and shape.twist and f.aim<SPELL.wristTwist.maxAim
@@ -200,7 +216,7 @@ function M.addStrokes(candidate,f,shape,ordinary)
         local likeness=toward(f.delta,directions)
         candidate(name,stroke and eligible and likeness>=LIKE.minimum,cue*likeness,reason)
     end
-    direct("Spell_Glacius",{{1,0,0}},LIKE.cued,shape.upright,"push a wall with an upright wand")
+    direct("Spell_Glacius",{{1,0,0}},LIKE.cued,shape.wall,"push a wall with an upright wand")
     direct("Spell_Incendio",{{0,1,0},{0.6,0.8,0}},LIKE.cued,shape.palmUp,"open a fan with the palm up")
     direct("Spell_Accio",{{-1,0,0}},LIKE.plain,true,"pull")
     direct("Spell_Depulso",{{1,0,0}},LIKE.plain,true,"push")
