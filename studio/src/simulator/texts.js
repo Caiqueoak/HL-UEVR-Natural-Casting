@@ -6,8 +6,8 @@ const byGesture = new Map(source.controls.filter(control => control.gesture).map
 const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
   Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
 
-const BODY = { stow: 'Varinha guardada', draw: 'Varinha na mão', heal: 'Poção na mão', drink: 'Você bebeu a poção', item: 'Item na mão' };
-const PADS = { UP: 'direcional para cima', DOWN: 'direcional para baixo', LEFT: 'direcional para a esquerda', RIGHT: 'direcional para a direita', LT: 'gatilho esquerdo', RT: 'gatilho direito' };
+const BODY = { stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand' };
+const PADS = { UP: 'directional pad up', DOWN: 'directional pad down', LEFT: 'directional pad left', RIGHT: 'directional pad right', LT: 'left trigger', RT: 'right trigger' };
 
 // What the player does with the body, the sticks and the buttons. `sends` lists what may reach the game
 // and `after` what comes out on the way there.
@@ -17,7 +17,7 @@ export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, 
 export function outputTitle(output) {
   const [kind, name] = output.split(':');
   const command = COMMANDS.find(({ sends }) => sends.includes(output));
-  return kind === 'body' ? BODY[name] : command?.title ?? (kind === 'button' ? `Botão do jogo: ${PADS[name] ?? name}` : output);
+  return kind === 'body' ? BODY[name] : command?.title ?? (kind === 'button' ? `Game button: ${PADS[name] ?? name}` : output);
 }
 
 // The title of a spell by the game's name for it, without the prefix.
@@ -29,7 +29,7 @@ export function spellTitle(name) {
 // `onlyGrips`: the movement is made with a grip, and a trigger held with it stops the spell.
 export function words(gesture) {
   const spell = source.spells[gesture.id];
-  if (spell) return { ...spell, how: 'SEGURE O GATILHO DA VARINHA' };
+  if (spell) return { ...spell, how: 'HOLD THE WAND TRIGGER' };
   const found = byGesture.get(gesture.id);
   // `alone` has the words for the spell itself where the guide's card covers several.
   return found ? { onlyGrips: found.inputs.some(({ press }) => press.includes('grip')), how: found.how, title: found.title, text: found.text, ...found.alone } : { title: gesture.title, text: gesture.movement, how: gesture.inputs };

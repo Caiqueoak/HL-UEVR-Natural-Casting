@@ -8,9 +8,9 @@ const LEAN = 16; // cm the head moves aside with J or L
 const LIMITS = { x: [2, 75], outward: [-45, 70], z: [-80, 50], pitch: [-88, 88], yaw: [-150, 150], roll: [-180, 180] };
 
 export const MOUSE_HELP = [
-  ['Mouse', 'Cima, baixo e lados'], ['Shift + mouse', 'Frente e trás'], ['Botão direito + mouse', 'Inclina a ponta'],
-  ['Q / E', 'Gira a palma'], ['Botão esquerdo', 'Gatilho da varinha'], ['G / H', 'Grip da varinha / da mão livre'], ['F', 'Gatilho da mão livre'], ['Setas', 'Analógico esquerdo'], ['I / K', 'Analógico direito para cima / baixo'], ['V / N', 'Clica o analógico esquerdo / direito'], ['1 / 2', 'Botões A / B'], ['J / L', 'Inclina o corpo para a esquerda / direita'],
-  ['Segure C', 'Move a mão livre'], ['Segure B', 'Move as duas mãos'], ['R', 'Volta à pose inicial'], ['Y', 'Era esse feitiço'], ['Esc', 'Solta o mouse'],
+  ['Mouse', 'Up, down and sideways'], ['Shift + mouse', 'Forward and back'], ['Right button + mouse', 'Tilts the tip'],
+  ['Q / E', 'Turns the palm'], ['Left button', 'Wand trigger'], ['G / H', 'Grip of the wand / of the free hand'], ['F', 'Trigger of the free hand'], ['Arrows', 'Left stick'], ['I / K', 'Right stick up / down'], ['V / N', 'Clicks the left / right stick'], ['1 / 2', 'A / B buttons'], ['J / L', 'Leans the body left / right'],
+  ['Hold C', 'Moves the free hand'], ['Hold B', 'Moves both hands'], ['R', 'Back to the starting pose'], ['Y', 'It was that spell'], ['Esc', 'Releases the mouse'],
 ];
 
 export class MouseInput {

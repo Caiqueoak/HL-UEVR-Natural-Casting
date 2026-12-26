@@ -43,11 +43,11 @@ export class Streak {
   // Not a failed spell: lost tracking, a trigger without a movement and what the player does after the last one.
   // A wrong spell always counts, also a second one from the press that completed the streak.
   whyIgnored({ result, frames, extra }, recognized) {
-    if (this.count >= this.needed && recognized !== this.id && !extra) return 'o feitiço já estava completo';
+    if (this.count >= this.needed && recognized !== this.id && !extra) return 'the spell was already complete';
     if (recognized || result.miss === REPORTED) return undefined;
-    if (result.miss === 'tracking jump') return 'o rastreamento da mão saltou';
-    if (result.miss === 'context reset') return 'o movimento foi interrompido';
-    return reach(frames) < MOVED ? 'a mão quase não se moveu' : undefined;
+    if (result.miss === 'tracking jump') return 'the tracking of the hand jumped';
+    if (result.miss === 'context reset') return 'the movement was interrupted';
+    return reach(frames) < MOVED ? 'the hand hardly moved' : undefined;
   }
 
   isDone(id) { return Boolean(this.results[id]?.done); }

@@ -1,20 +1,20 @@
 // Says in words how the hand moved, so that a rejected movement can be corrected.
 const BEND = 6;       // cm a path may deviate before it counts as another part
 const SMALL = 6;      // cm
-const DIRECTIONS = [['para a frente', 'para trás'], ['para fora', 'para dentro'], ['para cima', 'para baixo']];
+const DIRECTIONS = [['forward', 'back'], ['outward', 'inward'], ['up', 'down']];
 
 // `points` are forward, outward and up in centimetres.
 export function pathInWords(points) {
   const corners = simplify(points);
   const parts = corners.slice(1).map((end, i) => end.map((value, axis) => value - corners[i][axis])).filter(part => Math.hypot(...part) >= SMALL);
-  if (!parts.length) return 'a mão quase não saiu do lugar';
-  return parts.slice(0, 4).map(part => `${direction(part)} ${Math.round(Math.hypot(...part))} cm`).join(', depois ');
+  if (!parts.length) return 'the hand hardly moved';
+  return parts.slice(0, 4).map(part => `${direction(part)} ${Math.round(Math.hypot(...part))} cm`).join(', then ');
 }
 
 function direction(part) {
   const largest = Math.max(...part.map(Math.abs));
   return part.map((value, axis) => [Math.abs(value), DIRECTIONS[axis][value > 0 ? 0 : 1]])
-    .filter(([size]) => size > largest * 0.45).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, text]) => text).join(' e ');
+    .filter(([size]) => size > largest * 0.45).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, text]) => text).join(' and ');
 }
 
 // Ramer-Douglas-Peucker.

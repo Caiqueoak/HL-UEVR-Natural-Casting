@@ -146,23 +146,23 @@ def choose(state, approved, wanted):
         if item in state["proven"]:
             continue
         if state["movements"].get(item) != approved["movements"].get(item):
-            reasons[item].append(dict(text="movimento novo"))
+            reasons[item].append(dict(text="new movement"))
         elif state["definitions"][item] != approved["definitions"][item]:
-            reasons[item].append(dict(text="limites novos" if item in state["movements"] else "comando mudou"))
+            reasons[item].append(dict(text="new limits" if item in state["movements"] else "command changed"))
     valid = {key: r for key, r in state["results"].items() if still_asked(r, state, approved)}
     for item, (better, worse) in changed_results(valid, approved["results"]).items():
         if better + worse >= OFTEN and item not in state["proven"]:
-            reasons[item].append(dict(text=f"nas gravações, {better} agora certas e {worse} agora erradas"))
+            reasons[item].append(dict(text=f"in the recordings, {better} now right and {worse} now wrong"))
     changed = list(reasons)
     for first, second in mistaken(valid):
         for item, other in ((first, second), (second, first)):
             if item in changed and other not in changed:
-                reasons[other].append(dict(text="conflita com", other=item))
+                reasons[other].append(dict(text="is confused with", other=item))
     for item, other in same_button(changed, state["buttons"]):
-        reasons[other].append(dict(text="usa o mesmo botão que", other=item))
+        reasons[other].append(dict(text="uses the same button as", other=item))
     for item in state["definitions"]:
         if item.startswith("command/") and item not in state["completed"]:
-            reasons[item].append(dict(text="ainda sem gravação sua completa"))
+            reasons[item].append(dict(text="you have not completed it yet"))
     return [dict(id=item, reasons=why) for item, why in reasons.items() if item in state["definitions"]]
 
 

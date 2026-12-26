@@ -2,7 +2,7 @@
 import { definitions, element } from '../../page/elements.js';
 import { MOUSE_HELP } from '../input/mouse.js';
 
-const SOURCES = { mouse: 'Mouse e teclado', quest: 'Controles do Quest' };
+const SOURCES = { mouse: 'Mouse and keyboard', quest: 'Quest controllers' };
 
 // `view` says what to show and `actions` what the player's clicks do.
 export function renderPagePanel(container, view, actions) {
@@ -11,13 +11,13 @@ export function renderPagePanel(container, view, actions) {
     ...assignment(view),
     ...streak(view.streak, actions),
     ...question(view.question, actions.answer),
-    element('h3', 'Controlar com'), choice(SOURCES, view.source, actions.useSource),
+    element('h3', 'Control with'), choice(SOURCES, view.source, actions.useSource),
     ...(view.source === 'mouse' ? [mouseStatus(view.mouseEngaged)] : questControls(view.quest, actions)),
     ...voice(view.voice, actions.toggleVoice),
     ...(view.problem ? [element('p', view.problem, 'bad')] : []),
-    element('h3', 'Tentativas'), attempts(view.history),
-    element('p', 'Cada tentativa fica gravada só neste computador, em studio/recordings.', 'quiet'),
-    ...(view.source === 'mouse' ? [element('h3', 'Teclas'), definitions(MOUSE_HELP)] : []),
+    element('h3', 'Attempts'), attempts(view.history),
+    element('p', 'Every attempt is recorded only on this computer, in studio/recordings.', 'quiet'),
+    ...(view.source === 'mouse' ? [element('h3', 'Keys'), definitions(MOUSE_HELP)] : []),
   );
 }
 
@@ -38,45 +38,45 @@ function assignment({ assignment: { title, how, text, why }, detail }) {
 function streak(summary, { setNeeded, reportNothing, restartStreak, approve }) {
   if (!summary) return [];
   const { needed, marks, progress, results, finished } = summary;
-  const label = element('label', 'Vezes seguidas ', 'layer');
+  const label = element('label', 'Times in a row ', 'layer');
   const box = Object.assign(document.createElement('input'), { type: 'number', min: 1, max: 20, value: needed, onchange: () => setNeeded(box.valueAsNumber) });
   label.append(box);
   const list = element('ul', '', 'log');
   for (const { text, done } of results) list.append(element('li', text, done ? 'good' : ''));
-  return [...(finished ? [] : [element('p', marks, 'good marks'), action('Fiz e nada saiu', reportNothing)]), label, element('h3', progress), list, ...(summary.approvable ? [action('Aprovar esta versão', approve)] : []), action('Recomeçar a sequência', restartStreak)];
+  return [...(finished ? [] : [element('p', marks, 'good marks'), action('I did it, nothing came out', reportNothing)]), label, element('h3', progress), list, ...(summary.approvable ? [action('Approve this version', approve)] : []), action('Restart the sequence', restartStreak)];
 }
 
 function question(asked, onAnswer) {
   if (!asked) return [];
   const box = element('div', '', 'ask');
   box.append(element('p', asked.text));
-  if (asked.expected) box.append(action('Sim, era esse', () => onAnswer(asked.expected)));
+  if (asked.expected) box.append(action('Yes, that one', () => onAnswer(asked.expected)));
   const other = document.createElement('select');
-  other.setAttribute('aria-label', 'Era outro feitiço');
-  other.append(new Option(asked.expected ? 'Não, era…' : 'Era…', ''), ...asked.others.map(({ id, title }) => new Option(title, id)));
+  other.setAttribute('aria-label', 'It was another spell');
+  other.append(new Option(asked.expected ? 'No, it was…' : 'It was…', ''), ...asked.others.map(({ id, title }) => new Option(title, id)));
   other.onchange = () => onAnswer(other.value);
   box.append(other);
   return [box];
 }
 
 function mouseStatus(engaged) {
-  return engaged ? element('p', 'O mouse move a mão da varinha. Segure o botão esquerdo para segurar o gatilho.', 'good')
-    : element('p', 'Clique na cena para pegar a varinha.');
+  return engaged ? element('p', 'The mouse moves the wand hand. Hold the left button to hold the trigger.', 'good')
+    : element('p', 'Click the scene to take the wand.');
 }
 
 function questControls({ worn, facing, running, ready, status }, { setQuestOption, toggleQuest }) {
-  const start = worn ? 'Entrar no VR' : 'Ligar os controles';
+  const start = worn ? 'Enter VR' : 'Start the controllers';
   return [
-    option('Estou com o headset na cabeça', worn, running, value => setQuestOption('worn', value)),
-    ...(worn ? [] : [option('O headset está de frente para mim (invertido)', facing, running, value => setQuestOption('facing', value))]),
-    action(running ? 'Parar' : start, toggleQuest),
+    option('I am wearing the headset', worn, running, value => setQuestOption('worn', value)),
+    ...(worn ? [] : [option('The headset faces me (reversed)', facing, running, value => setQuestOption('facing', value))]),
+    action(running ? 'Stop' : start, toggleQuest),
     element('p', status, ready ? 'good' : ''),
   ];
 }
 
 function voice({ on, status, failed }, onToggle) {
-  return [element('h3', 'Voz'), action(on ? 'Desligar o microfone' : 'Lançar com a voz', onToggle),
-    element('p', status || 'O som é ouvido só neste computador e não é gravado.', failed ? 'bad' : on ? 'good' : 'quiet')];
+  return [element('h3', 'Voice'), action(on ? 'Turn the microphone off' : 'Cast by voice', onToggle),
+    element('p', status || 'The sound is only heard on this computer and is not recorded.', failed ? 'bad' : on ? 'good' : 'quiet')];
 }
 
 function option(text, checked, disabled, onChange) {
@@ -88,8 +88,8 @@ function option(text, checked, disabled, onChange) {
 
 function attempts(history) {
   const list = element('ul', '', 'log');
-  if (!history.length) list.append(element('li', 'Nenhum feitiço ainda.', 'quiet'));
-  for (const { text, meant, className } of history) list.append(element('li', meant ? `${text} (você queria ${meant})` : text, className));
+  if (!history.length) list.append(element('li', 'No spells yet.', 'quiet'));
+  for (const { text, meant, className } of history) list.append(element('li', meant ? `${text} (you wanted ${meant})` : text, className));
   return list;
 }
 

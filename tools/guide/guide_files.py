@@ -7,7 +7,7 @@ import controls
 FOLDER = "data/tutorial/"
 SOURCE = Path(__file__).resolve().parents[2] / "mod" / FOLDER
 PAGE_NAMES = (
-    "00-capa.png",
+    "00-cover.png",
     *(f"{number:02}-{page['file']}.png" for number, page in enumerate(controls.load()["pages"], 1)),
 )
 BUTTONS = ("btn_A", "btn_B", "btn_LB", "btn_LT", "btn_RB", "btn_RT", "btn_X", "btn_Y", "status_failure", "status_success")

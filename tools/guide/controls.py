@@ -38,7 +38,7 @@ def document(controls):
              "Each input does one thing in each situation. Named spells are in [the gesture mapping](gesture-mapping.md) and in the game's spell menu.", ""]
     for page in controls["pages"]:
         lines += [f"## {HEADINGS[page['id']]}", "", "| Action | How |", "| --- | --- |"]
-        lines += [f"| {c['en']['action']} | {c['en']['how']} |" for c in on_page(controls, page["id"])] + [""]
+        lines += [f"| {c['doc']['action']} | {c['doc']['how']} |" for c in on_page(controls, page["id"])] + [""]
     return "\n".join(lines).rstrip() + "\n"
 
 

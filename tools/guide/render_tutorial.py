@@ -1,4 +1,4 @@
-"""Render the PT-BR guide inside the game from studio/controls.json (Pillow, Segoe UI).
+"""Render the guide inside the game from studio/controls.json (Pillow, Segoe UI).
 
 Run it with `npm run guide` in studio/, which first draws the movements.
 """
@@ -111,8 +111,8 @@ def body_page(draw, items):
         numbers.setdefault(control["spot"], len(numbers) + 1)
     for spot, number in numbers.items():
         badge(draw, SPOTS[spot], number)
-    write(draw, (290, 893), "Você, visto de frente.", 22, MUTED, anchor="mm")
-    write(draw, (290, 922), "Canhoto: varinha e livro trocam de lado.", 22, MUTED, anchor="mm")
+    write(draw, (290, 893), "You, seen from the front.", 22, MUTED, anchor="mm")
+    write(draw, (290, 922), "Left-handed: wand and book swap sides.", 22, MUTED, anchor="mm")
     step = (HEIGHT - 150 - 14) // len(items)
     for i, control in enumerate(items):
         x, y = 536, 150 + i * step
@@ -162,16 +162,16 @@ def save_intro(pages):
     image = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(image)
     draw.rectangle((50, 53, 57, 210), fill=ACCENT)
-    write(draw, (87, 44), "Guia de Hogwarts em VR", 73, TEXT, True)
-    write(draw, (90, 143), "Os feitiços ficam no menu de feitiços do jogo. Aqui estão os controles.", 34, MUTED)
-    write(draw, (90, 207), "Pressione A para começar.", 35, KEY, True)
+    write(draw, (87, 44), "Guide to Hogwarts in VR", 73, TEXT, True)
+    write(draw, (90, 143), "The spells are in the game's spell menu. Here are the controls.", 34, MUTED)
+    write(draw, (90, 207), "Press A to start.", 35, KEY, True)
     for i, page in enumerate(pages):
         x, y = 53 + i % 2 * 675, 290 + i // 2 * 128
         draw.rounded_rectangle((x, y, x + 659, y + 114), radius=19, fill=PANEL, outline=LINE, width=2)
         badge(draw, (x + 52, y + 57), i + 1)
         write(draw, (x + 100, y + 57), page["title"], 32, TEXT, True, "lm")
-    write(draw, (56, 838), "Grip direito avança  •  Grip esquerdo volta  •  B fecha", 28, TEXT, True)
-    write(draw, (56, 886), "F4 ou gatilho esquerdo nos olhos abre este guia de novo.", 26, MUTED)
+    write(draw, (56, 838), "Right grip: next  •  Left grip: back  •  B: close", 28, TEXT, True)
+    write(draw, (56, 886), "F4 or left trigger at your eyes opens this guide again.", 26, MUTED)
     image.save(ROOT / PAGE_NAMES[0], optimize=True)
 
 

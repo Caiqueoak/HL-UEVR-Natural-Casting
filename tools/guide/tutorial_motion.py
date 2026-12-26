@@ -19,7 +19,7 @@ PICTURE = (372, 286)              # page pixels
 FOLDER = "motion"                 # inside data/tutorial
 ANIMATIONS = "animations.json"    # read by scripts/natural_casting/screens/guide_animation.lua
 EVIDENCE = REPO / "studio" / "guide.json"  # what the pictures were drawn from
-LEGEND = "Setas: azul, varinha   •   roxa, mão livre   •   verde, ponta   •   laranja, palma"
+LEGEND = "Arrows: blue, wand   •   purple, free hand   •   green, tip   •   orange, palm"
 DRAWING = ("guide.js", "scene/*.js", "movement/*.js")  # inside studio/src
 SAMPLE_EVERY = 6                  # frames between the poses kept as evidence
 

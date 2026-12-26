@@ -1,9 +1,9 @@
 [
-  {"id": "natural/basic", "reason": "agora sai com um golpe mais leve"},
-  {"id": "natural/Spell_TransformationOverland", "reason": "a ponta pode desviar mais se o giro for amplo"},
-  {"id": "natural/Spell_Petrificus", "reason": "mesmo giro da Transformação, com alvo furtivo"},
-  {"id": "natural/throw", "reason": "aceita a ponta mais baixa e a mão indo mais para o lado"},
-  {"id": "natural/Spell_Confringo", "reason": "aperte RT já com a varinha atrás do ombro: não pode virar Transformação"},
-  {"id": "natural/Spell_Diffindo", "reason": "vizinho do Confringo: corte começando perto do ombro"},
-  {"id": "natural/cancel", "reason": "sacudida menor também vale"}
+  {"id": "natural/basic", "reason": "a lighter flick now works"},
+  {"id": "natural/Spell_TransformationOverland", "reason": "the tip may drift more if the turn is wide"},
+  {"id": "natural/Spell_Petrificus", "reason": "the same turn as Transformation, on a stealth target"},
+  {"id": "natural/throw", "reason": "accepts a lower tip and a hand that goes more to the side"},
+  {"id": "natural/Spell_Confringo", "reason": "pull the trigger with the wand already behind the shoulder: it must not become Transformation"},
+  {"id": "natural/Spell_Diffindo", "reason": "close to Confringo: a slash that begins near the shoulder"},
+  {"id": "natural/cancel", "reason": "a smaller shake also counts"}
 ]

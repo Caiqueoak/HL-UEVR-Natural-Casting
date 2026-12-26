@@ -7,6 +7,7 @@
 - Ancient Magic Throw accepts a lower tip and a throw that goes more to the side.
 - Confringo is recognized when RT is pressed with the wand already behind the shoulder. It no longer becomes Transformation.
 - A smaller shake of the wrist ends Lumos, Accio or Wingardium Leviosa. The mod then checks that the spell ended and, if not, stops it. The log says which spell it was instead of "error".
+- The guide in the game, the Studio, the updater and the scripts are in English. Voice casting still understands English and Portuguese accents.
 - The README presents this mod and credits HL_UEVR.
 
 ## 0.1.0-alpha.24

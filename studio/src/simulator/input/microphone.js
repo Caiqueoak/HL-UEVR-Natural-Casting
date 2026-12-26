@@ -6,7 +6,7 @@ import workletUrl from './microphone-worklet.js?url';
 const RATE = 16000; // what the game's plugin records
 // The plugin gets the plain sound, without what a browser does to it for calls.
 const SOUND = { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-const REFUSED = { NotAllowedError: 'O navegador não deixou usar o microfone.', NotFoundError: 'Nenhum microfone encontrado.' };
+const REFUSED = { NotAllowedError: 'The browser did not allow the microphone.', NotFoundError: 'No microphone found.' };
 
 export class Microphone {
   // `onSpell` gets the game's name of a spoken spell.
@@ -14,7 +14,7 @@ export class Microphone {
     Object.assign(this, { onChange, on: false, failed: false, status: '' });
     connection.onVoice(({ spell, ready, error }) => {
       if (!this.on) return;
-      if (ready) this.report('Ouvindo. Diga o nome do feitiço.');
+      if (ready) this.report('Listening. Say the name of the spell.');
       if (error) { this.stop(); this.report(error, true); }
       if (spell) onSpell(spell);
     });
@@ -24,7 +24,7 @@ export class Microphone {
 
   async start() {
     this.on = true;
-    this.report('Ligando o microfone e o reconhecedor…');
+    this.report('Starting the microphone and the recognizer…');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: SOUND });
       if (!this.on) { release(stream); return; } // turned off while the browser asked

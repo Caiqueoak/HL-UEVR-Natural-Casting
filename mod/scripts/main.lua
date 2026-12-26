@@ -45,16 +45,16 @@ local tutorial = require('libs/tutorial')
 local spokenWords = require('natural_casting/casting/spoken_words')
 local guideAnimation = require('natural_casting/screens/guide_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
-    id = "natural_casting_short_pt_br",
+    id = "natural_casting_short_pt_br", -- the name in the player's saved state; the guide is in English
     count = 7, -- the pages of studio/controls.json
     rememberPage = false,
     onPageChanged = guideAnimation.onPageChanged,
     onClose = guideAnimation.onClose,
     openKey = "F4",
-    interactionPrompt = "Acione o gatilho esquerdo perto dos olhos ou pressione F4",
+    interactionPrompt = "Pull the left trigger near your eyes or press F4",
     labels = {
-        start = "Começar", skip = "Pular", next = "Avançar", back = "Voltar",
-        close = "Fechar", done = "Concluir", hideAtStartup = "Ocultar na abertura",
+        start = "Start", skip = "Skip", next = "Next", back = "Back",
+        close = "Close", done = "Done", hideAtStartup = "Hide at startup",
     },
 })
 t:forceInteractionAtStartup(true)

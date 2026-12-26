@@ -51,7 +51,7 @@ def download_with_feedback(arguments, folder):
                             size += path.stat().st_size
                     except FileNotFoundError:
                         continue
-                report(f"  Download em andamento ({size / 1024**2:.1f} MiB recebidos)..." if size else "  Download em andamento...")
+                report(f"  Downloading ({size / 1024**2:.1f} MiB received)..." if size else "  Downloading...")
         if code:
             raise subprocess.CalledProcessError(code, command)
 
@@ -65,13 +65,13 @@ def tested_run(*choice):
 
 def close_profile_processes():
     """Request normal closure, then force remaining processes to exit."""
-    report("[4/6] Fechando Hogwarts Legacy e UEVR automaticamente...")
+    report("[4/6] Closing Hogwarts Legacy and UEVR...")
     command = f"""
     $processes = @({PROFILE_PROCESSES})
-    if ($processes.Count -eq 0) {{ Write-Host '  Nenhum processo do jogo ou do UEVR aberto.'; exit 0 }}
+    if ($processes.Count -eq 0) {{ Write-Host '  Neither the game nor UEVR is running.'; exit 0 }}
     if ($processes.Count -gt 0) {{
         foreach ($process in $processes) {{
-            Write-Host ('  Encerrando ' + $process.ProcessName + ' (PID ' + $process.Id + ')')
+            Write-Host ('  Closing ' + $process.ProcessName + ' (PID ' + $process.Id + ')')
             if ($process.MainWindowHandle -ne 0) {{
                 try {{ $null = $process.CloseMainWindow() }} catch {{ }}
             }}
@@ -82,7 +82,7 @@ def close_profile_processes():
         $remaining = @({PROFILE_PROCESSES})
         if ($remaining.Count -eq 0) {{ exit 0 }}
         foreach ($process in $remaining) {{
-            Write-Host ('  Forcando encerramento de ' + $process.ProcessName + ' (PID ' + $process.Id + ')')
+            Write-Host ('  Forcing to close ' + $process.ProcessName + ' (PID ' + $process.Id + ')')
         }}
         $remaining | Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 2
@@ -90,7 +90,7 @@ def close_profile_processes():
     """
     subprocess.run(["powershell", "-NoProfile", "-Command", command], check=True, timeout=40)
     ensure_closed()
-    report("  Processos encerrados. Perfil liberado para atualização.")
+    report("  Closed. The profile can be updated.")
 
 
 def verify_package(folder, expected):
@@ -111,19 +111,19 @@ def package(cache, name, download, expected):
     """The verified ZIP of the folder `name` of the cache, downloaded with these `gh` arguments when it is not there."""
     folder = cache / name
     if folder.is_dir():
-        report("  Pacote encontrado no cache. Verificando SHA-256 e manifesto...")
+        report("  Package found in the cache. Checking SHA-256 and manifest...")
         try:
             return verify_package(folder, expected)
         except (OSError, ValueError, KeyError):
-            report(f"  Pacote em cache inválido: {folder}")
+            report(f"  Invalid package in the cache: {folder}")
             raise
     with tempfile.TemporaryDirectory(prefix="download-", dir=cache) as temporary:
         stage = Path(temporary)
-        report("  Baixando do GitHub...")
+        report("  Downloading from GitHub...")
         download_with_feedback([*download, "-D", str(stage)], stage)
-        report(f"  Download concluído ({(stage / ZIP).stat().st_size / 1024**2:.1f} MiB). Verificando SHA-256 e manifesto...")
+        report(f"  Downloaded ({(stage / ZIP).stat().st_size / 1024**2:.1f} MiB). Checking SHA-256 and manifest...")
         _, metadata = verify_package(stage, expected)
-        report(f"  Pacote íntegro, {len(metadata['files'])} arquivos verificados.")
+        report(f"  Package intact, {len(metadata['files'])} files checked.")
         stage.rename(folder)
     return folder / ZIP, metadata
 
@@ -173,34 +173,34 @@ def main():
         raise RuntimeError("GitHub CLI (gh) is required")
     cache.mkdir(parents=True, exist_ok=True)
 
-    report(f"[1/6] Consultando o build testado mais novo de {branch}...")
+    report(f"[1/6] Looking for the newest tested build of {branch}...")
     current = read_json(active / BUILD)
-    report(f"  Instalada: {build_name(current)}")
+    report(f"  Installed: {build_name(current)}")
     run = tested_run("--branch", branch)
     if not run:
         raise ValueError(f"No tested build found for {branch}")
-    report("[2/6] Preparando o pacote de atualização...")
+    report("[2/6] Preparing the update package...")
     candidate, metadata = package_of_run(cache, run)
-    report(f"  Disponível: {build_name(metadata)}")
+    report(f"  Available: {build_name(metadata)}")
     if metadata == current:
-        report("OK - O perfil já está atualizado. Nenhuma reinstalação necessária.")
+        report("OK - The profile is already up to date.")
         return
     if version_key(current["version"]) > version_key(metadata["version"]):
-        report("A versão instalada é mais recente. Nenhuma atualização necessária.")
+        report("The installed version is newer. No update needed.")
         return
-    report("[3/6] Verificando o pacote da versão instalada para preservar suas configurações...")
+    report("[3/6] Checking the package of the installed version to keep your settings...")
     baseline = installed_baseline(cache, current)
     close_profile_processes()
-    report("[5/6] Extraindo a nova versão e migrando configurações...")
+    report("[5/6] Extracting the new version and migrating settings...")
     install(active, candidate, baseline, backups)
-    report("[6/6] OK - Pode abrir Hogwarts Legacy e UEVR novamente.")
+    report("[6/6] OK - You can open Hogwarts Legacy and UEVR again.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        report(f"ERRO - {type(error).__name__}: {error}")
+        report(f"ERROR - {type(error).__name__}: {error}")
         if os.environ.get("HL_UEVR_UPDATER_DEBUG") == "1":
             raise
         sys.exit(1)

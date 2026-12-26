@@ -27,8 +27,8 @@ What makes it work:
 - **Your body is the menu.** The wand is at your waist, the spell book at the other hip, potions on your chest. Each place gives a pulse when your hand arrives.
 - **Lean to dodge.** In combat, a quick lean to a side or back is enough. You do not need a large room.
 - **You keep walking.** Most spells no longer stop the character.
-- **Voice too**, in English and with a Brazilian accent.
-- **A guide in the game**, in Brazilian Portuguese: press F4, or pull the left trigger at your eyes.
+- **Voice too**, understood with an English or a Brazilian Portuguese accent.
+- **A guide in the game**: press F4, or pull the left trigger at your eyes.
 
 ## Install and update
 

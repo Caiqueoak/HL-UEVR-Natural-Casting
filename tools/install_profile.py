@@ -84,7 +84,7 @@ def restore_user_settings(active, stage, baseline):
         metadata = read_json(stage / BUILD)
         meta["remarks"] = f"{build_name(metadata)} (HL_UEVR {metadata['upstream_tag']})"
         write_json(stage / META, meta)
-    print("  Configurações migradas: " + (", ".join(preserved) or "arquivos do dispositivo"), flush=True)
+    print("  Settings migrated: " + (", ".join(preserved) or "device files"), flush=True)
 
 
 def apply_extension_defaults(stage, version):
@@ -207,13 +207,13 @@ def verified_metadata(archive):
 
 
 def swap(active, replacement, backup_root):
-    print("  Verificando os arquivos do perfil atual e do novo perfil...", flush=True)
+    print("  Checking the files of the current and the new profile...", flush=True)
     before, after = manifest(active), manifest(replacement)
     ensure_closed()
     backup_root.mkdir(parents=True, exist_ok=True)
     suffix = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = backup_root / f"{PROFILE}-{suffix}"
-    print(f"  Criando backup e substituindo o perfil ({len(before)} arquivos anteriores, {len(after)} novos)...", flush=True)
+    print(f"  Making a backup and replacing the profile ({len(before)} old files, {len(after)} new)...", flush=True)
     active.rename(backup)
     try:
         replacement.rename(active)
@@ -223,9 +223,9 @@ def swap(active, replacement, backup_root):
         if active.exists():
             active.rename(replacement)
         backup.rename(active)
-        print("  Substituição interrompida. Perfil anterior restaurado.", flush=True)
+        print("  Replacement interrupted. The previous profile is back.", flush=True)
         raise
-    print(f"  Backup verificado: {backup}", flush=True)
+    print(f"  Backup verified: {backup}", flush=True)
     return backup
 
 
@@ -235,19 +235,19 @@ def install(active, archive, baseline, backup_root, diagnostics=False):
     stage = Path(tempfile.mkdtemp(prefix="HL-Natural-Staging-", dir=backup_root.parent))
     try:
         with ZipFile(archive) as candidate, ZipFile(baseline) as base:
-            print("  Validando arquivos ZIP antes da extração...", flush=True)
+            print("  Checking the ZIP files before extracting...", flush=True)
             metadata = verified_metadata(candidate)
             require_same_origin(active, base, metadata)
-            print(f"  Extraindo {len(metadata['files'])} arquivos...", flush=True)
+            print(f"  Extracting {len(metadata['files'])} files...", flush=True)
             candidate.extractall(stage)
-            print("  Preservando configurações locais e calibração...", flush=True)
+            print("  Keeping local settings and calibration...", flush=True)
             restore_user_settings(active, stage, base)
         apply_extension_defaults(stage, metadata["version"])
         migrate_cutscene_options(active, stage, metadata["version"])
         if diagnostics:
             enable_diagnostics(stage)
         backup = swap(active, stage, backup_root)
-        print(f"  Instalada: {build_name(metadata)}", flush=True)
+        print(f"  Installed: {build_name(metadata)}", flush=True)
         return backup
     finally:
         shutil.rmtree(stage, ignore_errors=True)

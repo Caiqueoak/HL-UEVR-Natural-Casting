@@ -87,9 +87,9 @@ test('a turn of the wrist is a movement too', () => {
 });
 
 test('the debug sequence says why it asks and an empty one says so', () => {
-  assert.equal(assignment({ title: 'Lumos' }, ['movimento novo', 'conflita com Descendo']).why, 'Por quê: movimento novo; conflita com Descendo.');
+  assert.equal(assignment({ title: 'Lumos' }, ['new movement', 'is confused with Descendo']).why, 'Why: new movement; is confused with Descendo.');
   assert.equal(assignment({ title: 'Lumos' }).why, '');
-  assert.match(streakSummary(new Streak(), [], name => name).finished.text, /Nada mudou/);
+  assert.match(streakSummary(new Streak(), [], name => name).finished.text, /Nothing changed/);
 });
 
 test('two spells with the trigger held do not share frames', () => {
@@ -142,7 +142,7 @@ test('the streak goes through every missing spell and starts another one from ze
   streak.add(tried({ cast: 'x' }), 'b'); streak.add(tried({ cast: 'x' }), 'a');
   assert.equal(streak.next(ids), undefined);
   const summary = streakSummary(streak, ids.map(id => ({ id, title: id.toUpperCase() })), name => name);
-  assert.match(summary.finished.text, /A: acertos 1, erros 1 \(1x b\)/);
+  assert.match(summary.finished.text, /A: 1 right, 1 wrong \(1x b\)/);
 });
 
 test('the number of times stays between 1 and 20', () => {
@@ -168,9 +168,9 @@ test('recordings are added line by line and nothing else is written', () => {
 test('every command says what reaches the game and how to do it', () => {
   assert.ok(COMMANDS.length >= 11);
   for (const { id, title, how, text, sends } of COMMANDS) assert.ok(title && how && text && sends.length, id);
-  assert.equal(outputTitle('button:B'), 'Esquivar');
-  assert.equal(outputTitle('body:stow'), 'Varinha guardada');
-  assert.equal(outputTitle('button:RB'), 'Botão do jogo: RB'); // a grip that no movement took
+  assert.equal(outputTitle('button:B'), 'Dodge');
+  assert.equal(outputTitle('body:stow'), 'Wand stowed');
+  assert.equal(outputTitle('button:RB'), 'Game button: RB'); // a grip that no movement took
 });
 
 test('a second spell from the last press takes the spell back, a new movement does not', () => {
@@ -208,14 +208,14 @@ test('an attempt that does not count says why', () => {
   const streak = new Streak();
   streak.aim('a');
   streak.add(tried({ miss: 'short' }, { moved: 2 }), null);
-  assert.equal(streak.ignoredBecause, 'a mão quase não se moveu');
+  assert.equal(streak.ignoredBecause, 'the hand hardly moved');
   streak.add(tried({ cast: 'x' }), 'a');
   assert.equal(streak.ignoredBecause, undefined);
 });
 
 test('a wand that is put away is told before the player tries a spell', () => {
-  assert.match(wandWarning(true, { id: 'natural/ancient' }), /Varinha guardada/);
-  assert.match(wandWarning(true, undefined), /Varinha guardada/);
+  assert.match(wandWarning(true, { id: 'natural/ancient' }), /wand is stowed/);
+  assert.match(wandWarning(true, undefined), /wand is stowed/);
   assert.equal(wandWarning(true, { id: 'command/wand' }), '');
   assert.equal(wandWarning(false, { id: 'natural/ancient' }), '');
 });
@@ -225,7 +225,7 @@ test('a trigger pulled for a spell of the grips is explained', () => {
     const goal = { id, probe: 'wand', sends: ['spell:right'], ...words({ id }) };
     const review = new Review({ save() {}, show() {}, onChange() {}, judge: () => ({ verdict: cast ? 'hit' : 'miss' }), situation: () => ({ goal, items: [goal], rightHanded: true }) });
     review.review({ id: 'a', result: cast ? { cast } : { miss: 'no match' }, frames: [frame(30, inputs), frame(50, inputs)] });
-    return review.detail.some(({ text }) => text.includes('Use só os grips'));
+    return review.detail.some(({ text }) => text.includes('Use only the grips'));
   };
   const grips = { wandGrip: true, offGrip: true }, both = { ...grips, offTrigger: 1 };
   assert.ok(explained('natural/avada', both));
@@ -250,10 +250,10 @@ test('every gesture has its words in the list of controls', () => {
 
 test('a path is told in words', () => {
   const line = (...corners) => corners.slice(1).flatMap((end, i) => Array.from({ length: 10 }, (_, k) => end.map((value, axis) => corners[i][axis] + (value - corners[i][axis]) * (k + 1) / 10)));
-  assert.equal(pathInWords(line([0, 0, 0], [20, 0, 0])), 'para a frente 18 cm');
-  assert.equal(pathInWords([[0, 0, 0], ...line([0, 0, 0], [0, 0, -15], [0, 0, 20])]), 'para baixo 15 cm, depois para cima 35 cm');
-  assert.equal(pathInWords([[0, 0, 0], ...line([0, 0, 0], [0, 20, 20])]), 'para fora e para cima 28 cm');
-  assert.match(pathInWords([[0, 0, 0], [1, 1, 0]]), /quase não saiu/);
+  assert.equal(pathInWords(line([0, 0, 0], [20, 0, 0])), 'forward 18 cm');
+  assert.equal(pathInWords([[0, 0, 0], ...line([0, 0, 0], [0, 0, -15], [0, 0, 20])]), 'down 15 cm, then up 35 cm');
+  assert.equal(pathInWords([[0, 0, 0], ...line([0, 0, 0], [0, 20, 20])]), 'outward and up 28 cm');
+  assert.match(pathInWords([[0, 0, 0], [1, 1, 0]]), /hardly moved/);
 });
 
 test('menu buttons stay on the board, do not overlap and keep every gesture', () => {

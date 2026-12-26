@@ -341,17 +341,17 @@ class StudioTest(unittest.TestCase):
             return {c["id"]: [r["text"] + r.get("other", "") for r in c["reasons"]] for c in selection.choose(now, approved, wanted)}
         approved = {**state(), "first": state()["movements"]}
         self.assertEqual(chosen(state()), {})
-        self.assertEqual(chosen(state(rules="new")), {"g/a": ["limites novos"], "command/x": ["usa o mesmo botão queg/a"]})
+        self.assertEqual(chosen(state(rules="new")), {"g/a": ["new limits"], "command/x": ["uses the same button asg/a"]})
         self.assertEqual(chosen(state(result="g/b")), {
-            "g/a": ["nas gravações, 0 agora certas e 3 agora erradas"], "g/b": ["conflita comg/a"], "command/x": ["usa o mesmo botão queg/a"]})
+            "g/a": ["in the recordings, 0 now right and 3 now wrong"], "g/b": ["is confused withg/a"], "command/x": ["uses the same button asg/a"]})
         # What was recorded for another movement says nothing about the new one.
-        self.assertEqual(chosen(state("new", "new", "g/b")), {"g/a": ["movimento novo"], "command/x": ["usa o mesmo botão queg/a"]})
+        self.assertEqual(chosen(state("new", "new", "g/b")), {"g/a": ["new movement"], "command/x": ["uses the same button asg/a"]})
         self.assertEqual(chosen(state(rules="new"), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
 
     def test_a_command_is_asked_for_until_the_player_completed_it(self):
         state = dict(definitions={"command/x": "same", "command/y": "same", "g/a": "same"}, movements={"g/a": "same"}, buttons={}, results={}, completed=["command/x"], proven=[])
         chosen = selection.choose(state, {**state, "first": {}}, [])
-        self.assertEqual(chosen, [dict(id="command/y", reasons=[dict(text="ainda sem gravação sua completa")])])
+        self.assertEqual(chosen, [dict(id="command/y", reasons=[dict(text="you have not completed it yet")])])
         attempt = lambda verdict, item: dict(selected=item, activity="debug", streak=dict(verdict=verdict))
         self.assertEqual(selection.completed([attempt("done", "command/x"), attempt("hit", "command/y"), attempt("done", "g/a"),
                                               dict(selected="command/y", activity="free")]), ["command/x"])
@@ -388,7 +388,7 @@ class StudioTest(unittest.TestCase):
             self.recorded(folder, "b", activity="streak", selected="natural/Spell_Depulso")
             selection.approve(folder, folder, approved)
             self.assertEqual(sorted(generate.read_json(approved)["results"]), ["a", "b"])
-        self.assertEqual((chosen[0]["id"], chosen[0]["reasons"][0]), ("natural/Spell_Accio", dict(text="limites novos")))
+        self.assertEqual((chosen[0]["id"], chosen[0]["reasons"][0]), ("natural/Spell_Accio", dict(text="new limits")))
         self.assertTrue(all(item["id"] in first["definitions"] for item in chosen))
 
     def test_every_wanted_log_names_something_that_exists(self):

@@ -199,8 +199,8 @@ export class Simulator {
     const { streak } = this, { goal } = this;
     const verdict = streak.add(attempt, recognized);
     const [text, tone] = {
-      hit: [`${streak.count} de ${streak.needed}`, 'hit'], done: [`${goal.title}: completo`, 'hit'],
-      miss: [`${recognized ? `Saiu ${this.review.titleOf(recognized)}` : 'Nada saiu'}. Recomece.`, 'bad'], ignored: [`Não contou: ${streak.ignoredBecause}.`, 'nothing'],
+      hit: [`${streak.count} of ${streak.needed}`, 'hit'], done: [`${goal.title}: complete`, 'hit'],
+      miss: [`${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. Start over.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
     }[verdict];
     if (verdict !== 'ignored') this.waiting = verdict === 'done' ? NEXT_SECONDS : 0;
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };
@@ -212,7 +212,7 @@ export class Simulator {
     if (this.waiting > 0) return;
     const next = this.streak.next(this.tasks.map(({ id }) => id));
     if (next) this.select(next);
-    else { this.show('Sequência completa', 'hit'); this.render(); }
+    else { this.show('Sequence complete', 'hit'); this.render(); }
   }
 
   // Some movements use no button, so only the player knows that one of them gave nothing.
@@ -244,7 +244,7 @@ export class Simulator {
 
   approve() {
     connection.approve();
-    this.show('Versão aprovada', 'hit');
+    this.show('Version approved', 'hit');
   }
 
   // A command has no path to load, so the page keeps the last gesture behind it.
@@ -277,9 +277,9 @@ export class Simulator {
   // A spoken spell. It is not a movement, so it is neither recorded nor asked about.
   useVoice(name) {
     if (!this.active || this.menu.open) return;
-    if (this.body.stowed) { this.show('Saque a varinha primeiro', 'nothing'); return; }
+    if (this.body.stowed) { this.show('Draw the wand first', 'nothing'); return; }
     const output = `spell:${name}`, title = spellTitle(spellOf(output));
-    this.review.remember({ text: `${title} (voz)`, className: this.goal?.sends.includes(output) ? 'good' : '' });
+    this.review.remember({ text: `${title} (voice)`, className: this.goal?.sends.includes(output) ? 'good' : '' });
     this.room.play(output);
     this.show(title, 'hit');
     this.render();
@@ -418,7 +418,7 @@ export class Simulator {
     const { summary, assignment: shown } = this.briefing;
     this.view.show(headsetBoard({
       activity: this.activity, assignment: shown, streak: summary, review: this.review, voice: this.voice.on,
-      warning: this.warning || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'O headset não vê os dois controles.'),
+      warning: this.warning || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'The headset does not see both controllers.'),
     }));
   }
 }

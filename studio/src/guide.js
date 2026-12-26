@@ -23,7 +23,7 @@ async function render() {
   const mannequin = new Mannequin(stage.scene);
   mannequin.makeBodyTranslucent();
   const overlays = new Overlays(stage.scene, THICKNESS);
-  const endPoses = new EndPoses(stage.scene, { texts: { start: 'Início', end: 'Fim' }, labelScale: LABEL_SCALE });
+  const endPoses = new EndPoses(stage.scene, { texts: { start: 'Start', end: 'End' }, labelScale: LABEL_SCALE });
   endPoses.showPalms(false);
 
   const index = await loadIndex(), captures = {};

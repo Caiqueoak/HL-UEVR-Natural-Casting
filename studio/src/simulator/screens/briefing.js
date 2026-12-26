@@ -1,18 +1,18 @@
 // What the player reads: the task, the state of the headset and the board inside it.
-export const ACTIVITIES = { free: 'Livre', streak: 'Sequência completa', debug: 'Sequência debug' };
-const HEADSET_HELP = 'Y: menu   ·   X: era esse feitiço';
-const STREAK_HELP = 'X: fiz e nada saiu   ·   Y: menu   ·   Analógico: pular';
+export const ACTIVITIES = { free: 'Free', streak: 'Full sequence', debug: 'Debug sequence' };
+const HEADSET_HELP = 'Y: menu   ·   X: it was that spell';
+const STREAK_HELP = 'X: I did it, nothing came out   ·   Y: menu   ·   Stick: skip';
 const HARDEST = 5;
 
 // What to do now, for the page and for the board in the headset.
 export function assignment(goal, reasons = []) {
-  return goal ? { ...goal, why: reasons.length ? `Por quê: ${reasons.join('; ')}.` : '' } : { title: 'Lance o que quiser', how: 'MODO LIVRE', text: 'Depois diga qual feitiço você queria.' };
+  return goal ? { ...goal, why: reasons.length ? `Why: ${reasons.join('; ')}.` : '' } : { title: 'Cast what you like', how: 'FREE MODE', text: 'Then say which spell you wanted.' };
 }
 
 // Without the wand no movement casts anything, so the player reads it before trying. The commands need no wand.
 export function wandWarning(stowed, goal) {
   if (!stowed || goal?.id.startsWith('command/')) return '';
-  return 'Varinha guardada: nada vai sair. Leve a mão da varinha à cintura e aperte o grip para sacar.';
+  return 'The wand is stowed: nothing will come out. Bring the wand hand to your waist and grip to draw it.';
 }
 
 // How the streak is going: the row of marks, the spells tried so far and, at the end, the hardest ones.
@@ -21,13 +21,13 @@ export function streakSummary({ count, needed, results }, gestures, nameOf) {
   const describe = ({ id, title }) => {
     const { hits, misses, instead } = results[id];
     const wrong = Object.entries(instead).sort((a, b) => b[1] - a[1]).map(([outcome, times]) => `${times}x ${nameOf(outcome).replace(/\.$/, '')}`);
-    return { done: results[id].done, text: `${title}: acertos ${hits}, erros ${misses}${wrong.length ? ` (${wrong.join(', ')})` : ''}` };
+    return { done: results[id].done, text: `${title}: ${hits} right, ${misses} wrong${wrong.length ? ` (${wrong.join(', ')})` : ''}` };
   };
   const hardest = tried.filter(({ id }) => results[id].misses).sort((a, b) => results[b.id].misses - results[a.id].misses).slice(0, HARDEST);
   return {
-    needed, marks: `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} de ${gestures.length} completos`, results: tried.map(describe),
+    needed, marks: `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} of ${gestures.length} complete`, results: tried.map(describe),
     finished: done.length === gestures.length && {
-      title: 'Sequência completa', how: `VEZES SEGUIDAS: ${needed}`, text: !gestures.length ? 'Nada mudou desde a versão aprovada.' : hardest.length ? `Mais difíceis. ${hardest.map(gesture => describe(gesture).text).join('. ')}.` : 'Nenhum erro.',
+      title: 'Sequence complete', how: `TIMES IN A ROW: ${needed}`, text: !gestures.length ? 'Nothing changed since the approved version.' : hardest.length ? `Hardest. ${hardest.map(gesture => describe(gesture).text).join('. ')}.` : 'No mistakes.',
     },
   };
 }
@@ -37,23 +37,23 @@ export function headsetBoard({ activity, assignment: { title, how, text, why }, 
   const { question, detail, asking } = review;
   const score = streak ? `  ·  ${streak.progress}` : '';
   return {
-    heading: `${ACTIVITIES[activity]}${score}${voice ? '  ·  ouvindo' : ''}`, title,
+    heading: `${ACTIVITIES[activity]}${score}${voice ? '  ·  listening' : ''}`, title,
     lines: [...(streak && !streak.finished ? [{ text: streak.marks, tone: 'hit', size: 60 }] : []), { text: how, tone: 'hit', size: 30 }, { text }, ...(why ? [{ text: why, size: 28 }] : []), ...(warning ? [{ text: warning, tone: 'bad' }] : detail.map(line => ({ ...line, size: 34 })))],
-    question: question && `${asking}  ${question.asked ? 'X: sim   ·   Y: era outro' : 'Y: escolher'}`,
+    question: question && `${asking}  ${question.asked ? 'X: yes   ·   Y: it was another' : 'Y: choose'}`,
     help: streak ? STREAK_HELP : HEADSET_HELP,
   };
 }
 
 export function questStatus({ running, worn, facing, ready, tracked }) {
   if (!running) {
-    return worn ? 'Conecte o Virtual Desktop, abra esta página no Chrome e clique em Entrar no VR.'
-      : 'Conecte o Virtual Desktop, cubra o sensor entre as lentes para o headset não dormir e deixe-o na altura do peito, vendo suas mãos.';
+    return worn ? 'Connect Virtual Desktop, open this page in Chrome and click Enter VR.'
+      : 'Connect Virtual Desktop, cover the sensor between the lenses so that the headset stays awake, and stand it at chest height where it sees your hands.';
   }
-  if (!tracked) return 'O headset não vê os dois controles.';
+  if (!tracked) return 'The headset does not see both controllers.';
   if (!worn && facing) {
-    return ready ? 'Pronto. Mãos na frente do peito e A ou X para centralizar. Para a altura exata, encoste o controle da varinha na testa e aperte B ou Y.'
-      : 'Vire o headset para você, sem apontar para cima nem para baixo.';
+    return ready ? 'Ready. Hands in front of the chest and A or X to centre. For the exact height, touch your forehead with the wand controller and press B or Y.'
+      : 'Turn the headset toward you, pointing neither up nor down.';
   }
-  if (!ready) return 'Encoste o controle da varinha na testa, apontando para a frente, e aperte A, B, X ou Y.';
-  return worn ? `Pronto. ${HEADSET_HELP}` : 'Pronto. Se você se mexer, aperte A, B, X ou Y na testa de novo.';
+  if (!ready) return 'Touch your forehead with the wand controller, pointing forward, and press A, B, X or Y.';
+  return worn ? `Ready. ${HEADSET_HELP}` : 'Ready. If you move, press A, B, X or Y at your forehead again.';
 }

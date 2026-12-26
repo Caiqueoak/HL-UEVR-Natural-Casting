@@ -6,12 +6,12 @@ import { REPORTED } from './streak.js';
 import { outputTitle } from './texts.js';
 
 const MISSES = {
-  'no match': 'O movimento não lembra nenhum feitiço.', ambiguous: 'Ficou entre dois feitiços.', short: 'Movimento curto demais.',
-  'tracking jump': 'O rastreamento da mão saltou.',
-  'context reset': 'Movimento interrompido.', 'no answer': 'Nada reconhecido.', [REPORTED]: 'Você avisou que nada saiu.',
+  'no match': 'The movement resembles no spell.', ambiguous: 'It was between two spells.', short: 'The movement was too short.',
+  'tracking jump': 'The tracking of the hand jumped.',
+  'context reset': 'The movement was interrupted.', 'no answer': 'Nothing recognized.', [REPORTED]: 'You said that nothing came out.',
 };
-const NOTHING = 'Nada saiu';
-const ONLY_GRIPS = 'Você apertou o gatilho. Use só os grips: os botões de lado, embaixo dos dedos médios.';
+const NOTHING = 'Nothing came out';
+const ONLY_GRIPS = 'You pulled the trigger. Use only the grips: the side buttons under your middle fingers.';
 const HISTORY = 8;
 
 const pulledTrigger = ({ frames }) => frames.some(({ inputs }) => isPulled(inputs.wandTrigger) || isPulled(inputs.offTrigger));
@@ -75,8 +75,8 @@ export class Review {
     this.detail = [
       ...(recognized ? [] : [{ text: MISSES[attempt.result.miss] ?? attempt.result.miss, tone: 'bad' }]),
       ...(!right && goal?.onlyGrips && pulledTrigger(attempt) ? [{ text: ONLY_GRIPS, tone: 'bad' }] : []),
-      ...(goal && !goal.probe ? [] : [{ text: `Você fez: ${this.pathOf(attempt)}.` }]), // a command has no path
-      ...(right || !goal ? [] : [{ text: `${goal.title} pede: ${goal.text}` }]),
+      ...(goal && !goal.probe ? [] : [{ text: `You did: ${this.pathOf(attempt)}.` }]), // a command has no path
+      ...(right || !goal ? [] : [{ text: `${goal.title} needs: ${goal.text}` }]),
     ];
     if (recognized) this.show(this.titleOf(recognized), right ? 'hit' : 'other');
     else this.show(NOTHING, 'nothing');
@@ -98,7 +98,7 @@ export class Review {
   get asking() {
     if (!this.question) return undefined;
     const { asked } = this.question;
-    return asked ? `Você queria ${this.titleOf(asked)}?` : 'Qual feitiço você queria?';
+    return asked ? `Did you want ${this.titleOf(asked)}?` : 'Which spell did you want?';
   }
 
   confirm() { this.answer(this.question?.asked); }
