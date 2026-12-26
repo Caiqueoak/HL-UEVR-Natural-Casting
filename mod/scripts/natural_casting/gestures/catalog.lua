@@ -56,7 +56,7 @@ M.individual = {
             -- `aside`: a throw is no slap to the side.
             drawn={rise=1.5, behindRise=35, onward=2, aside=2}},
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
-        Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.22, tipRise=0.3, back=20},
+        Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.13, tipRise=0.3, back=20},
         Spell_Glacius={tipUp=0.55, endUp=0.15}, -- the tip may lean forward as the arm stretches
         Spell_Expelliarmus={palmForward=0.35},  -- the palm slaps
     },
@@ -151,6 +151,8 @@ M.allInOne = {
 
 -- A dodge leans the neck by `distance` centimetres within `window` seconds, to a side or backwards. The next one waits
 -- until the player is back within `home`, or has stayed there for `stay` seconds.
-M.bodyDodge = {distance=10, window=0.25, home=5, stay=3}
+-- A lean starts from a place where the player stood: in the window before it the neck moved less than `rest`, unlike in
+-- a walk. It also goes up or down less than `steep` times as far as aside, unlike getting up or bending down.
+M.bodyDodge = {distance=10, window=0.25, rest=5, steep=0.4, home=5, stay=3}
 
 return M

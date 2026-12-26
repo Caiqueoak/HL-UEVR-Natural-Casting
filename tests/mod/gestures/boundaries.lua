@@ -37,7 +37,13 @@ check("turnCosine", turning.features.turns, 1)
 
 local tipUp = {0,0,1}
 check("stillDistance", (classify({pose(0,0,0), pose(3.2,0,0,tipUp), pose(0,0,0,tipUp), pose(0,0,0,tipUp)},
-    nil, nil, {0,0.1,0.2,0.4})), nil)
+    nil, nil, {0,0.1,0.3,0.4})), nil)
+
+local function halt(seconds)
+    return (classify({pose(0,0,0), pose(0,0,8,tipUp), pose(0,0,8,tipUp)}, nil, nil, {0,0.3,0.3+seconds}))
+end
+check("Arresto.hold above", halt(0.14), "Spell_ArrestoMomentum")
+check("Arresto.hold below", halt(0.12) ~= "Spell_ArrestoMomentum", true)
 
 check("diagonal.ratio", (classify(line(14.9,11.46,6.8, nil, {0,0,1}))), "Spell_Incendio")
 check("forward.ratio", (classify(line(7.3,0,18, nil, {0,0,1}), {room=true})), "Spell_Conjuration")

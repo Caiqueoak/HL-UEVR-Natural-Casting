@@ -1,7 +1,7 @@
 // A training room for the gestures, without the game: live hand poses go to the
 // mod's own recognizer and the spell it casts acts on the room.
 import { directionToScene, toScene, WAND_LENGTH } from '../scene/space.js';
-import { holdsSomething } from './attempts.js';
+import { holdsSomething, isPulled } from './attempts.js';
 import * as connection from './connection.js';
 import { Microphone } from './input/microphone.js';
 import { MouseInput } from './input/mouse.js';
@@ -11,7 +11,7 @@ import { Review } from './review.js';
 import { spellOf } from './room/effects.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
-import { ACTIVITIES, assignment, headsetBoard, questStatus, streakSummary } from './screens/briefing.js';
+import { ACTIVITIES, assignment, headsetBoard, questStatus, streakSummary, wandWarning } from './screens/briefing.js';
 import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
@@ -24,7 +24,6 @@ const REPORTED_SECONDS = 4; // of movement kept when the player says that nothin
 
 const EMPTY_BODY = { inside: [], yaw: 0, stowed: false, holding: null };
 
-const pulled = trigger => trigger > 0.6;
 const OPEN_HANDS = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: false };
 
 export class Simulator {
@@ -150,7 +149,7 @@ export class Simulator {
     this.updateRoom(frame, seen, dt);
     this.onPose({
       wand: seen.wand, off: seen.off, stowed: this.body.stowed, stance: { head: seen.head, facing: seen.facing, solid: this.immersed },
-      inputs: { ...inputs, wandTrigger: pulled(inputs.wandTrigger), offTrigger: pulled(inputs.offTrigger) },
+      inputs: { ...inputs, wandTrigger: isPulled(inputs.wandTrigger), offTrigger: isPulled(inputs.offTrigger) },
     });
   }
 
@@ -167,12 +166,12 @@ export class Simulator {
 
   pointAtMenu(wand, inputs) {
     const item = this.menu.point(wand);
-    if (item && pulled(inputs.wandTrigger) && !this.triggerHeld) this.choose(item);
+    if (item && isPulled(inputs.wandTrigger) && !this.triggerHeld) this.choose(item);
   }
 
   // What was held when something was chosen or the next spell began must be released before it counts.
   inputsForCasting(inputs, choosing) {
-    this.triggerHeld = pulled(inputs.wandTrigger);
+    this.triggerHeld = isPulled(inputs.wandTrigger);
     if (choosing) this.waitingForRelease = true;
     else if (!holdsSomething(inputs)) this.waitingForRelease = false;
     return this.waitingForRelease ? { ...inputs, ...OPEN_HANDS } : inputs;
@@ -290,7 +289,9 @@ export class Simulator {
   // What the mod says about the body: where the hands are and what they hold.
   followBody(body) {
     for (const name of body.inside) if (!this.body.inside.includes(name)) this.pulse(name);
+    const wandMoved = body.stowed !== this.body.stowed;
     this.body = body;
+    if (wandMoved) this.render();
   }
 
   // The hand that can take something feels a short pulse, as in the game.
@@ -384,6 +385,9 @@ export class Simulator {
     this.renderHeadset();
   }
 
+  // What stops every movement from working right now.
+  get warning() { return this.problem || wandWarning(this.body.stowed, this.goal); }
+
   get briefing() {
     const summary = this.practising ? { ...streakSummary(this.streak, this.tasks, outcome => this.review.nameOf(outcome)), approvable: this.approvable } : undefined;
     return { summary, assignment: summary?.finished ? summary.finished : assignment(this.goal, this.reasons) };
@@ -394,7 +398,7 @@ export class Simulator {
     renderPagePanel(this.panel, {
       activities: ACTIVITIES, activity: this.activity, assignment: shown, streak: summary, detail: review.detail,
       question: question && { text: review.asking, expected: question.asked, others: this.items.filter(({ id }) => id !== question.asked) },
-      source: this.source, mouseEngaged: this.mouse.engaged, problem: this.problem, history: review.history,
+      source: this.source, mouseEngaged: this.mouse.engaged, problem: this.warning, history: review.history,
       quest: { worn: quest.worn, facing: quest.facing, running: quest.running, ready: quest.ready && quest.tracked, status: questStatus(quest) },
       voice: { on: voice.on, status: voice.status, failed: voice.failed },
     }, {
@@ -416,7 +420,7 @@ export class Simulator {
     const { summary, assignment: shown } = this.briefing;
     this.view.show(headsetBoard({
       activity: this.activity, mode: this.gesture.mode, assignment: shown, streak: summary, review: this.review, voice: this.voice.on,
-      warning: this.problem || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'O headset não vê os dois controles.'),
+      warning: this.warning || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'O headset não vê os dois controles.'),
     }));
   }
 }

@@ -10,7 +10,10 @@
 - A blow of Bombarda that comes down forward is no longer Confringo: a hammer goes up, a throw goes back. An uneven circle is still Revelio, and Flipendo, Descendo, Glacius, Sanctuarium and Nutritio accept looser movements.
 - Similar movements no longer cast each other: beast and Room movements win where there is no fight, wide arms still stop for Arresto Momentum, and a repeated Imperio is no Avada Kedavra. Crucio also accepts shaking from side to side, and Ancient Magic a slow smash.
 - In combat, leaning the body quickly to a side or back dodges that way. It needs no step, and an option turns it off.
-- A hand on its way to the mouth no longer takes an item from the chest.
+- A hand on its way to the mouth no longer takes an item from the chest. The chest has no gap in the middle and reaches a little lower.
+- Arresto Momentum needs a shorter stop, so it is no longer cast as Levioso or Expelliarmus.
+- Walking, getting up, bending down and putting the controllers away no longer dodge.
+- In Natural Spellcasting the wand's grip also starts Ancient Magic with the hand low in front of the body.
 - Confringo casts as the wand comes forward, without waiting for the hand to stop, and drawing the wand over the shoulder no longer casts Accio.
 - Basic Cast in Natural Spellcasting needs a real flick of the wrist, at any height. Lowering the hand no longer attacks.
 - Basic Cast in Natural Spellcasting and by voice, and the curses in All-in-One, no longer stop the character. An option, off by default, does the same for All-in-One slots.
@@ -24,6 +27,7 @@
 - The wand is taken from the waist, the spell menu from the other hip and potions from the chest, each inside a zone that follows the body, gives a pulse and can be calibrated. A grip elsewhere takes nothing, and a drawn wand shows at once.
 - RT with a face button and the directional pad on the thumbrest repeat gestures, so both are options and off by default.
 - Studio: the simulator is a training room for the headset with a menu and targets that react to each spell. It runs the mod's own grips, body zones and buttons, records attempts on the player's computer and can hear spells through the mod's own recognizer. The player has a body, also seen from inside the headset, and the room centres itself on entering VR.
+- Studio: the simulator warns when the wand is put away, and says so when a trigger was pulled for a spell that only uses the grips.
 - Studio: free play, a full sequence that asks for every spell and command several times in a row, and a debug sequence that asks only for what changed since the version the player approved and says why.
 - The guide has eight pages with every control and no named spells, which the game's spell menu shows. It comes from one list, which also gives the documentation and the simulation their texts.
 

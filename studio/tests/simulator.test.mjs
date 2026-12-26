@@ -12,8 +12,9 @@ import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
 import { useBaseLayer } from '../src/simulator/screens/headset.js';
+import { Review } from '../src/simulator/review.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
-import { assignment, streakSummary } from '../src/simulator/screens/briefing.js';
+import { assignment, streakSummary, wandWarning } from '../src/simulator/screens/briefing.js';
 import { COMMANDS, outputTitle, words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
@@ -210,6 +211,27 @@ test('an attempt that does not count says why', () => {
   assert.equal(streak.ignoredBecause, 'a mão quase não se moveu');
   streak.add(tried({ cast: 'x' }), 'a');
   assert.equal(streak.ignoredBecause, undefined);
+});
+
+test('a wand that is put away is told before the player tries a spell', () => {
+  assert.match(wandWarning(true, { id: 'natural/ancient' }), /Varinha guardada/);
+  assert.match(wandWarning(true, undefined), /Varinha guardada/);
+  assert.equal(wandWarning(true, { id: 'command/wand' }), '');
+  assert.equal(wandWarning(false, { id: 'natural/ancient' }), '');
+});
+
+test('a trigger pulled for a spell of the grips is explained', () => {
+  const explained = (id, inputs, cast) => {
+    const goal = { id, probe: 'wand', sends: ['spell:right'], ...words({ id }) };
+    const review = new Review({ save() {}, show() {}, onChange() {}, judge: () => ({ verdict: cast ? 'hit' : 'miss' }), situation: () => ({ goal, items: [goal], rightHanded: true }) });
+    review.review({ id: 'a', result: cast ? { cast } : { miss: 'no match' }, frames: [frame(30, inputs), frame(50, inputs)] });
+    return review.detail.some(({ text }) => text.includes('Use só os grips'));
+  };
+  const grips = { wandGrip: true, offGrip: true }, both = { ...grips, offTrigger: 1 };
+  assert.ok(explained('natural/avada', both));
+  assert.ok(!explained('natural/avada', grips));
+  assert.ok(!explained('natural/avada', both, 'spell:right'));
+  assert.ok(!explained('natural/Spell_Wingardium', { wandTrigger: 1, wandGrip: true }));
 });
 
 test('the headset never gets a projection layer, which received no frames', () => {

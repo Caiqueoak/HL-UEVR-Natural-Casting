@@ -138,10 +138,10 @@ def references(catalog):
     natural("Spell_Confringo", "Confringo", shaped, "Throw it over the shoulder.", "Tip goes back, then ends pointing forward.",
             [Key(0, shifted(rest, x=44, z=-28, pitch=20)), Key(0.32, shifted(rest, x=20, y=30, z=-14, pitch=118), stop=False),
              Key(0.62, shifted(rest, x=52, z=-22, pitch=0))], 0.62)
-    hold = spell["Spell_ArrestoMomentum"]["hold"]
+    hold = 2.7 * spell["Spell_ArrestoMomentum"]["hold"]  # clearly a stop, not only what the mod needs
     natural("Spell_ArrestoMomentum", "Arresto Momentum", shaped, "Raise the wand and stop: halt!", "Tip up.",
-            stroke(shifted(rest, x=36, pitch=0), shifted(rest, x=38, z=-28, pitch=72), 0.36) + [Key(0.36 + 1.6 * hold, shifted(rest, x=38, z=-28, pitch=72))],
-            0.36 + 1.6 * hold)
+            stroke(shifted(rest, x=36, pitch=0), shifted(rest, x=38, z=-28, pitch=72), 0.36) + [Key(0.36 + hold, shifted(rest, x=38, z=-28, pitch=72))],
+            0.36 + hold)
     lamp = shifted(rest, z=-30, pitch=72)
     natural("lumos", "Lumos", shaped, "Turn the wrist as if lighting a lamp.", "Tip up; keep the hand in place.",
             [Key(0, lamp), Key(0.36, shifted(lamp, roll=twist))], 0.36, expected="spell:Spell_Lumos")

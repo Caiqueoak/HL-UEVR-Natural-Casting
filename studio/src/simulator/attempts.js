@@ -22,7 +22,7 @@ export class Attempts {
     this.frames.push({ time: this.time, frame });
     while (this.frames[0].time < this.time - LONGEST) this.frames.shift();
     const { wandTrigger, wandGrip, offGrip } = frame.inputs;
-    const held = wandTrigger > 0.6 || wandGrip || offGrip;
+    const held = isPulled(wandTrigger) || wandGrip || offGrip;
     if (held && (this.start === undefined || this.released !== undefined)) {
       // A new press before the last one settled: that attempt gave nothing.
       if (this.released !== undefined) this.giveUp();
@@ -70,6 +70,8 @@ export class Attempts {
     this.save({ type: 'intent', id, at: new Date().toISOString(), intent: meant === asked ? INTENT.confirmed : INTENT.other, meant });
   }
 }
+
+export const isPulled = trigger => trigger > 0.6;
 
 // Whether a trigger or grip is pressed, even halfway. A finger that only rests on a trigger holds nothing.
 const RESTING = 0.3;

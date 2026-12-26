@@ -21,6 +21,7 @@ local function gripPose(controller)
     end
     return d, r
 end
+local HEAD = 2
 local function rawPose(controller, isHead)
     local p, d, r = controller.location, controller.direction, nil
     if isHead then
@@ -69,7 +70,7 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
         gestureContext=function() return gesture.context end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
         gripPoses=function()
-            return casting.readGripPoses(function(hand) return rawPose(current.frame[hand], hand == 2) end, wandHand)
+            return casting.readGripPoses(function(hand) return rawPose(current.frame[hand], hand == HEAD) end, wandHand)
         end,
         allowBlock=function() return true end,
         key=function(event, key) if event ~= "KeyUp" then output("key", key) end end,
@@ -134,7 +135,10 @@ local function start(gesture)
     local controllers = controllersOf(current)
     local world = worldOf.new({
         mode=gesture.mode, context=gesture.context, handedness=wandHand, controllers=controllers, report=output,
-        rawPose=function(hand) return current.frame and rawPose(current.frame[hand], hand == 2) end,
+        rawPose=function(hand)
+            local lost = hand ~= HEAD and current.frame and current.frame.tracked == false
+            return current.frame and not lost and rawPose(current.frame[hand], hand == HEAD) or nil
+        end,
     })
     installCasting(gesture, current, world, wandHand, controllers, output)
     world.connectBody()

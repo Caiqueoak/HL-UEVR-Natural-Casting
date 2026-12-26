@@ -20,8 +20,23 @@ function M.new()
     local time, path, left = 0, {}, nil -- `left`: the place the player leaned away from
 
     local function follow(neck)
-        path[#path+1] = {x=neck.x, z=neck.z, time=time}
-        while #path > 2 and time-path[2].time >= DODGE.window do table.remove(path, 1) end
+        path[#path+1] = {x=neck.x, y=neck.y, z=neck.z, time=time}
+        while #path > 2 and time-path[2].time >= 2*DODGE.window do table.remove(path, 1) end
+    end
+
+    -- Where the neck was one window ago.
+    local function beginning()
+        local start = path[1]
+        for _, place in ipairs(path) do
+            if time-place.time < DODGE.window then break end
+            start = place
+        end
+        return start
+    end
+
+    local function isLean(start, neck, way, size)
+        return size >= DODGE.distance and way.forward <= math.abs(way.right)
+            and distance(path[1], start) <= DODGE.rest and math.abs(neck.y-start.y) <= DODGE.steep*size
     end
 
     -- Coming back from a lean is not another dodge.
@@ -38,9 +53,10 @@ function M.new()
         if returning(neck) then return end
         if not ready then path = {}; return end
         follow(neck)
-        local way, size = lean(path[1], neck, head), distance(path[1], neck)
-        if size < DODGE.distance or way.forward > math.abs(way.right) then return end
-        left = {x=path[1].x, z=path[1].z, time=time}
+        local start = beginning()
+        local way, size = lean(start, neck, head), distance(start, neck)
+        if not isLean(start, neck, way, size) then return end
+        left = {x=start.x, z=start.z, time=time}
         return {right=way.right/size, forward=way.forward/size}
     end
 

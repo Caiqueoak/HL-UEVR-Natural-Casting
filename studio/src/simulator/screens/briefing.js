@@ -10,6 +10,12 @@ export function assignment(goal, reasons = []) {
   return goal ? { ...goal, why: reasons.length ? `Por quê: ${reasons.join('; ')}.` : '' } : { title: 'Lance o que quiser', how: 'MODO LIVRE', text: 'Depois diga qual feitiço você queria.' };
 }
 
+// Without the wand no movement casts anything, so the player reads it before trying. The commands need no wand.
+export function wandWarning(stowed, goal) {
+  if (!stowed || goal?.id.startsWith('command/')) return '';
+  return 'Varinha guardada: nada vai sair. Leve a mão da varinha à cintura e aperte o grip para sacar.';
+}
+
 // How the streak is going: the row of marks, the spells tried so far and, at the end, the hardest ones.
 export function streakSummary({ count, needed, results }, gestures, nameOf) {
   const done = gestures.filter(({ id }) => results[id]?.done), tried = gestures.filter(({ id }) => results[id]);

@@ -1,5 +1,5 @@
 // What came out of each movement and what the player meant by it.
-import { Attempts } from './attempts.js';
+import { Attempts, isPulled } from './attempts.js';
 import { seenFromHead } from './input/poses.js';
 import { pathInWords } from './path-words.js';
 import { REPORTED } from './streak.js';
@@ -11,7 +11,10 @@ const MISSES = {
   'context reset': 'Movimento interrompido.', 'no answer': 'Nada reconhecido.', [REPORTED]: 'Você avisou que nada saiu.',
 };
 const NOTHING = 'Nada saiu';
+const ONLY_GRIPS = 'Você apertou o gatilho. Use só os grips: os botões de lado, embaixo dos dedos médios.';
 const HISTORY = 8;
+
+const pulledTrigger = ({ frames }) => frames.some(({ inputs }) => isPulled(inputs.wandTrigger) || isPulled(inputs.offTrigger));
 
 export class Review {
   // `judge` counts an attempt of the streak and returns { verdict, streak, text, tone }.
@@ -71,6 +74,7 @@ export class Review {
     const { goal } = this.situation(), right = recognized !== null && (!goal || recognized === goal.id);
     this.detail = [
       ...(recognized ? [] : [{ text: MISSES[attempt.result.miss] ?? attempt.result.miss, tone: 'bad' }]),
+      ...(!right && goal?.onlyGrips && pulledTrigger(attempt) ? [{ text: ONLY_GRIPS, tone: 'bad' }] : []),
       ...(goal && !goal.probe ? [] : [{ text: `Você fez: ${this.pathOf(attempt)}.` }]), // a command has no path
       ...(right || !goal ? [] : [{ text: `${goal.title} pede: ${goal.text}` }]),
     ];

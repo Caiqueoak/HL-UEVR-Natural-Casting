@@ -27,11 +27,12 @@ export function spellTitle(name) {
   return words({ id, title: name }).title;
 }
 
+// `onlyGrips`: the movement is made with a grip, and a trigger held with it stops the spell.
 export function words(gesture) {
   const spell = source.spells[gesture.id];
   if (spell) return { ...spell, how: 'SEGURE O GATILHO DA VARINHA' };
   // All-in-One shares the movements it has no entry for with the natural mode.
   const found = byGesture.get(SAME[gesture.id] ?? gesture.id) ?? byGesture.get(gesture.id.replace('slots/', 'natural/'));
   // `alone` has the words for the spell itself where the guide's card covers several.
-  return found ? { how: found.how, title: gesture.id === 'slots/compass' ? 'Bússola' : found.title, text: found.text, ...found.alone } : { title: gesture.title, text: gesture.movement, how: gesture.inputs };
+  return found ? { onlyGrips: found.inputs.some(({ press }) => press.includes('grip')), how: found.how, title: gesture.id === 'slots/compass' ? 'Bússola' : found.title, text: found.text, ...found.alone } : { title: gesture.title, text: gesture.movement, how: gesture.inputs };
 }

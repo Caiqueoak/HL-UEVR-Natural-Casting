@@ -30,6 +30,10 @@ M.testSpells = {"Unspecified", "Basic Cast", "Protego", "Slot 1", "Slot 2", "Slo
 local function wandCanGrip(wand)
     return wand.x >= -25 and wand.z >= -58 and wand.fz > -0.60 or wand.x >= -10 and wand.z >= 12
 end
+-- A movement may begin where the arm hangs in front of the body. Farther back the grip belongs to the hip.
+local function wandLowInFront(wand)
+    return wand.x >= 20 and wand.z >= -68 and wand.fz > -0.60
+end
 local function offhandCanGrip(off)
     return off.x >= 21 and off.z > -56 and off.z < 25
 end
@@ -211,7 +215,7 @@ function M.install(deps)
     end
     grip.registerClaim(WAND_CLAIM, function(hand, state)
         if hand ~= deps.wandHand() or not (gripAvailable(state) or grabs(state)) then return end
-        if wandCanGrip(wand) and not deps.wandAtEar(state) then return deps.gripPriority end
+        if (wandCanGrip(wand) or named() and wandLowInFront(wand)) and not deps.wandAtEar(state) then return deps.gripPriority end
     end, {hide=grip.Hide.Systems})
     grip.registerClaim(OFF_CLAIM, function(hand, state)
         if hand == deps.wandHand() or not gripAvailable(state) then return end
