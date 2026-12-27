@@ -8,6 +8,7 @@ const PALM = 0.12; // metres from the hand to the traced point
 const MOVED = 0.05, TIP_TURNED = 30, PALM_TURNED = 45; // metres and degrees that are worth showing
 const ARROW_EVERY = 0.09;
 const STILL = 0.002; // a hand that waits adds no points
+const HEAD_IN_VIEW = new THREE.Vector3(0, -0.12, -0.45); // the way of the head is drawn where its eyes see it
 const SIDES = [['wand', COLORS.path], ['off', COLORS.offPath]];
 
 export function movementFrames(gesture, clip) {
@@ -17,7 +18,9 @@ export function movementFrames(gesture, clip) {
 // Lines as { points, color, hand }, in scene metres.
 export function movementLines(gesture, clip, rightHanded) {
   const frames = movementFrames(gesture, clip);
-  return SIDES.flatMap(([role, color]) => {
+  const heads = frames[0].head ? frames.map(frame => toScene(frame.head.location).add(HEAD_IN_VIEW)) : [];
+  const lean = heads.length && largestDistance(heads) > MOVED ? [{ role: 'head', color: COLORS.start, points: heads }] : [];
+  return [...lean, ...SIDES.flatMap(([role, color]) => {
     const isRight = (role === 'wand') === rightHanded;
     const at = frames.map(frame => toScene(frame[role].location));
     const tips = frames.map(frame => directionToScene(frame[role].direction));
@@ -28,7 +31,7 @@ export function movementLines(gesture, clip, rightHanded) {
     if (turned) lines.push({ role, color: lines.length ? COLORS.tilt : color, points: offset(at, tips, WAND_LENGTH) });
     else if (largestAngle(palms) > PALM_TURNED) lines.push({ role, color: COLORS.palm, points: offset(at, palms, PALM) });
     return lines;
-  });
+  })];
 }
 
 // A tube with arrowheads in the direction of the movement. Nothing covers it.

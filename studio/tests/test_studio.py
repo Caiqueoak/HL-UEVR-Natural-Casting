@@ -1,5 +1,6 @@
 """Check the Studio's reference motions and data generation against the shipped rules."""
 import contextlib
+import dataclasses
 import io
 import json
 import math
@@ -15,6 +16,7 @@ STUDIO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDIO / "generator"))
 import attempts
 import generate
+import guides
 import listen
 import live
 import references
@@ -90,7 +92,22 @@ class StudioTest(unittest.TestCase):
             index, events = quietly(generate.generate, False, Path(folder))
             self.assertEqual([g["id"] for g in index["gestures"] if not g["passed"]], [])
             self.assertEqual(len(index["gestures"]), len(self.gestures))
+            self.assertEqual([g["id"] for g in index["guides"] if not g["passed"]], [])
             self.assertEqual(events[-1]["stage"], "published")
+
+    def test_everything_done_with_the_hands_has_a_path_and_words(self):
+        content = json.loads(selection.CONTROLS.read_text(encoding="utf-8"))
+        shown = {guide.id for guide in guides.guides(self.recognizer.catalog)}
+        by_hand = {"command/" + c["id"] for c in content["controls"] if "sends" in c and c["inputs"][0]["at"] not in ("button", "stick")}
+        self.assertEqual({name for name in shown if name.startswith("command/")}, by_hand)
+        self.assertEqual({name for name in shown if name.startswith("ride/")}, set(content["rides"]))
+
+    def test_a_riding_guide_that_does_not_reach_its_goal_is_noticed(self):
+        known = {guide.id: guide for guide in guides.guides(self.recognizer.catalog)}
+        lean = known["ride/lean"]
+        self.assertTrue(generate.guide_works(self.recognizer, lean, known, references.OFF_REST))
+        still = dataclasses.replace(lean, head=[])
+        self.assertFalse(generate.guide_works(self.recognizer, still, known, references.OFF_REST))
 
     def test_spells_follow_each_other_with_a_new_press(self):
         """Every ordered pair, the second starting where the first ended. Gestures at the head cannot be moved."""
@@ -253,16 +270,16 @@ class StudioTest(unittest.TestCase):
             "drink": [dict(offGrip=True, left=heal), dict(offGrip=True, left=(9, 0, -9))],
             "wand": [dict(wandGrip=True, right=hip), dict(right=hip), dict(wandGrip=True, right=hip)],
         }
-        circle = [dict(seconds=0.06, left=(15 + 14 * math.cos(i / 4), -20 + 14 * math.sin(i / 4), 30)) for i in range(50)]
         hover, legs = (42, -18, -32), (5, 0, -75)
-        steps["callbroom"] = circle
-        steps["mountbroom"] = circle + [dict(seconds=2), dict(left=hover), dict(left=hover, offGrip=True), dict(left=legs, offGrip=True), dict(left=legs)]
+        steps["mountbroom"] = [dict(seconds=2), dict(left=hover), dict(left=hover, offGrip=True), dict(left=legs, offGrip=True), dict(left=legs)]
         controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
         self.assertEqual(set(steps), set(controls))
         for name, held in steps.items():
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             self.still(session)
             self.still(session, **{hand: place for hand, place in held[0].items() if hand in ("left", "right")})
+            if name == "mountbroom":
+                session.say("Spell_UpBroom")
             sent = [cast for step in held for cast in outputs(self.still(session, **step))]
             on_the_way = [controls[name]["after"]] if "after" in controls[name] else []
             self.assertEqual(sent, on_the_way + controls[name]["sends"], name)

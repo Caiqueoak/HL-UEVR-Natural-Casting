@@ -192,6 +192,9 @@ local function start(gesture)
             output("spell", spell)
         end
     end
+    -- A reference motion may begin on a mount or after a word.
+    if gesture.mount then world.mount(gesture.mount) end
+    if gesture.say then world.say(gesture.say) end
     local function step(frame, dt)
         current.frame, current.index = frame, current.index+1
         world.paused = frame.paused == true
@@ -242,8 +245,20 @@ local function describe(outputs)
     return table.concat(list, ",")
 end
 
+-- The ride at every frame, `false` while there is none.
+local function ridesOf(gesture, frames, rate)
+    local step, _, world, rides = start(gesture)
+    local states = {}
+    for i, frame in ipairs(frames) do
+        step(frame, 1/rate)
+        states[i] = world.mounted and rideOf(world, rides) or false
+    end
+    return states
+end
+
 return {
     play=play,
+    rides=ridesOf,
     -- `step(frame, dt)` returns what was sent since the last step, why a finished stroke cast nothing, the body
     -- when it changed, the called broom while it is out, and the ride from getting on until getting off.
     -- `say` takes a spoken spell.

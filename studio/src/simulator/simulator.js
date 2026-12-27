@@ -8,17 +8,18 @@ import { seenFromHead } from './input/poses.js';
 import { QuestInput } from './input/quest.js';
 import { Isolation } from './isolation.js';
 import { Review } from './review.js';
+import { RideCoach } from './ride-coach.js';
 import { RideLog } from './ride-log.js';
 import { spellOf } from './room/effects.js';
 import { Rides } from './room/rides.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
-import { ACTIVITIES, assignment, headsetBoard, questStatus, streakSummary, wandWarning } from './screens/briefing.js';
+import { ACTIVITIES, assignment, headsetBoard, questStatus, rideAssignment, streakSummary, voiceWarning, wandWarning } from './screens/briefing.js';
 import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
 import { REPORTED, Streak } from './streak.js';
-import { COMMANDS, RIDE_WORDS, spellTitle, words } from './texts.js';
+import { COMMANDS, forHands, RIDE_WORDS, rideWords, spellTitle, words } from './texts.js';
 
 const RESULT_SECONDS = 4;
 const DEBUG_CHECKPOINT = 'studio:debug-checkpoint';
@@ -26,7 +27,7 @@ const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before t
 const REPORTED_SECONDS = 4; // of movement kept when the player says that nothing came out
 
 // What a word, not a movement, brings out; no attempt at a spell ends with it.
-const CALLED_BY_VOICE = ['spell:Spell_UpHippogriff', 'spell:Spell_UpGraphorn'];
+const CALLED_BY_VOICE = ['body:call', 'spell:Spell_UpHippogriff', 'spell:Spell_UpGraphorn'];
 
 const EMPTY_BODY = { inside: [], yaw: 0, stowed: false, holding: null };
 
@@ -34,7 +35,8 @@ const OPEN_HANDS = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: fa
 
 export class Simulator {
   // `onPose` draws a frame seen from the mannequin's head, `onSelect`
-  // changes the target, `onGuide` shows the path around the hands.
+  // changes the target, `onGuide` shows the path of the
+  // movement with the given id, or none.
   constructor({ scene, panel, result, onPose, onSelect, onGuide, onRide, cloak }) {
     Object.assign(this, {
       panel, result, onPose, onSelect, onGuide, onRide,
@@ -64,11 +66,12 @@ export class Simulator {
     this.voice = new Microphone({ onSpell: name => this.useVoice(name), onChange: () => this.render() });
   }
 
-  // Starts over with the given gesture; called again whenever it changes. A command stays until something else is chosen.
-  begin(gesture, gestures, rightHanded) {
+  // Starts over with the given gesture of the generator's `index`; called again whenever it changes. A command stays until something else is chosen.
+  begin(gesture, { gestures, guides = [] }, rightHanded) {
     if (!this.active) this.room.enter();
     if (gesture.id !== this.gesture?.id) this.command = undefined;
-    Object.assign(this, { active: true, gesture, rightHanded, spells: gestures.map(entry => ({ ...entry, ...words(entry), sends: [entry.expected] })) });
+    Object.assign(this, { active: true, gesture, rightHanded, coach: new RideCoach(guides.filter(({ mounts }) => mounts.length)),
+      spells: gestures.map(entry => ({ ...entry, ...forHands(words(entry), rightHanded), sends: [entry.expected] })), commands: COMMANDS.map(command => forHands(command, rightHanded)) });
     this.quest.rightHanded = rightHanded;
     this.aim();
   }
@@ -105,13 +108,12 @@ export class Simulator {
     this.followRide(undefined);
     this.rides.clear();
     this.gear.root.visible = this.view.board.mesh.visible = false;
-    this.onGuide(true);
     connection.end();
     this.show('');
   }
 
   // Everything that can be asked for.
-  get items() { return [...this.spells, ...COMMANDS]; }
+  get items() { return [...this.spells, ...this.commands]; }
   get practising() { return this.activity !== 'free'; }
   get streak() { return this.streaks[this.activity]; }
 
@@ -156,7 +158,7 @@ export class Simulator {
     const situation = this.situation(), inputs = this.isolation.filter(this.inputsForCasting(frame.inputs, choosing), situation.goal);
     const sent = this.sendToRecognizer(frame, inputs, dt, choosing);
     this.isolation.add(sent, situation);
-    if (!choosing) this.review.attempts.add(sent);
+    if (!choosing && !this.ride) this.review.attempts.add(sent); // the grips hold the reins
     if (this.ride && !choosing) this.rideLog.add(sent, this.ride, this.rightHanded);
     this.updateRoom(frame, seen, dt);
     this.onPose({
@@ -238,7 +240,7 @@ export class Simulator {
   }
 
   waitForNextSpell(dt) {
-    if (this.waiting <= 0) return;
+    if (this.waiting <= 0 || this.ride) return; // choosing again would end the ride
     this.waiting -= dt;
     if (this.waiting > 0) return;
     const next = this.streak.next(this.tasks.map(({ key }) => key));
@@ -304,7 +306,10 @@ export class Simulator {
     else this.onSelect(id);
   }
 
-  confirm() { if (this.goal) this.reportNothing(); else this.review.confirm(); }
+  confirm() {
+    if (this.ride) return;
+    if (this.goal) this.reportNothing(); else this.review.confirm();
+  }
 
   // The recognizers ------------------------------------------------------------
 
@@ -317,23 +322,34 @@ export class Simulator {
     if (body.inside) this.followBody(body);
     if (error) { this.problem = error; this.render(); }
     if (cast) this.useCast(cast);
-    if (miss) this.review.attempts.reject(miss);
+    if (miss && !this.ride) this.review.attempts.reject(miss);
   }
 
   followRide(ride) {
     if (!ride) this.rideLog.store();
     const changed = this.ride?.mount !== ride?.mount;
     this.ride = ride;
-    if (!changed) return;
+    if (!changed) { this.followCoach(); return; }
+    this.review.attempts.clear();
+    if (ride) this.coach.start(ride.mount);
     this.onRide(Boolean(ride));
     this.showGuide();
     this.show(ride ? `Riding the ${ride.mount}` : 'Back on your feet', 'hit');
     this.render();
   }
 
+  // Shows the next riding movement when this one is done.
+  followCoach() {
+    const done = this.ride && this.coach.follow(this.ride);
+    if (!done) return;
+    this.show(`${rideWords(done.id).title}: done`, 'hit');
+    this.showGuide();
+    this.render();
+  }
+
   useCast(cast) {
     if (CALLED_BY_VOICE.includes(cast)) return;
-    if (this.ride && cast.startsWith('button:')) return; // the mount's own controls, not an attempt at anything
+    if (this.ride) return; // the mount's own controls, not an attempt at anything
     if (this.goal?.after === cast) return; // on the way to what was asked for
     if (this.isolation.active && !this.goal.sends.includes(cast)) return;
     this.room.play(cast);
@@ -381,6 +397,7 @@ export class Simulator {
     if (this.menu.open) { if (name === 'upper') this.closeMenu(); return; }
     if (name === 'lower') this.confirm();
     else if (name === 'upper') this.openMenu(this.review.question ? 'which' : 'main');
+    else if (this.ride) this.stepRide(name === 'right' ? 1 : -1);
     else if (this.goal) this.step(name === 'right' ? 1 : -1);
   }
 
@@ -388,6 +405,8 @@ export class Simulator {
     const { tasks } = this, at = tasks.findIndex(({ key }) => key === this.goal.key);
     this.select(tasks[(at + by + tasks.length) % tasks.length].key);
   }
+
+  stepRide(by) { this.coach.step(by); this.showGuide(); this.render(); }
 
   openMenu(page = 'main') { this.menu.page = page; this.drawMenu(); this.render(); }
   closeMenu() { this.menu.close(); this.render(); }
@@ -417,7 +436,8 @@ export class Simulator {
     actions[kind]();
   }
 
-  showGuide() { this.onGuide(this.guide && Boolean(this.goal) && !this.command && !this.ride); }
+  // Actions that are only a button have no path.
+  showGuide() { this.onGuide(this.guide ? (this.ride ? this.coach.move : this.goal)?.id : undefined); }
 
   setActivity(activity) {
     if (activity === this.activity) return;
@@ -461,9 +481,10 @@ export class Simulator {
   }
 
   // What stops every movement from working right now.
-  get warning() { return this.xrProblem || this.problem || wandWarning(this.body.stowed, this.goal); }
+  get warning() { return this.xrProblem || this.problem || (this.ride ? '' : voiceWarning(this.goal, this.voice.on, this.broom) || wandWarning(this.body.stowed, this.goal)); }
 
   get briefing() {
+    if (this.ride) return { assignment: rideAssignment(forHands(rideWords(this.coach.move.id), this.rightHanded), this.coach.progress) };
     const summary = this.practising ? { ...streakSummary(this.streak, this.tasks, outcome => this.review.nameOf(outcome)), approvable: this.approvable } : undefined;
     return { summary, assignment: summary?.finished ? summary.finished : assignment(this.goal, this.reasons) };
   }
@@ -471,7 +492,7 @@ export class Simulator {
   renderPage() {
     const { quest, voice, review } = this, { question } = review, { summary, assignment: shown } = this.briefing;
     renderPagePanel(this.panel, {
-      activities: ACTIVITIES, activity: this.activity, assignment: shown, streak: summary, detail: review.detail,
+      activities: ACTIVITIES, activity: this.activity, assignment: shown, streak: summary, detail: this.ride ? [] : review.detail,
       question: question && { text: review.asking, expected: question.asked, others: this.items.filter(({ id }) => id !== question.asked) },
       problem: this.warning, history: review.history,
       quest: { worn: quest.worn, facing: quest.facing, running: quest.running, ready: quest.ready && quest.tracked, status: questStatus(quest) },
@@ -493,7 +514,7 @@ export class Simulator {
     if (!this.immersed) { this.view.board.mesh.visible = false; return; }
     const { summary, assignment: shown } = this.briefing;
     this.view.show(headsetBoard({
-      activity: this.activity, assignment: shown, streak: summary, review: this.review, voice: this.voice.on,
+      activity: this.activity, assignment: shown, streak: summary, review: this.ride ? { detail: [] } : this.review, voice: this.voice.on, riding: Boolean(this.ride),
       warning: this.warning || (this.voice.failed && this.voice.status) || (this.quest.tracked === false && 'The headset does not see both controllers.'),
     }));
   }

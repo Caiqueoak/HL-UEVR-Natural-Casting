@@ -37,7 +37,7 @@ const simulator = new Simulator({
     trail.add(frame.wand.location, frame.inputs.wandTrigger);
   },
   onSelect: id => select(id),
-  onGuide: visible => { guides.visible = visible; stage.dirty = true; },
+  onGuide: id => showGuide(id),
   cloak: opacity => mannequin.cloak(opacity),
   onRide: riding => { const { target, offset } = riding ? RIDE_VIEW : ROOM_VIEW; stage.look(target, offset); },
 });
@@ -79,13 +79,32 @@ function showGesture(keepTime) {
   const clip = gesture.clips[rightHanded ? 'right' : 'left'];
   player.load(clip, keepTime);
   $('timeline').max = clip.frames.length - 1;
-  overlays.rebuild(gesture, clip, rightHanded);
-  endPoses.rebuild(gesture, clip, rightHanded);
+  drawGuide(gesture);
   if (state.view === 'guide') setView('guide');
-  if (simulator.active) simulator.begin(gesture, state.index.gestures, rightHanded);
+  if (simulator.active) simulator.begin(gesture, state.index, rightHanded);
   else renderDetails($('details'), gesture, rightHanded, overlays, showLayer);
   renderLibrary($('gestures'), state.index.gestures, gesture.id, select);
   state.shownFrame = -1;
+}
+
+// The path and the first and last pose of a movement around the hands.
+function drawGuide(movement) {
+  const clip = movement.clips[state.rightHanded ? 'right' : 'left'];
+  overlays.rebuild(movement, clip, state.rightHanded);
+  endPoses.rebuild(movement, clip, state.rightHanded);
+  guides.visible = stage.dirty = true;
+}
+
+// Shows how to do what the simulator asks for. Without an id, or for something that is only a button, nothing.
+async function showGuide(id) {
+  state.guide = id;
+  guides.visible = false;
+  stage.dirty = true;
+  const entry = state.index.guides?.find(guide => guide.id === id);
+  if (id !== state.gesture.id && !entry) return;
+  let movement = state.gesture;
+  try { if (entry) movement = await loadGesture(entry); } catch (error) { console.warn('[studio]', error); return; }
+  if (state.guide === id && simulator.active) drawGuide(movement);
 }
 
 function showFrame(index) {
@@ -129,7 +148,7 @@ const ROOM_VIEW = { target: new THREE.Vector3(0, 1.1, -1.2), offset: new THREE.V
 
 function simulate(active) {
   if (!state.gesture || active === simulator.active) return;
-  if (active) simulator.begin(state.gesture, state.index.gestures, state.rightHanded);
+  if (active) simulator.begin(state.gesture, state.index, state.rightHanded);
   else simulator.end();
   trail.clear();
   stage.controls.enabled = !active;

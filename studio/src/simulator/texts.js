@@ -21,6 +21,17 @@ const PADS = { UP: 'directional pad up', DOWN: 'directional pad down', LEFT: 'di
 // and `after` what comes out on the way there.
 export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, title, how, text, alone, sends, after }) => ({ id: `command/${id}`, title, how, text: text || how, ...alone, sends, after }));
 
+// The riding movements, by their id.
+export const rideWords = id => source.rides[id];
+
+// The texts name the wand hand and the free hand. The player reads which one that is.
+export function forHands(item, rightHanded) {
+  const [wand, free] = rightHanded ? ['right', 'left'] : ['left', 'right'];
+  const named = text => text.replace(/WAND HAND/g, `${wand.toUpperCase()} HAND`).replace(/FREE HAND/g, `${free.toUpperCase()} HAND`)
+    .replace(/wand hand/g, `${wand} hand`).replace(/free hand/g, `${free} hand`);
+  return { ...item, how: named(item.how), text: named(item.text) };
+}
+
 // The name of something that reached the game and belongs to no spell.
 export function outputTitle(output) {
   const [kind, name] = output.split(':');
@@ -37,7 +48,7 @@ export function spellTitle(name) {
 // `onlyGrips`: the movement is made with a grip, and a trigger held with it stops the spell.
 export function words(gesture) {
   const spell = source.spells[gesture.id];
-  if (spell) return { ...spell, how: 'HOLD THE WAND TRIGGER' };
+  if (spell) return { how: 'WAND HAND · HOLD TRIGGER', ...spell };
   const found = byGesture.get(gesture.id);
   // `alone` has the words for the spell itself where the guide's card covers several.
   return found ? { onlyGrips: found.inputs.some(({ press }) => press.includes('grip')), how: found.how, title: found.title, text: found.text, ...found.alone } : { title: gesture.title, text: gesture.movement, how: gesture.inputs };

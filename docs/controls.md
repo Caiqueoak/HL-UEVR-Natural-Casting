@@ -9,7 +9,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Action | How |
 | --- | --- |
 | Draw or stow the wand | Grip with the wand hand at your waist; to stow, grip and release there |
-| Open the spell menu | Grip with the free hand at the other hip, as if taking out a book |
+| Open the spell menu | Grip with the free hand at the other hip |
 | Take a Wiggenweld potion | Left grip on the left side of the chest |
 | Take the selected item | Left grip on the right side of the chest |
 | Drink | Take the potion from the left side of the chest and bring it to your mouth without letting go of the grip |
@@ -40,7 +40,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Open the item wheel | Tap the left trigger with the hand stretched out, then grip an item |
 | Open the mount wheel | Double tap the left trigger, then grip a mount |
 | Throw a plant | Throw your hand forward and release the grip |
-| Call the equipped broom | Circle the open left hand twice above your head, or say “Up, broom” |
+| Call the equipped broom | Say “Up, broom”, or pick it on the mount wheel |
 | Get on the called broom | Grip the broom with the left hand, bring it between your legs and release |
 | Call a hippogriff or a graphorn | Say “Veni, Hippogriff” or “Veni, Graphorn” |
 | Fly the broom | Grip the handle, lean forward for speed, raise or lower your hands to climb or dive and swing them to turn |
@@ -55,9 +55,9 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 
 | Action | How |
 | --- | --- |
-| Basic Cast | Flick the wrist down, no buttons |
+| Basic Cast | Snap the wand hand to the front from any side, no buttons |
 | Protego / Stupefy | Hold the free hand in front of your forehead, palm away from you |
-| Lumos | Hold the wand trigger, tip up, and turn the wrist as if lighting a lamp |
+| Lumos | Hold the wand trigger, tip up, and turn the wrist |
 | Revelio | Hold the wand trigger, horizontal circle, tip up |
 | Charmed compass | Hold the wand trigger, horizontal circle, tip down |
 | End Lumos, Accio or Wingardium | Hold the wand trigger and shake the wrist in place |

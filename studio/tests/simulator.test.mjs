@@ -17,8 +17,9 @@ import { useBaseLayer, watchXR } from '../src/simulator/screens/headset.js';
 import { Review } from '../src/simulator/review.js';
 import { Isolation } from '../src/simulator/isolation.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
-import { assignment, streakSummary, wandWarning } from '../src/simulator/screens/briefing.js';
-import { COMMANDS, outputTitle, words } from '../src/simulator/texts.js';
+import { assignment, streakSummary, voiceWarning, wandWarning } from '../src/simulator/screens/briefing.js';
+import { RideCoach } from '../src/simulator/ride-coach.js';
+import { COMMANDS, forHands, outputTitle, words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
 const NO_INPUT = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: false };
@@ -467,4 +468,47 @@ test('debug sequence resumes a refusal step and keeps prior results', () => {
   assert.equal(streak.checkpoint().count, 3);
   assert.equal(streak.run, 'saved');
   assert.equal(streak.results['throw#wrist only'].misses, 2);
+});
+
+test('every instruction begins with the hand and says what to press', () => {
+  const says = /^(WAND HAND|FREE HAND|LEFT HAND|RIGHT HAND|BOTH HANDS|VOICE) · /;
+  const outside = ['menuspells', 'calibrate', 'voice', 'slotbuttons', 'dpad', 'cutscene']; // settings, not movements
+  const shown = [...source.controls.filter(({ id }) => !outside.includes(id)), ...Object.values(source.rides), ...Object.keys(source.spells).map(id => words({ id }))];
+  assert.deepEqual(shown.filter(({ how }) => !says.test(how)).map(({ title }) => title), []);
+  assert.deepEqual([...source.controls, ...Object.values(source.spells)].filter(({ text }) => /\bas if\b|\blike a\b/.test(text)).map(({ title }) => title), []);
+});
+
+test('the player reads which hand is the wand hand', () => {
+  const basic = { how: 'WAND HAND · NO BUTTONS', text: 'Not the free hand.' };
+  assert.deepEqual(forHands(basic, true), { how: 'RIGHT HAND · NO BUTTONS', text: 'Not the left hand.' });
+  assert.deepEqual(forHands(basic, false), { how: 'LEFT HAND · NO BUTTONS', text: 'Not the right hand.' });
+});
+
+test('the riding movements follow each other as the ride does them', () => {
+  const still = { forward: 0, turn: 0, pace: 0 };
+  const coach = new RideCoach([
+    { id: 'push', mounts: ['graphorn'], achieves: { field: 'pace', least: 1 } }, { id: 'lean', mounts: ['broom'], achieves: { field: 'forward', least: 0.5 } },
+    { id: 'turn', mounts: ['graphorn'], achieves: { field: 'turn', least: 0.5, either: true } }, { id: 'stop', mounts: ['graphorn'], achieves: { field: 'pace', most: 0 } },
+    { id: 'off', mounts: ['graphorn'], achieves: null }]);
+  coach.start('graphorn');
+  assert.equal(coach.progress, '1 of 4');
+  assert.equal(coach.follow(still), undefined);
+  assert.equal(coach.follow({ ...still, pace: 1 }).id, 'push');
+  assert.equal(coach.follow({ ...still, pace: 1 }), undefined);
+  assert.equal(coach.follow({ ...still, pace: 1, turn: -0.7 }).id, 'turn', 'to either side');
+  assert.equal(coach.follow(still), undefined, 'it stood already, so it did not stop');
+  coach.follow({ ...still, pace: 1 });
+  assert.equal(coach.follow(still).id, 'stop');
+  assert.equal(coach.follow(still), undefined);
+  assert.equal(coach.move.id, 'off');
+  coach.step(1);
+  assert.equal(coach.move.id, 'push');
+});
+
+test('the broom needs the voice, and the player reads it', () => {
+  const mount = COMMANDS.find(({ id }) => id === 'command/mountbroom');
+  assert.match(voiceWarning(mount, false, undefined), /voice/);
+  assert.equal(voiceWarning(mount, true, undefined), '');
+  assert.equal(voiceWarning(mount, false, {}), '');
+  assert.equal(voiceWarning(COMMANDS[0], false, undefined), '');
 });

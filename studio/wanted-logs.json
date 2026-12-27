@@ -1,10 +1,4 @@
 [
-  {"id": "natural/basic", "step": "with LT", "how": "LT HELD: FLICK. LT RELEASED: DO NOT ATTACK", "text": "Flick the wrist down with LT held. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "a Basic Cast came out without LT"},
-  {"id": "natural/Spell_Confringo", "step": "over the shoulder", "reason": "verify the intended throw"},
-  {"id": "natural/Spell_Confringo", "step": "wrist only", "how": "HOLD RT: WRIST ONLY, DO NOT THROW", "text": "Hold RT and tip the wrist up and down without moving the hand forward. Release RT between attempts. Nothing should come out.", "times": 10, "refuse": true, "reason": "wrist-only movements cast spells"},
-  {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "came out as Confringo"},
-  {"id": "natural/revelio", "reason": "came out as Confringo"},
-  {"id": "natural/Spell_Depulso", "reason": "came out as Transformation"},
-  {"id": "command/callbroom", "times": 10, "reason": "new: calling the broom"},
-  {"id": "command/mountbroom", "times": 10, "reason": "new: getting on the called broom"}
+  {"id": "natural/basic", "step": "with LT", "how": "RIGHT HAND: FLICK WHILE LEFT TRIGGER IS HELD", "text": "Flick from the right, the left, above and below, always ending in front. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "flicks from the sides now count"},
+  {"id": "command/mountbroom", "times": 5, "reason": "the broom now comes by voice, and riding shows its movements"}
 ]
