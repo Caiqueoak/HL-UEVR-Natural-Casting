@@ -164,20 +164,6 @@ test('a streak that collects samples keeps its count after a miss, and a spell m
   assert.equal(streak.needed, 2);
 });
 
-test('a quiet task is done by time, and anything that comes out is a mistake', () => {
-  const streak = new Streak({ needed: 10, collecting: true });
-  streak.aim('quiet', { action: 'a', quiet: 3 });
-  assert.equal(streak.needed, 3);
-  assert.equal(streak.add(tried({ miss: 'no match' }), null), 'ignored');
-  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'miss', 'also the spell the task is named after');
-  assert.deepEqual([streak.pass(1.5), streak.count, streak.isDone('quiet')], [false, 1, false]);
-  assert.deepEqual([streak.pass(1.5), streak.count, streak.isDone('quiet')], [true, 3, true]);
-  assert.equal(streak.pass(1), false, 'it completes once');
-  assert.equal(streak.results.quiet.misses, 1);
-  streak.aim('b');
-  assert.deepEqual([streak.needed, streak.pass(5)], [10, false]);
-});
-
 test('a cast made where nothing should come out counts against the task and adds no sample', () => {
   const streak = new Streak({ needed: 2, collecting: true });
   streak.aim('a', { times: 2 });
@@ -196,6 +182,18 @@ test('where nothing should come out, only a movement reported as refused is stil
   for (const result of [{ cast: 'x' }, { miss: REPORTED }]) review.review({ id: '1', result, frames: [] });
   assert.deepEqual(judged, [true, undefined]);
   assert.deepEqual(saved.map(record => record.quiet), [true, undefined]);
+});
+
+test('a cast that should not have come out is recorded and listed as an error', () => {
+  const saved = [], streak = new Streak({ needed: 2, collecting: true }), goal = { id: 'a', title: 'A', sends: ['x'], isolated: true };
+  streak.aim('a');
+  const review = new Review({
+    save: record => saved.push(record), situation: () => ({ goal, unwanted: true, items: [goal] }), show: () => {}, onChange: () => {},
+    judge: (attempt, recognized, quiet) => { const verdict = streak.add(attempt, recognized, quiet); return { verdict, streak: { verdict } }; },
+  });
+  review.review({ id: '1', result: { cast: 'x' }, frames: [frame(30)] });
+  assert.deepEqual([saved[0].quiet, saved[0].streak.verdict, saved[0].frames.length], [true, 'miss', 1]);
+  assert.deepEqual(review.history[0], { id: '1', text: 'Error: A came out without LT', className: '' });
 });
 
 test('the free trigger isolates the Basic Cast only in its own step', () => {

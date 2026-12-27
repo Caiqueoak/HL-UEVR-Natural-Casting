@@ -73,7 +73,7 @@ export class Simulator {
   aim() {
     this.waiting = 0;
     const { goal } = this;
-    if (goal) this.streak.aim(goal.key, { action: goal.id, times: goal.times, afterSpell: goal.afterSpell, quiet: goal.seconds });
+    if (goal) this.streak.aim(goal.key, { action: goal.id, times: goal.times, afterSpell: goal.afterSpell });
     this.restart();
     this.render();
   }
@@ -133,7 +133,7 @@ export class Simulator {
   situation() {
     const { items, goal, rightHanded, source, activity, context } = this;
     // In a step that isolates with the free trigger, whatever comes out while it is released is unwanted.
-    const unwanted = Boolean(goal?.seconds || (goal?.isolated && !this.isolation.active));
+    const unwanted = Boolean(goal?.isolated && !this.isolation.active);
     return { items, goal, unwanted, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
   }
 
@@ -145,7 +145,6 @@ export class Simulator {
   // One frame of the player's hands: the menu or the recognizer gets it, then the room is drawn.
   advance(frame, dt) {
     this.waitForNextSpell(dt);
-    this.countQuietTime(dt);
     const seen = this.asSeenFromTheHead(frame);
     const choosing = this.menu.open;
     if (choosing) this.pointAtMenu(seen.wand, frame.inputs);
@@ -212,15 +211,6 @@ export class Simulator {
     }[verdict];
     if (verdict !== 'ignored') this.waiting = verdict === 'done' ? this.waiting || NEXT_SECONDS : 0; // more of the same do not delay the next
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };
-  }
-
-  // A quiet task is done by moving for long enough; the menu does not count.
-  countQuietTime(dt) {
-    const { streak, goal } = this;
-    if (!goal || !streak.quiet || this.menu.open) return;
-    const before = streak.count;
-    if (streak.pass(dt)) { this.waiting = NEXT_SECONDS; this.show(`${goal.title}: complete`, 'hit'); }
-    if (streak.count !== before) this.render();
   }
 
   waitForNextSpell(dt) {

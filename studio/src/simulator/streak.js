@@ -21,31 +21,18 @@ export class Streak {
   get needed() { return this.times ?? this.usual; }
 
   // Another task starts from zero. Several tasks may ask for the same spell, the `action`. `times` is for a task that
-  // needs another number than the rest, and with `afterSpell` another spell comes before each one. A `quiet` task
-  // asks for that many seconds of movement in which nothing comes out.
-  aim(key, { action = key, times, afterSpell = false, quiet } = {}) {
-    if (key !== this.key) Object.assign(this, { key, action, times: quiet ?? times, afterSpell, quiet: Boolean(quiet), elapsed: 0, spellCame: false, count: 0 });
+  // needs another number than the rest, and with `afterSpell` another spell comes before each one.
+  aim(key, { action = key, times, afterSpell = false } = {}) {
+    if (key !== this.key) Object.assign(this, { key, action, times, afterSpell, spellCame: false, count: 0 });
   }
-
-  // Counts the seconds of a quiet task. True on the one that completes it.
-  pass(dt) {
-    if (!this.quiet || this.count >= this.needed) return false;
-    this.elapsed += dt;
-    this.count = Math.min(Math.floor(this.elapsed), this.needed);
-    if (this.count < this.needed) return false;
-    this.result().done = true;
-    return true;
-  }
-
-  result() { return this.results[this.key] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} }; }
 
   // Judges an attempt at the current task: 'hit', 'done', 'miss' or 'ignored'. A `quiet` attempt was made where
   // nothing should come out.
-  add(attempt, recognized, quiet = this.quiet) {
+  add(attempt, recognized, quiet = false) {
     this.ignoredBecause = this.whyIgnored(attempt, recognized, quiet);
     this.spellCame = Boolean(recognized) && recognized !== this.action;
     if (this.ignoredBecause) return 'ignored';
-    const result = this.result();
+    const result = this.results[this.key] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} };
     if (quiet) {
       result.misses += 1;
       result.instead[recognized] = (result.instead[recognized] ?? 0) + 1;

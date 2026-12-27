@@ -58,15 +58,16 @@ export class Review {
     this.attempts.store(attempt, { ...about, streak });
     // What does not count is still explained; otherwise the simulator looks stuck.
     if (verdict !== 'ignored') {
-      this.list(attempt.id, about.recognized, verdict !== 'miss');
+      this.list(attempt.id, about.recognized, verdict !== 'miss', about.quiet);
       this.explain(attempt, about.recognized, about.quiet);
     }
     this.show(text, tone);
     this.onChange();
   }
 
-  list(id, recognized, right) {
-    this.remember({ id, text: recognized ? this.titleOf(recognized) : NOTHING, className: right ? 'good' : recognized ? '' : 'quiet' });
+  list(id, recognized, right, quiet) {
+    const name = recognized ? this.titleOf(recognized) : NOTHING;
+    this.remember({ id, text: quiet ? `Error: ${name} came out without LT` : name, className: right ? 'good' : recognized ? '' : 'quiet' });
   }
 
   remember(entry) { this.history = [entry, ...this.history].slice(0, HISTORY); }

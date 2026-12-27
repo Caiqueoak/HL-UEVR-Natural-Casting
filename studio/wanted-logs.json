@@ -1,5 +1,4 @@
 [
-  {"id": "natural/basic", "step": "do not attack", "how": "NO BUTTONS, DO NOT ATTACK", "text": "Move your arms around, raise the wand and lower it to your side. Nothing should come out.", "seconds": 60, "reason": "lowering the arm cast it by accident"},
   {"id": "natural/basic", "step": "with LT", "how": "LT HELD: FLICK. LT RELEASED: DO NOT ATTACK", "text": "Flick the wrist down with LT held. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "only the flicks made with LT held are wanted"},
   {"id": "natural/basic", "step": "after a spell", "how": "CAST ANY SPELL FIRST", "afterSpell": true, "reason": "right after a spell the flick must be faster"},
   {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "wide cuts are often refused"},

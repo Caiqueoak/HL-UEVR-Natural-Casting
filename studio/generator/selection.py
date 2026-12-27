@@ -168,9 +168,9 @@ def choose(state, approved, wanted):
 
 def wanted_log(entry):
     """Several entries may ask for the same spell, each as one `step` that tests one thing and says `how`. `times` is the
-    number of samples, `isolated` lets the free trigger isolate the spell and `afterSpell` wants another spell first. A
-    step with `seconds` asks for that long a time in which nothing comes out, and tells what to do in `text`."""
-    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "text", "times", "seconds", "isolated", "afterSpell") if key in entry}
+    number of samples, `isolated` lets the free trigger isolate the spell and `afterSpell` wants another spell first.
+    `text` replaces what the movement tells the player to do."""
+    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "text", "times", "isolated", "afterSpell") if key in entry}
 
 
 def still_asked(result, state, approved):
