@@ -41,7 +41,8 @@ standIn("libs/grip", {Hide={Systems=1}, registerClaim=function(name, f) claims[n
     isPressed=function(hand) return pressed[hand] == true end, isHandBusy=function() return false end,
     isOwner=function(_, name) return name == "spell_book" and state.book end})
 standIn("helpers/grip_priority", {NATURAL_CASTING=40, SPELL_BOOK=50})
-standIn("helpers/mounts", {isWalking=is("walking")})
+standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Hippogriff_Ground=4},
+    getMountType=function() return state.walking and 6 or 0 end})
 standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})
 standIn("helpers/interactions", {isHoldingItem=function() return false end})

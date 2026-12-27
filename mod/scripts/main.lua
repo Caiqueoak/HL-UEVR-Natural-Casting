@@ -725,7 +725,7 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 		if data ~= nil then
 			local spellName = data.word
 			castingLog("[Voice] recognized "..tostring(spellName).." confidence="..tostring(data.confidence))
-			onSpellRecognize(pawn, spellName, true)
+			if not casting.rides.voice(spokenWords.spellOf(spellName)) then onSpellRecognize(pawn, spellName, true) end
 		end
     end
 	if eventName == "VoiceRecognizePeak" then

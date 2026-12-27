@@ -15,12 +15,19 @@ M.ZONES = {
     -- takes the item goes well to the other side, so they part to the right of the middle.
     chest={minForward=-4,  maxForward=21, minOut=-7, maxOut=24, minUp=-35, maxUp=-14, stay=3},
     item={minForward=-4,   maxForward=21, minOut=7,  maxOut=24, minUp=-35, maxUp=-14, stay=3, calibratedAs="chest"},
+    -- Where a broom is brought to get on it: low and in the middle, while a hand at rest hangs further out.
+    legs={minForward=-10, maxForward=34, minOut=-16, maxOut=15, minUp=-95, maxUp=-48, stay=4},
+    -- A hand that pulls the broom handle toward the chest.
+    brake={minForward=-6, maxForward=18, minOut=-20, maxOut=28, minUp=-40, maxUp=-10, stay=3},
+    -- The free arm stretched out to its side, below the shoulder.
+    dismount={minForward=-25, maxForward=60, minOut=34, maxOut=90, minUp=-75, maxUp=-12, stay=4},
 }
 M.LIMIT = 15               -- the furthest a calibration may move a zone, per axis
 local NECK_BACK, NECK_DOWN = 8, 10  -- from the headset to the base of the neck
 local FREE_TURN = math.rad(40)      -- the head turns this far before the body follows
 local FOLLOW = math.rad(35)         -- per second, toward the direction of the head
 local GRACE = 0.15                  -- a grip just after leaving still counts
+local TAKES = {wand=true, book=true, heal=true, selected=true} -- entering one is announced to the hand
 
 local function wrap(angle) return math.atan(math.sin(angle), math.cos(angle)) end
 local function clamp(value, limit) return math.max(-limit, math.min(limit, value)) end
@@ -73,7 +80,7 @@ function M.new(raw, onEnter)
         local state = inside[key] or {}
         inside[key] = state
         local now = within(name, side, hand, state.now and M.ZONES[name].stay or 0)
-        if now and not state.now and onEnter then onEnter(key, hand) end
+        if now and not state.now and onEnter and TAKES[key] then onEnter(key, hand) end
         state.now = now
         if now then state.last = time end
     end
@@ -91,6 +98,11 @@ function M.new(raw, onEnter)
         -- Potions are always taken with the left hand, from either side of the chest.
         track("heal", "chest", -1, 0)
         track("selected", "item", 1, 0)
+        -- The free hand mounts and gets off; either hand brakes.
+        track("mount", "legs", -wandSide, 1-handed)
+        track("dismount", "dismount", -wandSide, 1-handed)
+        track("brake0", "brake", -1, 0)
+        track("brake1", "brake", 1, 1)
     end
 
     function self.inside(key)

@@ -663,22 +663,29 @@ local function isMountBusy(pawn)
 	return pawn.GetIsOnAMountOrInTransition ~= nil and pawn:GetIsOnAMountOrInTransition()
 end
 
+-- The mount the player equipped in the wheel: "ActiveBroom" or "ActiveFlyingMount".
+function M.equippedMount(holderName)
+	local gadgetWheel = getGadgetWheelDefault()
+	if gadgetWheel == nil then return nil end
+	local found, itemName = {}, {}
+	local holder = uevrUtils.fname_from_string(holderName)
+	gadgetWheel:FindSlottedBroomMountItem(holder, found, itemName)
+	if found.result then return itemName.result, holder end
+end
+
+local function useEquippedMount(pawn, holderName)
+	local item, holder = M.equippedMount(holderName)
+	if item == nil then return end
+	pawn:LoadInventoryItemByName(item, holder)
+	pawn:UseInventoryItemByName(item, holder)
+end
+
 local function castUpBroom(pawn)
 	if status.phoenixBlueprintLibrary == nil then
 		status.phoenixBlueprintLibrary = uevrUtils.find_default_instance("Class /Script/Phoenix.UIBlueprintFunctionLibrary")
 	end
 	if status.phoenixBlueprintLibrary ~= nil and status.phoenixBlueprintLibrary:CanUseBroom(true) and canMountNow() and not isMountBusy(pawn) then
-		local gadgetWheel = getGadgetWheelDefault()
-		if gadgetWheel ~= nil then
-			local found = {}
-			local itemName = {}
-			local holder = uevrUtils.fname_from_string("ActiveBroom")
-			gadgetWheel:FindSlottedBroomMountItem(holder, found, itemName)
-			if found.result then
-				pawn:LoadInventoryItemByName(itemName.result, holder)
-				pawn:UseInventoryItemByName(itemName.result, holder)
-			end
-		end
+		useEquippedMount(pawn, "ActiveBroom")
 	end
 end
 
@@ -699,17 +706,7 @@ local function castUpHippogriff(pawn)
 		status.phoenixBlueprintLibrary = uevrUtils.find_default_instance("Class /Script/Phoenix.UIBlueprintFunctionLibrary")
 	end
 	if status.phoenixBlueprintLibrary ~= nil and status.phoenixBlueprintLibrary:CanUseHippogriff() and canMountNow() and not isMountBusy(pawn) then
-		local gadgetWheel = getGadgetWheelDefault()
-		if gadgetWheel ~= nil then
-			local found = {}
-			local itemName = {}
-			local holder = uevrUtils.fname_from_string("ActiveFlyingMount")
-			gadgetWheel:FindSlottedBroomMountItem(holder, found, itemName)
-			if found.result then
-				pawn:LoadInventoryItemByName(itemName.result, holder)
-				pawn:UseInventoryItemByName(itemName.result, holder)
-			end
-		end
+		useEquippedMount(pawn, "ActiveFlyingMount")
 	end
 end
 

@@ -1,3 +1,4 @@
+local riding = require("natural_casting/gestures/riding")
 local uevrUtils = require("libs/uevr_utils")
 local controllers = require("libs/controllers")
 local pawnModule = require('libs/pawn')
@@ -15,8 +16,6 @@ local M = {}
 -- Also add grips to the hippogriff near players lap for steering
 
 -- Controller pitch/roll mapped onto stick axes while flying the hippogriff.
-local HIPPOGRIFF_AXIS_DEADZONE = 8
-local HIPPOGRIFF_AXIS_FULL = 40
 local HIPPOGRIFF_SETTLED_SAMPLE_INTERVAL = 0.05
 local HIPPOGRIFF_SETTLED_VIEW_FRAMES = 4
 
@@ -37,7 +36,7 @@ local status = {}
 status.mountType = nil
 status.isFlying = false
 status.isSwimming = false
-status.pitchZero = 20
+status.pitchZero = riding.PITCH_ZERO
 status.rollZero = 0
 status.autoflyEnabled = true
 status.autoflyLocked = false
@@ -245,13 +244,6 @@ local function getAverageControllerAxes()
 	return pitch, roll
 end
 
-local function stickFromAxis(value)
-	local absValue = math.abs(value)
-	if absValue <= HIPPOGRIFF_AXIS_DEADZONE then return 0 end
-	local normalized = math.min(1, (absValue - HIPPOGRIFF_AXIS_DEADZONE) / (HIPPOGRIFF_AXIS_FULL - HIPPOGRIFF_AXIS_DEADZONE))
-	return math.floor((value < 0 and -1 or 1) * normalized * 32767)
-end
-
 local function addStick(current, delta)
 	local combined = current + delta
 	if combined > 32767 then return 32767 end
@@ -428,7 +420,7 @@ local function updateControllerPitchRoll(state)
 	if pitch == nil then return end
 
 	-- hands pitch or right stick Y controls the hippogriff flight pitch
-	local pitchStick = stickFromAxis(pitch - status.pitchZero)
+	local pitchStick = riding.stick(pitch - status.pitchZero)
 	if pitchStick ~= 0 then
 		state.Gamepad.sThumbRY = addStick(state.Gamepad.sThumbRY, pitchStick)
 		-- dont let the pitch be too great or the rider clips through the hippogriff
@@ -438,7 +430,7 @@ local function updateControllerPitchRoll(state)
 	end
 
 	-- hands roll or left stick X controls the hippogriff flight turn
-	local rollStick = stickFromAxis(roll - status.rollZero)
+	local rollStick = riding.stick(roll - status.rollZero)
 	if rollStick ~= 0 then
 		state.Gamepad.sThumbLX = addStick(state.Gamepad.sThumbLX, rollStick)
 	end

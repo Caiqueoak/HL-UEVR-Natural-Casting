@@ -16,6 +16,10 @@ local feedbackOf = require("natural_casting/game/feedback")
 local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
+local ridesOf = require("natural_casting/game/rides")
+local broomActor = require("natural_casting/game/broom_actor")
+local mounts = require("helpers/mounts")
+local interactions = require("helpers/interactions")
 
 local M = {}
 
@@ -40,11 +44,33 @@ function M.install(deps)
     M.followTargetLock(feedback, log)
     body.connect()
     M.connectThumbrest()
+    local rides = M.connectRides(availability, body, log)
 
     return {
-        recorder = recorder, screens = screens, restart = casting.reset,
+        recorder = recorder, screens = screens, restart = casting.reset, rides = rides,
         stop = function() recorder.flushWindow(); recorder.flush(); casting.reset() end,
     }
+end
+
+-- The broom called to the hand, and what the hands do while riding.
+function M.connectRides(availability, body, log)
+    local function freeHand() return uevrUtils.getHandedness() == Handed.Right and Handed.Left or Handed.Right end
+    return ridesOf.install({
+        grip = grip,
+        gripPriority = GRIP_PRIORITY.BROOM,
+        wandHand = uevrUtils.getHandedness,
+        pose = readAimPoses,
+        head = function() return controllers.getControllerLocation(2) end,
+        zones = body.zones,
+        actor = broomActor.new(log),
+        canSummon = function() return availability.canReachBody() and not interactions.isHoldingItem(freeHand()) end,
+        riding = function()
+            local mount = mounts.getMountType()
+            return mount ~= nil and mount <= mounts.EMountTypes.Hippogriff_Ground
+        end,
+        mount = function() spells.castSpell(pawn, "Spell_UpBroom", false) end,
+        log = log,
+    })
 end
 
 -- The game's spell menu shows the movement of each spell.
