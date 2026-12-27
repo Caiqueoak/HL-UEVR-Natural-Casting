@@ -37,9 +37,9 @@ function assignment({ assignment: { title, how, text, why }, detail }) {
 
 function streak(summary, { setNeeded, reportNothing, restartStreak, approve }) {
   if (!summary) return [];
-  const { needed, marks, progress, results, finished } = summary;
-  const label = element('label', 'Times in a row ', 'layer');
-  const box = Object.assign(document.createElement('input'), { type: 'number', min: 1, max: 20, value: needed, onchange: () => setNeeded(box.valueAsNumber) });
+  const { needed, collecting, marks, progress, results, finished } = summary;
+  const label = element('label', collecting ? 'Times ' : 'Times in a row ', 'layer');
+  const box = Object.assign(document.createElement('input'), { type: 'number', min: 1, max: 50, value: needed, onchange: () => setNeeded(box.valueAsNumber) });
   label.append(box);
   const list = element('ul', '', 'log');
   for (const { text, done } of results) list.append(element('li', text, done ? 'good' : ''));

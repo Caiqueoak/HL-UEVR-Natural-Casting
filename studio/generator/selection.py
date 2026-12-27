@@ -138,7 +138,7 @@ def result_of(recognizer, attempt, owners):
 def choose(state, approved, wanted):
     """[{id, reasons: [{text, other}]}]: the wanted logs alone, or else what changed and what it may be mistaken for."""
     if wanted:
-        return [dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) for entry in wanted if entry["id"] in state["definitions"]]
+        return [wanted_log(entry) for entry in wanted if entry["id"] in state["definitions"]]
     reasons = defaultdict(list)
     approved = approved or dict(definitions={}, movements={}, results={}, first={})
     known = [item for item in state["definitions"] if item in approved["definitions"]]
@@ -164,6 +164,11 @@ def choose(state, approved, wanted):
         if item.startswith("command/") and item not in state["completed"]:
             reasons[item].append(dict(text="you have not completed it yet"))
     return [dict(id=item, reasons=why) for item, why in reasons.items() if item in state["definitions"]]
+
+
+def wanted_log(entry):
+    """`times` is optional: how many samples, when the usual number is not enough."""
+    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("times",) if key in entry}
 
 
 def still_asked(result, state, approved):

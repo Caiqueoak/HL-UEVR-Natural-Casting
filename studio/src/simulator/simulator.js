@@ -7,6 +7,7 @@ import { Microphone } from './input/microphone.js';
 import { MouseInput } from './input/mouse.js';
 import { seenFromHead } from './input/poses.js';
 import { QuestInput } from './input/quest.js';
+import { Isolation } from './isolation.js';
 import { Review } from './review.js';
 import { spellOf } from './room/effects.js';
 import { Gear } from './room/gear.js';
@@ -38,11 +39,12 @@ export class Simulator {
     this.room = new Room(scene, cloak);
     this.gear = new Gear(scene);
     this.menu = new Menu(scene);
-    this.streaks = { streak: new Streak(), debug: new Streak() };
+    this.streaks = { streak: new Streak(), debug: new Streak({ needed: 10, collecting: true }) };
     this.selection = { chosen: [], movements: {} };
     this.review = new Review({
       save: connection.save, situation: () => this.situation(), judge: (attempt, recognized) => this.judge(attempt, recognized), show: (text, tone) => this.show(text, tone), onChange: () => this.render(),
     });
+    this.isolation = new Isolation(connection.save);
     this.connectInputs(surface);
     connection.onEvent(event => this.receive(event));
   }
@@ -70,7 +72,7 @@ export class Simulator {
   // Asks for the chosen spell or command, from zero.
   aim() {
     this.waiting = 0;
-    if (this.goal) this.streak.aim(this.goal.id);
+    if (this.goal) this.streak.aim(this.goal.id, this.chosen?.times);
     this.restart();
     this.render();
   }
@@ -87,6 +89,7 @@ export class Simulator {
 
   end() {
     this.active = false;
+    this.isolation.store();
     this.mouse.release();
     this.quest.stop();
     this.voice.stop();
@@ -109,9 +112,12 @@ export class Simulator {
     return this.selection.chosen.map(({ id }) => this.items.find(item => item.id === id)).filter(Boolean);
   }
 
+  // The goal as the debug selection chose it.
+  get chosen() { return this.activity === 'debug' ? this.selection.chosen.find(({ id }) => id === this.goal?.id) : undefined; }
+
   // Why the debug sequence asks for the goal.
   get reasons() {
-    const chosen = this.activity === 'debug' && this.selection.chosen.find(({ id }) => id === this.goal?.id);
+    const { chosen } = this;
     return chosen ? chosen.reasons.map(({ text, other }) => other ? `${text} ${this.review.titleOf(other)}` : text) : [];
   }
 
@@ -142,8 +148,9 @@ export class Simulator {
     const seen = this.asSeenFromTheHead(frame);
     const choosing = this.menu.open;
     if (choosing) this.pointAtMenu(seen.wand, frame.inputs);
-    const inputs = this.inputsForCasting(frame.inputs, choosing);
+    const situation = this.situation(), inputs = this.isolation.filter(this.inputsForCasting(frame.inputs, choosing), situation);
     const sent = this.sendToRecognizer(frame, inputs, dt, choosing);
+    this.isolation.add(sent, situation);
     if (!choosing) this.review.attempts.add(sent);
     this.updateRoom(frame, seen, dt);
     this.onPose({
@@ -200,7 +207,7 @@ export class Simulator {
     const verdict = streak.add(attempt, recognized);
     const [text, tone] = {
       hit: [`${streak.count} of ${streak.needed}`, 'hit'], done: [`${goal.title}: complete`, 'hit'],
-      miss: [`${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. Start over.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
+      miss: [`${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. ${streak.collecting ? `Still ${streak.count} of ${streak.needed}` : 'Start over'}.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
     }[verdict];
     if (verdict !== 'ignored') this.waiting = verdict === 'done' ? NEXT_SECONDS : 0;
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };
@@ -270,6 +277,7 @@ export class Simulator {
 
   useCast(cast) {
     if (this.goal?.after === cast) return; // on the way to what was asked for
+    if (this.isolation.active && !this.goal.sends.includes(cast)) return;
     this.room.play(cast);
     this.review.attempts.finish({ cast });
   }

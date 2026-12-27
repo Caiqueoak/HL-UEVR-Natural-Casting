@@ -1,9 +1,20 @@
 [
-  {"id": "natural/basic", "reason": "a lighter flick now works"},
-  {"id": "natural/Spell_TransformationOverland", "reason": "the tip may drift more if the turn is wide"},
-  {"id": "natural/Spell_Petrificus", "reason": "the same turn as Transformation, on a stealth target"},
-  {"id": "natural/throw", "reason": "accepts a lower tip and a hand that goes more to the side"},
-  {"id": "natural/Spell_Confringo", "reason": "pull the trigger with the wand already behind the shoulder: it must not become Transformation"},
-  {"id": "natural/Spell_Diffindo", "reason": "close to Confringo: a slash that begins near the shoulder"},
-  {"id": "natural/cancel", "reason": "a smaller shake also counts"}
+  {"id": "natural/basic", "times": 50, "reason": "hold the free hand's trigger and flick at will: short, long, slow and fast. Then 10 without it, and 10 right after any spell"},
+  {"id": "natural/Spell_ArrestoMomentum", "reason": "lowering the wand afterwards must cast nothing"},
+  {"id": "natural/Spell_Disillusionment", "reason": "lowering the wand afterwards must cast nothing"},
+  {"id": "natural/lumos", "reason": "lowering the wand afterwards must cast nothing"},
+  {"id": "natural/Spell_TransformationOverland", "times": 15, "reason": "a wide turn no longer becomes Confringo"},
+  {"id": "natural/Spell_Confringo", "reason": "close to Transformation"},
+  {"id": "natural/Spell_Diffindo", "times": 20, "reason": "any palm, any end of the tip"},
+  {"id": "natural/Spell_Expelliarmus", "times": 15, "reason": "close to Diffindo"},
+  {"id": "natural/Spell_Incendio", "times": 15, "reason": "needs a palm that points up more"},
+  {"id": "natural/revelio", "times": 15, "reason": "its first arc no longer casts a slash"},
+  {"id": "natural/Spell_Wingardium", "times": 20, "reason": "the grip works with a low hand"},
+  {"id": "natural/ancient", "times": 20, "reason": "may begin at the hip"},
+  {"id": "natural/throw", "times": 20, "reason": "more samples: it is still confused with Ancient Magic"},
+  {"id": "natural/avada", "times": 15, "reason": "no dodge while the grips are held"},
+  {"id": "natural/crucio", "times": 15, "reason": "more samples: a shake to the front is not recognized"},
+  {"id": "command/wand", "reason": "the hip zone is higher"},
+  {"id": "command/book", "reason": "the hip zone is higher"},
+  {"id": "command/lean", "reason": "the dodge waits for open hands"}
 ]

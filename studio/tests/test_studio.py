@@ -347,6 +347,7 @@ class StudioTest(unittest.TestCase):
         # What was recorded for another movement says nothing about the new one.
         self.assertEqual(chosen(state("new", "new", "g/b")), {"g/a": ["new movement"], "command/x": ["uses the same button asg/a"]})
         self.assertEqual(chosen(state(rules="new"), [dict(id="g/d", reason="porque sim"), dict(id="g/gone", reason="?")]), {"g/d": ["porque sim"]})
+        self.assertEqual(selection.choose(state(), approved, [dict(id="g/d", reason="x", times=20)]), [dict(id="g/d", reasons=[dict(text="x")], times=20)])
 
     def test_a_command_is_asked_for_until_the_player_completed_it(self):
         state = dict(definitions={"command/x": "same", "command/y": "same", "g/a": "same"}, movements={"g/a": "same"}, buttons={}, results={}, completed=["command/x"], proven=[])

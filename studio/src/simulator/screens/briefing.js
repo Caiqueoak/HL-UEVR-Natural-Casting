@@ -3,6 +3,7 @@ export const ACTIVITIES = { free: 'Free', streak: 'Full sequence', debug: 'Debug
 const HEADSET_HELP = 'Y: menu   ·   X: it was that spell';
 const STREAK_HELP = 'X: I did it, nothing came out   ·   Y: menu   ·   Stick: skip';
 const HARDEST = 5;
+const MOST_MARKS = 20; // more do not fit on the board
 
 // What to do now, for the page and for the board in the headset.
 export function assignment(goal, reasons = []) {
@@ -16,7 +17,7 @@ export function wandWarning(stowed, goal) {
 }
 
 // How the streak is going: the row of marks, the spells tried so far and, at the end, the hardest ones.
-export function streakSummary({ count, needed, results }, gestures, nameOf) {
+export function streakSummary({ count, needed, results, collecting }, gestures, nameOf) {
   const done = gestures.filter(({ id }) => results[id]?.done), tried = gestures.filter(({ id }) => results[id]);
   const describe = ({ id, title }) => {
     const { hits, misses, instead } = results[id];
@@ -25,9 +26,9 @@ export function streakSummary({ count, needed, results }, gestures, nameOf) {
   };
   const hardest = tried.filter(({ id }) => results[id].misses).sort((a, b) => results[b.id].misses - results[a.id].misses).slice(0, HARDEST);
   return {
-    needed, marks: `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} of ${gestures.length} complete`, results: tried.map(describe),
+    needed, collecting, marks: needed > MOST_MARKS ? `${count} / ${needed}` : `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} of ${gestures.length} complete`, results: tried.map(describe),
     finished: done.length === gestures.length && {
-      title: 'Sequence complete', how: `TIMES IN A ROW: ${needed}`, text: !gestures.length ? 'Nothing changed since the approved version.' : hardest.length ? `Hardest. ${hardest.map(gesture => describe(gesture).text).join('. ')}.` : 'No mistakes.',
+      title: 'Sequence complete', how: collecting ? 'ALL SAMPLES RECORDED' : `TIMES IN A ROW: ${needed}`, text: !gestures.length ? 'Nothing changed since the approved version.' : hardest.length ? `Hardest. ${hardest.map(gesture => describe(gesture).text).join('. ')}.` : 'No mistakes.',
     },
   };
 }

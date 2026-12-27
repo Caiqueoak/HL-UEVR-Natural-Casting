@@ -13,6 +13,7 @@ import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
 import { useBaseLayer } from '../src/simulator/screens/headset.js';
 import { Review } from '../src/simulator/review.js';
+import { Isolation } from '../src/simulator/isolation.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
 import { assignment, streakSummary, wandWarning } from '../src/simulator/screens/briefing.js';
 import { COMMANDS, outputTitle, words } from '../src/simulator/texts.js';
@@ -145,10 +146,40 @@ test('the streak goes through every missing spell and starts another one from ze
   assert.match(summary.finished.text, /A: 1 right, 1 wrong \(1x b\)/);
 });
 
-test('the number of times stays between 1 and 20', () => {
+test('the number of times stays between 1 and 50', () => {
   const streak = new Streak();
   assert.equal(streak.needed, 5);
-  for (const [asked, needed] of [[0, 1], [99, 20], [7, 7], [NaN, 7]]) { streak.setNeeded(asked); assert.equal(streak.needed, needed); }
+  for (const [asked, needed] of [[0, 1], [99, 50], [7, 7], [NaN, 7]]) { streak.setNeeded(asked); assert.equal(streak.needed, needed); }
+});
+
+test('a streak that collects samples keeps its count after a miss, and a spell may need more', () => {
+  const streak = new Streak({ needed: 2, collecting: true }), hit = () => streak.add(tried({ cast: 'x' }), 'a');
+  streak.aim('a', 3);
+  assert.equal(streak.needed, 3);
+  hit();
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'miss');
+  assert.deepEqual([hit(), hit()], ['hit', 'done']);
+  assert.deepEqual([streak.results.a.hits, streak.results.a.misses], [3, 1]);
+  streak.aim('b');
+  assert.equal(streak.needed, 2);
+});
+
+test('the free trigger isolates the Basic Cast only in the debug sequence and keeps the whole stretch', () => {
+  const saved = [], isolation = new Isolation(record => saved.push(record)), pulled = { ...NO_INPUT, offTrigger: 1 };
+  const basic = { id: 'natural/basic' }, about = { rightHanded: true, source: 'quest', context: {} };
+  for (const situation of [{ activity: 'streak', goal: basic }, { activity: 'debug', goal: { id: 'natural/lumos' } }, { activity: 'free' }]) {
+    assert.equal(isolation.filter(pulled, situation), pulled, 'the mod sees the trigger as in the game');
+    isolation.add(frame(30), about);
+  }
+  const debug = { activity: 'debug', goal: basic };
+  for (let i = 0; i < 4; i++) {
+    assert.equal(isolation.filter(pulled, debug).offTrigger, 0);
+    isolation.add(frame(30 + i), about);
+  }
+  assert.equal(saved.length, 0);
+  assert.equal(isolation.filter(NO_INPUT, debug), NO_INPUT);
+  isolation.add(frame(30), about);
+  assert.deepEqual(saved.map(({ type, selected, frames }) => [type, selected, frames.length]), [['stretch', 'natural/basic', 4]]);
 });
 
 test('recordings are added line by line and nothing else is written', () => {
@@ -157,11 +188,12 @@ test('recordings are added line by line and nothing else is written', () => {
     const recordings = createRecordings(folder);
     recordings.add({ type: 'attempt', id: 'a' });
     recordings.add({ type: 'intent', id: 'a', intent: 'confirmed' });
+    recordings.add({ type: 'stretch', id: 's' });
     recordings.add({ type: 'other', id: 'a' });
     recordings.add(undefined);
     const files = readdirSync(folder);
     assert.equal(files.length, 1);
-    assert.deepEqual(readFileSync(join(folder, files[0]), 'utf8').trim().split('\n').map(line => JSON.parse(line).type), ['attempt', 'intent']);
+    assert.deepEqual(readFileSync(join(folder, files[0]), 'utf8').trim().split('\n').map(line => JSON.parse(line).type), ['attempt', 'intent', 'stretch']);
   } finally { rmSync(folder, { recursive: true }); }
 });
 

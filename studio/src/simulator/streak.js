@@ -1,23 +1,27 @@
-// The streak: every spell and command a number of times in a row. A miss starts the spell over.
+// The streak: every spell and command a number of times in a row. A miss starts the spell over, unless the streak
+// only collects samples.
 import { reach } from './attempts.js';
 
-const MOST = 20;
+const MOST = 50;
 const MOVED = 5; // cm; less is a trigger pulled without a movement
 export const REPORTED = 'reported'; // the player says that a movement gave nothing
 
 export class Streak {
-  constructor() { this.needed = 5; this.clear(); }
+  constructor({ needed = 5, collecting = false } = {}) { Object.assign(this, { usual: needed, collecting }); this.clear(); }
 
   clear() { Object.assign(this, { run: Date.now().toString(36), count: 0, results: {} }); }
 
   setNeeded(value) {
     if (!Number.isFinite(value)) return;
-    this.needed = Math.max(1, Math.min(MOST, Math.round(value)));
+    this.times = undefined;
+    this.usual = Math.max(1, Math.min(MOST, Math.round(value)));
     this.count = 0;
   }
 
-  // Another spell starts from zero.
-  aim(id) { if (id !== this.id) Object.assign(this, { id, count: 0 }); }
+  get needed() { return this.times ?? this.usual; }
+
+  // Another spell starts from zero. `times` is for a spell that needs another number than the rest.
+  aim(id, times) { if (id !== this.id) Object.assign(this, { id, times, count: 0 }); }
 
   // Judges an attempt at the current spell: 'hit', 'done', 'miss' or 'ignored'.
   add(attempt, recognized) {
@@ -29,7 +33,7 @@ export class Streak {
       result.misses += 1;
       result.instead[instead] = (result.instead[instead] ?? 0) + 1;
       result.done = false; // something else came out right after the last one
-      this.count = 0;
+      if (!this.collecting) this.count = 0;
       return 'miss';
     }
     this.count = Math.min(this.count + 1, this.needed);

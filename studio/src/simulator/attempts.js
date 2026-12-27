@@ -90,6 +90,6 @@ export function reach(frames) {
   return Math.max(0, ...of('left'), ...of('right'));
 }
 
-const rounded = value => typeof value === 'number' ? Math.round(value * 1e4) / 1e4
+export const rounded = value => typeof value === 'number' ? Math.round(value * 1e4) / 1e4
   : Array.isArray(value) ? value.map(rounded)
     : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, rounded(inner)])) : value;

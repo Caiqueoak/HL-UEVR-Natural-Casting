@@ -1,11 +1,11 @@
 // Keeps the player's attempts on this computer, one JSON object per line and one
 // file per day. Lines are only ever added: `attempt` holds a movement and `intent`
-// says later what the player meant. Git ignores the folder.
+// says later what the player meant; `stretch` holds every movement of an isolated test. Git ignores the folder.
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { STUDIO } from './python.mjs';
 
-const TYPES = ['attempt', 'intent'];
+const TYPES = ['attempt', 'intent', 'stretch'];
 
 export function createRecordings(folder = join(STUDIO, 'recordings')) {
   return {
