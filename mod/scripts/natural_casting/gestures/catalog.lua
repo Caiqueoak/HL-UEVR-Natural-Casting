@@ -136,10 +136,8 @@ M.shared = {
     },
 }
 
--- Calling the broom and riding. Centimetres head-relative: x forward, y to the right, z up.
+-- The called broom. Centimetres head-relative: x forward, y to the right, z up.
 M.broom = {
-    -- The open free hand circles twice above the head.
-    call={above=20, window=3, sweep=math.rad(660), radius=7, roundness=0.5},
     -- It appears at `start`, swoops to `rest` in `arrive` seconds and waits there until `wait` seconds after that.
     -- `out` goes to the free hand's side; `dip` is how far the path sags below a straight line.
     start={x=500, out=80, z=300}, rest={x=42, out=18, z=-32}, dip=90,

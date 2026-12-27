@@ -1,8 +1,6 @@
 -- Calls the broom, catches and mounts it, rides by the reins and gets off; see docs/architecture.md.
 local uevrUtils = require("libs/uevr_utils")
 local castButtons = require("natural_casting/game/cast_buttons")
-local CALL = require("natural_casting/gestures/catalog").broom.call
-local broomCall = require("natural_casting/gestures/broom_call")
 local broomSummon = require("natural_casting/gestures/broom_summon")
 local riding = require("natural_casting/gestures/riding")
 local reinsOf = require("natural_casting/gestures/reins")
@@ -21,7 +19,7 @@ local M = {}
 -- ride ({mount, flying} or nil), mount, log.
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
-    local call, summon, dismount = broomCall.new(), broomSummon.new(), riding.newDismount()
+    local summon, dismount = broomSummon.new(), riding.newDismount()
     local reins = reinsOf.new()
     local within, command, takeoffUntil = false, nil, 0
     local rides = {}
@@ -41,9 +39,8 @@ function M.install(deps)
         else deps.actor.show(place(summon.position, heading), heading) end
     end
 
-    local function callBroom(source)
-        if not summon:call(side()) then return end
-        deps.log("[Broom] called by " .. source)
+    local function callBroom()
+        if summon:call(side()) then deps.log("[Broom] called") end
     end
 
     local function follow(event)
@@ -57,7 +54,6 @@ function M.install(deps)
         if not deps.canSummon() then follow(summon:cancel())
         else
             local free = freeHand()
-            if call:update(dt, not grip.isPressed(free), off) then callBroom("the circle") end
             follow(summon:update(dt, off, grip.getOwner(free) == CLAIM, zones.inside("mount")))
             within = summon:reaches(off)
         end
@@ -97,7 +93,7 @@ function M.install(deps)
             return true
         end
         if spell ~= VOICE_CALL or deps.ride() then return false end
-        if deps.canSummon() then callBroom("voice") end
+        if deps.canSummon() then callBroom() end
         return true
     end
 

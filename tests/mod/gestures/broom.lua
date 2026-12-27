@@ -1,35 +1,8 @@
--- The call by two circles above the head, the broom's flight to the hand, the reins and getting off.
-local broomCall = require("natural_casting/gestures/broom_call")
+-- The broom's flight to the hand, the reins and getting off.
 local broomSummon = require("natural_casting/gestures/broom_summon")
 local bodyZones = require("natural_casting/gestures/body_zones")
 local reinsOf = require("natural_casting/gestures/reins")
 local riding = require("natural_casting/gestures/riding")
-
--- The free hand going round a circle of `radius` cm at height `z`, a turn a second; counts the calls.
-local function circle(radius, z, turns, open, detector)
-    detector = detector or broomCall.new()
-    local called = 0
-    for i = 1, math.floor(90 * math.abs(turns)) do
-        local angle = (turns < 0 and -2 or 2) * math.pi * i / 90
-        local hand = {x=15 + radius * math.cos(angle), y=-20 + radius * math.sin(angle), z=z}
-        if detector:update(1 / 90, open, hand) then called = called + 1 end
-    end
-    return called
-end
-
-assert(circle(14, 30, 2.1, true) == 1, "Two circles above the head call")
-assert(circle(14, 30, -2.1, true) == 1, "In either direction")
-assert(circle(14, 30, 5, true) == 1, "Once per raise of the hand")
-assert(circle(14, 30, 1.2, true) == 0, "One circle is not enough")
-assert(circle(14, 30, 2.1, false) == 0, "Not with a hand that grips")
-assert(circle(14, 0, 2.1, true) == 0, "Not at face height")
-assert(circle(3, 30, 4, true) == 0, "A trembling hand is not a circle")
-local line = broomCall.new()
-for i = 1, 270 do assert(not line:update(1 / 90, true, {x=15, y=-20 + 25 * math.sin(i / 7), z=30}), "A wave side to side does not call") end
-local again = broomCall.new()
-assert(circle(14, 30, 2.1, true, again) == 1)
-again:update(1 / 90, true, {x=0, y=0, z=0})
-assert(circle(14, 30, 2.1, true, again) == 1, "Lowering the hand arms it again")
 
 local HIGH = {x=10, y=-20, z=30}
 local function run(summon, seconds, hand, gripping, atLegs)

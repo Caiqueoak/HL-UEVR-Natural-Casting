@@ -49,12 +49,15 @@ local function frame(buttons, leftTrigger)
 end
 local function seconds(count, ...) local seen; for _ = 1, math.floor(count * 90 + 0.5) do seen = frame(...) end return seen end
 
-for i = 1, 190 do
+for i = 1, 270 do
     local angle = 2 * math.pi * i / 90
     world.off = {x=20 + 14 * math.cos(angle), y=-20 + 14 * math.sin(angle), z=30, fz=0}
     frame(0)
 end
-assert(rides.state() == "arriving" and world.shown.X > 300 and world.shown.Z > 370, "Two circles call the broom from above")
+assert(rides.state() == "idle", "A hand that circles overhead calls nothing")
+assert(rides.voice("Spell_UpBroom"))
+frame()
+assert(rides.state() == "arriving" and world.shown.X > 300 and world.shown.Z > 370, "“Up, broom” calls it from above")
 seconds(1.6)
 assert(rides.state() == "hovering" and math.abs(world.shown.X - 42) < 1 and math.abs(world.shown.Y + 18) < 1)
 world.off = {x=42, y=-18, z=-32, fz=0}
