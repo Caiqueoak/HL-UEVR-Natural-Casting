@@ -29,16 +29,18 @@ local function exercise(hz, steps, expected)
 end
 
 local function rest(_, wand, off) return wand,off end
-local function flick(t, wand, off) return hand(wand.x,wand.y,wand.z-5*t,-80*t*t*(3-2*t)),off end
+-- A flick begins with the tip up and ends in front.
+local function raised(_, wand, off) return hand(wand.x,wand.y,wand.z,95),off end
+local function flick(t, wand, off) return hand(wand.x,wand.y,wand.z-5*t,95-110*t*t*(3-2*t)),off end
 local function gesture(pose, controls, move, expected, hz)
-    exercise(hz,{{0.12,{},pose},{0.14,controls,move},{0.16,controls,rest}},expected)
+    exercise(hz,{{0.12,{},pose},{0.1,controls,move},{0.16,controls,rest}},expected)
 end
 
 for _, hz in ipairs({30,72,120}) do
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y+52*t,w.z),o end,"",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t),o end,"",hz)
-    gesture(rest,{},flick,"basic",hz)
-    -- A wand that begins to the side and behind casts only with a fast, long flick.
+    gesture(raised,{},flick,"basic",hz)
+    -- A wand that begins to the side and behind casts only with a fast flick.
     local function cocked(_,w,o) local p=hand(w.x,w.y,w.z,60); p.fx,p.fy=-0.09,0.49; return p,o end
     local function down(_,w,o) return hand(w.x,w.y,w.z,-20),o end
     local function fromTheSide(seconds) return {{0.12,{},cocked},{seconds,{},function(t,w,o)
@@ -52,18 +54,18 @@ for _, hz in ipairs({30,72,120}) do
     exercise(hz,arc(40,40),"throw")
     exercise(hz,arc(40,60),"")
     -- Lowering the hand turns the same way, but slowly.
-    exercise(hz,{{0.12,{},rest},{0.3,{},flick},{0.2,{},rest}},"")
+    exercise(hz,{{0.12,{},raised},{0.3,{},flick},{0.2,{},rest}},"")
     -- A flick counts at any height, out of sight and right after the wand comes back from the shoulder.
-    gesture(function(_,w,o) return hand(w.x,w.y,8),o end,{},flick,"basic",hz)
-    gesture(function(_,w,o) local p=hand(w.x,w.y,w.z); p.visible=false; return p,o end,{},flick,"basic",hz)
+    gesture(function(_,w,o) return hand(w.x,w.y,8,95),o end,{},flick,"basic",hz)
+    gesture(function(_,w,o) local p=hand(w.x,w.y,w.z,95); p.visible=false; return p,o end,{},flick,"basic",hz)
     exercise(hz,{{0.12,{},function(_,w,o) return hand(w.x,w.y,w.z,110),o end},{0.1,{},function(_,w,o) return hand(w.x,w.y,w.z,10),o end},
-        {0.12,{},rest},{0.14,{},flick},{0.2,{},rest}},"basic")
-    gesture(rest,CAST,flick,"",hz)
-    gesture(rest,{basicInhibited=true},flick,"",hz)
+        {0.12,{},raised},{0.1,{},flick},{0.2,{},rest}},"basic")
+    gesture(raised,CAST,flick,"",hz)
+    gesture(raised,{basicInhibited=true},flick,"",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z,35*t),o end,"",hz)
     exercise(hz,{
-        {0.2,{},rest}, {0.15,CAST,rest},
-        {0.14,{},flick},
+        {0.2,{},rest}, {0.15,CAST,raised},
+        {0.1,{},flick},
         {0.3,{},rest},
     },"")
 

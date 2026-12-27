@@ -348,32 +348,20 @@ local function wrist(dt, steps, height)
     end
     return play(frames)
 end
-check("basic.minRate below", wrist(0.040, {{25}, {-1}}), "")
-check("basic.minRate above", wrist(0.034, {{25}, {-1}}), "basic")
-check("basic.minHeight within", wrist(0.030, {{25}, {-1}}, -44), "basic")
-check("basic.minHeight beyond", wrist(0.030, {{25}, {-1}}, -46), "")
--- The game often runs at 36 frames per second, where the rate is measured over two frames.
-check("basic at 36 frames per second", wrist(1/36, {{35}, {15}, {-5}}), "basic")
-check("basic is no slow lowering at 36 frames per second", wrist(1/36, {{35}, {17}, {-1}, {-19}}), "")
--- A fast fall from the rate alone is at least 21 degrees, so the drop limit decides when the hand arrived during the
--- fall: the flick is then counted from the pose where it arrived.
-local function arriving(left) return wrist(0.02, {{70}, {left,0,35}, {2,0,35}, {0,0,35}}) end
-check("basic.minDrop below", arriving(14), "")
-check("basic.minDrop above", arriving(16), "basic")
-check("basic.maxPitch within", wrist(0.036, {{80}, {54}}), "basic")
-check("basic.maxPitch beyond", wrist(0.036, {{84}, {57}}), "")
--- Raised for one frame only, so no older sample can satisfy the rule instead.
-check("basic.minDuration", wrist(0.038, {{10}, {38}, {10}}), "basic")
-check("basic.maxHeadingChange", wrist(0.036, {{30}, {0,38}}), "")
-check("basic.maxHeadingChange within", wrist(0.036, {{30}, {0,30}}), "basic")
--- Soon after a button the wand is only lowered, unless the flick is fast.
-local function flickAfterCasting(wait, degrees)
-    local free, up = hand(37,-22,-27), hand(37,22,-27,80)
-    return play({{0.1, up, free, {wandTrigger=true}}, {0.1, up, free, {wandTrigger=true}}, {wait/2, up, free}, {wait/2, up, free},
-        {1/36, hand(37,22,-27,80-degrees), free}, {1/36, hand(37,22,-27,80-2*degrees), free}})
-end
-check("basic.firm.minRate below", flickAfterCasting(0.2, 20), "")
-check("basic.firm.minRate above", flickAfterCasting(0.2, 24), "basic")
-check("basic.maxTravel", wrist(0.036, {{30}, {0,0,30}}), "")
-
+-- The game often runs at 36 frames per second.
+check("basic.minRate below", wrist(1/36, {{80}, {40}, {0}, {-40}}), "")
+check("basic.minRate above", wrist(1/36, {{80}, {37}, {-6}}), "basic")
+check("basic.minHeight within", wrist(1/36, {{60}, {-1}, {-1}}, -44), "basic")
+check("basic.minHeight beyond", wrist(1/36, {{60}, {-1}, {-1}}, -46), "")
+check("basic.minTurn below", wrist(0.0252, {{39}, {0}, {0}}), "")
+check("basic.minTurn above", wrist(0.0252, {{41}, {0}, {0}}), "basic")
+check("basic.minForward below", wrist(0.036, {{150}, {62}, {62}}), "")
+check("basic.minForward above", wrist(0.036, {{150}, {58}, {58}}), "basic")
+check("basic.maxTravel within", wrist(0.0252, {{78}, {39,0,22}, {0,0,44}}), "basic")
+check("basic.maxTravel beyond", wrist(0.0252, {{78}, {39,0,23}, {0,0,46}}), "")
+-- From any side the snap to the front casts, and drawing the wand back does not.
+check("basic from the right", wrist(1/36, {{0}, {0,90}, {0,90}, {0,45}, {0,0}}), "basic")
+check("basic from the left", wrist(1/36, {{0}, {0,-90}, {0,-90}, {0,-45}, {0,0}}), "basic")
+check("basic from below", wrist(0.036, {{-80}, {5}}), "basic")
+check("basic is not the way to the side", wrist(0.036, {{0}, {0,90}}), "")
 print("Gesture threshold boundaries passed")

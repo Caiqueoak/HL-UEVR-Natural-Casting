@@ -126,17 +126,13 @@ M.shared = {
     -- `arc`: a throw that goes this far forward may rise or swerve more.
     throw={reach=20, straight=1.5, minTip=0.10, palmForward=0.35, window=0.4, arc={reach=30, straight=0.8}},
     basic={
-        rearmDelay=0.18, window=0.22, minDuration=0.035,
-        minDrop=math.rad(15), maxPitch=math.rad(55),  -- a short flick from a raised wand counts
-        minRate=math.rad(700), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
+        rearmDelay=0.18, repeatDelay=0.30, window=0.22, minDuration=0.035,
+        -- The player's flicks are faster than this, also from the sides. Drawing the wand back for one and arms that
+        -- only move are slower. `rateDuration` is one frame of a game at 36 frames per second.
+        minTurn=math.rad(40), minRate=math.rad(1500), rateDuration=0.025,
+        minForward=0.50,  -- the wand ends pointing to the front
         minHeight=-45,  -- cm from the eyes; a lower hand is an arm on its way to rest
-        minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
-        -- A flick this fast and long counts wherever it began, also behind or to the side.
-        strong={minRate=math.rad(1200), minDrop=math.rad(40)},
-        -- For `seconds` after a button or a block the wand is often only lowered, so a flick must be faster.
-        firm={seconds=0.8, minRate=math.rad(800)},
-        recovery=math.rad(12), repeatDelay=0.20,
-        afterBehind=0.05,  -- a wand that was just behind is only coming back, unless the flick is strong
+        maxTravel=45,  -- cm; a longer way is a swing of the arm
     },
 }
 

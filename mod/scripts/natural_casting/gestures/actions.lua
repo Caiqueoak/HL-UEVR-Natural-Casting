@@ -17,7 +17,7 @@ function Detector:reset()
     self.priorWand,self.priorOff,self.heading = nil,nil,nil
     self.pending = nil
     self.wandPath,self.offPath,self.lastAction,self.forehead = nil,nil,nil,false
-    self.basicHistory,self.basicEvidence,self.basicBlockedUntil,self.basicLow = nil,nil,self.time+BASIC.rearmDelay,nil
+    self.basicHistory,self.basicEvidence,self.basicBlockedUntil = nil,nil,self.time+BASIC.rearmDelay
 end
 
 local CURSE = catalog.curse
@@ -150,59 +150,45 @@ function Detector:grabbed(inputs, wand, scale)
     if throws(self.wandPath, wand, scale) then return "throw" end
 end
 
--- How fast the tip has just been falling, in radians per second.
-local function fallingRate(history, now, pitch)
+-- The angle between the directions in which the wand points in two poses.
+local function angleBetween(a, b)
+    return math.acos(math.max(-1, math.min(1, a.fx*b.fx+a.fy*b.fy+a.fz*b.fz)))
+end
+
+-- How fast the tip has just been turning, to any side, in radians per second.
+local function turningRate(history, now, wand)
     for i=#history,1,-1 do
         local elapsed = now-history[i].time
-        if elapsed >= BASIC.rateDuration then return (history[i].pitch-pitch)/elapsed end
+        if elapsed >= BASIC.rateDuration then return angleBetween(history[i].pose, wand)/elapsed end
     end
     return 0
 end
 
+-- A flick: from any side the wrist snaps the wand to the front. Drawing the wand back for it is much slower.
 function Detector:recognizeBasic(inputs, wand, scale, block)
     if inputs.wandTrigger or inputs.basicInhibited or inputs.offTrigger or inputs.wandGrip
         or inputs.offGrip or block then
         self.basicHistory,self.basicEvidence = nil,nil
         self.basicBlockedUntil = self.time+BASIC.rearmDelay
-        self.basicFirmUntil = self.time+BASIC.firm.seconds
         return
     end
-    local pitch = math.asin(math.max(-1,math.min(1,wand.fz)))
-    if self.basicLow then
-        self.basicLow = math.min(self.basicLow,pitch)
-        if pitch-self.basicLow < BASIC.recovery then return end
-        self.basicLow = nil
-    end
     if self.time < (self.basicBlockedUntil or 0) then return end
-    -- A wand coming back from the head or shoulder is not a flick.
-    if wand.fx < 0 then self.basicBehindUntil = self.time+BASIC.afterBehind end
-    local behind = self.time < (self.basicBehindUntil or 0)
     local history = self.basicHistory or {}
     self.basicHistory = history
-    history[#history+1] = {time=self.time,pose=wand,pitch=pitch,rate=fallingRate(history,self.time,pitch)}
+    history[#history+1] = {time=self.time,pose=wand,rate=turningRate(history,self.time,wand)}
     while #history>1 and self.time-history[1].time>BASIC.window do table.remove(history,1) end
-    local minRate = self.time < (self.basicFirmUntil or 0) and BASIC.firm.minRate or BASIC.minRate
+    if wand.fx < BASIC.minForward or wand.z <= BASIC.minHeight*scale then return end
     local peakRate = 0
     for i=#history-1,1,-1 do
         peakRate = math.max(peakRate,history[i+1].rate)
         local first = history[i].pose
-        local elapsed = self.time-history[i].time
-        local drop = history[i].pitch-pitch
-        local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
-        local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
-        local travel = distance(wand,first)
-        local strong = peakRate >= BASIC.strong.minRate and drop >= BASIC.strong.minDrop
-        local fromTheFront = not behind and first.fx >= 0
-            and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
-        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= minRate
-            and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward and (strong or fromTheFront)
-            and wand.z > BASIC.minHeight*scale
+        local elapsed, turn, travel = self.time-history[i].time, angleBetween(first,wand), distance(wand,first)
+        if elapsed >= BASIC.minDuration and turn >= BASIC.minTurn and peakRate >= BASIC.minRate
             and travel <= BASIC.maxTravel*scale then
             self.basicHistory = nil
-            self.basicLow = pitch
             self.basicBlockedUntil = self.time+BASIC.repeatDelay
-            self.basicEvidence = string.format("downward wrist pitch=%.1fdeg peak=%.0fdeg/s duration=%.0fms hand=%.1fcm",
-                math.deg(drop),math.deg(peakRate),elapsed*1000,travel)
+            self.basicEvidence = string.format("wrist flick turn=%.1fdeg peak=%.0fdeg/s duration=%.0fms hand=%.1fcm",
+                math.deg(turn),math.deg(peakRate),elapsed*1000,travel)
             return "basic"
         end
     end

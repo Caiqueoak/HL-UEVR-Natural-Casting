@@ -176,11 +176,11 @@ def references(catalog):
             flicks, flicks[-1].time, expected="cancel:cancel", context=dict(cancel=True), context_text="Lumos, Accio or Wingardium active")
 
     combat = "Combat"
-    drop = math.degrees(s["basic"]["minDrop"]) * 3.4
-    seconds = 1.5 * drop / (1.3 * math.degrees(s["basic"]["minRate"]))  # an eased stroke peaks at 1.5 times its mean
-    natural("basic", "Basic Cast", combat, "Flick the wrist down.", "Tip forward; keep the hand in place.",
+    turn = math.degrees(s["basic"]["minTurn"]) * 2.6
+    seconds = 1.5 * turn / (1.3 * math.degrees(s["basic"]["minRate"]))  # an eased stroke peaks at 1.5 times its mean
+    natural("basic", "Basic Cast", combat, "Snap the wrist to the front, from any side.", "The tip ends forward.",
             seconds=seconds, expected="spell:Spell_PewPew", inputs=[], input_text="No buttons",
-           wand=stroke(shifted(rest, x=38, z=-22, pitch=drop - 6), shifted(rest, x=40, z=-24, pitch=-6), seconds))
+           wand=stroke(shifted(rest, x=36, z=-22, pitch=20, yaw=turn), shifted(rest, x=40, y=15, z=-23, pitch=0), seconds))
     guard = s["protego"]
     natural("protego", "Protego / Stupefy", combat, "Hold the free hand in front of your forehead.", "Palm away from you.",
             seconds=0.40, expected="button:Y", inputs=[], input_text="No buttons", probe="off", anchor="pose",

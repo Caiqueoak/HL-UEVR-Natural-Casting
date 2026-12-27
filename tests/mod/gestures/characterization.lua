@@ -202,11 +202,11 @@ local function comboCase(seed)
                 step(quick(), {wandGrip=true, offGrip=true}, {drift()/2, 0, d}, {drift()/2, 0, d})
             end
         elseif kind == "basic" then
-            wand.z, wand.pitch = between(-45, 8), between(-10, 55)
+            wand.z, wand.pitch = between(-50, 8), between(20, 120)
             step(0.25, {}, still, still)
-            step(between(0.03, 0.3), {}, {drift()/2, drift()/2, drift()/2}, still, -between(8, 70))
-            step(between(0.05, 0.3), {}, still, still, between(0, 40))
-            step(between(0.03, 0.3), {}, still, still, -between(8, 70))
+            step(between(0.03, 0.2), {}, {drift()/2, drift()/2, drift()/2}, still, -between(30, 130))
+            step(between(0.05, 0.3), {}, still, still, between(30, 110))
+            step(between(0.03, 0.2), {}, still, still, -between(30, 130))
         else
             wand.pitch, wand.roll = between(20, 75), between(-90, 90)
             step(0.1, {wandGrip=true}, still, still)
@@ -229,8 +229,8 @@ end
 local EXPECTED = {
     {"classifier", classifierCase, 6000, "11f643ae"},
     {"capture", captureCase, 500, "b2caf3ac"},
-    {"shared", sharedCase, 1500, "eb8ed29a"},
-    {"combos", comboCase, 800, "bfc542d2"},
+    {"shared", sharedCase, 1500, "a60954e1"},
+    {"combos", comboCase, 800, "4e007d26"},
 }
 local failures = {}
 for _, group in ipairs(EXPECTED) do
