@@ -58,16 +58,20 @@ export class Review {
     this.attempts.store(attempt, { ...about, streak });
     // What does not count is still explained; otherwise the simulator looks stuck.
     if (verdict !== 'ignored') {
-      this.list(attempt.id, about.recognized, verdict !== 'miss', about.quiet);
-      this.explain(attempt, about.recognized, about.quiet);
+      const { goal } = this.situation(), error = about.quiet && verdict === 'miss';
+      this.list(attempt.id, about.recognized, verdict !== 'miss', error && (goal.refuse ? '' : ' without LT'));
+      // A refused movement that cast nothing has nothing to explain.
+      if (goal.refuse && !about.recognized) this.detail = [];
+      else this.explain(attempt, about.recognized, about.quiet);
     }
     this.show(text, tone);
     this.onChange();
   }
 
-  list(id, recognized, right, quiet) {
+  // `error` ends the line of a cast that should not have come out; other lines only name what came.
+  list(id, recognized, right, error) {
     const name = recognized ? this.titleOf(recognized) : NOTHING;
-    this.remember({ id, text: quiet ? `Error: ${name} came out without LT` : name, className: right ? 'good' : recognized ? '' : 'quiet' });
+    this.remember({ id, text: typeof error === 'string' ? `Error: ${name} came out${error}` : name, className: right ? 'good' : recognized ? '' : 'quiet' });
   }
 
   remember(entry) { this.history = [entry, ...this.history].slice(0, HISTORY); }

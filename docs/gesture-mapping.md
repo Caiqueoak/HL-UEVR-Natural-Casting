@@ -20,7 +20,7 @@ One press of RT casts one spell: release it and press again for the next one, so
 | Expelliarmus | Slap outward and up |
 | Incendio | Sweep a fan in front of you, palm up |
 | Glacius | Push forward with the wand upright, like a wall of ice |
-| Confringo | Throw over the shoulder, or snap the wrist forward from an upright wand |
+| Confringo | Throw over the shoulder; the wrist alone casts nothing |
 | Bombarda | Raise the wand, then strike down with it, like a hammer |
 | Arresto Momentum | Raise the wand and stop, or draw it back upright and stop |
 | Transformation | Turn the wrist over |

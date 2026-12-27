@@ -213,8 +213,6 @@ end
 function M.addShaped(candidate,f,shape,context,scale,ordinary)
     local gesture=ordinary and not shape.captures
     local throw,halt=SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
-    local snaps=f.tipDrop>=throw.tipDrop and shape.compact and f.raised>=throw.tipUp and not shape.upright
-        and not (shape.twist and f.roll>=throw.maxRoll)
     local throws=thrown(f,scale)
     local slams=M.allowed(context,"Spell_Expulso") and hammers(f,scale)
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
@@ -223,7 +221,7 @@ function M.addShaped(candidate,f,shape,context,scale,ordinary)
         or f.roll>=SPELL.Spell_TransformationOverland.pushRoll and toward(f.delta,{{1,0,0}})>=LIKE.minimum
     candidate("Spell_Flipendo",gesture and shape.scoop,LIKE.shaped,"hook from below")
     candidate("Spell_Expulso",gesture and slams,LIKE.shaped,"raise, then hammer down")
-    candidate("Spell_Confringo",gesture and not slams and (snaps and f.last.fx>throw.tipForward or throws and f.last.fx>throw.thrown),LIKE.shaped,"throw over the shoulder")
+    candidate("Spell_Confringo",gesture and not slams and throws and f.last.fx>throw.thrown,LIKE.shaped,"throw over the shoulder")
     candidate("Spell_ArrestoMomentum",gesture and halts,LIKE.cued,"raise the wand and stop; a hand drawn back is a throw")
     candidate("Spell_TransformationOverland",gesture and turns,LIKE.cued,"turn the wrist")
 end

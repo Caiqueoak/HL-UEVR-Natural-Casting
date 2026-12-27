@@ -196,6 +196,15 @@ test('a cast that should not have come out is recorded and listed as an error', 
   assert.deepEqual(review.history[0], { id: '1', text: 'Error: A came out without LT', className: '' });
 });
 
+test('a task that refuses is met by a movement that casts nothing', () => {
+  const streak = new Streak({ needed: 2, collecting: true });
+  streak.aim('wrist', { action: 'a', refuses: true });
+  assert.equal(streak.add(tried({ miss: 'no match' }), null, true), 'hit');
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a', true), 'miss', 'also the spell the task is named after');
+  assert.equal(streak.add(tried({ miss: REPORTED }), null), 'ignored');
+  assert.equal(streak.add(tried({ miss: 'no answer' }), null, true), 'done');
+});
+
 test('the free trigger isolates the Basic Cast only in its own step', () => {
   const isolation = new Isolation(() => {}), pulled = { ...NO_INPUT, offTrigger: 1 };
   for (const goal of [undefined, { id: 'natural/lumos' }, { id: 'natural/basic', step: 'no buttons' }]) {

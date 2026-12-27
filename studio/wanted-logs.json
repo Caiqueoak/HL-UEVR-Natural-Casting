@@ -1,12 +1,12 @@
 [
   {"id": "natural/basic", "step": "with LT", "how": "LT HELD: FLICK. LT RELEASED: DO NOT ATTACK", "text": "Flick the wrist down with LT held. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "only the flicks made with LT held are wanted"},
-  {"id": "natural/basic", "step": "after a spell", "how": "CAST ANY SPELL FIRST", "afterSpell": true, "reason": "right after a spell the flick must be faster"},
-  {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "wide cuts are often refused"},
-  {"id": "natural/Spell_Diffindo", "step": "right to left", "reason": "wide cuts are often refused"},
-  {"id": "natural/Spell_Expelliarmus", "reason": "is confused with Incendio"},
-  {"id": "natural/Spell_Incendio", "reason": "is confused with Expelliarmus"},
-  {"id": "natural/Spell_TransformationOverland", "reason": "is confused with Incendio"},
-  {"id": "natural/revelio", "reason": "is confused with other spells"},
-  {"id": "natural/throw", "reason": "throws in an arc are refused"},
-  {"id": "command/book", "reason": "must open only at the hip"}
+  {"id": "natural/Spell_Confringo", "step": "over the shoulder", "reason": "it is now a throw only"},
+  {"id": "natural/Spell_Confringo", "step": "wrist only", "how": "HOLD RT: WRIST ONLY, DO NOT THROW", "text": "Hold RT and tip the wrist up and down without moving the hand forward. Nothing should come out.", "refuse": true, "reason": "the wrist alone must cast nothing"},
+  {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "came out as Depulso and Accio"},
+  {"id": "natural/Spell_Diffindo", "step": "right to left", "reason": "the side that must stay as it is"},
+  {"id": "natural/Spell_Accio", "reason": "control: it took a cut"},
+  {"id": "natural/Spell_Depulso", "reason": "control: it took cuts"},
+  {"id": "natural/throw", "reason": "came out as Ancient Magic; Confringo must not take it"},
+  {"id": "natural/ancient", "reason": "is confused with the throw"},
+  {"id": "natural/revelio", "reason": "is confused with other spells"}
 ]

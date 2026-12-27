@@ -107,7 +107,7 @@ for _, angle in ipairs({30, 60}) do
 end
 expect("shake the wrist with nothing active", {{0.12,0,0,0,15}, {0.12,0,0,0,-15}, {0.12,0,0,0,15}, {0.12,0,0,0,-15}}, "")
 expect("one flick up with a spell active", {{0.2,0,0,0,40}}, "", ACTIVE)
-expect("cock and snap with a spell active", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo", ACTIVE)
+expect("cock and snap with a spell active", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "", ACTIVE)
 expect("push with a spell active", {{0.25,25,0,0}}, "Depulso", ACTIVE)
 -- Shaking the whole arm does not cancel: up and down with the tip is the hammer.
 expect("shake the whole arm with a spell active", {{0.2,0,0,25,30}, {0.2,0,0,-25,-30}, {0.2,0,0,25,30}, {0.2,0,0,-25,-30}}, "Expulso", ACTIVE)
@@ -170,7 +170,7 @@ local function after(steps, ...)
     for _, step in ipairs({...}) do all[#all+1] = step end
     return all
 end
-expect("cock the wrist, then snap", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "Confringo")
+expect("cocking and snapping the wrist throws nothing", {{0.25,0,0,0,65}, {0.25,0,0,0,-65}}, "")
 expect("tip-up circle, level the tip, push", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,-80}, {0.3,25,0,0}), "revelio", {pitch=80})
 expect("tip-down circle, level the tip, slash", after(ring(12, 0.9, "horizontal", 1), {0.3,0,0,0,80}, {0.3,0,25,0}), "compass", {pitch=-80})
 expect("palm-up fan, turn the palm back, push", {{0.3,6,20,0}, {0.3,0,0,0,0,-80}, {0.3,25,0,0}}, "Incendio", {roll=80})

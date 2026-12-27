@@ -54,9 +54,9 @@ M.individual = {
         Spell_Expulso={climb=15, fall=12, steep=1.0, tipDrop=0.3, slash={aside=0.7, distance=30},
             forward={climb=11, fall=9, reach=6, tipDrop=0.2}},
         Spell_Wingardium={lift=7, steep=0.5},  -- steep: the share of the way that goes up
-        -- The wrist snaps from `tipUp` to `tipForward`, or the hand is drawn back and thrown. A throw may end
+        -- The hand is drawn back and thrown over the shoulder; the wrist alone throws nothing. A throw may end
         -- before the tip is level (`thrown`); from behind the shoulder it casts as soon as the tip is through.
-        Spell_Confringo={tipDrop=0.40, tipUp=0.60, cocked=0.80, tipForward=0.40, back=7, release=14, swing=1.0,
+        Spell_Confringo={tipDrop=0.40, cocked=0.80, back=7, release=14, swing=1.0,
             thrown=-0.3, behind=-0.2, over=0.5, through=0.60,
             -- A hand is drawn back when it rises less than `rise` times as far as it goes back, or, with the tip
             -- behind the shoulder, less than `behindRise` or if it then goes `onward` times as far forward as down.

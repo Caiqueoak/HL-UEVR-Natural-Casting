@@ -73,7 +73,7 @@ export class Simulator {
   aim() {
     this.waiting = 0;
     const { goal } = this;
-    if (goal) this.streak.aim(goal.key, { action: goal.id, times: goal.times, afterSpell: goal.afterSpell });
+    if (goal) this.streak.aim(goal.key, { action: goal.id, times: goal.times, afterSpell: goal.afterSpell, refuses: goal.refuse });
     this.restart();
     this.render();
   }
@@ -132,8 +132,8 @@ export class Simulator {
   // What a movement was made for, as the recordings keep it.
   situation() {
     const { items, goal, rightHanded, source, activity, context } = this;
-    // In a step that isolates with the free trigger, whatever comes out while it is released is unwanted.
-    const unwanted = Boolean(goal?.isolated && !this.isolation.active);
+    // Whatever comes out is unwanted in a step that refuses, and in one that isolates while the free trigger is released.
+    const unwanted = Boolean(goal?.refuse || (goal?.isolated && !this.isolation.active));
     return { items, goal, unwanted, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
   }
 

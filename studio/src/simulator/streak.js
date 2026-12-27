@@ -21,24 +21,26 @@ export class Streak {
   get needed() { return this.times ?? this.usual; }
 
   // Another task starts from zero. Several tasks may ask for the same spell, the `action`. `times` is for a task that
-  // needs another number than the rest, and with `afterSpell` another spell comes before each one.
-  aim(key, { action = key, times, afterSpell = false } = {}) {
-    if (key !== this.key) Object.assign(this, { key, action, times, afterSpell, spellCame: false, count: 0 });
+  // needs another number than the rest, and with `afterSpell` another spell comes before each one. A task that
+  // `refuses` asks for a movement that casts nothing.
+  aim(key, { action = key, times, afterSpell = false, refuses = false } = {}) {
+    if (key !== this.key) Object.assign(this, { key, action, times, afterSpell, refuses, spellCame: false, count: 0 });
   }
 
   // Judges an attempt at the current task: 'hit', 'done', 'miss' or 'ignored'. A `quiet` attempt was made where
   // nothing should come out.
   add(attempt, recognized, quiet = false) {
-    this.ignoredBecause = this.whyIgnored(attempt, recognized, quiet);
+    const right = this.refuses ? !recognized : recognized === this.action;
+    this.ignoredBecause = this.whyIgnored(attempt, recognized, right, quiet && !this.refuses);
     this.spellCame = Boolean(recognized) && recognized !== this.action;
     if (this.ignoredBecause) return 'ignored';
     const result = this.results[this.key] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} };
-    if (quiet) {
+    if (quiet && !this.refuses) {
       result.misses += 1;
       result.instead[recognized] = (result.instead[recognized] ?? 0) + 1;
       return 'miss';
     }
-    if (recognized !== this.action) {
+    if (!right) {
       const instead = recognized ?? attempt.result.miss;
       result.misses += 1;
       result.instead[instead] = (result.instead[instead] ?? 0) + 1;
@@ -56,9 +58,9 @@ export class Streak {
 
   // Not a failed spell: lost tracking, a trigger without a movement and what the player does after the last one.
   // A wrong spell always counts, also a second one from the press that completed the streak.
-  whyIgnored({ result, frames, extra }, recognized, quiet) {
-    if (quiet) return recognized ? undefined : 'nothing was cast, as asked';
-    if (this.count >= this.needed && recognized !== this.action && !extra) return 'the spell was already complete';
+  whyIgnored({ result, frames, extra }, recognized, right, quiet) {
+    if (quiet || (this.refuses && result.miss === REPORTED)) return recognized ? undefined : 'nothing was cast, as asked';
+    if (this.count >= this.needed && !right && !extra) return 'the spell was already complete';
     if (result.miss === REPORTED) return undefined;
     if (this.afterSpell && recognized !== this.action) return 'this was the spell before it';
     if (this.afterSpell && !this.spellCame) return 'cast a spell first';

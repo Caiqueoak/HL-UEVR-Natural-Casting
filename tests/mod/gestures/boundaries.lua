@@ -171,8 +171,8 @@ end
 check("circle.roundness above", oval(40, 20), "revelio")
 check("circle.roundness below", oval(40, 16) ~= "revelio", true)
 
-check("Confringo.tipForward", (classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0.86,0,0.5}),
-    pose(0,0,0,{0.86,0,0.5})})), "Spell_Confringo")
+check("the wrist alone throws nothing", classify({pose(0,0,0,{0.2,0,0.98}), pose(0,0,0,{0.86,0,0.5}),
+    pose(0,0,0,{0.86,0,0.5})}) ~= "Spell_Confringo", true)
 
 -- Individual capture --------------------------------------------------------
 

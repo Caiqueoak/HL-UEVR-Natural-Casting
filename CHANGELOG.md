@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Confringo is only a throw over the shoulder. Snapping the wrist without moving the hand forward no longer casts it.
 - The Basic Cast needs a flick of 700° per second and a hand no lower than 45 cm below the eyes, so that lowering the arm casts nothing.
 - Leaning the body no longer dodges, and its option is gone. B and the right stick back dodge as before.
 
