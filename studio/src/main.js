@@ -43,6 +43,7 @@ const simulator = new Simulator({
   onSelect: id => select(id),
   onGuide: visible => { guides.visible = visible; stage.dirty = true; },
   cloak: opacity => mannequin.cloak(opacity),
+  onRide: riding => { const { target, offset } = riding ? RIDE_VIEW : ROOM_VIEW; stage.look(target, offset); },
 });
 
 const generation = followGeneration(async status => {
@@ -126,6 +127,8 @@ function setView(name) {
 }
 
 // From behind the player, with the hands and the target in view.
+// From behind and to the side, far enough to see the whole mount.
+const RIDE_VIEW = { target: new THREE.Vector3(0, 0.9, -0.3), offset: new THREE.Vector3(2.3, 1.1, 2.4) };
 const ROOM_VIEW = { target: new THREE.Vector3(0, 1.1, -1.2), offset: new THREE.Vector3(0.3, 0.95, 3.1) };
 
 function simulate(active) {

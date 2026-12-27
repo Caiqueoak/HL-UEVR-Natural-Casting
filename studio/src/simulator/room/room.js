@@ -42,7 +42,7 @@ export class Room {
   leave() { this.reset(); this.root.visible = false; }
 
   // Sets the room up for the spell the player is about to try.
-  setTarget(output) { this.wanted = effectOf(output) ?? effectOf(ANY_SPELL); this.reset(); }
+  setTarget(output) { this.wanted = effectOf(output ?? ANY_SPELL) ?? effectOf(ANY_SPELL); this.reset(); } // free play asks for nothing
 
   play(output) {
     if (!effectOf(output)) return;

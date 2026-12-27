@@ -4,5 +4,7 @@
   {"id": "natural/Spell_Confringo", "step": "wrist only", "how": "HOLD RT: WRIST ONLY, DO NOT THROW", "text": "Hold RT and tip the wrist up and down without moving the hand forward. Release RT between attempts. Nothing should come out.", "times": 10, "refuse": true, "reason": "wrist-only movements cast spells"},
   {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "came out as Confringo"},
   {"id": "natural/revelio", "reason": "came out as Confringo"},
-  {"id": "natural/Spell_Depulso", "reason": "came out as Transformation"}
+  {"id": "natural/Spell_Depulso", "reason": "came out as Transformation"},
+  {"id": "command/callbroom", "times": 10, "reason": "new: calling the broom"},
+  {"id": "command/mountbroom", "times": 10, "reason": "new: getting on the called broom"}
 ]

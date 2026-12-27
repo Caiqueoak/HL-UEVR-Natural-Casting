@@ -6,7 +6,15 @@ const byGesture = new Map(source.controls.filter(control => control.gesture).map
 const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
   Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
 
-const BODY = { stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand' };
+// The words that call a mount or get off one. `key` says them without a microphone.
+export const RIDE_WORDS = [
+  { key: 'Digit3', spell: 'Spell_UpBroom', say: 'Up, broom' },
+  { key: 'Digit4', spell: 'Spell_UpHippogriff', say: 'Veni, Hippogriff' },
+  { key: 'Digit5', spell: 'Spell_UpGraphorn', say: 'Veni, Graphorn' },
+  { key: 'Digit6', spell: 'Spell_Finite', say: 'Finite' },
+];
+
+const BODY = { call: 'Broom called', stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand' };
 const PADS = { UP: 'directional pad up', DOWN: 'directional pad down', LEFT: 'directional pad left', RIGHT: 'directional pad right', LT: 'left trigger', RT: 'right trigger' };
 
 // What the player does with the body, the sticks and the buttons. `sends` lists what may reach the game

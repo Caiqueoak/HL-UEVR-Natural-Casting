@@ -8,7 +8,7 @@ const LIMITS = { x: [2, 75], outward: [-45, 70], z: [-80, 50], pitch: [-88, 88],
 
 export const MOUSE_HELP = [
   ['Mouse', 'Up, down and sideways'], ['Shift + mouse', 'Forward and back'], ['Right button + mouse', 'Tilts the tip'],
-  ['Q / E', 'Turns the palm'], ['Left button', 'Wand trigger'], ['G / H', 'Grip of the wand / of the free hand'], ['F', 'Trigger of the free hand'], ['Arrows', 'Left stick'], ['I / K', 'Right stick up / down'], ['V / N', 'Clicks the left / right stick'], ['1 / 2', 'A / B buttons'],
+  ['Q / E', 'Turns the palm'], ['Left button', 'Wand trigger'], ['G / H', 'Grip of the wand / of the free hand'], ['F', 'Trigger of the free hand'], ['Arrows', 'Left stick'], ['I / K', 'Right stick up / down'], ['V / N', 'Clicks the left / right stick'], ['1 / 2', 'A / B buttons'], ['3 / 4 / 5', 'Say “Up, broom”, “Veni, Hippogriff”, “Veni, Graphorn”'], ['6', 'Say “Finite”'], ['Shift + C + mouse', 'Circles the free hand'],
   ['Hold C', 'Moves the free hand'], ['Hold B', 'Moves both hands'], ['R', 'Back to the starting pose'], ['Y', 'It was that spell'], ['Esc', 'Releases the mouse'],
 ];
 

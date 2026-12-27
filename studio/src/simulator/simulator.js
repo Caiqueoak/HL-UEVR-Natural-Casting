@@ -10,6 +10,7 @@ import { QuestInput } from './input/quest.js';
 import { Isolation } from './isolation.js';
 import { Review } from './review.js';
 import { spellOf } from './room/effects.js';
+import { Rides } from './room/rides.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
 import { ACTIVITIES, assignment, headsetBoard, questStatus, streakSummary, wandWarning } from './screens/briefing.js';
@@ -17,11 +18,14 @@ import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
 import { REPORTED, Streak } from './streak.js';
-import { COMMANDS, spellTitle, words } from './texts.js';
+import { COMMANDS, RIDE_WORDS, spellTitle, words } from './texts.js';
 
 const RESULT_SECONDS = 4;
 const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before the next spell
 const REPORTED_SECONDS = 4; // of movement kept when the player says that nothing came out
+
+// What a word, not a movement, brings out; no attempt at a spell ends with it.
+const CALLED_BY_VOICE = ['spell:Spell_UpHippogriff', 'spell:Spell_UpGraphorn'];
 
 const EMPTY_BODY = { inside: [], yaw: 0, stowed: false, holding: null };
 
@@ -30,14 +34,15 @@ const OPEN_HANDS = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: fa
 export class Simulator {
   // `onPose` draws a frame seen from the mannequin's head, `onSelect`
   // changes the target, `onGuide` shows the path around the hands.
-  constructor({ scene, surface, panel, result, onPose, onSelect, onGuide, cloak }) {
+  constructor({ scene, surface, panel, result, onPose, onSelect, onGuide, onRide, cloak }) {
     Object.assign(this, {
-      panel, result, onPose, onSelect, onGuide,
+      panel, result, onPose, onSelect, onGuide, onRide,
       active: false, source: 'mouse', activity: 'streak', guide: true, body: EMPTY_BODY, problem: '', waiting: 0,
     });
     this.view = new HeadsetView(scene);
     this.room = new Room(scene, cloak);
     this.gear = new Gear(scene);
+    this.rides = new Rides(scene);
     this.menu = new Menu(scene);
     this.streaks = { streak: new Streak(), debug: new Streak({ needed: 10, collecting: true }) };
     this.selection = { chosen: [], movements: {} };
@@ -56,7 +61,12 @@ export class Simulator {
     });
     this.voice = new Microphone({ onSpell: name => this.useVoice(name), onChange: () => this.render() });
     surface.addEventListener('click', () => { if (this.active && this.source === 'mouse' && !this.mouse.engaged) this.mouse.engage(); });
-    addEventListener('keydown', event => { if (this.active && this.mouse.engaged && event.code === 'KeyY') this.confirm(); });
+    addEventListener('keydown', event => {
+      if (!this.active || !this.mouse.engaged) return;
+      if (event.code === 'KeyY') this.confirm();
+      const word = RIDE_WORDS.find(({ key }) => key === event.code);
+      if (word) this.useVoice(word.spell);
+    });
   }
 
   // Starts over with the given gesture; called again whenever it changes. A command stays until something else is chosen.
@@ -81,6 +91,9 @@ export class Simulator {
   restart() {
     this.context = this.goal?.conditions ?? {};
     this.body = EMPTY_BODY;
+    this.followRide(undefined);
+    this.broom = undefined;
+    this.rides.clear();
     this.waitingForRelease = true;
     this.review.attempts.clear();
     this.room.setTarget(this.goal?.sends[0]);
@@ -96,6 +109,8 @@ export class Simulator {
     this.voice.stop();
     this.menu.close();
     this.room.leave();
+    this.followRide(undefined);
+    this.rides.clear();
     this.gear.root.visible = this.view.board.mesh.visible = false;
     this.onGuide(true);
     connection.end();
@@ -195,8 +210,20 @@ export class Simulator {
       zones: this.zones, yaw: this.body.yaw, head, inside: this.body.inside, holding: this.body.holding, left: this.rightHanded ? off : wand,
       rightHanded: this.rightHanded, stowed: this.body.stowed, seen: seen.place,
     });
+    this.rides.update(dt, { broom: this.broom && this.placedBroom(seen.place), ride: this.ride });
+    // Riding, the training room and the things worn give way to the open air.
+    this.room.root.visible = !this.rides.mounted;
+    if (this.rides.mounted) this.gear.root.visible = false;
     const along = directionToScene(seen.wand.direction);
     this.room.update(dt, toScene(seen.wand.location).addScaledVector(along, WAND_LENGTH), along);
+  }
+
+  // The called broom in the scene, its handle turned away from the player.
+  placedBroom(place) {
+    const { position: [x, y, z], yaw } = this.broom;
+    const at = location => toScene(place(location));
+    const position = at([x, y, z]);
+    return { position, along: at([x + 100 * Math.cos(yaw), y + 100 * Math.sin(yaw), z]).sub(position).normalize() };
   }
 
   // The streak -----------------------------------------------------------------
@@ -269,8 +296,10 @@ export class Simulator {
 
   // The recognizers ------------------------------------------------------------
 
-  receive({ cast, miss, error, ready, zones, ...body }) {
+  receive({ cast, miss, error, ready, zones, broom, ride, ...body }) {
     if (!this.active) return;
+    if (broom !== undefined) this.broom = broom || undefined;
+    if (ride !== undefined) this.followRide(ride || undefined);
     if (ready) this.problem = '';
     if (zones) this.zones = zones;
     if (body.inside) this.followBody(body);
@@ -279,7 +308,19 @@ export class Simulator {
     if (miss) this.review.attempts.reject(miss);
   }
 
+  followRide(ride) {
+    const changed = this.ride?.mount !== ride?.mount;
+    this.ride = ride;
+    if (!changed) return;
+    this.onRide(Boolean(ride));
+    this.showGuide();
+    this.show(ride ? `Riding the ${ride.mount}` : 'Back on your feet', 'hit');
+    this.render();
+  }
+
   useCast(cast) {
+    if (CALLED_BY_VOICE.includes(cast)) return;
+    if (this.ride && cast.startsWith('button:')) return; // the mount's own controls, not an attempt at anything
     if (this.goal?.after === cast) return; // on the way to what was asked for
     if (this.isolation.active && !this.goal.sends.includes(cast)) return;
     this.room.play(cast);
@@ -289,11 +330,20 @@ export class Simulator {
   // A spoken spell. It is not a movement, so it is neither recorded nor asked about.
   useVoice(name) {
     if (!this.active || this.menu.open) return;
+    const word = RIDE_WORDS.find(({ spell }) => spell === name);
+    if (word) { this.say(word); return; }
     if (this.body.stowed) { this.show('Draw the wand first', 'nothing'); return; }
     const output = `spell:${name}`, title = spellTitle(spellOf(output));
     this.review.remember({ text: `${title} (voice)`, className: this.goal?.sends.includes(output) ? 'good' : '' });
     this.room.play(output);
     this.show(title, 'hit');
+    this.render();
+  }
+
+  // A word that calls a mount or gets off one: the mod's rules decide what it does.
+  say({ spell, say }) {
+    connection.say(spell);
+    this.review.remember({ text: `“${say}” (voice)`, className: '' });
     this.render();
   }
 
@@ -354,7 +404,7 @@ export class Simulator {
     actions[kind]();
   }
 
-  showGuide() { this.onGuide(this.guide && Boolean(this.goal) && !this.command); }
+  showGuide() { this.onGuide(this.guide && Boolean(this.goal) && !this.command && !this.ride); }
 
   setActivity(activity) {
     if (activity === this.activity) return;
@@ -422,6 +472,7 @@ export class Simulator {
       setQuestOption: (name, value) => { quest[name] = value; this.render(); },
       toggleQuest: () => quest.running ? quest.stop() : this.startQuest(),
       toggleVoice: () => voice.toggle(),
+      say: word => this.say(word),
     });
   }
 

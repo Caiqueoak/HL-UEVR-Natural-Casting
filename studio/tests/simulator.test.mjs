@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { flown, rideStatus } from '../src/simulator/room/rides.js';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -402,4 +403,16 @@ test('every natural gesture acts on the room and every effect can run to its end
   }
   assert.equal(effectOf('button:Y'), EFFECTS.Protego);
   assert.equal(effectOf('spell:Spell_PewPew'), EFFECTS.PewPew);
+});
+
+test('a ride moves as the hands ask: faster with boost, back when braking, and never below the ground', () => {
+  const ride = { mount: 'broom', climb: 0, turn: 0, forward: 1, boost: false, left: true, right: false };
+  const level = flown({ height: 3 }, ride, 1);
+  assert.equal(flown({ height: 3 }, { ...ride, boost: true }, 1).speed, 2 * level.speed);
+  assert.ok(flown({ height: 3 }, { ...ride, forward: -1 }, 1).moved < 0);
+  assert.equal(flown({ height: 0.1 }, { ...ride, climb: -1 }, 1).height, 0);
+  assert.ok(flown({ height: 3 }, { ...ride, climb: 1 }, 1).height > 3);
+  assert.equal(flown({ height: 0 }, { ...ride, mount: 'graphorn', climb: 1 }, 1).height, 0);
+  assert.match(rideStatus({ ...ride, left: false }, level), /grip the handle/);
+  assert.match(rideStatus({ ...ride, forward: -1 }, level), /braking/);
 });

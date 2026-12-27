@@ -1,6 +1,7 @@
 // The simulator's column on the page: the task, the question and the attempts.
 import { definitions, element } from '../../page/elements.js';
 import { MOUSE_HELP } from '../input/mouse.js';
+import { RIDE_WORDS } from '../texts.js';
 
 const SOURCES = { mouse: 'Mouse and keyboard', quest: 'Quest controllers' };
 
@@ -14,6 +15,7 @@ export function renderPagePanel(container, view, actions) {
     element('h3', 'Control with'), choice(SOURCES, view.source, actions.useSource),
     ...(view.source === 'mouse' ? [mouseStatus(view.mouseEngaged)] : questControls(view.quest, actions)),
     ...voice(view.voice, actions.toggleVoice),
+    ...mounts(actions.say),
     ...(view.problem ? [element('p', view.problem, 'bad')] : []),
     element('h3', 'Attempts'), attempts(view.history),
     element('p', 'Every attempt is recorded only on this computer, in studio/recordings.', 'quiet'),
@@ -77,6 +79,10 @@ function questControls({ worn, facing, running, ready, status }, { setQuestOptio
 function voice({ on, status, failed }, onToggle) {
   return [element('h3', 'Voice'), action(on ? 'Turn the microphone off' : 'Cast by voice', onToggle),
     element('p', status || 'The sound is only heard on this computer and is not recorded.', failed ? 'bad' : on ? 'good' : 'quiet')];
+}
+
+function mounts(say) {
+  return [element('h3', 'Mounts'), ...RIDE_WORDS.map(word => action(`Say “${word.say}”`, () => say(word)))];
 }
 
 function option(text, checked, disabled, onChange) {
