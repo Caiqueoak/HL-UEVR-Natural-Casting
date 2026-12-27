@@ -6,12 +6,12 @@ const byGesture = new Map(source.controls.filter(control => control.gesture).map
 const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
   Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
 
-// The words that call a mount or get off one. `key` says them without a microphone.
+// The words that call a mount or get off one.
 export const RIDE_WORDS = [
-  { key: 'Digit3', spell: 'Spell_UpBroom', say: 'Up, broom' },
-  { key: 'Digit4', spell: 'Spell_UpHippogriff', say: 'Veni, Hippogriff' },
-  { key: 'Digit5', spell: 'Spell_UpGraphorn', say: 'Veni, Graphorn' },
-  { key: 'Digit6', spell: 'Spell_Finite', say: 'Finite' },
+  { spell: 'Spell_UpBroom', say: 'Up, broom' },
+  { spell: 'Spell_UpHippogriff', say: 'Veni, Hippogriff' },
+  { spell: 'Spell_UpGraphorn', say: 'Veni, Graphorn' },
+  { spell: 'Spell_Finite', say: 'Finite' },
 ];
 
 const BODY = { call: 'Broom called', stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand' };

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { RideLog } from '../src/simulator/ride-log.js';
 import { flown, rideStatus } from '../src/simulator/room/rides.js';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -405,14 +406,27 @@ test('every natural gesture acts on the room and every effect can run to its end
   assert.equal(effectOf('spell:Spell_PewPew'), EFFECTS.PewPew);
 });
 
-test('a ride moves as the hands ask: faster with boost, back when braking, and never below the ground', () => {
-  const ride = { mount: 'broom', climb: 0, turn: 0, forward: 1, boost: false, left: true, right: false };
-  const level = flown({ height: 3 }, ride, 1);
-  assert.equal(flown({ height: 3 }, { ...ride, boost: true }, 1).speed, 2 * level.speed);
-  assert.ok(flown({ height: 3 }, { ...ride, forward: -1 }, 1).moved < 0);
-  assert.equal(flown({ height: 0.1 }, { ...ride, climb: -1 }, 1).height, 0);
-  assert.ok(flown({ height: 3 }, { ...ride, climb: 1 }, 1).height > 3);
-  assert.equal(flown({ height: 0 }, { ...ride, mount: 'graphorn', climb: 1 }, 1).height, 0);
-  assert.match(rideStatus({ ...ride, left: false }, level), /grip the handle/);
-  assert.match(rideStatus({ ...ride, forward: -1 }, level), /braking/);
+test('the page draws the ride that the mod reports', () => {
+  const ride = { mount: 'broom', height: 3, forward: 1, turn: 0, climb: 0, boost: false, held: 1, pace: 0, lean: 18 };
+  const level = flown(ride, 1);
+  assert.equal(flown({ ...ride, boost: true }, 1).speed, 2 * level.speed);
+  assert.ok(flown({ ...ride, forward: -1 }, 1).moved < 0);
+  assert.equal(level.height, 3);
+  assert.match(rideStatus({ ...ride, held: 0 }, level), /grip the handle/);
+  assert.match(rideStatus({ ...ride, forward: -1 }, level), /lean 18 cm · braking/);
+  assert.match(rideStatus({ ...ride, mount: 'graphorn', pace: 2 }, level), /pace 2/);
+});
+
+test('a ride is recorded apart from the attempts, in chunks and when it ends', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'rides-'));
+  const log = new RideLog(createRecordings(folder).add);
+  const pose = { location: [0, 0, 0], direction: [1, 0, 0] };
+  const frame = { dt: 0.2, head: pose, left: pose, right: pose, inputs: { offGrip: true, wandGrip: false } };
+  for (let i = 0; i < 101; i++) log.add(frame, { mount: 'broom', lean: 4 }, true);
+  log.store();
+  const [day] = readdirSync(join(folder, 'rides'));
+  const records = readFileSync(join(folder, 'rides', day), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(records.map(({ type, mount, samples }) => [type, mount, samples.length]), [['ride', 'broom', 100], ['ride', 'broom', 1]]);
+  assert.deepEqual(readdirSync(folder), ['rides']);
+  rmSync(folder, { recursive: true });
 });

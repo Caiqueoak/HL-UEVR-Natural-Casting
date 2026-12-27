@@ -1,14 +1,14 @@
-// A training room for the gestures, without the game: live hand poses go to the
+// A training room for the gestures, without the game: the live poses of the Quest controllers go to the
 // mod's own recognizer and the spell it casts acts on the room.
 import { directionToScene, toScene, WAND_LENGTH } from '../scene/space.js';
 import { holdsSomething, isPulled } from './attempts.js';
 import * as connection from './connection.js';
 import { Microphone } from './input/microphone.js';
-import { MouseInput } from './input/mouse.js';
 import { seenFromHead } from './input/poses.js';
 import { QuestInput } from './input/quest.js';
 import { Isolation } from './isolation.js';
 import { Review } from './review.js';
+import { RideLog } from './ride-log.js';
 import { spellOf } from './room/effects.js';
 import { Rides } from './room/rides.js';
 import { Gear } from './room/gear.js';
@@ -34,10 +34,10 @@ const OPEN_HANDS = { wandTrigger: 0, offTrigger: 0, wandGrip: false, offGrip: fa
 export class Simulator {
   // `onPose` draws a frame seen from the mannequin's head, `onSelect`
   // changes the target, `onGuide` shows the path around the hands.
-  constructor({ scene, surface, panel, result, onPose, onSelect, onGuide, onRide, cloak }) {
+  constructor({ scene, panel, result, onPose, onSelect, onGuide, onRide, cloak }) {
     Object.assign(this, {
       panel, result, onPose, onSelect, onGuide, onRide,
-      active: false, source: 'mouse', activity: 'streak', guide: true, body: EMPTY_BODY, problem: '', waiting: 0,
+      active: false, activity: 'streak', guide: true, body: EMPTY_BODY, problem: '', waiting: 0,
     });
     this.view = new HeadsetView(scene);
     this.room = new Room(scene, cloak);
@@ -50,23 +50,16 @@ export class Simulator {
       save: connection.save, situation: () => this.situation(), judge: (attempt, recognized, quiet) => this.judge(attempt, recognized, quiet), show: (text, tone) => this.show(text, tone), onChange: () => this.render(),
     });
     this.isolation = new Isolation(connection.save);
-    this.connectInputs(surface);
+    this.rideLog = new RideLog(connection.save);
+    this.connectInputs();
     connection.onEvent(event => this.receive(event));
   }
 
-  connectInputs(surface) {
-    this.mouse = new MouseInput(surface, () => this.render());
+  connectInputs() {
     this.quest = new QuestInput(this.view, {
       onFrame: (frame, dt) => this.advance(frame, dt), onChange: () => this.render(), onButton: name => this.press(name),
     });
     this.voice = new Microphone({ onSpell: name => this.useVoice(name), onChange: () => this.render() });
-    surface.addEventListener('click', () => { if (this.active && this.source === 'mouse' && !this.mouse.engaged) this.mouse.engage(); });
-    addEventListener('keydown', event => {
-      if (!this.active || !this.mouse.engaged) return;
-      if (event.code === 'KeyY') this.confirm();
-      const word = RIDE_WORDS.find(({ key }) => key === event.code);
-      if (word) this.useVoice(word.spell);
-    });
   }
 
   // Starts over with the given gesture; called again whenever it changes. A command stays until something else is chosen.
@@ -75,7 +68,6 @@ export class Simulator {
     if (gesture.id !== this.gesture?.id) this.command = undefined;
     Object.assign(this, { active: true, gesture, rightHanded, spells: gestures.map(entry => ({ ...entry, ...words(entry), sends: [entry.expected] })) });
     this.quest.rightHanded = rightHanded;
-    this.mouse.startFrom(gesture.clips[rightHanded ? 'right' : 'left'].frames[0], gesture.head, rightHanded);
     this.aim();
   }
 
@@ -104,7 +96,6 @@ export class Simulator {
   end() {
     this.active = false;
     this.isolation.store();
-    this.mouse.release();
     this.quest.stop();
     this.voice.stop();
     this.menu.close();
@@ -146,16 +137,13 @@ export class Simulator {
 
   // What a movement was made for, as the recordings keep it.
   situation() {
-    const { items, goal, rightHanded, source, activity, context } = this;
+    const { items, goal, rightHanded, activity, context } = this;
     // Whatever comes out is unwanted in a step that refuses, and in one that isolates while the free trigger is released.
     const unwanted = Boolean(goal?.refuse || (goal?.isolated && !this.isolation.active));
-    return { items, goal, unwanted, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
+    return { items, goal, unwanted, movement: this.selection.movements[goal?.id], rightHanded, source: 'quest', activity, context };
   }
 
   // Frames --------------------------------------------------------------------
-
-  // Called for every rendered frame; the headset delivers its own frames.
-  tick(dt) { if (this.active && this.source === 'mouse' && dt > 0) this.advance(this.mouse.frame(dt), dt); }
 
   // One frame of the player's hands: the menu or the recognizer gets it, then the room is drawn.
   advance(frame, dt) {
@@ -167,6 +155,7 @@ export class Simulator {
     const sent = this.sendToRecognizer(frame, inputs, dt, choosing);
     this.isolation.add(sent, situation);
     if (!choosing) this.review.attempts.add(sent);
+    if (this.ride && !choosing) this.rideLog.add(sent, this.ride, this.rightHanded);
     this.updateRoom(frame, seen, dt);
     this.onPose({
       wand: seen.wand, off: seen.off, stowed: this.body.stowed, stance: { head: seen.head, facing: seen.facing, solid: this.immersed },
@@ -205,12 +194,15 @@ export class Simulator {
     return sent;
   }
 
-  updateRoom({ wand, off, head }, seen, dt) {
+  updateRoom({ wand, off, head, inputs }, seen, dt) {
     this.gear.update({
       zones: this.zones, yaw: this.body.yaw, head, inside: this.body.inside, holding: this.body.holding, left: this.rightHanded ? off : wand,
       rightHanded: this.rightHanded, stowed: this.body.stowed, seen: seen.place,
     });
-    this.rides.update(dt, { broom: this.broom && this.placedBroom(seen.place), ride: this.ride });
+    this.rides.update(dt, {
+      broom: this.broom && this.placedBroom(seen.place), ride: this.ride, eyes: toScene(seen.head.location).y,
+      hands: [[seen.wand, inputs.wandGrip], [seen.off, inputs.offGrip]].filter(([, grips]) => grips).map(([hand]) => toScene(hand.location)),
+    });
     // Riding, the training room and the things worn give way to the open air.
     this.room.root.visible = !this.rides.mounted;
     if (this.rides.mounted) this.gear.root.visible = false;
@@ -309,6 +301,7 @@ export class Simulator {
   }
 
   followRide(ride) {
+    if (!ride) this.rideLog.store();
     const changed = this.ride?.mount !== ride?.mount;
     this.ride = ride;
     if (!changed) return;
@@ -413,16 +406,6 @@ export class Simulator {
     if (this.practising) this.stayInTasks(); else this.aim();
   }
 
-  use(source) {
-    this.source = source;
-    this.mouse.release();
-    this.quest.stop();
-    this.menu.close();
-    this.problem = '';
-    this.restart();
-    this.render();
-  }
-
   async startQuest() {
     this.problem = '';
     try { await this.quest.start(this.rightHanded, this.gesture.head); } catch (error) { this.problem = error.message; }
@@ -458,7 +441,7 @@ export class Simulator {
     renderPagePanel(this.panel, {
       activities: ACTIVITIES, activity: this.activity, assignment: shown, streak: summary, detail: review.detail,
       question: question && { text: review.asking, expected: question.asked, others: this.items.filter(({ id }) => id !== question.asked) },
-      source: this.source, mouseEngaged: this.mouse.engaged, problem: this.warning, history: review.history,
+      problem: this.warning, history: review.history,
       quest: { worn: quest.worn, facing: quest.facing, running: quest.running, ready: quest.ready && quest.tracked, status: questStatus(quest) },
       voice: { on: voice.on, status: voice.status, failed: voice.failed },
     }, {
@@ -468,11 +451,9 @@ export class Simulator {
       reportNothing: () => this.reportNothing(),
       restartStreak: () => this.restartStreak(),
       approve: () => this.approve(),
-      useSource: name => this.use(name),
       setQuestOption: (name, value) => { quest[name] = value; this.render(); },
       toggleQuest: () => quest.running ? quest.stop() : this.startQuest(),
       toggleVoice: () => voice.toggle(),
-      say: word => this.say(word),
     });
   }
 

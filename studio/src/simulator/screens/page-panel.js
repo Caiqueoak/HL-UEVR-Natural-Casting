@@ -1,9 +1,5 @@
 // The simulator's column on the page: the task, the question and the attempts.
-import { definitions, element } from '../../page/elements.js';
-import { MOUSE_HELP } from '../input/mouse.js';
-import { RIDE_WORDS } from '../texts.js';
-
-const SOURCES = { mouse: 'Mouse and keyboard', quest: 'Quest controllers' };
+import { element } from '../../page/elements.js';
 
 // `view` says what to show and `actions` what the player's clicks do.
 export function renderPagePanel(container, view, actions) {
@@ -12,14 +8,11 @@ export function renderPagePanel(container, view, actions) {
     ...assignment(view),
     ...streak(view.streak, actions),
     ...question(view.question, actions.answer),
-    element('h3', 'Control with'), choice(SOURCES, view.source, actions.useSource),
-    ...(view.source === 'mouse' ? [mouseStatus(view.mouseEngaged)] : questControls(view.quest, actions)),
+    element('h3', 'Quest controllers'), ...questControls(view.quest, actions),
     ...voice(view.voice, actions.toggleVoice),
-    ...mounts(actions.say),
     ...(view.problem ? [element('p', view.problem, 'bad')] : []),
     element('h3', 'Attempts'), attempts(view.history),
     element('p', 'Every attempt is recorded only on this computer, in studio/recordings.', 'quiet'),
-    ...(view.source === 'mouse' ? [element('h3', 'Keys'), definitions(MOUSE_HELP)] : []),
   );
 }
 
@@ -61,11 +54,6 @@ function question(asked, onAnswer) {
   return [box];
 }
 
-function mouseStatus(engaged) {
-  return engaged ? element('p', 'The mouse moves the wand hand. Hold the left button to hold the trigger.', 'good')
-    : element('p', 'Click the scene to take the wand.');
-}
-
 function questControls({ worn, facing, running, ready, status }, { setQuestOption, toggleQuest }) {
   const start = worn ? 'Enter VR' : 'Start the controllers';
   return [
@@ -79,10 +67,6 @@ function questControls({ worn, facing, running, ready, status }, { setQuestOptio
 function voice({ on, status, failed }, onToggle) {
   return [element('h3', 'Voice'), action(on ? 'Turn the microphone off' : 'Cast by voice', onToggle),
     element('p', status || 'The sound is only heard on this computer and is not recorded.', failed ? 'bad' : on ? 'good' : 'quiet')];
-}
-
-function mounts(say) {
-  return [element('h3', 'Mounts'), ...RIDE_WORDS.map(word => action(`Say “${word.say}”`, () => say(word)))];
 }
 
 function option(text, checked, disabled, onChange) {

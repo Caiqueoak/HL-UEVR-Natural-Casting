@@ -28,7 +28,7 @@ const state = { index: undefined, gesture: undefined, id: location.hash.slice(1)
 
 let headsetFrames = 0;
 const simulator = new Simulator({
-  scene: stage.scene, surface: stage.renderer.domElement, panel: $('details'), result: $('result'),
+  scene: stage.scene, panel: $('details'), result: $('result'),
   onPose: frame => {
     mannequin.stand(frame.stance, state.gesture.head);
     mannequin.setSolid(frame.stance.solid);
@@ -38,7 +38,7 @@ const simulator = new Simulator({
     trail.add(frame.wand.location, frame.inputs.wandTrigger);
     // The headset may slow the page's own frames down, so draw with its frames too,
     // but only some of them: the picture in the headset comes first.
-    if (simulator.source === 'quest' && ++headsetFrames % 3 === 0) stage.render();
+    if (++headsetFrames % 3 === 0) stage.render();
   },
   onSelect: id => select(id),
   onGuide: visible => { guides.visible = visible; stage.dirty = true; },
@@ -181,8 +181,7 @@ function tick(now) {
   const elapsed = Math.min(now - previous, 100) / 1000;
   previous = now;
   if (!state.gesture) { if (stage.dirty) stage.render(); return; }
-  if (simulator.active) {
-    simulator.tick(elapsed);
+  if (simulator.active) { // the headset's frames move the simulator
     if (stage.dirty) stage.render();
     return;
   }
