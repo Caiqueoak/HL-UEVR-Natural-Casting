@@ -1,6 +1,6 @@
 [
-  {"id": "natural/basic", "step": "only flicks", "how": "HOLD THE FREE HAND'S TRIGGER", "times": 20, "isolated": true, "reason": "fast flicks that begin with the wand to the side often cast nothing"},
-  {"id": "natural/basic", "step": "no buttons", "reason": "the same flick, as in the game"},
+  {"id": "natural/basic", "step": "do not attack", "how": "NO BUTTONS, DO NOT ATTACK", "text": "Move your arms around, raise the wand and lower it to your side. Nothing should come out.", "seconds": 60, "reason": "lowering the arm cast it by accident"},
+  {"id": "natural/basic", "step": "no buttons", "times": 20, "reason": "the same flick, as in the game"},
   {"id": "natural/basic", "step": "after a spell", "how": "CAST ANY SPELL FIRST", "afterSpell": true, "reason": "right after a spell the flick must be faster"},
   {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "wide cuts are often refused"},
   {"id": "natural/Spell_Diffindo", "step": "right to left", "reason": "wide cuts are often refused"},

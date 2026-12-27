@@ -40,7 +40,7 @@ export class Review {
   review(attempt) {
     const { rightHanded, source, activity, context, goal, movement } = this.situation(), selected = goal?.id ?? null;
     const { cast } = attempt.result, recognized = cast ? this.itemOf(cast)?.id ?? cast : null;
-    const about = { rightHanded, source, activity, context, selected, step: goal?.step, movement, recognized };
+    const about = { rightHanded, source, activity, context, selected, step: goal?.step, movement, recognized, ...(goal?.seconds && { quiet: true }) };
     if (goal) { this.reviewStreak(attempt, about); return; }
     this.attempts.store(attempt, about);
     this.list(attempt.id, recognized, recognized !== null);
@@ -71,7 +71,7 @@ export class Review {
 
   // Says what the hand did and, when it was not what was asked for, what that needs.
   explain(attempt, recognized) {
-    const { goal } = this.situation(), right = recognized !== null && (!goal || recognized === goal.id);
+    const { goal } = this.situation(), right = recognized !== null && !goal?.seconds && (!goal || recognized === goal.id);
     this.detail = [
       ...(recognized ? [] : [{ text: MISSES[attempt.result.miss] ?? attempt.result.miss, tone: 'bad' }]),
       ...(!right && goal?.onlyGrips && pulledTrigger(attempt) ? [{ text: ONLY_GRIPS, tone: 'bad' }] : []),

@@ -128,7 +128,8 @@ M.shared = {
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
         minDrop=math.rad(15), maxPitch=math.rad(55),  -- a short flick from a raised wand counts
-        minRate=math.rad(500), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
+        minRate=math.rad(700), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
+        minHeight=-45,  -- cm from the eyes; a lower hand is an arm on its way to rest
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
         -- A flick this fast and long counts wherever it began, also behind or to the side.
         strong={minRate=math.rad(1200), minDrop=math.rad(40)},

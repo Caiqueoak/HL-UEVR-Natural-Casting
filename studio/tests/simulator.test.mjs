@@ -164,6 +164,20 @@ test('a streak that collects samples keeps its count after a miss, and a spell m
   assert.equal(streak.needed, 2);
 });
 
+test('a quiet task is done by time, and anything that comes out is a mistake', () => {
+  const streak = new Streak({ needed: 10, collecting: true });
+  streak.aim('quiet', { action: 'a', quiet: 3 });
+  assert.equal(streak.needed, 3);
+  assert.equal(streak.add(tried({ miss: 'no match' }), null), 'ignored');
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'miss', 'also the spell the task is named after');
+  assert.deepEqual([streak.pass(1.5), streak.count, streak.isDone('quiet')], [false, 1, false]);
+  assert.deepEqual([streak.pass(1.5), streak.count, streak.isDone('quiet')], [true, 3, true]);
+  assert.equal(streak.pass(1), false, 'it completes once');
+  assert.equal(streak.results.quiet.misses, 1);
+  streak.aim('b');
+  assert.deepEqual([streak.needed, streak.pass(5)], [10, false]);
+});
+
 test('the free trigger isolates the Basic Cast only in its own step', () => {
   const isolation = new Isolation(() => {}), pulled = { ...NO_INPUT, offTrigger: 1 };
   for (const goal of [undefined, { id: 'natural/lumos' }, { id: 'natural/basic', step: 'no buttons' }]) {

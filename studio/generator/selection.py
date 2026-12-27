@@ -88,7 +88,7 @@ def current_state(recognizer, recorded):
             definitions[item] = digest_of([control["inputs"], control["sends"], control.get("after")])
             buttons[item] = command_buttons(control)
     owners = {g.expected: g.id for g in reversed(gestures)}
-    asked = [a for a in recorded if a["selected"] in movements and a["activity"] != "body"]
+    asked = [a for a in recorded if a["selected"] in movements and a["activity"] != "body" and not a.get("quiet")]
     results = {a["id"]: result_of(recognizer, a, owners) for a in asked}
     return dict(definitions=definitions, movements=movements, buttons=buttons, results=results,
                 completed=completed(recorded), proven=proven(asked, movements, results))
@@ -168,8 +168,9 @@ def choose(state, approved, wanted):
 
 def wanted_log(entry):
     """Several entries may ask for the same spell, each as one `step` that tests one thing and says `how`. `times` is the
-    number of samples, `isolated` lets the free trigger isolate the spell and `afterSpell` wants another spell first."""
-    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "times", "isolated", "afterSpell") if key in entry}
+    number of samples, `isolated` lets the free trigger isolate the spell and `afterSpell` wants another spell first. A
+    step with `seconds` asks for that long a time in which nothing comes out, and tells what to do in `text`."""
+    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "text", "times", "seconds", "isolated", "afterSpell") if key in entry}
 
 
 def still_asked(result, state, approved):

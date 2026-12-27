@@ -336,24 +336,30 @@ check("curse.thrustMinTip", play({
 }), "")
 
 -- Wrist flicks: the first entry is the settled pose, then one entry per frame.
-local function wrist(dt, steps)
+local function wrist(dt, steps, height)
+    height = height or -27
     local frames = {}
-    for i = 1, 12 do frames[#frames+1] = {0.02, hand(37,22,-27,steps[1][1])} end
-    frames[#frames+1] = {0.1, hand(37,22,-27,steps[1][1])}
-    frames[#frames+1] = {0.1, hand(37,22,-27,steps[1][1])}
+    for i = 1, 12 do frames[#frames+1] = {0.02, hand(37,22,height,steps[1][1])} end
+    frames[#frames+1] = {0.1, hand(37,22,height,steps[1][1])}
+    frames[#frames+1] = {0.1, hand(37,22,height,steps[1][1])}
     for i = 2, #steps do
         local s = steps[i]
-        frames[#frames+1] = {dt, hand(37+(s[3] or 0),22,-27,s[1],s[2])}
+        frames[#frames+1] = {dt, hand(37+(s[3] or 0),22,height,s[1],s[2])}
     end
     return play(frames)
 end
-check("basic.minRate below", wrist(0.054, {{25}, {-1}}), "")
-check("basic.minRate above", wrist(0.050, {{25}, {-1}}), "basic")
+check("basic.minRate below", wrist(0.040, {{25}, {-1}}), "")
+check("basic.minRate above", wrist(0.034, {{25}, {-1}}), "basic")
+check("basic.minHeight within", wrist(0.030, {{25}, {-1}}, -44), "basic")
+check("basic.minHeight beyond", wrist(0.030, {{25}, {-1}}, -46), "")
 -- The game often runs at 36 frames per second, where the rate is measured over two frames.
-check("basic at 36 frames per second", wrist(1/36, {{25}, {10}, {-5}}), "basic")
-check("basic is no slow lowering at 36 frames per second", wrist(1/36, {{25}, {13}, {1}, {-11}}), "")
-check("basic.minDrop below", wrist(0.0155, {{14}, {7}, {0}, {0}}), "")
-check("basic.minDrop above", wrist(0.0155, {{16}, {8}, {0}, {0}}), "basic")
+check("basic at 36 frames per second", wrist(1/36, {{35}, {15}, {-5}}), "basic")
+check("basic is no slow lowering at 36 frames per second", wrist(1/36, {{35}, {17}, {-1}, {-19}}), "")
+-- A fast fall from the rate alone is at least 21 degrees, so the drop limit decides when the hand arrived during the
+-- fall: the flick is then counted from the pose where it arrived.
+local function arriving(left) return wrist(0.02, {{70}, {left,0,35}, {2,0,35}, {0,0,35}}) end
+check("basic.minDrop below", arriving(14), "")
+check("basic.minDrop above", arriving(16), "basic")
 check("basic.maxPitch within", wrist(0.036, {{80}, {54}}), "basic")
 check("basic.maxPitch beyond", wrist(0.036, {{84}, {57}}), "")
 -- Raised for one frame only, so no older sample can satisfy the rule instead.

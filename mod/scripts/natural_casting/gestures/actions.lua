@@ -196,6 +196,7 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
             and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
         if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= minRate
             and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward and (strong or fromTheFront)
+            and wand.z > BASIC.minHeight*scale
             and travel <= BASIC.maxTravel*scale then
             self.basicHistory = nil
             self.basicLow = pitch

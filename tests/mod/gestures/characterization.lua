@@ -229,8 +229,8 @@ end
 local EXPECTED = {
     {"classifier", classifierCase, 6000, "76584781"},
     {"capture", captureCase, 500, "daa56d53"},
-    {"shared", sharedCase, 1500, "5baad8bf"},
-    {"combos", comboCase, 800, "e7578483"},
+    {"shared", sharedCase, 1500, "eb8ed29a"},
+    {"combos", comboCase, 800, "bfc542d2"},
 }
 local failures = {}
 for _, group in ipairs(EXPECTED) do
