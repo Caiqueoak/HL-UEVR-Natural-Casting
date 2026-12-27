@@ -40,7 +40,7 @@ export class Review {
   review(attempt) {
     const { rightHanded, source, activity, context, goal, movement } = this.situation(), selected = goal?.id ?? null;
     const { cast } = attempt.result, recognized = cast ? this.itemOf(cast)?.id ?? cast : null;
-    const about = { rightHanded, source, activity, context, selected, movement, recognized };
+    const about = { rightHanded, source, activity, context, selected, step: goal?.step, movement, recognized };
     if (goal) { this.reviewStreak(attempt, about); return; }
     this.attempts.store(attempt, about);
     this.list(attempt.id, recognized, recognized !== null);

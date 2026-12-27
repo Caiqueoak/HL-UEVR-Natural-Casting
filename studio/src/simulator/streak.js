@@ -20,15 +20,19 @@ export class Streak {
 
   get needed() { return this.times ?? this.usual; }
 
-  // Another spell starts from zero. `times` is for a spell that needs another number than the rest.
-  aim(id, times) { if (id !== this.id) Object.assign(this, { id, times, count: 0 }); }
+  // Another task starts from zero. Several tasks may ask for the same spell, the `action`. `times` is for a task that
+  // needs another number than the rest, and with `afterSpell` another spell comes before each one.
+  aim(key, { action = key, times, afterSpell = false } = {}) {
+    if (key !== this.key) Object.assign(this, { key, action, times, afterSpell, spellCame: false, count: 0 });
+  }
 
-  // Judges an attempt at the current spell: 'hit', 'done', 'miss' or 'ignored'.
+  // Judges an attempt at the current task: 'hit', 'done', 'miss' or 'ignored'.
   add(attempt, recognized) {
     this.ignoredBecause = this.whyIgnored(attempt, recognized);
+    this.spellCame = Boolean(recognized) && recognized !== this.action;
     if (this.ignoredBecause) return 'ignored';
-    const result = this.results[this.id] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} };
-    if (recognized !== this.id) {
+    const result = this.results[this.key] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} };
+    if (recognized !== this.action) {
       const instead = recognized ?? attempt.result.miss;
       result.misses += 1;
       result.instead[instead] = (result.instead[instead] ?? 0) + 1;
@@ -47,18 +51,21 @@ export class Streak {
   // Not a failed spell: lost tracking, a trigger without a movement and what the player does after the last one.
   // A wrong spell always counts, also a second one from the press that completed the streak.
   whyIgnored({ result, frames, extra }, recognized) {
-    if (this.count >= this.needed && recognized !== this.id && !extra) return 'the spell was already complete';
-    if (recognized || result.miss === REPORTED) return undefined;
+    if (this.count >= this.needed && recognized !== this.action && !extra) return 'the spell was already complete';
+    if (result.miss === REPORTED) return undefined;
+    if (this.afterSpell && recognized !== this.action) return 'this was the spell before it';
+    if (this.afterSpell && !this.spellCame) return 'cast a spell first';
+    if (recognized) return undefined;
     if (result.miss === 'tracking jump') return 'the tracking of the hand jumped';
     if (result.miss === 'context reset') return 'the movement was interrupted';
     return reach(frames) < MOVED ? 'the hand hardly moved' : undefined;
   }
 
-  isDone(id) { return Boolean(this.results[id]?.done); }
+  isDone(key) { return Boolean(this.results[key]?.done); }
 
-  // The next spell that is still missing, or nothing when all are done.
-  next(ids) {
-    const at = ids.indexOf(this.id);
-    return [...ids.slice(at + 1), ...ids.slice(0, at + 1)].find(id => !this.isDone(id));
+  // The next task that is still missing, or nothing when all are done.
+  next(keys) {
+    const at = keys.indexOf(this.key);
+    return [...keys.slice(at + 1), ...keys.slice(0, at + 1)].find(key => !this.isDone(key));
   }
 }

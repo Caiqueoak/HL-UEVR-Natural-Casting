@@ -18,13 +18,13 @@ export function wandWarning(stowed, goal) {
 
 // How the streak is going: the row of marks, the spells tried so far and, at the end, the hardest ones.
 export function streakSummary({ count, needed, results, collecting }, gestures, nameOf) {
-  const done = gestures.filter(({ id }) => results[id]?.done), tried = gestures.filter(({ id }) => results[id]);
-  const describe = ({ id, title }) => {
-    const { hits, misses, instead } = results[id];
+  const done = gestures.filter(({ key }) => results[key]?.done), tried = gestures.filter(({ key }) => results[key]);
+  const describe = ({ key, title }) => {
+    const { hits, misses, instead } = results[key];
     const wrong = Object.entries(instead).sort((a, b) => b[1] - a[1]).map(([outcome, times]) => `${times}x ${nameOf(outcome).replace(/\.$/, '')}`);
-    return { done: results[id].done, text: `${title}: ${hits} right, ${misses} wrong${wrong.length ? ` (${wrong.join(', ')})` : ''}` };
+    return { done: results[key].done, text: `${title}: ${hits} right, ${misses} wrong${wrong.length ? ` (${wrong.join(', ')})` : ''}` };
   };
-  const hardest = tried.filter(({ id }) => results[id].misses).sort((a, b) => results[b.id].misses - results[a.id].misses).slice(0, HARDEST);
+  const hardest = tried.filter(({ key }) => results[key].misses).sort((a, b) => results[b.key].misses - results[a.key].misses).slice(0, HARDEST);
   return {
     needed, collecting, marks: needed > MOST_MARKS ? `${count} / ${needed}` : `${'●'.repeat(count)}${'○'.repeat(needed - count)}`, progress: `${done.length} of ${gestures.length} complete`, results: tried.map(describe),
     finished: done.length === gestures.length && {

@@ -1,5 +1,6 @@
-// Isolates the Basic Cast in the debug sequence: while the free hand's trigger is held nothing else is judged, and
-// the whole stretch is kept, because a flick that casts nothing leaves no attempt. The game knows nothing of this.
+// Records everything the hands do while the debug sequence asks for the Basic Cast, because a flick that casts nothing
+// leaves no attempt. In the step that asks for it, holding the free hand's trigger also isolates the Basic Cast:
+// nothing else is judged. The game knows nothing of this.
 import { isPulled, rounded } from './attempts.js';
 
 const BASIC = 'natural/basic';
@@ -11,17 +12,18 @@ export class Isolation {
 
   // Says whether this frame is isolated. Returns the inputs for the recognizer: the mod itself blocks a Basic Cast
   // while that trigger is held.
-  filter(inputs, { activity, goal }) {
-    this.active = activity === 'debug' && goal?.id === BASIC && isPulled(inputs.offTrigger);
+  filter(inputs, goal) {
+    this.active = Boolean(goal?.isolated) && isPulled(inputs.offTrigger);
     return this.active ? { ...inputs, offTrigger: 0 } : inputs;
   }
 
-  // Keeps a frame of the stretch, or stores the stretch when the trigger opens.
-  add(frame, { rightHanded, source, context }) {
-    if (!this.active) { this.store(); return; }
-    this.about = { rightHanded, source, context };
+  // Keeps a frame of the stretch, or stores the stretch when the test ends or changes.
+  add(frame, { rightHanded, source, activity, context, goal }) {
+    const wanted = activity === 'debug' && goal?.id === BASIC;
+    if (!wanted || goal.step !== this.about?.step || this.active !== this.about.isolated || this.frames.length >= LONGEST) this.store();
+    if (!wanted) return;
+    this.about = { step: goal.step, isolated: this.active, rightHanded, source, context };
     this.frames.push(frame);
-    if (this.frames.length >= LONGEST) this.store();
   }
 
   store() {

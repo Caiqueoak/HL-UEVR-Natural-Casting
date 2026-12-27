@@ -167,8 +167,9 @@ def choose(state, approved, wanted):
 
 
 def wanted_log(entry):
-    """`times` is optional: how many samples, when the usual number is not enough."""
-    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("times",) if key in entry}
+    """Several entries may ask for the same spell, each as one `step` that tests one thing and says `how`. `times` is the
+    number of samples, `isolated` lets the free trigger isolate the spell and `afterSpell` wants another spell first."""
+    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "times", "isolated", "afterSpell") if key in entry}
 
 
 def still_asked(result, state, approved):

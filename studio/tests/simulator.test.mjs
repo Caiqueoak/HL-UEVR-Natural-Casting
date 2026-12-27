@@ -142,7 +142,7 @@ test('the streak goes through every missing spell and starts another one from ze
   streak.aim('a');
   streak.add(tried({ cast: 'x' }), 'b'); streak.add(tried({ cast: 'x' }), 'a');
   assert.equal(streak.next(ids), undefined);
-  const summary = streakSummary(streak, ids.map(id => ({ id, title: id.toUpperCase() })), name => name);
+  const summary = streakSummary(streak, ids.map(key => ({ key, title: key.toUpperCase() })), name => name);
   assert.match(summary.finished.text, /A: 1 right, 1 wrong \(1x b\)/);
 });
 
@@ -154,7 +154,7 @@ test('the number of times stays between 1 and 50', () => {
 
 test('a streak that collects samples keeps its count after a miss, and a spell may need more', () => {
   const streak = new Streak({ needed: 2, collecting: true }), hit = () => streak.add(tried({ cast: 'x' }), 'a');
-  streak.aim('a', 3);
+  streak.aim('a', { times: 3 });
   assert.equal(streak.needed, 3);
   hit();
   assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'miss');
@@ -164,22 +164,50 @@ test('a streak that collects samples keeps its count after a miss, and a spell m
   assert.equal(streak.needed, 2);
 });
 
-test('the free trigger isolates the Basic Cast only in the debug sequence and keeps the whole stretch', () => {
-  const saved = [], isolation = new Isolation(record => saved.push(record)), pulled = { ...NO_INPUT, offTrigger: 1 };
-  const basic = { id: 'natural/basic' }, about = { rightHanded: true, source: 'quest', context: {} };
-  for (const situation of [{ activity: 'streak', goal: basic }, { activity: 'debug', goal: { id: 'natural/lumos' } }, { activity: 'free' }]) {
-    assert.equal(isolation.filter(pulled, situation), pulled, 'the mod sees the trigger as in the game');
-    isolation.add(frame(30), about);
+test('the free trigger isolates the Basic Cast only in its own step', () => {
+  const isolation = new Isolation(() => {}), pulled = { ...NO_INPUT, offTrigger: 1 };
+  for (const goal of [undefined, { id: 'natural/lumos' }, { id: 'natural/basic', step: 'no buttons' }]) {
+    assert.equal(isolation.filter(pulled, goal), pulled, 'the mod sees the trigger as in the game');
+    assert.equal(isolation.active, false);
   }
-  const debug = { activity: 'debug', goal: basic };
-  for (let i = 0; i < 4; i++) {
-    assert.equal(isolation.filter(pulled, debug).offTrigger, 0);
-    isolation.add(frame(30 + i), about);
-  }
-  assert.equal(saved.length, 0);
-  assert.equal(isolation.filter(NO_INPUT, debug), NO_INPUT);
-  isolation.add(frame(30), about);
-  assert.deepEqual(saved.map(({ type, selected, frames }) => [type, selected, frames.length]), [['stretch', 'natural/basic', 4]]);
+  const goal = { id: 'natural/basic', isolated: true };
+  assert.equal(isolation.filter(pulled, goal).offTrigger, 0);
+  assert.equal(isolation.active, true);
+  assert.equal(isolation.filter(NO_INPUT, goal), NO_INPUT);
+});
+
+test('every movement of the Basic Cast steps is recorded, each step apart', () => {
+  const saved = [], isolation = new Isolation(record => saved.push(record));
+  const play = (count, activity, goal, offTrigger = 0) => {
+    for (let i = 0; i < count; i++) {
+      isolation.filter({ ...NO_INPUT, offTrigger }, goal);
+      isolation.add(frame(30 + i), { activity, goal, rightHanded: true, source: 'quest', context: {} });
+    }
+  };
+  const held = { id: 'natural/basic', step: 'held', isolated: true };
+  play(3, 'streak', { id: 'natural/basic' });
+  play(4, 'debug', held, 1);
+  play(2, 'debug', held);
+  play(5, 'debug', { id: 'natural/basic', step: 'no buttons' });
+  play(1, 'debug', { id: 'natural/lumos' });
+  assert.deepEqual(saved.map(({ type, step, isolated, frames }) => [type, step, isolated, frames.length]),
+    [['stretch', 'held', true, 4], ['stretch', 'held', false, 2], ['stretch', 'no buttons', false, 5]]);
+});
+
+test('two steps for the same spell are counted apart, and the spell before a movement does not count', () => {
+  const streak = new Streak({ needed: 1, collecting: true }), keys = ['a#one', 'a#two'];
+  streak.aim('a#one', { action: 'a' });
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'done');
+  assert.equal(streak.next(keys), 'a#two');
+  streak.aim('a#two', { action: 'a', afterSpell: true });
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'ignored', 'no spell came before it');
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'ignored');
+  assert.equal(streak.add(tried({ miss: REPORTED }), null), 'miss');
+  assert.equal(streak.add(tried({ miss: 'no match' }), null), 'ignored');
+  assert.equal(streak.add(tried({ cast: 'y' }), 'b'), 'ignored');
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'done');
+  assert.equal(streak.next(keys), undefined);
+  assert.deepEqual(Object.keys(streak.results), keys);
 });
 
 test('recordings are added line by line and nothing else is written', () => {

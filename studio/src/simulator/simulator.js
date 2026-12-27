@@ -72,7 +72,8 @@ export class Simulator {
   // Asks for the chosen spell or command, from zero.
   aim() {
     this.waiting = 0;
-    if (this.goal) this.streak.aim(this.goal.id, this.chosen?.times);
+    const { goal } = this;
+    if (goal) this.streak.aim(goal.key, { action: goal.id, times: goal.times, afterSpell: goal.afterSpell });
     this.restart();
     this.render();
   }
@@ -106,27 +107,24 @@ export class Simulator {
   get practising() { return this.activity !== 'free'; }
   get streak() { return this.streaks[this.activity]; }
 
-  // What the sequence goes through: everything, or what the debug selection chose.
+  // What the sequence goes through: everything, or what the debug selection chose. The `key` tells apart the steps
+  // that test the same spell in different ways.
   get tasks() {
-    if (this.activity !== 'debug') return this.items;
-    return this.selection.chosen.map(({ id }) => this.items.find(item => item.id === id)).filter(Boolean);
+    if (this.activity !== 'debug') return this.items.map(item => ({ ...item, key: item.id }));
+    const taskOf = (item, choice) => ({ ...item, ...choice, key: [item.id, choice.step].filter(Boolean).join('#'), title: [item.title, choice.step].filter(Boolean).join(': ') });
+    return this.selection.chosen.flatMap(choice => this.items.filter(({ id }) => id === choice.id).map(item => taskOf(item, choice)));
   }
-
-  // The goal as the debug selection chose it.
-  get chosen() { return this.activity === 'debug' ? this.selection.chosen.find(({ id }) => id === this.goal?.id) : undefined; }
 
   // Why the debug sequence asks for the goal.
-  get reasons() {
-    const { chosen } = this;
-    return chosen ? chosen.reasons.map(({ text, other }) => other ? `${text} ${this.review.titleOf(other)}` : text) : [];
-  }
+  get reasons() { return (this.goal?.reasons ?? []).map(({ text, other }) => other ? `${text} ${this.review.titleOf(other)}` : text); }
 
-  // The spell or command asked for. Free play asks for nothing.
+  // The task asked for. Free play asks for nothing.
   get goal() {
-    if (!this.practising || !this.tasks.length) return undefined;
-    if (this.command) return this.command;
-    const { conditions, probe } = this.gesture;
-    return { ...this.items.find(({ id }) => id === this.gesture.id), conditions, probe };
+    const { tasks } = this;
+    if (!this.practising || !tasks.length) return undefined;
+    const { id } = this.command ?? this.gesture, same = tasks.filter(task => task.id === id);
+    const task = same.find(({ key }) => key === this.taskKey) ?? same[0] ?? { ...this.items.find(item => item.id === id), key: id };
+    return this.command ? task : { ...task, conditions: this.gesture.conditions, probe: this.gesture.probe };
   }
 
   get immersed() { return this.quest.running && this.quest.worn; }
@@ -148,7 +146,7 @@ export class Simulator {
     const seen = this.asSeenFromTheHead(frame);
     const choosing = this.menu.open;
     if (choosing) this.pointAtMenu(seen.wand, frame.inputs);
-    const situation = this.situation(), inputs = this.isolation.filter(this.inputsForCasting(frame.inputs, choosing), situation);
+    const situation = this.situation(), inputs = this.isolation.filter(this.inputsForCasting(frame.inputs, choosing), situation.goal);
     const sent = this.sendToRecognizer(frame, inputs, dt, choosing);
     this.isolation.add(sent, situation);
     if (!choosing) this.review.attempts.add(sent);
@@ -209,7 +207,7 @@ export class Simulator {
       hit: [`${streak.count} of ${streak.needed}`, 'hit'], done: [`${goal.title}: complete`, 'hit'],
       miss: [`${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. ${streak.collecting ? `Still ${streak.count} of ${streak.needed}` : 'Start over'}.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
     }[verdict];
-    if (verdict !== 'ignored') this.waiting = verdict === 'done' ? NEXT_SECONDS : 0;
+    if (verdict !== 'ignored') this.waiting = verdict === 'done' ? this.waiting || NEXT_SECONDS : 0; // more of the same do not delay the next
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };
   }
 
@@ -217,7 +215,7 @@ export class Simulator {
     if (this.waiting <= 0) return;
     this.waiting -= dt;
     if (this.waiting > 0) return;
-    const next = this.streak.next(this.tasks.map(({ id }) => id));
+    const next = this.streak.next(this.tasks.map(({ key }) => key));
     if (next) this.select(next);
     else { this.show('Sequence complete', 'hit'); this.render(); }
   }
@@ -233,7 +231,7 @@ export class Simulator {
     this.startWith(this.tasks[0]);
   }
 
-  startWith(task) { if (task) this.select(task.id); else this.aim(); }
+  startWith(task) { if (task) this.select(task.key); else this.aim(); }
 
   // The generator chose again what the debug sequence asks for.
   useSelection(selection) {
@@ -247,7 +245,7 @@ export class Simulator {
   }
 
   // Only somebody who went through everything can say that this version is good.
-  get approvable() { return this.activity === 'streak' && this.tasks.every(({ id }) => this.streak.isDone(id)); }
+  get approvable() { return this.activity === 'streak' && this.tasks.every(({ key }) => this.streak.isDone(key)); }
 
   approve() {
     connection.approve();
@@ -255,9 +253,11 @@ export class Simulator {
   }
 
   // A command has no path to load, so the page keeps the last gesture behind it.
-  select(id) {
+  select(key) {
+    const id = this.tasks.find(task => task.key === key)?.id ?? key;
+    this.taskKey = key;
     this.command = COMMANDS.find(command => command.id === id);
-    if (this.command) this.aim();
+    if (this.command || id === this.gesture.id) this.aim();
     else this.onSelect(id);
   }
 
@@ -318,8 +318,8 @@ export class Simulator {
   }
 
   step(by) {
-    const { tasks } = this, at = tasks.findIndex(({ id }) => id === this.goal.id);
-    this.select(tasks[(at + by + tasks.length) % tasks.length].id);
+    const { tasks } = this, at = tasks.findIndex(({ key }) => key === this.goal.key);
+    this.select(tasks[(at + by + tasks.length) % tasks.length].key);
   }
 
   openMenu(page = 'main') { this.menu.page = page; this.drawMenu(); this.render(); }
@@ -327,8 +327,8 @@ export class Simulator {
 
   drawMenu() {
     this.menu.show({
-      page: this.menu.page, activity: this.activity, selected: this.goal?.id, guide: this.guide, voice: this.voice.on, needed: this.streak?.needed, approvable: this.approvable,
-      items: (this.menu.page === 'which' ? this.items : this.tasks).map(({ id, title }) => ({ id, title })),
+      page: this.menu.page, activity: this.activity, selected: this.goal?.key, guide: this.guide, voice: this.voice.on, needed: this.streak?.needed, approvable: this.approvable,
+      items: (this.menu.page === 'which' ? this.items : this.tasks).map(({ id, key = id, title }) => ({ id: key, title })),
     }, this.seenHead);
   }
 
