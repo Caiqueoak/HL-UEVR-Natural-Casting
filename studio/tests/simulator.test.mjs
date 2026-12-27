@@ -13,7 +13,7 @@ import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
-import { useBaseLayer } from '../src/simulator/screens/headset.js';
+import { useBaseLayer, watchXR } from '../src/simulator/screens/headset.js';
 import { Review } from '../src/simulator/review.js';
 import { Isolation } from '../src/simulator/isolation.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
@@ -429,4 +429,42 @@ test('a ride is recorded apart from the attempts, in chunks and when it ends', (
   assert.deepEqual(records.map(({ type, mount, samples }) => [type, mount, samples.length]), [['ride', 'broom', 100], ['ride', 'broom', 1]]);
   assert.deepEqual(readdirSync(folder), ['rides']);
   rmSync(folder, { recursive: true });
+});
+
+
+test('an XR frame error reports once and prevents more drawing', async () => {
+  const session = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  const failures = [], loop = watchXR(session, error => failures.push(error.message));
+  loop.draw(() => { throw new Error('render failed'); });
+  loop.draw(() => assert.fail('must not draw after failure'));
+  loop.fail(new Error('context lost afterwards'));
+  await Promise.resolve();
+  assert.deepEqual(failures, ['render failed']);
+});
+
+test('XR frame timeout is suspended while the system obscures the app', async () => {
+  const session = Object.assign(new EventTarget(), { visibilityState: 'visible-blurred' });
+  const failures = [];
+  let ended;
+  const called = new Promise(resolve => { ended = resolve; });
+  const loop = watchXR(session, error => { failures.push(error.message); ended(); }, 5);
+  await new Promise(resolve => setTimeout(resolve, 15));
+  assert.deepEqual(failures, []);
+  session.visibilityState = 'visible';
+  session.dispatchEvent(new Event('visibilitychange'));
+  await called;
+  assert.deepEqual(failures, ['The headset stopped sending frames.']);
+  loop.close();
+});
+
+test('debug sequence resumes a refusal step and keeps prior results', () => {
+  const tasks = [{ id: 'throw', key: 'throw' }, { id: 'throw', key: 'throw#wrist only', times: 3, refuse: true }];
+  const results = { throw: { done: true }, 'throw#wrist only': { done: false, hits: 0, misses: 2, best: 2, instead: { other: 2 } } };
+  const streak = new Streak({ collecting: true });
+  assert.equal(streak.resume({ run: 'saved', usual: 10, key: 'throw#wrist only', count: 2, results }, tasks), 'throw#wrist only');
+  assert.equal(streak.isDone('throw'), true);
+  assert.equal(streak.add({ result: { miss: 'no match' }, frames: [frame(0), frame(10)] }, null), 'done');
+  assert.equal(streak.checkpoint().count, 3);
+  assert.equal(streak.run, 'saved');
+  assert.equal(streak.results['throw#wrist only'].misses, 2);
 });

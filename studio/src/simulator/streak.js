@@ -11,6 +11,22 @@ export class Streak {
 
   clear() { Object.assign(this, { run: Date.now().toString(36), count: 0, results: {} }); }
 
+  checkpoint() {
+    const { run, usual, key, count, results } = this;
+    return { run, usual, key, count, results };
+  }
+
+  resume({ run, usual, key, count, results }, tasks) {
+    if (typeof run !== 'string' || !Number.isInteger(usual) || usual < 1 || usual > MOST || !results) return;
+    const task = tasks.find(task => task.key === key);
+    if (!task || !Number.isInteger(count) || count < 0 || count > (task.times ?? usual)) return;
+    this.usual = usual;
+    this.key = undefined;
+    this.aim(key, { action: task.id, times: task.times, afterSpell: task.afterSpell, refuses: task.refuse });
+    Object.assign(this, { run, count, results });
+    return this.isDone(key) ? this.next(tasks.map(task => task.key)) ?? key : key;
+  }
+
   setNeeded(value) {
     if (!Number.isFinite(value)) return;
     this.times = undefined;

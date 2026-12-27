@@ -26,7 +26,6 @@ const trail = new Trail(stage.scene);
 const player = new Player();
 const state = { index: undefined, gesture: undefined, id: location.hash.slice(1), rightHanded: true, inspected: undefined, view: 'guide', shownFrame: -1 };
 
-let headsetFrames = 0;
 const simulator = new Simulator({
   scene: stage.scene, panel: $('details'), result: $('result'),
   onPose: frame => {
@@ -36,9 +35,6 @@ const simulator = new Simulator({
     if (frame.stowed) for (const { hand } of Object.values(mannequin.arms)) hand.wand.group.visible = false;
     endPoses.showAt(undefined);
     trail.add(frame.wand.location, frame.inputs.wandTrigger);
-    // The headset may slow the page's own frames down, so draw with its frames too,
-    // but only some of them: the picture in the headset comes first.
-    if (++headsetFrames % 3 === 0) stage.render();
   },
   onSelect: id => select(id),
   onGuide: visible => { guides.visible = visible; stage.dirty = true; },
@@ -182,7 +178,7 @@ function tick(now) {
   previous = now;
   if (!state.gesture) { if (stage.dirty) stage.render(); return; }
   if (simulator.active) { // the headset's frames move the simulator
-    if (stage.dirty) stage.render();
+    if (stage.dirty && !simulator.immersed) stage.render();
     return;
   }
   player.advance(elapsed);
@@ -195,4 +191,11 @@ function tick(now) {
 connectControls();
 requestAnimationFrame(tick);
 refresh();
-refreshSelection();
+if (new URLSearchParams(location.search).has('resume')) {
+  fetch('./data/debug-recovery.json', { cache: 'no-store' }).then(response => {
+    if (!response.ok) throw new Error(`Recovery file unavailable (${response.status})`);
+    return response.json();
+  }).then(checkpoint => { simulator.debugRecovery = checkpoint; })
+    .catch(error => console.warn('[studio]', error))
+    .finally(refreshSelection);
+} else refreshSelection();

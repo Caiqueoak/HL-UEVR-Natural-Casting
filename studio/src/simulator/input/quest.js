@@ -8,8 +8,8 @@ const PRESSED = 0.6, STICK_BACK = 0.3;
 export class QuestInput {
   // While the headset is worn, `onButton` gets 'left' or 'right' once per push of a
   // stick, 'lower' for X and 'upper' for Y. A and B belong to the game.
-  constructor(view, { onFrame, onChange, onButton }) {
-    Object.assign(this, { view, onFrame, onChange, onButton, worn: true, facing: true, centring: new Centring() });
+  constructor(view, { onFrame, onChange, onButton, onFailure }) {
+    Object.assign(this, { view, onFrame, onChange, onButton, onFailure, worn: true, facing: true, centring: new Centring() });
   }
 
   get running() { return Boolean(this.session); }
@@ -28,12 +28,22 @@ export class QuestInput {
     session.addEventListener('visibilitychange', () => this.centreWhenWornAgain());
     session.addEventListener('end', () => { this.session = undefined; this.onChange(); });
     try {
-      await this.view.start(session, (time, frame, space) => this.read(time, frame, space));
+      await this.view.start(session, (time, frame, space) => this.read(time, frame, space), error => this.fail(session, error));
     } catch (error) {
       session.end().catch(() => {});
       throw error;
     }
     this.onChange();
+  }
+
+  fail(session, error) {
+    if (this.session !== session) return;
+    console.error('[studio XR]', error);
+    session.end().catch(endError => {
+      console.error('[studio XR] Could not end session', endError);
+      if (this.session === session) { this.session = undefined; this.onChange(); }
+    });
+    this.onFailure(error);
   }
 
   stop() { this.session?.end(); }

@@ -20,7 +20,11 @@ export class HeadsetView {
   }
 
   // `onFrame` gets every headset frame before it is drawn.
-  async start(session, onFrame) {
+  async start(session, onFrame, onFailure) {
+    if (this.renderer?.getContext().isContextLost()) {
+      this.renderer.dispose();
+      this.renderer = undefined;
+    }
     // A renderer of its own: the page's canvas keeps showing the scene.
     this.renderer ??= new THREE.WebGLRenderer({ antialias: true });
     const { renderer } = this;
@@ -28,11 +32,21 @@ export class HeadsetView {
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType(session.enabledFeatures?.includes('local-floor') === false ? 'local' : 'local-floor');
     await renderer.xr.setSession(session);
-    session.addEventListener('end', () => renderer.setAnimationLoop(null));
+    const loop = watchXR(session, onFailure);
+    const lost = () => loop.fail(new Error('The headset renderer lost its graphics context.'));
+    renderer.domElement.addEventListener('webglcontextlost', lost);
+    session.addEventListener('end', () => {
+      loop.close();
+      renderer.domElement.removeEventListener('webglcontextlost', lost);
+      renderer.setAnimationLoop(null);
+    }, { once: true });
     renderer.setAnimationLoop((time, frame) => {
       if (!frame) return;
-      onFrame(time, frame, renderer.xr.getReferenceSpace());
-      renderer.render(this.scene, this.camera);
+      loop.draw(() => {
+        const space = renderer.xr.getReferenceSpace();
+        if (space) onFrame(time, frame, space);
+        renderer.render(this.scene, this.camera);
+      });
     });
   }
 
@@ -63,6 +77,34 @@ export class HeadsetView {
       board.write(help, MARGIN, HEIGHT - 62, 29, '#96a2b3');
     });
   }
+}
+
+// Three.js schedules the next frame only after the frame callback returns.
+export function watchXR(session, onFailure, timeout = 4000) {
+  let finished = false, timer;
+  function arm() {
+    clearTimeout(timer);
+    if (!finished && session.visibilityState === 'visible') {
+      timer = setTimeout(() => fail(new Error('The headset stopped sending frames.')), timeout);
+    }
+  }
+  function close() {
+    finished = true;
+    clearTimeout(timer);
+    session.removeEventListener('visibilitychange', arm);
+  }
+  function fail(error) {
+    if (finished) return;
+    close();
+    queueMicrotask(() => onFailure(error));
+  }
+  session.addEventListener('visibilitychange', arm);
+  arm();
+  return { close, fail, draw(render) {
+    if (finished) return;
+    arm();
+    try { render(); } catch (error) { fail(error); }
+  } };
 }
 
 // three.js draws to a projection layer whenever the browser has the function for it, also

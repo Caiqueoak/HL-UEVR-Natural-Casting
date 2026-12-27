@@ -21,6 +21,7 @@ import { REPORTED, Streak } from './streak.js';
 import { COMMANDS, RIDE_WORDS, spellTitle, words } from './texts.js';
 
 const RESULT_SECONDS = 4;
+const DEBUG_CHECKPOINT = 'studio:debug-checkpoint';
 const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before the next spell
 const REPORTED_SECONDS = 4; // of movement kept when the player says that nothing came out
 
@@ -58,6 +59,7 @@ export class Simulator {
   connectInputs() {
     this.quest = new QuestInput(this.view, {
       onFrame: (frame, dt) => this.advance(frame, dt), onChange: () => this.render(), onButton: name => this.press(name),
+      onFailure: error => this.recoverFromXR(error),
     });
     this.voice = new Microphone({ onSpell: name => this.useVoice(name), onChange: () => this.render() });
   }
@@ -231,6 +233,7 @@ export class Simulator {
     }[verdict];
     const complete = goal.refuse ? streak.isDone(goal.key) : verdict === 'done';
     if (verdict !== 'ignored') this.waiting = complete ? this.waiting || NEXT_SECONDS : 0; // more of the same do not delay the next
+    if (this.activity === 'debug' && verdict !== 'ignored') this.keepDebugProgress();
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };
   }
 
@@ -252,6 +255,7 @@ export class Simulator {
     this.streak.clear();
     this.review.reset();
     this.startWith(this.tasks[0]);
+    if (this.activity === 'debug') this.keepDebugProgress();
   }
 
   startWith(task) { if (task) this.select(task.key); else this.aim(); }
@@ -263,8 +267,24 @@ export class Simulator {
   }
 
   stayInTasks() {
+    if (this.activity === 'debug' && this.tasks.length && !this.debugRestored) {
+      this.debugRestored = true;
+      const checkpoint = this.readDebugProgress();
+      const key = checkpoint && this.streak.resume(checkpoint, this.tasks);
+      if (key) { this.select(key); return; }
+    }
     if (this.tasks.some(({ id }) => id === this.goal?.id)) this.aim();
     else this.startWith(this.tasks[0]);
+  }
+
+  readDebugProgress() {
+    try { return JSON.parse(localStorage.getItem(DEBUG_CHECKPOINT)) ?? this.debugRecovery; }
+    catch (error) { console.warn('[studio] Could not read debug progress', error); return this.debugRecovery; }
+  }
+
+  keepDebugProgress() {
+    try { localStorage.setItem(DEBUG_CHECKPOINT, JSON.stringify(this.streak.checkpoint())); }
+    catch (error) { console.warn('[studio] Could not save debug progress', error); }
   }
 
   // Only somebody who went through everything can say that this version is good.
@@ -406,7 +426,19 @@ export class Simulator {
     if (this.practising) this.stayInTasks(); else this.aim();
   }
 
+  recoverFromXR(error) {
+    this.xrProblem = `VR stopped: ${error.message} Re-enter VR to continue.`;
+    this.menu.close();
+    this.isolation.store();
+    this.rideLog.store();
+    this.review.attempts.clear();
+    this.waitingForRelease = true;
+    this.render();
+  }
+
   async startQuest() {
+    if (this.xrProblem) this.restart();
+    this.xrProblem = '';
     this.problem = '';
     try { await this.quest.start(this.rightHanded, this.gesture.head); } catch (error) { this.problem = error.message; }
     this.render();
@@ -429,7 +461,7 @@ export class Simulator {
   }
 
   // What stops every movement from working right now.
-  get warning() { return this.problem || wandWarning(this.body.stowed, this.goal); }
+  get warning() { return this.xrProblem || this.problem || wandWarning(this.body.stowed, this.goal); }
 
   get briefing() {
     const summary = this.practising ? { ...streakSummary(this.streak, this.tasks, outcome => this.review.nameOf(outcome)), approvable: this.approvable } : undefined;
