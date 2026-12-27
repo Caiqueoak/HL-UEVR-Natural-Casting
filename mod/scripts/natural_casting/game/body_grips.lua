@@ -20,6 +20,7 @@ function M.install(readPose, availability, log)
     end)
     return {
         zones = zones,
+        readPose = readPose,
         -- Joined to the helpers after the casting session, whose claims and callbacks come first.
         connect = function()
             M.connectWandAndPotions(zones, availability)

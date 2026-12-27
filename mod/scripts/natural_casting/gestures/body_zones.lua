@@ -17,8 +17,6 @@ M.ZONES = {
     item={minForward=-4,   maxForward=21, minOut=7,  maxOut=24, minUp=-35, maxUp=-14, stay=3, calibratedAs="chest"},
     -- Where a broom is brought to get on it: low and in the middle, while a hand at rest hangs further out.
     legs={minForward=-10, maxForward=34, minOut=-16, maxOut=15, minUp=-95, maxUp=-48, stay=4},
-    -- A hand that pulls the broom handle toward the chest.
-    brake={minForward=-6, maxForward=18, minOut=-20, maxOut=28, minUp=-40, maxUp=-10, stay=3},
     -- The free arm stretched out to its side, below the shoulder.
     dismount={minForward=-25, maxForward=60, minOut=34, maxOut=90, minUp=-75, maxUp=-12, stay=4},
 }
@@ -98,11 +96,9 @@ function M.new(raw, onEnter)
         -- Potions are always taken with the left hand, from either side of the chest.
         track("heal", "chest", -1, 0)
         track("selected", "item", 1, 0)
-        -- The free hand mounts and gets off; either hand brakes.
+        -- The free hand mounts and gets off.
         track("mount", "legs", -wandSide, 1-handed)
         track("dismount", "dismount", -wandSide, 1-handed)
-        track("brake0", "brake", -1, 0)
-        track("brake1", "brake", 1, 1)
     end
 
     function self.inside(key)

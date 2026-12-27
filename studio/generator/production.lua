@@ -4,7 +4,6 @@ local worldOf = require("world")
 local casting = require("natural_casting/casting/session")
 local bodyZones = require("natural_casting/gestures/body_zones")
 local GRIP_PRIORITY = require("helpers/grip_priority")
-local riding = require("natural_casting/gestures/riding")
 local CREATURES = {Spell_UpHippogriff="hippogriff", Spell_UpGraphorn="graphorn"}
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
@@ -88,11 +87,12 @@ local function installRides(world, wandHand, controllers, output)
     return world.require("natural_casting/game/rides").install({
         grip=world.grip, gripPriority=GRIP_PRIORITY.BROOM, wandHand=function() return wandHand end,
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
-        head=function() return controllers.getControllerLocation(HEAD) end,
+        head=function() return controllers.getControllerLocation(HEAD) end, raw=world.body.readPose,
+        playing=function() return not world.paused end,
+        ride=function() return world.mounted and {mount=world.mounted, flying=world.flying} or nil end,
         zones=world.body.zones, actor=actor, log=function() end,
         canSummon=world.canReachBody,
-        riding=function() return world.mounted ~= nil end,
-        mount=function() world.mounted = "broom" output("spell", "Spell_UpBroom") end,
+        mount=function() world.mount("broom") output("spell", "Spell_UpBroom") end,
     })
 end
 
@@ -142,6 +142,27 @@ local function varied(pose, frame, change)
     return {location=location, direction=direction, right=right}
 end
 
+-- A stand-in for the game's flight: a hippogriff leaves the ground with A and lands by diving into it.
+local CLIMB_SPEED, CEILING, TAKEOFF_HEIGHT = 5, 40, 3 -- metres a second, metres
+local function travel(world, pad, dt)
+    if world.mounted == "hippogriff" and not world.flying and pad.wButtons & XINPUT_GAMEPAD_A ~= 0 then
+        world.flying, world.height = true, TAKEOFF_HEIGHT
+        return
+    end
+    if not world.flying then return end
+    world.height = math.max(0, math.min(CEILING, world.height + pad.sThumbRY / 32767 * CLIMB_SPEED * dt))
+    if world.mounted == "hippogriff" and world.height == 0 then world.flying = false end
+end
+
+-- What reaches the game while riding, for the page to draw, and what the reins read, for the player to see.
+local function rideOf(world, rides)
+    local pad, command = world.pad, rides.command() or {}
+    return {mount=world.mounted, flying=world.flying, height=world.height,
+        forward=pad.sThumbLY/32767, turn=pad.sThumbLX/32767, climb=pad.sThumbRY/32767,
+        boost=world.mounted == "broom" and pad.bLeftTrigger > 30,
+        held=command.held or 0, pace=command.pace or 0, lean=command.lean or 0}
+end
+
 -- Returns a function that advances the adapter by one frame, the list to which everything it sends to the
 -- game is added, and the world.
 local function start(gesture)
@@ -162,15 +183,16 @@ local function start(gesture)
     local report = worldOf.reporter(world, output)
     local heldB = false
 
+    function world.mount(name) world.mounted, world.flying, world.height = name, name == "broom", name == "broom" and 1 or 0 end
     -- A spoken spell: the ride rules take their own words, and the game calls the creatures.
     function world.say(spell)
         if world.paused or rides.voice(spell) then return end
         if CREATURES[spell] and not world.mounted then
-            world.mounted = CREATURES[spell]
+            world.mount(CREATURES[spell])
             output("spell", spell)
         end
     end
-    return function(frame, dt)
+    local function step(frame, dt)
         current.frame, current.index = frame, current.index+1
         world.paused = frame.paused == true
         local state = gamepad(frame.inputs, gesture.rightHanded)
@@ -180,7 +202,9 @@ local function start(gesture)
         local b = state.Gamepad.wButtons & XINPUT_GAMEPAD_B ~= 0
         if b and not heldB then world.mounted = nil end
         heldB = b
-    end, outputs, world
+        if world.mounted then travel(world, state.Gamepad, dt) end
+    end
+    return step, outputs, world, rides
 end
 
 -- Where the hands are on the body and what they hold. Returns the state when it changes.
@@ -197,26 +221,6 @@ local function bodyOf(world)
         lastState, lastYaw = state, body.yaw
         return body
     end
-end
-
--- A controller's pitch and roll in degrees, as the game's rotation gives them.
-local function rotationOf(pose)
-    local right = pose.right
-    return {Pitch=math.deg(math.asin(math.max(-1, math.min(1, pose.direction[3])))),
-        Roll=right and -math.deg(math.asin(math.max(-1, math.min(1, right[3])))) or 0}
-end
-
--- What the hands ask of the mount. The game turns these into flight; here they only move the picture.
-local function rideOf(world, frame)
-    local pad = world.pad
-    local ride = {mount=world.mounted, climb=0, turn=0, forward=pad.sThumbLY/32767,
-        boost=world.mounted == "broom" and riding.boosts(pad.wButtons & XINPUT_GAMEPAD_X ~= 0, pad.bLeftTrigger),
-        left=world.grip.isPressed(Handed.Left), right=world.grip.isPressed(Handed.Right)}
-    local pitch, roll = riding.held(rotationOf(frame[Handed.Left]), rotationOf(frame[Handed.Right]), ride.left, ride.right)
-    if pitch then
-        ride.climb, ride.turn = riding.stick(pitch-riding.PITCH_ZERO)/32767, riding.stick(roll)/32767
-    end
-    return ride
 end
 
 local function play(gesture, frames, rate, change)
@@ -246,7 +250,7 @@ return {
     live=function(gesture)
         local misses = {}
         gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
-        local step, outputs, world = start(gesture)
+        local step, outputs, world, rides = start(gesture)
         local body = bodyOf(world)
         local delivered, missed, rode, flew = 0, 0, false, false
         return {
@@ -260,7 +264,7 @@ return {
                 -- `false` says that the broom or the ride has just ended.
                 local broom, ride
                 if world.broom then broom = world.broom elseif flew then broom = false end
-                if world.mounted then ride = rideOf(world, frame) elseif rode then ride = false end
+                if world.mounted then ride = rideOf(world, rides) elseif rode then ride = false end
                 flew, rode = world.broom ~= nil, world.mounted ~= nil
                 return table.concat(new, ","), reasons, body(), broom, ride
             end,

@@ -52,6 +52,14 @@ function M.install(deps)
     }
 end
 
+-- The mount that the player steers: {mount, flying}, or nil.
+function M.currentRide()
+    local types, mount = mounts.EMountTypes, mounts.getMountType()
+    if mount == nil or mount > types.Hippogriff_Ground then return end
+    local name = mount == types.Graphorn_Ground and "graphorn" or mount > types.Graphorn_Ground and "hippogriff" or "broom"
+    return {mount=name, flying=mounts.getIsFlying()}
+end
+
 -- The broom called to the hand, and what the hands do while riding.
 function M.connectRides(availability, body, log)
     local function freeHand() return uevrUtils.getHandedness() == Handed.Right and Handed.Left or Handed.Right end
@@ -61,13 +69,12 @@ function M.connectRides(availability, body, log)
         wandHand = uevrUtils.getHandedness,
         pose = readAimPoses,
         head = function() return controllers.getControllerLocation(2) end,
+        raw = body.readPose,
         zones = body.zones,
         actor = broomActor.new(log),
         canSummon = function() return availability.canReachBody() and not interactions.isHoldingItem(freeHand()) end,
-        riding = function()
-            local mount = mounts.getMountType()
-            return mount ~= nil and mount <= mounts.EMountTypes.Hippogriff_Ground
-        end,
+        playing = availability.gameplay,
+        ride = M.currentRide,
         mount = function() spells.castSpell(pawn, "Spell_UpBroom", false) end,
         log = log,
     })

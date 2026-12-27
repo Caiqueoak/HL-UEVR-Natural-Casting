@@ -1,7 +1,7 @@
 -- Calling, catching and mounting the broom through the shipped grip arbiter, and getting off.
-local LB, B = 0x100, 0x2000
+local LB, RB, A, B = 0x100, 0x200, 0x1000, 0x2000
 local NAMES = {"libs/uevr_utils", "libs/grip", "natural_casting/game/cast_buttons", "natural_casting/game/rides"}
-local saved = {modules={}, Handed=Handed, lb=XINPUT_GAMEPAD_LEFT_SHOULDER, rb=XINPUT_GAMEPAD_RIGHT_SHOULDER, b=XINPUT_GAMEPAD_B, clock=os.clock}
+local saved = {modules={}, Handed=Handed, lb=XINPUT_GAMEPAD_LEFT_SHOULDER, rb=XINPUT_GAMEPAD_RIGHT_SHOULDER, a=XINPUT_GAMEPAD_A, b=XINPUT_GAMEPAD_B, clock=os.clock}
 for _, name in ipairs(NAMES) do saved.modules[name], package.loaded[name] = package.loaded[name], nil end
 
 local pre, post, ticks, now = {}, {}, {}, 0
@@ -19,23 +19,27 @@ package.loaded["libs/uevr_utils"] = {
     pressButton=function(state, button) state.Gamepad.wButtons = state.Gamepad.wButtons | button end,
     unpressButton=function(state, button) state.Gamepad.wButtons = state.Gamepad.wButtons & ~button end,
 }
-Handed, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, XINPUT_GAMEPAD_B = {Left=0, Right=1}, LB, 0x200, B
+Handed, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B = {Left=0, Right=1}, LB, RB, A, B
 os.clock = function() return now end
 
-local world = {off={x=20, y=-20, z=30, fz=0}, inside={}, riding=false, canSummon=true, mounts=0}
+local function at(x, y, z) return {x=x / 100, y=y / 100, z=z / 100, fx=0, fy=0, fz=-1} end
+local raw = {[2]=at(0, 120, 0)}
+local function reins(forward) raw[0], raw[1] = at(-15, 85, -35 - forward), at(15, 85, -35 - forward) end
+local world = {off={x=20, y=-20, z=30, fz=0}, inside={}, riding=nil, canSummon=true, mounts=0}
 local rides = require("natural_casting/game/rides").install({
     grip=require("libs/grip"), gripPriority=60, wandHand=function() return Handed.Right end,
     pose=function() return world.off, world.off, 0 end,
     head=function() return {X=0, Y=0, Z=170} end,
     zones={inside=function(key) return world.inside[key] == true end},
     actor={show=function(location) world.shown = location end, hide=function() world.shown = nil end},
-    canSummon=function() return world.canSummon end, riding=function() return world.riding end,
+    raw=function(index) return raw[index] end, playing=function() return true end,
+    canSummon=function() return world.canSummon end, ride=function() return world.riding end,
     mount=function() world.mounts = world.mounts + 1 end, log=function() end,
 })
 
 -- One frame; returns what the game sees.
 local function frame(buttons, leftTrigger)
-    local state = {Gamepad={wButtons=buttons or 0, bLeftTrigger=leftTrigger or 0, sThumbLY=0}}
+    local state = {Gamepad={wButtons=buttons or 0, bLeftTrigger=leftTrigger or 0, sThumbLX=0, sThumbLY=0, sThumbRY=0}}
     for _, list in ipairs({pre, post}) do
         for _, entry in ipairs(list) do entry.func(nil, 0, state) end
     end
@@ -45,18 +49,17 @@ local function frame(buttons, leftTrigger)
 end
 local function seconds(count, ...) local seen; for _ = 1, math.floor(count * 90 + 0.5) do seen = frame(...) end return seen end
 
-for i = 1, 100 do
+for i = 1, 190 do
     local angle = 2 * math.pi * i / 90
     world.off = {x=20 + 14 * math.cos(angle), y=-20 + 14 * math.sin(angle), z=30, fz=0}
-    frame(0, 255)
+    frame(0)
 end
-assert(frame(0, 255).bLeftTrigger == 0, "Overhead, the trigger is not the game's")
-assert(rides.state() == "arriving" and world.shown.X > 300 and world.shown.Z > 370, "The circle calls the broom from above")
+assert(rides.state() == "arriving" and world.shown.X > 300 and world.shown.Z > 370, "Two circles call the broom from above")
 seconds(1.6)
 assert(rides.state() == "hovering" and math.abs(world.shown.X - 42) < 1 and math.abs(world.shown.Y + 18) < 1)
 world.off = {x=42, y=-18, z=-32, fz=0}
 frame()
-assert(frame(0, 255).bLeftTrigger == 255, "Lower, it is")
+assert(frame(0, 255).bLeftTrigger == 255, "The trigger stays the game's")
 assert(frame(LB).wButtons == 0 and rides.state() == "held", "The grip catches it and the game does not get it")
 world.off = {x=5, y=0, z=-75, fz=0}
 world.inside.mount = true
@@ -74,17 +77,38 @@ assert(rides.voice("Spell_UpBroom") and rides.state() == "idle", "And it cannot 
 assert(not rides.voice("Spell_Accio") and not rides.voice("Spell_UpHippogriff"), "Other words go to the game")
 assert(rides.voice("Spell_Finite") and frame().wButtons == 0, "On foot “Finite” does nothing")
 
-world.riding, world.inside = true, {brake0=true}
-assert(frame(0).sThumbLY == 0, "A hand near the chest without its grip does not brake")
-frame(LB)
-assert(frame(LB).sThumbLY == -32767, "A gripping hand pulled to the chest brakes")
+world.riding = {mount="graphorn"}
+reins(0)
+assert(frame(0).sThumbLY == 0, "Hands near the reins without their grips move nothing")
+seconds(0.2, LB | RB)
+assert(frame(LB | RB).wButtons == 0, "The grips are the reins, not buttons")
+reins(16)
+seconds(0.1, LB | RB)
+reins(0)
+assert(seconds(0.1, LB | RB).sThumbLY == 14745, "A push walks")
+assert(frame(0).sThumbLY == 14745, "And letting go keeps walking")
 assert(not rides.voice("Spell_UpBroom"), "Riding, the call is left to the game")
 assert(rides.voice("Spell_Finite") and frame().wButtons == B, "“Finite” presses the game's dismount")
 seconds(0.5)
 world.inside, world.off = {dismount=true}, {x=10, y=-55, z=-50, fz=-1}
-assert(seconds(0.5, 0, 255).wButtons == 0)
-assert(seconds(0.5, 0, 255).wButtons == B, "The arm out and down with the trigger gets off")
+assert(seconds(1.2).wButtons == 0, "A walking creature is not got off")
+reins(0)
+seconds(0.1, LB | RB)
+reins(-16)
+seconds(1, LB | RB)
+assert(seconds(1.2, LB | RB).wButtons == 0, "Nor with the reins in the hands")
+assert(seconds(1.2).wButtons == B, "Stopped and let go, the arm out and down gets off")
+
+world.riding, world.inside = {mount="hippogriff", flying=false}, {}
+seconds(0.6)
+reins(0)
+seconds(0.2, LB | RB)
+raw[0].y, raw[1].y = 1.2, 1.2
+local pressed = false
+for _ = 1, 60 do pressed = pressed or frame(LB | RB).wButtons == A end
+assert(pressed, "Raised reins press the take-off")
 
 for _, name in ipairs(NAMES) do package.loaded[name] = saved.modules[name] end
 Handed, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_B, os.clock = saved.Handed, saved.lb, saved.b, saved.clock
+XINPUT_GAMEPAD_A = saved.a
 XINPUT_GAMEPAD_RIGHT_SHOULDER = saved.rb

@@ -18,6 +18,7 @@ standIn("libs/uevr_utils", {
     triggerHapticVibration=function(hand) pulses[#pulses+1] = hand end, log_info=noop,
     setUEVRParam=function(name, value) params[name] = value end,
     pressButton=function(pad, button) pad.Gamepad.wButtons = pad.Gamepad.wButtons | button end,
+    unpressButton=function(pad, button) pad.Gamepad.wButtons = pad.Gamepad.wButtons & ~button end,
     registerOnPreInputGetStateCallback=function(f, priority)
         pre[#pre+1] = {f=f, priority=priority or 0, order=#pre}
         table.sort(pre, function(a, b) return a.priority > b.priority or a.priority == b.priority and a.order < b.order end)
@@ -41,7 +42,7 @@ standIn("libs/grip", {Hide={Systems=1}, registerClaim=function(name, f) claims[n
     isPressed=function(hand) return pressed[hand] == true end, isHandBusy=function() return false end,
     isOwner=function(_, name) return name == "spell_book" and state.book end})
 standIn("helpers/grip_priority", {NATURAL_CASTING=40, SPELL_BOOK=50})
-standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Hippogriff_Ground=4},
+standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Graphorn_Ground=2, Hippogriff_Ground=4}, getIsFlying=is("flying"),
     getMountType=function() return state.walking and 6 or 0 end})
 standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})

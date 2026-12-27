@@ -1,4 +1,4 @@
--- Calling the broom: with the free trigger held, the free hand circles above the head.
+-- Calling the broom: the open free hand circles twice above the head.
 local CALL = require("natural_casting/gestures/catalog").broom.call
 local M = {}
 
@@ -25,11 +25,12 @@ function M.new()
     local samples, time, spent = {}, 0, false
     local detector = {}
 
-    -- `hand` is the free hand's pose, head-relative in centimetres. True once per pull of the trigger.
-    function detector:update(dt, trigger, hand)
+    -- `hand` is the free hand's pose, head-relative in centimetres; `open`: it grips nothing.
+    -- True once each time the hand is raised.
+    function detector:update(dt, open, hand)
         time = time + dt
-        if not trigger then samples, spent = {}, false return false end
-        if spent or hand.z < CALL.above then samples = {} return false end
+        if hand.z < CALL.above then samples, spent = {}, false return false end
+        if spent or not open then samples = {} return false end
         samples[#samples + 1] = {x=hand.x, y=hand.y, time=time}
         while time - samples[1].time > CALL.window do table.remove(samples, 1) end
         if #samples < 8 or not isCircle(samples) then return false end

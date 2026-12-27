@@ -142,19 +142,26 @@ M.shared = {
 
 -- Calling the broom and riding. Centimetres head-relative: x forward, y to the right, z up.
 M.broom = {
-    -- The free hand circles above the head while the free trigger is held.
-    call={above=20, window=1.6, sweep=math.rad(300), radius=7, roundness=0.5},
+    -- The open free hand circles twice above the head.
+    call={above=20, window=3, sweep=math.rad(660), radius=7, roundness=0.5},
     -- It appears at `start`, swoops to `rest` in `arrive` seconds and waits there until `wait` seconds after that.
     -- `out` goes to the free hand's side; `dip` is how far the path sags below a straight line.
     start={x=500, out=80, z=300}, rest={x=42, out=18, z=-32}, dip=90,
     arrive=1.5, wait=10, reach=28,
 }
+-- Riding. Centimetres from where the head and the hands were when they took hold; seconds.
 M.riding = {
-    -- Hands turned by less than `deadzone` degrees from the neutral pose do not steer; `full` is a full stick.
-    deadzone=8, full=40, pitchZero=20,
-    trigger=30, -- of 255; past this the free trigger is held
-    -- The free hand, out to its side and pointing down with the free trigger held, gets off.
-    dismount={pointing=-0.85, hold=0.8},
+    -- A creature: both reins pushed `out` go up a pace and count again once back within `back`.
+    push={out=12, back=6}, pull={out=12, back=6, stop=0.7}, paces={0.45, 0.75, 1},
+    sprint=15, -- leaning this far forward runs as fast as the creature goes
+    takeoff={up=25, hold=0.3},
+    -- Steering: nothing within `deadzone`, all at `full`.
+    turn={deadzone=6, full=20}, climb={deadzone=8, full=22},
+    -- A broom goes as fast as its rider leans; at full lean, with the hands drawn in by `boostPull`, it boosts.
+    lean={deadzone=6, full=18}, boostPull=8,
+    trigger=30, -- of 255; past this the free trigger is held, which boosts a broom as X does
+    -- With the reins let go, the free arm held out to its side and pointing down gets off.
+    dismount={pointing=-0.85, hold=1},
 }
 
 return M

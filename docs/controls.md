@@ -40,15 +40,15 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Open the item wheel | Tap the left trigger with the hand stretched out, then grip an item |
 | Open the mount wheel | Double tap the left trigger, then grip a mount |
 | Throw a plant | Throw your hand forward and release the grip |
-| Call the equipped broom | Hold the left trigger and circle the left hand above your head, or say “Up, broom” |
+| Call the equipped broom | Circle the open left hand twice above your head, or say “Up, broom” |
 | Get on the called broom | Grip the broom with the left hand, bring it between your legs and release |
 | Call a hippogriff or a graphorn | Say “Veni, Hippogriff” or “Veni, Graphorn” |
-| Fly a broom or hippogriff | Grip the handle and tilt your hands |
-| Brake while riding | Pull a hand that grips the handle to your chest |
-| Get off a broom or creature | Say “Finite”, or hold the left trigger with the free arm out to the side, pointing down |
-| Broom boost | X or the left trigger on the broom |
-| Take off with the hippogriff | Right stick up, or A |
-| Keep flying forward | Click the left stick or push it forward twice; back cancels |
+| Fly the broom | Grip the handle, lean forward for speed, raise or lower your hands to climb or dive and swing them to turn |
+| Ride a hippogriff or a graphorn | Grip the reins; push both forward to walk and again to go faster; pull one back to turn; lean forward to sprint. In flight, raise or lower your hands |
+| Slow, stop or brake | Pull both reins to your chest: a short pull slows, holding it stops. On a broom, sit back and pull the handle |
+| Get off a broom or creature | Stop, let go of both reins and hold the free arm out to the side, pointing down, or say “Finite” |
+| Broom boost | Lean fully forward and draw your hands toward you |
+| Take off and land with the hippogriff | Raise both reins to face height and hold; to land, fly low and lower your hands |
 | Boat | Say “Navigato” near water; X takes or leaves the helm |
 
 ## Wand and defence

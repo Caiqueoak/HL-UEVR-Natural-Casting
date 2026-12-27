@@ -36,8 +36,6 @@ local status = {}
 status.mountType = nil
 status.isFlying = false
 status.isSwimming = false
-status.pitchZero = riding.PITCH_ZERO
-status.rollZero = 0
 status.autoflyEnabled = true
 status.autoflyLocked = false
 status.autoflyStickNeutral = true
@@ -221,49 +219,6 @@ local function isHippogriff()
 	return status.mountType == M.EMountTypes.Hippogriff_Flying or status.mountType == M.EMountTypes.Hippogriff_Ground
 end
 
-local function getAverageControllerAxes()
-	local pitch = 0
-	local roll = 0
-	local left = controllers.getControllerRotation(Handed.Left)
-	local right = controllers.getControllerRotation(Handed.Right)
-	if left == nil or right == nil then return nil end
-	if isHippogriff() or status.mountType == M.EMountTypes.Broom_Flying or status.mountType == M.EMountTypes.Graphorn_Ground then
-		if status.isGripping == nil then return nil end
-		return riding.held(left, right, status.isGripping[Handed.Left], status.isGripping[Handed.Right])
-	else
-		pitch = pitch + (left.Pitch + right.Pitch) * 0.5
-		roll = roll + (left.Roll + right.Roll) * 0.5
-	end
-	return pitch, roll
-end
-
-local function addStick(current, delta)
-	local combined = current + delta
-	if combined > 32767 then return 32767 end
-	if combined < -32767 then return -32767 end
-	return combined
-end
-
--- Sets the neutral controller pitch used for climb/dive.
--- Call with no args to capture the current hand pose as zero, or pass a pitch value.
-function M.adjustPitchZero(pitch)
-	if pitch == nil then
-		pitch = select(1, getAverageControllerAxes())
-		if pitch == nil then return end
-	end
-	status.pitchZero = pitch
-end
-
--- Sets the neutral controller roll used for left/right.
--- Call with no args to capture the current hand pose as zero, or pass a roll value.
-function M.adjustRollZero(roll)
-	if roll == nil then
-		roll = select(2, getAverageControllerAxes())
-		if roll == nil then return end
-	end
-	status.rollZero = roll
-end
-
 function M.getIsFlying()
 	return status.isFlying == true
 end
@@ -408,47 +363,11 @@ function M.updateMountLocomotionMode(pawn, locomotionMode)
 	return newLocomotionMode
 end
 
-local function updateControllerPitchRoll(state)
-	local pitch, roll = getAverageControllerAxes()
-	if pitch == nil then return end
-
-	-- hands pitch or right stick Y controls the hippogriff flight pitch
-	local pitchStick = riding.stick(pitch - status.pitchZero)
-	if pitchStick ~= 0 then
-		state.Gamepad.sThumbRY = addStick(state.Gamepad.sThumbRY, pitchStick)
-		-- dont let the pitch be too great or the rider clips through the hippogriff
-		if isHippogriffFlying() then
-			if state.Gamepad.sThumbRY > 25000 then state.Gamepad.sThumbRY = 25000 end
-		end
-	end
-
-	-- hands roll or left stick X controls the hippogriff flight turn
-	local rollStick = riding.stick(roll - status.rollZero)
-	if rollStick ~= 0 then
-		state.Gamepad.sThumbLX = addStick(state.Gamepad.sThumbLX, rollStick)
-	end
-end
-
-uevrUtils.registerUEVRCallback("on_accessory_attach", function(handed, parentAttachment, socketName, attachType, loc, rot)
-	if status.isGripping == nil then status.isGripping = {} end
-	status.isGripping[handed] = true
-end)
-
-uevrUtils.registerUEVRCallback("on_accessory_detach", function(handed)
-	if status.isGripping ~= nil then
-		status.isGripping[handed] = nil
-	end
-end)
-
-
 uevrUtils.registerPreEngineTickCallback(function()
 	M.updateMountLocomotionMode(pawn, 0)
 end)
 
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
-	if status.mountType == M.EMountTypes.Broom_Flying then
-		status.broomStickY = state.Gamepad.sThumbLY
-	end
 	-- if riding a hippogriff on the ground, right stick forward will make it fly
 	if status.mountType == M.EMountTypes.Hippogriff_Ground then
 		if state.Gamepad.sThumbRY > 22000 then
@@ -505,9 +424,13 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 			end
 		end
 
-		updateControllerPitchRoll(state)
 	end
 end)
+
+-- The broom's level pose is learnt while its stick rests, whether the controller or the reins move it.
+uevrUtils.registerOnPreInputGetStateCallback(function(retval, userIndex, state)
+	if userIndex == 0 and status.mountType == M.EMountTypes.Broom_Flying then status.broomStickY = state.Gamepad.sThumbLY end
+end, -10)
 
 -- On a flying broom X or the left trigger give the game's left trigger speed boost, since the palette keeps the physical left
 -- trigger and hides it from the game. X is read before the mod's own X press (stick casting) and hidden from the game; the boost is pressed
