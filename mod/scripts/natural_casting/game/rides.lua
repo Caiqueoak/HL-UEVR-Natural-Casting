@@ -1,13 +1,15 @@
 -- Calls the broom, catches and mounts it, brakes and gets off; see docs/architecture.md.
 local uevrUtils = require("libs/uevr_utils")
 local castButtons = require("natural_casting/game/cast_buttons")
+local CALL = require("natural_casting/gestures/catalog").broom.call
 local broomCall = require("natural_casting/gestures/broom_call")
 local broomSummon = require("natural_casting/gestures/broom_summon")
 local riding = require("natural_casting/gestures/riding")
 
 local CLAIM = "natural_broom"
-local TRIGGER_HELD = 30 -- of 255
+local TRIGGER_HELD = require("natural_casting/gestures/catalog").riding.trigger
 local BEFORE_MOUNT_STICKS = 10 -- the braking stick is set before the mount helper reads it
+local AFTER_GRIP_HIDING = -170
 local VOICE_CALL, VOICE_DISMOUNT = "Spell_UpBroom", "Spell_Finite"
 
 local M = {}
@@ -17,7 +19,7 @@ local M = {}
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
     local call, summon, dismount = broomCall.new(), broomSummon.new(), riding.newDismount()
-    local trigger, within, braking = false, false, false
+    local trigger, within, braking, overhead = false, false, false, false
     local rides = {}
 
     local function freeHand() return deps.wandHand() == Handed.Right and Handed.Left or Handed.Right end
@@ -48,6 +50,7 @@ function M.install(deps)
     end
 
     local function onFoot(dt, off, heading)
+        overhead = deps.canSummon() and off.z >= CALL.above
         if not deps.canSummon() then follow(summon:cancel())
         else
             local free = freeHand()
@@ -61,7 +64,7 @@ function M.install(deps)
     local function mounted(dt, off)
         follow(summon:cancel())
         deps.actor.hide()
-        braking = false
+        braking, overhead = false, false
         for _, hand in ipairs({Handed.Left, Handed.Right}) do
             braking = braking or (grip.isPressed(hand) and zones.inside("brake" .. hand))
         end
@@ -98,6 +101,10 @@ function M.install(deps)
     uevrUtils.registerOnPreInputGetStateCallback(function(_, user, state)
         if user == 0 and braking and deps.riding() then state.Gamepad.sThumbLY = -32767 end
     end, BEFORE_MOUNT_STICKS)
+    -- With the free hand raised overhead the trigger is the broom's call, not the game's.
+    uevrUtils.registerOnPostInputGetStateCallback(function(_, user, state)
+        if user == 0 and overhead then state.Gamepad.bLeftTrigger = 0 end
+    end, AFTER_GRIP_HIDING)
     uevrUtils.registerPostEngineTickCallback(function(_, dt)
         local _, off, heading = deps.pose()
         if not off then return end

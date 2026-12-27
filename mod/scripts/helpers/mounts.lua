@@ -228,15 +228,8 @@ local function getAverageControllerAxes()
 	local right = controllers.getControllerRotation(Handed.Right)
 	if left == nil or right == nil then return nil end
 	if isHippogriff() or status.mountType == M.EMountTypes.Broom_Flying or status.mountType == M.EMountTypes.Graphorn_Ground then
-		if status.isGripping == nil or (not status.isGripping[Handed.Left] and not status.isGripping[Handed.Right]) then return nil end
-		if status.isGripping[Handed.Left] then
-			pitch = pitch + left.Pitch
-			roll = roll + left.Roll
-		end
-		if status.isGripping[Handed.Right] then
-			pitch = pitch + right.Pitch
-			roll = roll + right.Roll
-		end
+		if status.isGripping == nil then return nil end
+		return riding.held(left, right, status.isGripping[Handed.Left], status.isGripping[Handed.Right])
 	else
 		pitch = pitch + (left.Pitch + right.Pitch) * 0.5
 		roll = roll + (left.Roll + right.Roll) * 0.5
@@ -516,20 +509,19 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 	end
 end)
 
--- On a flying broom X gives the game's left trigger speed boost, since the palette keeps the physical left trigger and hides
--- it from the game. X is read before the mod's own X press (stick casting) and hidden from the game; the boost is pressed
+-- On a flying broom X or the left trigger give the game's left trigger speed boost, since the palette keeps the physical left
+-- trigger and hides it from the game. X is read before the mod's own X press (stick casting) and hidden from the game; the boost is pressed
 -- after the palette's suppression (post-input priority -100). Menus (remap disabled) keep X.
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, userIndex, state)
-	status.broomBoostX = nil
+	status.broomBoost = nil
 	if userIndex ~= 0 or status.mountType ~= M.EMountTypes.Broom_Flying or ui.isRemapDisabled() then return end
-	if uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_X) then
-		uevrUtils.unpressButton(state, XINPUT_GAMEPAD_X)
-		status.broomBoostX = true
-	end
+	local x = uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_X)
+	if x then uevrUtils.unpressButton(state, XINPUT_GAMEPAD_X) end
+	status.broomBoost = riding.boosts(x, state.Gamepad.bLeftTrigger)
 end, 1000)
 
 uevrUtils.registerOnPostInputGetStateCallback(function(retval, userIndex, state)
-	if status.broomBoostX then state.Gamepad.bLeftTrigger = 255 end
+	if status.broomBoost then state.Gamepad.bLeftTrigger = 255 end
 end, -200)
 
 -- The rider mesh is attached to the broom rather than the character capsule.

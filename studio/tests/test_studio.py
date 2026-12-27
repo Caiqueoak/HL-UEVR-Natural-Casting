@@ -196,7 +196,7 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(hold("left", (2, 12, -31))[-1]["inside"], ["selected"])
         self.assertEqual(self.body_session(False)("left", (-8, -24, -70))[-1]["inside"], ["wand"])
         self.assertEqual(hold("left", (2, 3, -31))[-1]["inside"], ["heal"], "just past the middle")
-        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item"})
+        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item", "legs", "brake", "dismount"})
 
     def test_a_stowed_wand_casts_nothing(self):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
@@ -210,6 +210,21 @@ class StudioTest(unittest.TestCase):
                      if "cast" in e]
             # Without the wand the game keeps its trigger.
             self.assertEqual(casts, [] if stowed else ["spell:Spell_Depulso"])
+
+    def test_the_simulator_rides_with_the_rules_of_the_mod(self):
+        """A creature called by voice, steered by the hands that hold on, braked and left by voice."""
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
+        rides = lambda events: [e["ride"] for e in events if "ride" in e]
+        session.say("Spell_UpHippogriff")
+        first = self.still(session)
+        self.assertIn("spell:Spell_UpHippogriff", outputs(first))
+        self.assertEqual(rides(first)[-1], dict(mount="hippogriff", climb=0, turn=0, forward=0, boost=False, left=False, right=False))
+        self.assertTrue(rides(self.still(session, offGrip=True))[-1]["left"])
+        self.assertEqual(rides(self.still(session, left=(8, -8, -34), offGrip=True))[-1]["forward"], -32767 / 32767, "pulled to the chest")
+        session.say("Spell_Finite")
+        left = self.still(session)
+        self.assertIn("button:B", outputs(left))
+        self.assertIs(rides(left)[-1], False)
 
     def still(self, session, seconds=0.4, right=(30, 20, -30), left=(30, -20, -30), **inputs):
         """Both hands rest at these places from the head while the given buttons are held."""
@@ -230,6 +245,10 @@ class StudioTest(unittest.TestCase):
             "drink": [dict(offGrip=True, left=heal), dict(offGrip=True, left=(9, 0, -9))],
             "wand": [dict(wandGrip=True, right=hip), dict(right=hip), dict(wandGrip=True, right=hip)],
         }
+        circle = [dict(offTrigger=1, seconds=0.06, left=(15 + 14 * math.cos(i / 4), -20 + 14 * math.sin(i / 4), 30)) for i in range(26)]
+        hover, legs = (42, -18, -32), (5, 0, -75)
+        steps["callbroom"] = circle
+        steps["mountbroom"] = circle + [dict(seconds=2), dict(left=hover), dict(left=hover, offGrip=True), dict(left=legs, offGrip=True), dict(left=legs)]
         controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
         self.assertEqual(set(steps), set(controls))
         for name, held in steps.items():

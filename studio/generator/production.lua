@@ -4,6 +4,8 @@ local worldOf = require("world")
 local casting = require("natural_casting/casting/session")
 local bodyZones = require("natural_casting/gestures/body_zones")
 local GRIP_PRIORITY = require("helpers/grip_priority")
+local riding = require("natural_casting/gestures/riding")
+local CREATURES = {Spell_UpHippogriff="hippogriff", Spell_UpGraphorn="graphorn"}
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
 
@@ -73,6 +75,27 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
     })
 end
 
+-- Joins the ride rules to the world as game/install.lua does. The flying broom is only its place, for the page to draw.
+local function installRides(world, wandHand, controllers, output)
+    local tracking = {isControllerTracked=function() return true end}
+    local actor = {
+        show=function(location, yaw)
+            if not world.broom then output("body", "call") end
+            world.broom = {position={location.X, location.Y, location.Z}, yaw=yaw}
+        end,
+        hide=function() world.broom = nil end,
+    }
+    return world.require("natural_casting/game/rides").install({
+        grip=world.grip, gripPriority=GRIP_PRIORITY.BROOM, wandHand=function() return wandHand end,
+        pose=function() return casting.readPose(controllers, tracking, wandHand) end,
+        head=function() return controllers.getControllerLocation(HEAD) end,
+        zones=world.body.zones, actor=actor, log=function() end,
+        canSummon=world.canReachBody,
+        riding=function() return world.mounted ~= nil end,
+        mount=function() world.mounted = "broom" output("spell", "Spell_UpBroom") end,
+    })
+end
+
 local function trigger(value) return value == true and 255 or math.floor((value or 0)*255) end
 local function stick(value) return math.floor((value or 0)*32767) end
 
@@ -135,13 +158,28 @@ local function start(gesture)
     })
     installCasting(gesture, current, world, wandHand, controllers, output)
     world.connectBody()
+    local rides = installRides(world, wandHand, controllers, output)
     local report = worldOf.reporter(world, output)
+    local heldB = false
+
+    -- A spoken spell: the ride rules take their own words, and the game calls the creatures.
+    function world.say(spell)
+        if world.paused or rides.voice(spell) then return end
+        if CREATURES[spell] and not world.mounted then
+            world.mounted = CREATURES[spell]
+            output("spell", spell)
+        end
+    end
     return function(frame, dt)
         current.frame, current.index = frame, current.index+1
         world.paused = frame.paused == true
         local state = gamepad(frame.inputs, gesture.rightHanded)
         world.hooks.run(state, dt)
+        world.pad = state.Gamepad
         if not world.paused then report(state.Gamepad) end
+        local b = state.Gamepad.wButtons & XINPUT_GAMEPAD_B ~= 0
+        if b and not heldB then world.mounted = nil end
+        heldB = b
     end, outputs, world
 end
 
@@ -159,6 +197,26 @@ local function bodyOf(world)
         lastState, lastYaw = state, body.yaw
         return body
     end
+end
+
+-- A controller's pitch and roll in degrees, as the game's rotation gives them.
+local function rotationOf(pose)
+    local right = pose.right
+    return {Pitch=math.deg(math.asin(math.max(-1, math.min(1, pose.direction[3])))),
+        Roll=right and -math.deg(math.asin(math.max(-1, math.min(1, right[3])))) or 0}
+end
+
+-- What the hands ask of the mount. The game turns these into flight; here they only move the picture.
+local function rideOf(world, frame)
+    local pad = world.pad
+    local ride = {mount=world.mounted, climb=0, turn=0, forward=pad.sThumbLY/32767,
+        boost=world.mounted == "broom" and riding.boosts(pad.wButtons & XINPUT_GAMEPAD_X ~= 0, pad.bLeftTrigger),
+        left=world.grip.isPressed(Handed.Left), right=world.grip.isPressed(Handed.Right)}
+    local pitch, roll = riding.held(rotationOf(frame[Handed.Left]), rotationOf(frame[Handed.Right]), ride.left, ride.right)
+    if pitch then
+        ride.climb, ride.turn = riding.stick(pitch-riding.PITCH_ZERO)/32767, riding.stick(roll)/32767
+    end
+    return ride
 end
 
 local function play(gesture, frames, rate, change)
@@ -182,19 +240,31 @@ end
 
 return {
     play=play,
-    -- `step` returns what the frame sent and why a finished stroke cast nothing.
+    -- `step(frame, dt)` returns what was sent since the last step, why a finished stroke cast nothing, the body
+    -- when it changed, the called broom while it is out, and the ride from getting on until getting off.
+    -- `say` takes a spoken spell.
     live=function(gesture)
         local misses = {}
         gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
         local step, outputs, world = start(gesture)
         local body = bodyOf(world)
-        return function(frame, dt)
-            local sent, missed = #outputs, #misses
-            step(frame, dt)
-            local new = {}
-            for i = sent+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
-            return table.concat(new, ","), table.concat(misses, ",", missed+1), body()
-        end
+        local delivered, missed, rode, flew = 0, 0, false, false
+        return {
+            say=function(spell) world.say(spell) end,
+            step=function(frame, dt)
+                step(frame, dt)
+                local new = {}
+                for i = delivered+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
+                local reasons = table.concat(misses, ",", missed+1)
+                delivered, missed = #outputs, #misses
+                -- `false` says that the broom or the ride has just ended.
+                local broom, ride
+                if world.broom then broom = world.broom elseif flew then broom = false end
+                if world.mounted then ride = rideOf(world, frame) elseif rode then ride = false end
+                flew, rode = world.broom ~= nil, world.mounted ~= nil
+                return table.concat(new, ","), reasons, body(), broom, ride
+            end,
+        }
     end,
     zones=bodyZones.ZONES,
     -- Runs many variations of the same frames; returns one description for each.

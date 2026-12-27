@@ -86,7 +86,7 @@ function M.new(options)
     modules["libs/controllers"] = options.controllers
     modules["libs/core/plugin"], modules["libs/attachments"] = pretend(), pretend()
     modules["helpers/locomotion"] = pretend()
-    modules["helpers/mounts"] = pretend({EMountTypes={}, isWalking=function() return true end})
+    modules["helpers/mounts"] = pretend({EMountTypes={}, isWalking=function() return world.mounted == nil end})
     modules["helpers/interactions"] = pretend({isHoldingItem=function() return false end})
     modules["helpers/palette"] = M.palette(world, options.report)
 
@@ -121,7 +121,8 @@ function M.loadModules(world, options)
     world.gestures.init() -- reads the profile's thresholds
     world.headButtons = load("natural_casting/game/head_buttons")
     world.headButtons.install({regenerateHands=function() options.report("body", "hands") end})
-    world.canReachBody = function() return not world.paused end
+    -- `mounted` is "broom", "hippogriff" or "graphorn" while the player rides.
+    world.canReachBody = function() return not world.paused and world.mounted == nil end
     local availability = {gameplay=world.canReachBody, canReachBody=world.canReachBody}
     world.body = load("natural_casting/game/body_grips").install(options.rawPose, availability, noop)
     world.connectBody = function() world.body.connect() end

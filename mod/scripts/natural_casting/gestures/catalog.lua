@@ -152,6 +152,7 @@ M.broom = {
 M.riding = {
     -- Hands turned by less than `deadzone` degrees from the neutral pose do not steer; `full` is a full stick.
     deadzone=8, full=40, pitchZero=20,
+    trigger=30, -- of 255; past this the free trigger is held
     -- The free hand, out to its side and pointing down with the free trigger held, gets off.
     dismount={pointing=-0.85, hold=0.8},
 }

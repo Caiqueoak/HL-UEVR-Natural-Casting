@@ -50,11 +50,13 @@ for i = 1, 100 do
     world.off = {x=20 + 14 * math.cos(angle), y=-20 + 14 * math.sin(angle), z=30, fz=0}
     frame(0, 255)
 end
+assert(frame(0, 255).bLeftTrigger == 0, "Overhead, the trigger is not the game's")
 assert(rides.state() == "arriving" and world.shown.X > 300 and world.shown.Z > 370, "The circle calls the broom from above")
 seconds(1.6)
 assert(rides.state() == "hovering" and math.abs(world.shown.X - 42) < 1 and math.abs(world.shown.Y + 18) < 1)
 world.off = {x=42, y=-18, z=-32, fz=0}
 frame()
+assert(frame(0, 255).bLeftTrigger == 255, "Lower, it is")
 assert(frame(LB).wButtons == 0 and rides.state() == "held", "The grip catches it and the game does not get it")
 world.off = {x=5, y=0, z=-75, fz=0}
 world.inside.mount = true

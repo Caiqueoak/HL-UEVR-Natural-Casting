@@ -11,6 +11,18 @@ function M.stick(degrees)
     return math.floor((degrees < 0 and -1 or 1) * share * 32767)
 end
 
+-- The turn of the hands that hold on, from rotations with Pitch and Roll; nil when neither does.
+function M.held(left, right, leftGrips, rightGrips)
+    if not (leftGrips or rightGrips) then return nil end
+    local pitch, roll = 0, 0
+    if leftGrips then pitch, roll = pitch + left.Pitch, roll + left.Roll end
+    if rightGrips then pitch, roll = pitch + right.Pitch, roll + right.Roll end
+    return pitch, roll
+end
+
+-- On a broom the free trigger boosts, as X does; `trigger` is 0 to 255.
+function M.boosts(x, trigger) return x or trigger > RIDING.trigger end
+
 -- Answers once when the free arm has pointed down and out for long enough, with the trigger held.
 function M.newDismount()
     local held, spent = 0, false
