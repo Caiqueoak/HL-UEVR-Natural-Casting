@@ -9,6 +9,7 @@ local boats = require('helpers/boats')
 local holster = require('helpers/holster')
 local remap = require('libs/remap')
 local equippedSpells = require('natural_casting/game/equipped_spells')
+local castButtons = require('natural_casting/game/cast_buttons')
 
 -- Spell icons are re-imported on every hover otherwise (~21 ms each). Module-wide setting.
 widgetModule.enableTextureCache = true
@@ -624,11 +625,11 @@ local function castNavigato(pawn)
 end
 
 local function castTormentum(pawn)
-	status.isTormentumCasting = true
+	castButtons.press(XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER)
 end
 
 local function castOppugno(pawn)
-	status.isOppugnoCasting = true
+	castButtons.press(XINPUT_GAMEPAD_RIGHT_SHOULDER)
 end
 
 -- Rechecked on each use: if the Blueprint class is unloaded its class default object is freed with it
@@ -1051,20 +1052,6 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		uevrUtils.pressButton(state, XINPUT_GAMEPAD_DPAD_UP)
 		status.isViaspectoCasting = false
 	end
-	if status.isTormentumCasting then
-		uevrUtils.pressButton(state, XINPUT_GAMEPAD_LEFT_SHOULDER)
-		uevrUtils.pressButton(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
-		delay(200, function()
-			status.isTormentumCasting = false
-		end)
-	end
-	if status.isOppugnoCasting then
-		uevrUtils.pressButton(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
-		delay(200, function()
-			status.isOppugnoCasting = false
-		end)
-	end
-
 	if ui.isRemapDisabled() == false then
 		if status.naturalTriggerCaptured or status.naturalOwnsWandTrail then
 			status.rightTriggerStart, status.rightTriggerHoldUntil = nil,nil
