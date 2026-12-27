@@ -4,12 +4,11 @@ import { controllerFromHand, handFromController } from './poses.js';
 const CM_PER_PIXEL = 0.06;
 const DEGREES_PER_PIXEL = 0.3, ROLL_PER_SECOND = 260;
 const SMOOTHING = 0.04; // seconds; a hand does not jump the way a mouse does
-const LEAN = 16; // cm the head moves aside with J or L
 const LIMITS = { x: [2, 75], outward: [-45, 70], z: [-80, 50], pitch: [-88, 88], yaw: [-150, 150], roll: [-180, 180] };
 
 export const MOUSE_HELP = [
   ['Mouse', 'Up, down and sideways'], ['Shift + mouse', 'Forward and back'], ['Right button + mouse', 'Tilts the tip'],
-  ['Q / E', 'Turns the palm'], ['Left button', 'Wand trigger'], ['G / H', 'Grip of the wand / of the free hand'], ['F', 'Trigger of the free hand'], ['Arrows', 'Left stick'], ['I / K', 'Right stick up / down'], ['V / N', 'Clicks the left / right stick'], ['1 / 2', 'A / B buttons'], ['J / L', 'Leans the body left / right'],
+  ['Q / E', 'Turns the palm'], ['Left button', 'Wand trigger'], ['G / H', 'Grip of the wand / of the free hand'], ['F', 'Trigger of the free hand'], ['Arrows', 'Left stick'], ['I / K', 'Right stick up / down'], ['V / N', 'Clicks the left / right stick'], ['1 / 2', 'A / B buttons'],
   ['Hold C', 'Moves the free hand'], ['Hold B', 'Moves both hands'], ['R', 'Back to the starting pose'], ['Y', 'It was that spell'], ['Esc', 'Releases the mouse'],
 ];
 
@@ -64,7 +63,6 @@ export class MouseInput {
   }
 
   reset() {
-    this.lean = 0;
     this.target = { wand: { ...this.first.wand }, off: { ...this.first.off } };
     this.shown = { wand: { ...this.first.wand }, off: { ...this.first.off } };
   }
@@ -98,12 +96,11 @@ export class MouseInput {
       for (const key of Object.keys(LIMITS)) this.shown[name][key] += (this.target[name][key] - this.shown[name][key]) * share;
     }
     const held = code => this.keys.has(code);
-    this.lean += ((held('KeyL') - held('KeyJ')) * LEAN - this.lean) * share;
     const [x, y, z] = this.head;
     return {
       wand: controllerFromHand(this.shown.wand, this.head, this.rightHanded),
       off: controllerFromHand(this.shown.off, this.head, !this.rightHanded),
-      head: { location: [x, y + this.lean, z], direction: [1, 0, 0] },
+      head: { location: [x, y, z], direction: [1, 0, 0] },
       tracked: true,
       inputs: {
         wandTrigger: this.buttons.has(0), offTrigger: held('KeyF'), wandGrip: held('KeyG'), offGrip: held('KeyH'),

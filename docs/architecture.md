@@ -30,8 +30,6 @@ Natural Spellcasting has one short downward wrist-rotation detector. It rejects 
 
 `gestures/body_zones.lua` places the waist, the other hip and the chest relative to the base of the neck, estimated from the headset, and to the direction of the body. The body follows the head only beyond 40 degrees or slowly, so looking down or around does not move the zones. A hand that enters a zone gets a short pulse, and a grip up to 0.15 s after leaving still counts. The calibration moves a zone by up to 15 cm per axis. The chest goes from 14 to 35 cm below the neck, so a hand on its way to the mouth takes nothing. The left hand often passes the middle on its way to the healing potion, so the item begins 7 cm to the right of it; both follow the calibration of the chest. The waist begins 50 cm below the neck, under the hands that begin a curse, whose grip it would otherwise take. `holster.lua` keeps a wand the player drew visible while the game still hides it. The grip priorities are in `grip_priority.lua`; an item in hand and the ladder come before the zones.
 
-`gestures/body_dodge.lua` follows the same base of the neck, which turning or tilting the head does not move. In combat on foot, with no trigger or grip held, a lean of 10 cm within 0.25 s to a side or backwards presses B for 0.15 s with the left stick toward the lean. No step is needed. Coming back is not another dodge: the next one waits until the player is within 5 cm of the starting place, or has stayed away for 3 s. A lean starts from a place where the player stood: a neck that moved more than 5 cm in the 0.25 s before, or that goes up or down more than 0.4 times as far as aside, is walking, getting up or bending down. The place of the neck must also have been known for 0.375 s, so a player who is moving when the tracking comes back does not dodge. Nothing dodges while a controller is not tracked, as when the player puts them away. Leaning forward and crouching do nothing. The option `body_dodge` turns it off.
-
 RT with a face button and UEVR's directional pad on the right thumbrest repeat what gestures do, so both are options and off by default.
 
 ## Gesture catalog
@@ -86,7 +84,6 @@ Inside `natural_casting/`, `gestures/` recognizes movements and knows nothing ab
 | `game/install.lua` | The one call that `main.lua` makes. It lists the parts below. |
 | `game/availability.lua` | When a movement may act: not in menus, cutscenes, shops or without the wand. |
 | `game/body_grips.lua` | Taking the book and the wand from the body, and the calibration. |
-| `gestures/body_dodge.lua`, `game/body_dodge.lua` | The lean that dodges, and the button and stick it presses. |
 | `game/feedback.lua` | Pulses, the spell icon and the target lock. |
 | `game/recorder.lua`, `casting/diagnostics.lua`, `game/frame_times.lua` | The local diagnostics: what is recorded, the file, and the frame rate. |
 | `game/equipped_spells.lua` | The spells in the player's sets. |
@@ -153,7 +150,6 @@ The room is a game around that session. `room.js` holds one target and plays the
 
 - The game itself is missing: every spell competes, a cast is always accepted, and Protego always blocks.
 - The potion wheel is a stand-in that only takes an item at the chest and drinks it at the mouth.
-- Nobody attacks: a lean dodges whenever the selected spell needs no beast, Room or lock.
 - The wheels, sets, turning, ladders, mounts, boats and picking things up are not asked for.
 - A grip of the right hand at the right ear makes the hands anew and also reaches the game as RB. That is what HL_UEVR does.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Leaning the body no longer dodges, and its option is gone. B and the right stick back dodge as before.
+
 ## 0.1.0-alpha.25
 
 - Basic Cast needs a slower flick, so it also comes out at the frame rate of the game.

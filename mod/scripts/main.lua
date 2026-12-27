@@ -420,7 +420,6 @@ local configDefinition = {
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "button_slot_cast", label = "Cast Slots with RT + A/B/X/Y", initialValue = false },
                 { widgetType = "checkbox", id = "thumbrest_dpad", label = "Directional Pad on Right Thumbrest + Left Stick", initialValue = false },
-                { widgetType = "checkbox", id = "body_dodge", label = "Dodge by Leaning in Combat", initialValue = true },
                 { widgetType = "button", id = "body_zones_calibrate", label = "Calibrate Waist and Chest" },
                 { widgetType = "text", id = "body_zones_status", wrapped = true, label = "Close this menu, then grip once with the wand hand at your waist and once with the left hand on the left side of your chest." },
                 { widgetType = "drag_float3", id = "body_zone_waist", label = "Waist (forward, out, up cm)", initialValue = {0,0,0}, speed = 0.5, range = {-15,15} },

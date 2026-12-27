@@ -31,7 +31,6 @@ One press of RT casts one spell: release it and press again for the next one, so
 | Ancient Magic Throw | Wand grip, palm forward and tip up: throw the hand 20 cm forward |
 | Ancient Magic | Raise the wand above the eyes, then grip and bring it down 40 cm. The grip may come first, also with the hand low in front of the body |
 | Crucio | Both grips: shake both hands, up and down or sideways |
-| Dodge | In combat with both hands free: from standing still, lean the body quickly, 10 cm to a side or back; no step |
 | Imperio | Both grips: pull both hands back |
 | Avada Kedavra | Both grips: draw the free hand back and thrust the wand, together or one after the other |
 

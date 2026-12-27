@@ -25,7 +25,6 @@ What makes it work:
 - **No involuntary spells, as far as we can measure.** Similar movements are told apart by what the hand, the tip and the palm do. Every rule is checked against more than two thousand attempts recorded in the headset.
 - **Basic Cast is a flick of the wrist**, with no button.
 - **Your body is the menu.** The wand is at your waist, the spell book at the other hip, potions on your chest. Each place gives a pulse when your hand arrives.
-- **Lean to dodge.** In combat, a quick lean to a side or back is enough. You do not need a large room.
 - **You keep walking.** Most spells no longer stop the character.
 - **Voice too**, understood with an English or a Brazilian Portuguese accent.
 - **A guide in the game**: press F4, or pull the left trigger at your eyes.
@@ -53,7 +52,7 @@ To open the settings, press L3+R3 (or Insert) and choose **Hogwarts Legacy Confi
 | Protego / Stupefy | Free hand in front of your forehead, palm away from you |
 | Lock on a target | Click the right stick |
 | Jump | A, or right stick forward |
-| Dodge | Lean, press B, or right stick back |
+| Dodge | B, or right stick back |
 | Pick up an object | Left grip next to it; release it at your left ear to keep it |
 | Climb a ladder | Grip the rungs and pull |
 

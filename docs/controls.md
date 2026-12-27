@@ -50,7 +50,6 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 
 | Action | How |
 | --- | --- |
-| Dodge with the body (Natural Spellcasting, in combat) | Lean quickly to a side or back with both hands free; no step is needed |
 | Basic Cast | Flick the wrist down, no buttons |
 | Protego / Stupefy | Hold the free hand in front of your forehead, palm away from you |
 | Lumos | Hold the wand trigger, tip up, and turn the wrist as if lighting a lamp |

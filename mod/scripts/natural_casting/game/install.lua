@@ -15,7 +15,6 @@ local recorderOf = require("natural_casting/game/recorder")
 local feedbackOf = require("natural_casting/game/feedback")
 local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
-local bodyDodge = require("natural_casting/game/body_dodge")
 local headButtons = require("natural_casting/game/head_buttons")
 
 local M = {}
@@ -40,7 +39,6 @@ function M.install(deps)
     local casting = M.startSession(recorder, availability, feedback, body)
     M.followTargetLock(feedback, log)
     body.connect()
-    bodyDodge.connect(readTrackedPose, availability)
     M.connectThumbrest()
 
     return {

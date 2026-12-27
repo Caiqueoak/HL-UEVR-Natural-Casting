@@ -231,7 +231,7 @@ class StudioTest(unittest.TestCase):
             "wand": [dict(wandGrip=True, right=hip), dict(right=hip), dict(wandGrip=True, right=hip)],
         }
         controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
-        self.assertEqual(set(steps), set(controls) - {"lean"})
+        self.assertEqual(set(steps), set(controls))
         for name, held in steps.items():
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             self.still(session)
@@ -246,22 +246,6 @@ class StudioTest(unittest.TestCase):
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
             self.still(session)
             self.assertEqual(outputs(self.still(session, rightStick=(0, up))), [button])
-
-    def leaned(self, context=None, tracked=True, **inputs):
-        """The body leans 15 cm to the right in 0.2 s, waits and comes back."""
-        session = live.Session(self.recognizer, dict(context=context or {}, rightHanded=True))
-        self.still(session, **inputs)
-        place = lambda p, y: dict(location=[generate.HEAD[i] + p[i] + (0, y, 0)[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0))
-        way = [15 * i / 14 for i in range(15)]
-        return outputs([event for y in way + [15] * 40 + way[::-1] + [0] * 40 for event in session.step(dict(
-            dt=1 / 72, head=dict(HEAD, location=place((0, 0, 0), y)["location"]), tracked=tracked, right=place((30, 20, -30), y), left=place((30, -20, -30), y),
-            inputs=dict(wandTrigger=0, offTrigger=0, wandGrip=False, offGrip=False) | inputs))])
-
-    def test_a_lean_dodges_once_and_only_in_a_fight_with_free_hands(self):
-        self.assertEqual(self.leaned(), ["button:B"])
-        self.assertEqual(self.leaned(context=dict(beast=True)), [])
-        self.assertNotIn("button:B", self.leaned(offGrip=True))
-        self.assertEqual(self.leaned(tracked=False), [], "somebody who puts the controllers down does not dodge")
 
     def test_a_potion_is_drunk_at_the_mouth_and_keeps_the_wand_quiet(self):
         session = live.Session(self.recognizer, dict(context={}, rightHanded=True))

@@ -142,33 +142,6 @@ assert(type(values.body_zone_waist) == "table", "The first grip marks the waist"
 poses[0] = {x=-0.1, y=1.35, z=-0.05}; pressed[0] = true; frame(); pressed[0] = false
 assert(type(values.body_zone_chest) == "table", "The second marks the chest")
 
--- Dodging with the body ---------------------------------------------------------
--- Leans to the right and back, and returns how long B was down and where the stick pointed.
-local function leanRight(rt)
-    local down, stick = 0, nil
-    local function to(x, count)
-        local from = poses[2].x
-        for i = 1, count do
-            poses[2].x = from+(x-from)*i/count
-            local pad = frame(rt)
-            if pad.wButtons & 0x2000 ~= 0 then down, stick = down+1, {pad.sThumbLX, pad.sThumbLY} end
-        end
-    end
-    frames(30, rt); to(0.15, 14); to(0.15, 30); to(0, 14); to(0, 30)
-    return down, stick
-end
-assert(leanRight() == 0, "Outside combat the body only moves")
-pawn.bInCombatMode = true
-local down, stick = leanRight()
-assert(down >= 9 and down <= 13 and stick[1] > 32000 and math.abs(stick[2]) < 700, "In combat a lean presses B once, toward the lean")
-assert(leanRight(255) == 0, "Casting moves the body too")
-for hand = 0, 1 do
-    pressed[hand] = true; assert(leanRight() == 0, "So does a movement with a grip, although its button is hidden"); pressed[hand] = false
-end
-values.body_dodge = false; assert(leanRight() == 0, "The option turns it off"); values.body_dodge = nil
-state.paused = true; assert(leanRight() == 0); state.paused = false
-pawn.bInCombatMode = false
-
 -- Feedback --------------------------------------------------------------------
 local before = #pulses
 toSpells.feedback("Spell_Expulso", "cooldown")

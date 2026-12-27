@@ -97,7 +97,7 @@ The software tests check that every listed screen releases the controls and that
 5. With **Cast Slots with RT + A/B/X/Y** on, RT with a face button casts the four slots; RT with the right stick still jumps and dodges.
 6. A dueling club fight, a broom race, a Room of Requirement edit, a beast rescue, the Deathly Hallows tale and a boss.
 
-7. On foot, A jumps and B dodges, with the wand drawn and stowed. In combat, lean quickly to each side and back without a step: the character dodges that way once, and not again when you come back. Look around, crouch, cast and drink during a fight: nothing may dodge. If the character goes another way than the lean, note the movement orientation in the settings.
+7. On foot, A jumps and B dodges, with the wand drawn and stowed. Leaning, crouching and walking during a fight must dodge nothing.
 
 With diagnostics on, `[Native controls]` lines name each screen as it opens and closes. A screen that opens and never closes would keep casting off: report it.
 
