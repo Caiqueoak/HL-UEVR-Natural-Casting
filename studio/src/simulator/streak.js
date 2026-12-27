@@ -40,20 +40,26 @@ export class Streak {
       result.instead[recognized] = (result.instead[recognized] ?? 0) + 1;
       return 'miss';
     }
+    if (this.refuses && !attempt.extra) this.advance(result);
     if (!right) {
       const instead = recognized ?? attempt.result.miss;
       result.misses += 1;
       result.instead[instead] = (result.instead[instead] ?? 0) + 1;
-      result.done = false; // something else came out right after the last one
-      if (!this.collecting) this.count = 0;
+      if (!this.refuses) {
+        result.done = false; // something else came out right after the last one
+        if (!this.collecting) this.count = 0;
+      }
       return 'miss';
     }
-    this.count = Math.min(this.count + 1, this.needed);
     result.hits += 1;
+    if (!this.refuses) this.advance(result);
+    return result.done ? 'done' : 'hit';
+  }
+
+  advance(result) {
+    this.count = Math.min(this.count + 1, this.needed);
     result.best = Math.max(result.best, this.count);
-    if (this.count < this.needed) return 'hit';
-    result.done = true;
-    return 'done';
+    result.done = this.count === this.needed;
   }
 
   // Not a failed spell: lost tracking, a trigger without a movement and what the player does after the last one.

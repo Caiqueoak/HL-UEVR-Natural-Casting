@@ -1,12 +1,8 @@
 [
-  {"id": "natural/basic", "step": "with LT", "how": "LT HELD: FLICK. LT RELEASED: DO NOT ATTACK", "text": "Flick the wrist down with LT held. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "only the flicks made with LT held are wanted"},
-  {"id": "natural/Spell_Confringo", "step": "over the shoulder", "reason": "it is now a throw only"},
-  {"id": "natural/Spell_Confringo", "step": "wrist only", "how": "HOLD RT: WRIST ONLY, DO NOT THROW", "text": "Hold RT and tip the wrist up and down without moving the hand forward. Nothing should come out.", "refuse": true, "reason": "the wrist alone must cast nothing"},
-  {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "came out as Depulso and Accio"},
-  {"id": "natural/Spell_Diffindo", "step": "right to left", "reason": "the side that must stay as it is"},
-  {"id": "natural/Spell_Accio", "reason": "control: it took a cut"},
-  {"id": "natural/Spell_Depulso", "reason": "control: it took cuts"},
-  {"id": "natural/throw", "reason": "came out as Ancient Magic; Confringo must not take it"},
-  {"id": "natural/ancient", "reason": "is confused with the throw"},
-  {"id": "natural/revelio", "reason": "is confused with other spells"}
+  {"id": "natural/basic", "step": "with LT", "how": "LT HELD: FLICK. LT RELEASED: DO NOT ATTACK", "text": "Flick the wrist down with LT held. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "a Basic Cast came out without LT"},
+  {"id": "natural/Spell_Confringo", "step": "over the shoulder", "reason": "verify the intended throw"},
+  {"id": "natural/Spell_Confringo", "step": "wrist only", "how": "HOLD RT: WRIST ONLY, DO NOT THROW", "text": "Hold RT and tip the wrist up and down without moving the hand forward. Release RT between attempts. Nothing should come out.", "times": 10, "refuse": true, "reason": "wrist-only movements cast spells"},
+  {"id": "natural/Spell_Diffindo", "step": "left to right", "reason": "came out as Confringo"},
+  {"id": "natural/revelio", "reason": "came out as Confringo"},
+  {"id": "natural/Spell_Depulso", "reason": "came out as Transformation"}
 ]

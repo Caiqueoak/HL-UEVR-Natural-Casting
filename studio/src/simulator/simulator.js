@@ -205,11 +205,13 @@ export class Simulator {
   judge(attempt, recognized, quiet) {
     const { streak } = this, { goal } = this;
     const verdict = streak.add(attempt, recognized, quiet);
+    const progress = `${streak.count} of ${streak.needed}`;
     const [text, tone] = {
-      hit: [`${streak.count} of ${streak.needed}`, 'hit'], done: [`${goal.title}: complete`, 'hit'],
-      miss: [quiet ? `${this.review.titleOf(recognized)} came out. Nothing should.` : `${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. ${streak.collecting ? `Still ${streak.count} of ${streak.needed}` : 'Start over'}.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
+      hit: [progress, 'hit'], done: [`${goal.title}: complete`, 'hit'],
+      miss: [quiet ? `${this.review.titleOf(recognized)} came out. Nothing should.${goal.refuse ? ` ${progress} recorded.` : ''}` : `${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. ${streak.collecting ? `Still ${progress}` : 'Start over'}.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
     }[verdict];
-    if (verdict !== 'ignored') this.waiting = verdict === 'done' ? this.waiting || NEXT_SECONDS : 0; // more of the same do not delay the next
+    const complete = goal.refuse ? streak.isDone(goal.key) : verdict === 'done';
+    if (verdict !== 'ignored') this.waiting = complete ? this.waiting || NEXT_SECONDS : 0; // more of the same do not delay the next
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };
   }
 

@@ -197,12 +197,26 @@ test('a cast that should not have come out is recorded and listed as an error', 
 });
 
 test('a task that refuses is met by a movement that casts nothing', () => {
-  const streak = new Streak({ needed: 2, collecting: true });
+  const streak = new Streak({ needed: 3, collecting: true });
   streak.aim('wrist', { action: 'a', refuses: true });
   assert.equal(streak.add(tried({ miss: 'no match' }), null, true), 'hit');
   assert.equal(streak.add(tried({ cast: 'x' }), 'a', true), 'miss', 'also the spell the task is named after');
   assert.equal(streak.add(tried({ miss: REPORTED }), null), 'ignored');
   assert.equal(streak.add(tried({ miss: 'no answer' }), null, true), 'done');
+});
+
+test('a refusal completes on a failed sample without counting extra casts as movements', () => {
+  const streak = new Streak({ needed: 2, collecting: true });
+  streak.aim('wrist', { action: 'a', refuses: true });
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a', true), 'miss');
+  assert.equal(streak.count, 1);
+  assert.equal(streak.add(tried({ cast: 'y' }, { extra: true }), 'b', true), 'miss');
+  assert.equal(streak.count, 1);
+  assert.equal(streak.add(tried({ miss: 'tracking jump' }), null, true), 'ignored');
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a', true), 'miss');
+  assert.equal(streak.count, 2);
+  assert.equal(streak.next(['wrist', 'throw']), 'throw');
+  assert.deepEqual(streak.results.wrist.instead, { a: 2, b: 1 });
 });
 
 test('the free trigger isolates the Basic Cast only in its own step', () => {
