@@ -1,6 +1,7 @@
 -- Precedence of the systems that share the VR grips through libs/grip: the claim with the highest number owns a press.
 -- Kept in one table so the order is visible and adjustable in one place.
 local M = {
+    SPELL_GRAB = 46,     -- With RT held the grip is part of the spell, also at the hip.
     WAND_HIP = 45,       -- The hip grip takes precedence over a combat grip.
     SPELL_BOOK = 45,     -- The free hand at the other hip opens the spell menu.
     NATURAL_CASTING = 40, -- Physical interactions take precedence over spell gestures.

@@ -5,7 +5,8 @@ for _, name in ipairs({
 }) do saved[name] = package.loaded[name] or false end
 
 local pre,post,claim
-local pressed,owned,inHip = false,false,false
+local pressed,otherPressed,owned,inHip = false,false,false,false
+local yielded = 0
 local toggles = 0
 local right = 1
 local noop = function() end
@@ -22,7 +23,8 @@ package.loaded["helpers/mounts"] = {}
 package.loaded["helpers/locomotion"] = {}
 package.loaded["libs/grip"] = {
     Hide={Systems=1},registerClaim=function(_,fn) claim=fn end,registerHider=noop,
-    isPressed=function() return pressed end,isOwner=function() return owned end,
+    isPressed=function(hand) if hand==right then return pressed end return otherPressed end,
+    isOwner=function() return owned end,yield=function() yielded=yielded+1 end,
 }
 local oldDelay,oldUevr = delay,uevr
 local later={}
@@ -42,6 +44,15 @@ update(true,true)
 assert(toggles==0 and not holster.isWandStowed(),"Store waits for release at the hip")
 update(false,false)
 assert(toggles==0,"A release away from the hip does not store")
+assert(yielded==0)
+update(true,true); update(true,false)
+assert(yielded==1,"A hand that leaves the hip with the grip held hands it to the movement")
+update(true,true); update(false,true)
+assert(toggles==0,"Coming back to the hip from a movement does not store")
+otherPressed=true
+update(true,true); update(false,true)
+assert(toggles==0 and yielded==2,"Both grips at the hips begin a movement")
+otherPressed=false
 update(true,true)
 update(false,true)
 assert(toggles==1 and holster.isWandStowed(),"A release at the hip stores the wand")

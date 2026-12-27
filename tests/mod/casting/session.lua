@@ -18,7 +18,7 @@ local session=casting.install({
     grip={registerClaim=function(name,claim) claims[name]=claim end,Hide={Systems=1},
         isPressed=function(hand) return hand==Handed.Right and gripOwner~=nil end,getOwner=function(hand) if hand==Handed.Right then return gripOwner end end},
     namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
-    gripPriority=40, wandAtEar=function() return wandAtEar end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
+    gripPriority=40, grabPriority=46, wandAtEar=function() return wandAtEar end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
     wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
     slotButtons=function() return slotButtons end,
     captureRT=function() return castContext end, triggerCaptured=function(v) nativeCaptured=v end,
@@ -97,6 +97,8 @@ local beforeBasic=count("Spell_PewPew")
 pitch(0); rest(25); flick(255)
 assert(count("Spell_PewPew")==beforeBasic,"Basic is never cast with RT pressed")
 frame(0); pitch(0); rest(25); flick(0)
+assert(count("Spell_PewPew")==beforeBasic,"Lowering the wand soon after RT is no Basic")
+pitch(0); rest(60); flick(0)
 assert(count("Spell_PewPew")==beforeBasic+1,"A deliberate downward wrist flick is one Basic")
 local function claimsWand(rt) return claims.natural_wand(Handed.Right,{Gamepad={bRightTrigger=rt,bLeftTrigger=0}}) end
 wand.x,wand.y,wand.z=17,24,-30; pitch(0); frame(0)
@@ -107,8 +109,9 @@ wand.x,wand.z=3,35; frame(0); assert(claimsWand(0)==40,"Ancient Magic begins abo
 wand.x,wand.z=-20,-35; pitch(20); frame(0); assert(claimsWand(0)==40,"Avada begins with the wand drawn back beside the body")
 wand.x,wand.z=-30,-20; frame(0); assert(claimsWand(0)==nil,"Behind the body the grip is the game's")
 wand.x,wand.z=20,-30; pitch(-50); frame(0); assert(claimsWand(0)==nil,"A wand that hangs down is not casting")
-pitch(0); wand.z=-70; frame(0); assert(claimsWand(0)==nil,"A grip at the hip belongs to the body")
-wand.z=-30; frame(255); assert(claimsWand(255)==40,"With RT held the grip takes hold of something")
+pitch(0); wand.z=-70; frame(0); assert(claimsWand(0)==40,"A movement may begin with a low hand; the holster comes first at the hip")
+pitch(-60); frame(255); assert(claimsWand(255)==46,"With RT held the grip is the spell's before the holster's, however the wand hangs")
+pitch(0); wand.z=-30
 assert(claims.natural_offhand(Handed.Left,{Gamepad={bRightTrigger=255,bLeftTrigger=0}})==nil,"The free hand's grip stays the game's while RT is held")
 wand.x=38
 session.reset(); frame(0); rest(45)

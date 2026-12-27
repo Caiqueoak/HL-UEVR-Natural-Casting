@@ -162,6 +162,7 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         or inputs.offGrip or block then
         self.basicHistory,self.basicEvidence = nil,nil
         self.basicBlockedUntil = self.time+BASIC.rearmDelay
+        self.basicFirmUntil = self.time+BASIC.firm.seconds
         return
     end
     local pitch = math.asin(math.max(-1,math.min(1,wand.fz)))
@@ -177,6 +178,7 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
     self.basicHistory = history
     history[#history+1] = {time=self.time,pose=wand,pitch=pitch,rate=fallingRate(history,self.time,pitch)}
     while #history>1 and self.time-history[1].time>BASIC.window do table.remove(history,1) end
+    local minRate = self.time < (self.basicFirmUntil or 0) and BASIC.firm.minRate or BASIC.minRate
     local peakRate = 0
     for i=#history-1,1,-1 do
         peakRate = math.max(peakRate,history[i+1].rate)
@@ -186,7 +188,7 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
         local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
         local travel = distance(wand,first)
-        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= BASIC.minRate
+        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= minRate
             and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward
             and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
             and travel <= BASIC.maxTravel*scale then

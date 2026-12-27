@@ -56,6 +56,9 @@ for _,hz in ipairs({30,72,120}) do
     traces({{0,0,0},{0,0,0,80}},hz,nil,"Spell_ArrestoMomentum",{hold=0.4})
     traces({{0,0,0,65},{0,0,0,0}},hz,nil,"Spell_Confringo")
     traces({{0,0,0,65},{0,0,0,0}},hz,{stealth=true},"Spell_Confringo")
+    -- The tip falls while the wrist turns: only a wide turn is Transformation.
+    traces({{0,0,0,45},{0,0,0,8,110}},hz,nil,"Spell_TransformationOverland")
+    traces({{0,0,0,45},{0,0,0,8,60}},hz,nil,"Spell_Confringo")
     traces({{0,0,0},{6,0,-12},{12,0,14}},hz,nil,"Spell_Flipendo")
     traces({{0,0,0},{-24,-10,28,130}},hz,nil,"Spell_Disillusionment")
     traces({{0,0,0,0,60},{0,0,0,0,60}},hz,nil,nil)

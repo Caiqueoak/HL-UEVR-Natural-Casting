@@ -61,6 +61,7 @@ function M.startSession(recorder, availability, feedback, body)
         hooks = uevrUtils,
         grip = grip,
         gripPriority = GRIP_PRIORITY.NATURAL_CASTING,
+        grabPriority = GRIP_PRIORITY.SPELL_GRAB,
         trace = recorder.trace,
         gestureContext = spells.getIndividualGestureContext,
         namedSpell = function(caster, name) return spells.castSpell(caster, name, false) end,

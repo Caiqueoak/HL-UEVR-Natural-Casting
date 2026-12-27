@@ -41,6 +41,7 @@ end
 function M.connectSpellBook(zones, availability)
     grip.registerClaim("spell_book", function(hand)
         if hand ~= uevrUtils.getHandedness() and zones.inside("book") and availability.canReachBody()
+            and not grip.isPressed(uevrUtils.getHandedness())
             and not interactions.isHoldingItem(hand) then return GRIP_PRIORITY.SPELL_BOOK end
     end, {hide=grip.Hide.Systems})
     local wasHeld, pressUntil = false, 0

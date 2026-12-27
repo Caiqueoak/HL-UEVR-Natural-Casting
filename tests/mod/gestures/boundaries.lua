@@ -46,6 +46,15 @@ check("Arresto.hold above", halt(0.14), "Spell_ArrestoMomentum")
 check("Arresto.hold below", halt(0.12) ~= "Spell_ArrestoMomentum", true)
 
 check("diagonal.ratio", (classify(line(14.9,11.46,6.8, nil, {0,0,1}))), "Spell_Incendio")
+check("Incendio.palmUp above", (classify(line(0,20,0, nil, {0,0.87,0.50}))), "Spell_Incendio")
+check("Incendio.palmUp below", (classify(line(0,20,0, nil, {0,0.92,0.40}))), "Spell_Diffindo")
+-- A cut may end with the tip over the shoulder. Drawing the hand back like that only gets ready to throw.
+local function endsBehind(x, y) return (classify({pose(0,0,0), pose(x/2,y/2,0), pose(x,y,0,{-0.5,0.87,0})})) end
+check("stroke.across above", endsBehind(-20, 32), "Spell_Diffindo")
+check("stroke.across below", endsBehind(-20, 22), nil)
+-- The first arc of Revelio's circle goes to the side too.
+check("stroke.upright below", (classify(line(0,-20,0, {0.48,0,0.88}))), "Spell_Diffindo")
+check("stroke.upright above", (classify(line(0,-20,0, {0.39,0,0.92}))), nil)
 check("forward.ratio", (classify(line(7.3,0,18, nil, {0,0,1}), {room=true})), "Spell_Conjuration")
 
 check("circle.travel", (classify({pose(0,0,0,{0.6,0,0.8}), pose(6.6,0,0,{0.6,0,0.8}),
@@ -77,7 +86,7 @@ end
 check("a late throw over the shoulder", fromBehind(-17), "Spell_Confringo")
 check("a circle with the tip down is no throw", (classify({pose(-48,0,-20,{-0.4,0,-0.9}), pose(-38,8,-20,{0,0.4,-0.9}),
     pose(-28,8,-20,{0.4,0.3,-0.87}), pose(-22,0,-20,{0.75,0,-0.66})})) ~= "Spell_Confringo", true)
-check("drawn.straight", fromBehind(60) ~= "Spell_Confringo", true)
+check("a slash from behind the shoulder is no throw", fromBehind(60) ~= "Spell_Confringo", true)
 
 -- An upright wand turned by `degrees` around itself while the hand moves by `travel`.
 local function lamp(tip, degrees, travel)
@@ -136,8 +145,8 @@ check("Confringo.drawn.behindRise below", backAndUp(20, 34, -0.3, 0, 26), "Spell
 check("Confringo.drawn.behindRise above", backAndUp(20, 36, -0.3, 0, 26), "Spell_Expulso")
 check("Confringo.drawn.onward below", backAndUp(20, 40, -0.3, 0, 26), "Spell_Expulso")
 check("Confringo.drawn.onward above", backAndUp(20, 40, -0.3, 0, 30), "Spell_Confringo")
-check("Confringo.drawn.aside within", backAndUp(20, 20, 0.1, 58), "Spell_Confringo")
-check("Confringo.drawn.aside beyond", backAndUp(20, 20, 0.1, 70) ~= "Spell_Confringo", true)
+check("Confringo.drawn.aside within", backAndUp(20, 20, 0.1, 14.5), "Spell_Confringo")
+check("Confringo.drawn.aside beyond", backAndUp(20, 20, 0.1, 17.5) ~= "Spell_Confringo", true)
 
 -- A blow that reaches forward is still a hammer, if the wrist strikes too.
 local function forwardBlow(tip)
@@ -343,11 +352,22 @@ check("basic.minRate above", wrist(0.050, {{25}, {-1}}), "basic")
 -- The game often runs at 36 frames per second, where the rate is measured over two frames.
 check("basic at 36 frames per second", wrist(1/36, {{25}, {10}, {-5}}), "basic")
 check("basic is no slow lowering at 36 frames per second", wrist(1/36, {{25}, {13}, {1}, {-11}}), "")
-check("basic.minDrop below", wrist(0.018, {{17}, {8}, {0}}), "")
+check("basic.minDrop below", wrist(0.0155, {{14}, {7}, {0}, {0}}), "")
+check("basic.minDrop above", wrist(0.0155, {{16}, {8}, {0}, {0}}), "basic")
+check("basic.maxPitch within", wrist(0.036, {{80}, {54}}), "basic")
+check("basic.maxPitch beyond", wrist(0.036, {{84}, {57}}), "")
 -- Raised for one frame only, so no older sample can satisfy the rule instead.
 check("basic.minDuration", wrist(0.038, {{10}, {38}, {10}}), "basic")
 check("basic.maxHeadingChange", wrist(0.036, {{30}, {0,38}}), "")
 check("basic.maxHeadingChange within", wrist(0.036, {{30}, {0,30}}), "basic")
+-- Soon after a button the wand is only lowered, unless the flick is fast.
+local function flickAfterCasting(wait, degrees)
+    local free, up = hand(37,-22,-27), hand(37,22,-27,80)
+    return play({{0.1, up, free, {wandTrigger=true}}, {0.1, up, free, {wandTrigger=true}}, {wait/2, up, free}, {wait/2, up, free},
+        {1/36, hand(37,22,-27,80-degrees), free}, {1/36, hand(37,22,-27,80-2*degrees), free}})
+end
+check("basic.firm.minRate below", flickAfterCasting(0.2, 20), "")
+check("basic.firm.minRate above", flickAfterCasting(0.2, 24), "basic")
 check("basic.maxTravel", wrist(0.036, {{30}, {0,0,30}}), "")
 
 print("Gesture threshold boundaries passed")

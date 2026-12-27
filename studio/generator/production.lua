@@ -56,7 +56,7 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
     -- The wand casts while the game runs, it is out and no item is in the hand; see game/availability.lua.
     local function canHoldTrigger() return world.canReachBody() and not world.holding and not world.holster.isWandStowed() end
     casting.install({
-        hooks=world.hooks, grip=world.grip, gripPriority=GRIP_PRIORITY.NATURAL_CASTING,
+        hooks=world.hooks, grip=world.grip, gripPriority=GRIP_PRIORITY.NATURAL_CASTING, grabPriority=GRIP_PRIORITY.SPELL_GRAB,
         diagnostics=function() return false end,
         log=function() end,
         trace=gesture.trace,

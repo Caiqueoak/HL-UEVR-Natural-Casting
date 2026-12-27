@@ -1,18 +1,19 @@
 -- Leaning the body quickly presses the game's dodge button, with the left stick toward the lean.
 local uevrUtils = require("libs/uevr_utils")
 local configui = require("libs/configui")
+local grip = require("libs/grip")
 local dodgeOf = require("natural_casting/gestures/body_dodge")
 
 local HEAD = 2
 local BEFORE_LOCOMOTION = 50 -- helpers/locomotion reads the stick for the direction of the dodge
 local PRESS_SECONDS = 0.15
 local TRIGGER_RELEASED, STICK = 30, 32767
-local GRIPS = XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER
 local M = {}
 
--- Casting and grabbing move the body too.
+-- Casting and grabbing move the body too. The owner of a grip hides its button, so the grips are asked directly.
 local function handsFree(gamepad)
-    return gamepad.wButtons & GRIPS == 0 and gamepad.bLeftTrigger <= TRIGGER_RELEASED and gamepad.bRightTrigger <= TRIGGER_RELEASED
+    return not grip.isPressed(Handed.Left) and not grip.isPressed(Handed.Right)
+        and gamepad.bLeftTrigger <= TRIGGER_RELEASED and gamepad.bRightTrigger <= TRIGGER_RELEASED
 end
 
 -- Somebody who puts the controllers down is not fighting.

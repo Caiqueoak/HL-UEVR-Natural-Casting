@@ -133,6 +133,7 @@ assert(guards.hip(), "The wand hand at the hip can take the wand")
 state.wheel = true; assert(not guards.hip()); state.wheel = false
 poses[0] = {x=-0.26, y=0.95, z=0}; frames(3)
 assert(claims.spell_book(0) == 50 and claims.spell_book(1) == nil, "Only the free hand takes the book")
+pressed[1] = true; assert(claims.spell_book(0) == nil, "Both grips begin a curse"); pressed[1] = false
 state.book = true
 assert(frame().wButtons & 8 == 8, "Taking the book opens the spell menu"); state.book = false
 onChange.body_zones_calibrate(); frame()
@@ -161,6 +162,9 @@ pawn.bInCombatMode = true
 local down, stick = leanRight()
 assert(down >= 9 and down <= 13 and stick[1] > 32000 and math.abs(stick[2]) < 700, "In combat a lean presses B once, toward the lean")
 assert(leanRight(255) == 0, "Casting moves the body too")
+for hand = 0, 1 do
+    pressed[hand] = true; assert(leanRight() == 0, "So does a movement with a grip, although its button is hidden"); pressed[hand] = false
+end
 values.body_dodge = false; assert(leanRight() == 0, "The option turns it off"); values.body_dodge = nil
 state.paused = true; assert(leanRight() == 0); state.paused = false
 pawn.bInCombatMode = false

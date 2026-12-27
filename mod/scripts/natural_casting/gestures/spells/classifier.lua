@@ -32,10 +32,10 @@ local function drawnBack(f,scale)
 end
 
 -- The hand was drawn back and went forward again, turning the wand over. The tip was up, or came straight over the
--- shoulder; a slash may begin there too, but it goes aside, and a circle with the tip down never has it above.
+-- shoulder; a circle with the tip down never has it above.
 local function thrown(f,scale)
     local throw=SPELL.Spell_Confringo
-    local overTheShoulder=f.backTip<throw.behind and f.raised>=throw.over and math.abs(f.delta.y)<=throw.drawn.straight*f.release
+    local overTheShoulder=f.backTip<throw.behind and f.raised>=throw.over
     return drawnBack(f,scale) and f.release>=throw.release*scale and math.abs(f.delta.y)<=throw.drawn.aside*f.release
         and f.swing>=throw.swing and (f.raised>=throw.cocked or overTheShoulder)
 end
@@ -203,6 +203,7 @@ function M.addShaped(candidate,f,shape,context,scale,ordinary)
     local gesture=ordinary and not shape.captures
     local throw,halt=SPELL.Spell_Confringo,SPELL.Spell_ArrestoMomentum
     local snaps=f.tipDrop>=throw.tipDrop and shape.compact and f.raised>=throw.tipUp and not shape.upright
+        and not (shape.twist and f.roll>=throw.maxRoll)
     local throws=thrown(f,scale)
     local slams=M.allowed(context,"Spell_Expulso") and hammers(f,scale)
     local halts=shape.wrist and f.maxDistance<halt.distance*scale and f.last.fz>halt.tipUp and f.still>=halt.hold
@@ -217,23 +218,23 @@ function M.addShaped(candidate,f,shape,context,scale,ordinary)
 end
 
 -- A single stroke is named by its direction. The hand decides between spells that share one.
--- With the tip over the shoulder the hand is only getting ready to throw.
 function M.addStrokes(candidate,f,shape,ordinary)
-    local overTheShoulder=f.last.fx<=SHAPE.stroke.tipBack
+    local overTheShoulder=f.last.fx<=SHAPE.stroke.tipBack and shape.side<SHAPE.stroke.across*f.dist
+    local cuts=f.first.fz<SHAPE.stroke.upright
     local stroke=ordinary and not shape.captures and shape.moved and not shape.scoop and not overTheShoulder
     local function direct(name,directions,cue,eligible,reason)
         local likeness=toward(f.delta,directions)
         candidate(name,stroke and eligible and likeness>=LIKE.minimum,cue*likeness,reason)
     end
     direct("Spell_Glacius",{{1,0,0}},LIKE.cued,shape.wall,"push a wall with an upright wand")
-    direct("Spell_Incendio",{{0,1,0},{0.6,0.8,0}},LIKE.cued,shape.palmUp,"open a fan with the palm up")
+    direct("Spell_Incendio",{{0,1,0},{0.6,0.8,0}},LIKE.cued,cuts and f.last.pz>SPELL.Spell_Incendio.palmUp,"open a fan with the palm up")
     direct("Spell_Accio",{{-1,0,0}},LIKE.plain,true,"pull")
     direct("Spell_Depulso",{{1,0,0}},LIKE.plain,true,"push")
     direct("Spell_Levioso",{{0,0,1}},LIKE.plain,true,"lift")
     direct("Spell_Descendo",{{0,0,-1}},LIKE.plain,true,"down strike")
-    direct("Spell_Diffindo",{{0,1,0},{0,0.8,-0.6}},LIKE.plain,true,"slash")
+    direct("Spell_Diffindo",{{0,1,0},{0,0.8,-0.6}},LIKE.plain,cuts,"slash")
     local slaps=f.last.px>math.max(SPELL.Spell_Expelliarmus.palmForward,f.last.pz)
-    direct("Spell_Expelliarmus",{{0,0.72,0.69}},slaps and LIKE.cued or LIKE.plain,true,"slap outward and up")
+    direct("Spell_Expelliarmus",{{0,0.72,0.69}},slaps and LIKE.cued or LIKE.plain,cuts or shape.lifts,"slap outward and up")
 end
 
 function M.rank(candidates)

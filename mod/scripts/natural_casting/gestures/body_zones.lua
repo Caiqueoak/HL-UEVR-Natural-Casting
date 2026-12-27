@@ -8,7 +8,8 @@ local M = {}
 -- Centimetres from the base of the neck: forward, out (toward the zone's own
 -- side) and up. `stay` widens a zone while the hand is inside it.
 M.ZONES = {
-    waist={minForward=-22, maxForward=24, minOut=6,  maxOut=46, minUp=-82, maxUp=-50, stay=7}, -- below the hands that begin a curse
+    -- Hip height: below the hands that begin a curse and above the hands of an arm that hangs at rest.
+    waist={minForward=-22, maxForward=24, minOut=10, maxOut=46, minUp=-70, maxUp=-45, stay=7},
     -- Below the way to the mouth. The left hand that takes the healing potion often passes the middle, and the one that
     -- takes the item goes well to the other side, so they part to the right of the middle.
     chest={minForward=-4,  maxForward=21, minOut=-7, maxOut=24, minUp=-35, maxUp=-14, stay=3},

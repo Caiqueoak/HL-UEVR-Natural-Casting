@@ -155,6 +155,11 @@ uevrUtils.registerOnPreInputGetStateCallback(function(_, user, state)
         if hipWantsStow and inHip then delay(1,toggleWandStowed) end
         hipWantsStow = false
     end
+    -- A hand that leaves the hip, or a grip of both hands, begins a movement and does not put the wand away.
+    if hipWantsStow and (not inHip or grip.isPressed(1-hand)) then
+        hipWantsStow = false
+        grip.yield(hand,"wand_hip")
+    end
     hipWasPressed = pressed
 end)
 

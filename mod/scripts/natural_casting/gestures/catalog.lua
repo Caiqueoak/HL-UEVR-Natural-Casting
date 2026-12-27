@@ -15,7 +15,10 @@ M.individual = {
     -- Movement shapes shared by several spells.
     shape = {
         minSamples=3,
-        stroke={efficiency=0.45, distance=7, tipBack=-0.3}, -- a movement in one direction, however curved
+        -- A movement in one direction, however curved. `tipBack`: with the tip over the shoulder the hand gets ready to
+        -- throw, unless at least `across` of the way goes to the side. `upright`: a level cut never begins with the tip up;
+        -- that is the first arc of Revelio's circle.
+        stroke={efficiency=0.45, distance=7, tipBack=-0.3, across=0.8, upright=0.9},
         compactDistance=9,
         wristAim=0.47,
         twistRoll=0.75,
@@ -54,11 +57,13 @@ M.individual = {
             thrown=-0.3, behind=-0.2, over=0.5, through=0.60,
             -- A hand is drawn back when it rises less than `rise` times as far as it goes back, or, with the tip
             -- behind the shoulder, less than `behindRise` or if it then goes `onward` times as far forward as down.
-            -- `aside`: a throw is no slap to the side. `straight`: nor a slash, when the tip never was up.
-            drawn={rise=1.5, behindRise=35, onward=2, aside=2, straight=0.5}},
+            -- `aside`: a throw is no slap or slash to the side.
+            drawn={rise=1.5, behindRise=35, onward=2, aside=0.5},
+            maxRoll=1.5},  -- a wrist that turns further in place means Transformation
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
         Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.13, tipRise=0.3, back=20},
         Spell_Glacius={tipUp=0.55, endUp=0.15}, -- the tip may lean forward as the arm stretches
+        Spell_Incendio={palmUp=0.45},           -- a palm that only leans up still slashes
         Spell_Expelliarmus={palmForward=0.35},  -- the palm slaps
     },
     -- How a stroke is followed while the trigger is held.
@@ -117,9 +122,11 @@ M.shared = {
     throw={reach=20, straight=1.5, minTip=0.10, palmForward=0.35, window=0.4},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
-        minDrop=math.rad(18), maxPitch=math.rad(30),
+        minDrop=math.rad(15), maxPitch=math.rad(55),  -- a short flick from a raised wand counts
         minRate=math.rad(500), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
+        -- For `seconds` after a button or a block the wand is often only lowered, so a flick must be faster.
+        firm={seconds=0.8, minRate=math.rad(800)},
         recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.05,
     },
 }

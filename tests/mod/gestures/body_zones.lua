@@ -36,7 +36,7 @@ poses[0] = hand(18,-2,-6); look(0, 0, 0.3)
 assert(z.chestItem() == nil, "A hand on the way to the mouth takes nothing from the chest")
 
 poses[1] = hand(0,24,-60); look(0, 0)
-assert(z.inside("wand"), "The hanging hand reaches the wand")
+assert(z.inside("wand"), "The hand at the hip reaches the wand")
 local count = #entered
 for _, view in ipairs({{0,-70},{30,-60},{-35,0},{0,45}}) do
     look(view[1], view[2], 0.05)
@@ -44,7 +44,7 @@ for _, view in ipairs({{0,-70},{30,-60},{-35,0},{0,45}}) do
 end
 assert(#entered == count, "The hand vibrates once per visit")
 look(0, 0, 3)
-poses[1] = hand(20,20,-40); look(0, 0, 0.3); assert(not z.inside("wand"), "A hand that begins a curse is above the waist")
+poses[1] = hand(20,20,-37); look(0, 0, 0.3); assert(not z.inside("wand"), "A hand that begins a curse is above the waist")
 poses[1] = hand(0,24,-60); look(0, 0)
 poses[1] = hand(0,51,-60); look(0, 0, 0.3); assert(z.inside("wand"), "Small drift keeps the hand inside")
 poses[1] = hand(0,60,-60); look(0, 0); assert(z.inside("wand"), "A grip right after leaving still counts")
@@ -62,7 +62,11 @@ z.reset(); poses[0] = hand(0,-24,-60)
 for _ = 1, 3 do z.update(1/72, 0) end
 assert(z.inside("wand"), "Left-handed players keep the wand on the left")
 
-z.reset(); poses[1] = hand(4,30,-90); look(0, 0, 0.3); assert(not z.inside("wand"))
+z.reset(); poses[0], poses[1] = hand(0,-22,-76), hand(0,22,-76); look(0, 0, 0.3)
+assert(not z.inside("wand") and not z.inside("book"), "Arms that hang at rest reach nothing")
+z.reset(); poses[0], poses[1] = hand(8,-17,-46), hand(-16,19,-55); look(0, 0)
+assert(z.inside("wand") and z.inside("book"), "The player's own height for the wand and the book")
+z.reset(); poses[1] = hand(4,30,-84); look(0, 0, 0.3); assert(not z.inside("wand"))
 z.calibrate("waist", 1, 1); look(0, 0); assert(z.inside("wand"), "Calibration moves the zone to the hand")
 poses[1] = hand(80,90,20); look(0, 0); z.calibrate("waist", 1, 1)
 for _, value in ipairs(z.offsets.waist) do assert(math.abs(value) <= zones.LIMIT, "A bad calibration stays near the body") end
