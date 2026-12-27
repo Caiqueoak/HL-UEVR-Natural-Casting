@@ -6,10 +6,11 @@
 local M = {}
 
 -- Centimetres from the base of the neck: forward, out (toward the zone's own
--- side) and up. `stay` widens a zone while the hand is inside it.
+-- side) and up. `stay` widens a zone while the hand is inside it, `stayDown` instead of it below the zone.
 M.ZONES = {
-    -- Hip height: below the hands that begin a curse and above the hands of an arm that hangs at rest.
-    waist={minForward=-22, maxForward=24, minOut=10, maxOut=46, minUp=-70, maxUp=-45, stay=7},
+    -- Hip height: below the hands that begin a curse and above the hands of an arm that hangs at rest. A hand on its
+    -- way down to rest must leave it, so it hardly widens downwards.
+    waist={minForward=-22, maxForward=24, minOut=10, maxOut=46, minUp=-70, maxUp=-45, stay=7, stayDown=2},
     -- Below the way to the mouth. The left hand that takes the healing potion often passes the middle, and the one that
     -- takes the item goes well to the other side, so they part to the right of the middle.
     chest={minForward=-4,  maxForward=21, minOut=-7, maxOut=24, minUp=-35, maxUp=-14, stay=3},
@@ -62,9 +63,10 @@ function M.new(raw, onEnter)
         local offset = self.offsets[zone.calibratedAs or name] or {0,0,0}
         if not p then return false end
         local forward, out, up = p.forward-offset[1], p.right*side-offset[2], p.up-offset[3]
+        local marginDown = math.min(margin, zone.stayDown or margin)
         return forward >= zone.minForward-margin and forward <= zone.maxForward+margin
             and out >= zone.minOut-margin and out <= zone.maxOut+margin
-            and up >= zone.minUp-margin and up <= zone.maxUp+margin
+            and up >= zone.minUp-marginDown and up <= zone.maxUp+margin
     end
 
     local function track(key, name, side, hand)

@@ -53,7 +53,9 @@ local function strikesForward(f,scale)
 end
 
 local function hammers(f,scale)
-    return not drawnBack(f,scale) and (strikesDown(f,scale) or strikesForward(f,scale))
+    local slash=SPELL.Spell_Expulso.slash
+    local slashes=f.dist>=slash.distance*scale and math.abs(f.delta.y)>=slash.aside*f.dist
+    return not slashes and not drawnBack(f,scale) and (strikesDown(f,scale) or strikesForward(f,scale))
 end
 
 -- A throw from behind the shoulder is over when the tip has come through, although the hand still moves.
@@ -120,8 +122,17 @@ end
 -- The wrist turned in place while the tip kept its direction.
 local function turnsWrist(f,scale)
     local twist=SPELL.wristTwist
-    return f.maxDistance<SHAPE.compactDistance*scale and f.roll>=SHAPE.twistRoll
-        and f.aim<(f.roll>=twist.wide.roll and twist.wide.maxAim or twist.maxAim)
+    local far=f.roll>=twist.far.roll
+    local inPlace=f.maxDistance<SHAPE.compactDistance*scale or far and f.maxDistance<twist.far.drift*scale
+    local maxAim=far and twist.far.maxAim or f.roll>=twist.wide.roll and twist.wide.maxAim or twist.maxAim
+    return inPlace and f.roll>=SHAPE.twistRoll and f.aim<maxAim
+end
+
+-- The hand went far enough and straight enough to mean a direction. A long cut to the side may arc more.
+local function strokes(f,scale)
+    local stroke=SHAPE.stroke
+    local wide=math.abs(f.delta.y)>=stroke.across*f.dist and f.dist>=stroke.wide.distance*scale
+    return f.efficiency>=(wide and stroke.wide.efficiency or stroke.efficiency) and f.dist>=stroke.distance*scale
 end
 
 -- What the hand did, before asking which spell it means.
@@ -133,7 +144,7 @@ function M.shape(f,scale)
     return {
         side=side,
         compact=f.maxDistance<SHAPE.compactDistance*scale,
-        moved=f.efficiency>=SHAPE.stroke.efficiency and f.dist>=SHAPE.stroke.distance*scale,
+        moved=strokes(f,scale),
         wrist=f.aim>=SHAPE.wristAim,
         twist=turnsWrist(f,scale),
         lamp=f.uprightRoll>=SPELL.lumos.turn,
@@ -227,7 +238,9 @@ function M.addStrokes(candidate,f,shape,ordinary)
         candidate(name,stroke and eligible and likeness>=LIKE.minimum,cue*likeness,reason)
     end
     direct("Spell_Glacius",{{1,0,0}},LIKE.cued,shape.wall,"push a wall with an upright wand")
-    direct("Spell_Incendio",{{0,1,0},{0.6,0.8,0}},LIKE.cued,cuts and f.last.pz>SPELL.Spell_Incendio.palmUp,"open a fan with the palm up")
+    local fan=SPELL.Spell_Incendio
+    local fans=cuts and f.last.pz>fan.palmUp and f.delta.z<fan.maxRise*f.dist
+    direct("Spell_Incendio",{{0,1,0},{0.6,0.8,0}},LIKE.cued,fans,"open a fan with the palm up")
     direct("Spell_Accio",{{-1,0,0}},LIKE.plain,true,"pull")
     direct("Spell_Depulso",{{1,0,0}},LIKE.plain,true,"push")
     direct("Spell_Levioso",{{0,0,1}},LIKE.plain,true,"lift")

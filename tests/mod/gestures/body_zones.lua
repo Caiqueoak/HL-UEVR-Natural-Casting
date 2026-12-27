@@ -49,6 +49,10 @@ poses[1] = hand(0,24,-60); look(0, 0)
 poses[1] = hand(0,51,-60); look(0, 0, 0.3); assert(z.inside("wand"), "Small drift keeps the hand inside")
 poses[1] = hand(0,60,-60); look(0, 0); assert(z.inside("wand"), "A grip right after leaving still counts")
 look(0, 0, 0.3); assert(not z.inside("wand"))
+-- A hand that is lowered to rest leaves the waist: below it the zone hardly widens.
+poses[1] = hand(0,24,-60); look(0, 0)
+poses[1] = hand(0,24,-71.5); look(0, 0, 0.3); assert(z.inside("wand"), "Small drift down keeps the hand inside")
+poses[1] = hand(0,24,-74); look(0, 0, 0.3); assert(not z.inside("wand"), "An arm at rest is outside")
 poses[1] = hand(0,51,-60); look(0, 0, 0.3); assert(not z.inside("wand"), "Entering needs the hand closer than staying")
 
 -- Turning the whole body moves the zones with it.

@@ -129,7 +129,9 @@ local function throws(path, wand, scale)
     if wand.px < throw.palmForward or wand.fz < throw.minTip then return false end
     return came(path, throw.window, function(from, now)
         local ahead, aside = now.x-from.x, math.sqrt((now.y-from.y)^2+(now.z-from.z)^2)
-        return from.z < catalog.ancient.raised and ahead >= throw.reach*scale and ahead >= throw.straight*aside
+        local direct = ahead >= throw.straight*aside
+        local arcs = ahead >= throw.arc.reach*scale and ahead >= throw.arc.straight*aside
+        return from.z < catalog.ancient.raised and ahead >= throw.reach*scale and (direct or arcs)
     end)
 end
 
@@ -171,9 +173,10 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         if pitch-self.basicLow < BASIC.recovery then return end
         self.basicLow = nil
     end
-    -- A wand coming back from the head or shoulder is not a flick.
-    if wand.fx < 0 then self.basicBlockedUntil = math.max(self.basicBlockedUntil or 0, self.time+BASIC.afterBehind) end
     if self.time < (self.basicBlockedUntil or 0) then return end
+    -- A wand coming back from the head or shoulder is not a flick.
+    if wand.fx < 0 then self.basicBehindUntil = self.time+BASIC.afterBehind end
+    local behind = self.time < (self.basicBehindUntil or 0)
     local history = self.basicHistory or {}
     self.basicHistory = history
     history[#history+1] = {time=self.time,pose=wand,pitch=pitch,rate=fallingRate(history,self.time,pitch)}
@@ -188,9 +191,11 @@ function Detector:recognizeBasic(inputs, wand, scale, block)
         local horizontalDot = first.fx*wand.fx+first.fy*wand.fy
         local horizontalNorm = math.sqrt((first.fx^2+first.fy^2)*(wand.fx^2+wand.fy^2))
         local travel = distance(wand,first)
-        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= minRate
-            and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward
+        local strong = peakRate >= BASIC.strong.minRate and drop >= BASIC.strong.minDrop
+        local fromTheFront = not behind and first.fx >= 0
             and horizontalNorm > 0 and horizontalDot/horizontalNorm >= math.cos(BASIC.maxHeadingChange)
+        if elapsed >= BASIC.minDuration and drop >= BASIC.minDrop and peakRate >= minRate
+            and pitch <= BASIC.maxPitch and wand.fx > BASIC.minForward and (strong or fromTheFront)
             and travel <= BASIC.maxTravel*scale then
             self.basicHistory = nil
             self.basicLow = pitch

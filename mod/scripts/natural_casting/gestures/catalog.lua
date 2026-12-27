@@ -17,8 +17,8 @@ M.individual = {
         minSamples=3,
         -- A movement in one direction, however curved. `tipBack`: with the tip over the shoulder the hand gets ready to
         -- throw, unless at least `across` of the way goes to the side. `upright`: a level cut never begins with the tip up;
-        -- that is the first arc of Revelio's circle.
-        stroke={efficiency=0.45, distance=7, tipBack=-0.3, across=0.8, upright=0.9},
+        -- that is the first arc of Revelio's circle. `wide`: a long cut to the side swings in a wider arc.
+        stroke={efficiency=0.45, distance=7, tipBack=-0.3, across=0.8, upright=0.9, wide={efficiency=0.30, distance=30}},
         compactDistance=9,
         wristAim=0.47,
         twistRoll=0.75,
@@ -35,7 +35,8 @@ M.individual = {
     spells = {
         cancel={turns=3, turn=math.rad(15), window=0.8, still=12},  -- shaking the wrist
         -- `maxAim`: how far the tip may drift while the wrist turns; a wide turn takes it further.
-        wristTwist={maxAim=0.65, minForward=0.25, wide={roll=1.15, maxAim=0.85}},
+        -- `far`: a turn this wide counts although the hand drifts up to `drift` centimetres.
+        wristTwist={maxAim=0.65, minForward=0.25, wide={roll=1.15, maxAim=0.85}, far={roll=1.9, drift=22, maxAim=1.1}},
         roomDismiss={palmForward=0.25},
         offhand={distance=8, travelRatio=1.35},
         Spell_Nutritio={palmUp=0.25, reach=4, efficiency=0.45, open=0.7}, -- `open`: a palm that offers, whatever the wand does
@@ -48,8 +49,10 @@ M.individual = {
         Spell_Disillusionment={tipToHead=20},   -- from the wand tip to the head
         -- A hammer: raised, then brought down. `steep` is how far it falls for each centimetre aside or forward.
         -- A blow that reaches forward counts too. `tipDrop`: the wrist strikes too, while a lifted hand that comes
-        -- back down does not. A hammer goes up and a throw goes back, see `drawn` of Confringo.
-        Spell_Expulso={climb=15, fall=12, steep=1.0, tipDrop=0.3, forward={climb=11, fall=9, reach=6, tipDrop=0.2}},
+        -- back down does not. A hammer goes up and a throw goes back, see `drawn` of Confringo. A long way that
+        -- ends at least `slash` of it to the side is a slash.
+        Spell_Expulso={climb=15, fall=12, steep=1.0, tipDrop=0.3, slash={aside=0.7, distance=30},
+            forward={climb=11, fall=9, reach=6, tipDrop=0.2}},
         Spell_Wingardium={lift=7, steep=0.5},  -- steep: the share of the way that goes up
         -- The wrist snaps from `tipUp` to `tipForward`, or the hand is drawn back and thrown. A throw may end
         -- before the tip is level (`thrown`); from behind the shoulder it casts as soon as the tip is through.
@@ -63,7 +66,8 @@ M.individual = {
         Spell_TransformationOverland={pushRoll=1.25},  -- a push turns the wrist by itself
         Spell_ArrestoMomentum={distance=75, tipUp=0.80, hold=0.13, tipRise=0.3, back=20},
         Spell_Glacius={tipUp=0.55, endUp=0.15}, -- the tip may lean forward as the arm stretches
-        Spell_Incendio={palmUp=0.45},           -- a palm that only leans up still slashes
+        -- A palm that only leans up still slashes, and a fan opens flat: at most `maxRise` of the way goes up.
+        Spell_Incendio={palmUp=0.45, maxRise=0.35},
         Spell_Expelliarmus={palmForward=0.35},  -- the palm slaps
     },
     -- How a stroke is followed while the trigger is held.
@@ -119,15 +123,19 @@ M.shared = {
     -- within `window` seconds. `down` is the share of the way that falls, `straight` how much more it goes
     -- forward than aside. The palm forward tells the throw from the thrust of a curse.
     ancient={raised=5, fall=40, down=0.6, window=0.8},
-    throw={reach=20, straight=1.5, minTip=0.10, palmForward=0.35, window=0.4},
+    -- `arc`: a throw that goes this far forward may rise or swerve more.
+    throw={reach=20, straight=1.5, minTip=0.10, palmForward=0.35, window=0.4, arc={reach=30, straight=0.8}},
     basic={
         rearmDelay=0.18, window=0.22, minDuration=0.035,
         minDrop=math.rad(15), maxPitch=math.rad(55),  -- a short flick from a raised wand counts
         minRate=math.rad(500), rateDuration=0.03,  -- per second, at its fastest; a hand on its way somewhere turns slower
         minForward=0.20, maxHeadingChange=math.rad(35), maxTravel=28,
+        -- A flick this fast and long counts wherever it began, also behind or to the side.
+        strong={minRate=math.rad(1200), minDrop=math.rad(40)},
         -- For `seconds` after a button or a block the wand is often only lowered, so a flick must be faster.
         firm={seconds=0.8, minRate=math.rad(800)},
-        recovery=math.rad(12), repeatDelay=0.20, afterBehind=0.05,
+        recovery=math.rad(12), repeatDelay=0.20,
+        afterBehind=0.05,  -- a wand that was just behind is only coming back, unless the flick is strong
     },
 }
 

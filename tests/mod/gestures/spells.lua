@@ -79,6 +79,14 @@ for _,hz in ipairs({30,72,120}) do
     traces({{0,0,0},{0,12,-3},{0,20,-14}},hz,{room=true},"Spell_Diffindo")
     traces({{0,0,0},{0,0,0}},hz,nil,nil)
     traces({{0,0,0},{4,0,0}},hz,nil,nil)
+    -- A wide cut arcs far more than a small one and is still one slash.
+    traces({{0,0,0},{0,5,34},{0,30,34},{0,36,0}},hz,nil,"Spell_Diffindo")
+    -- A slash that climbs is no fan, although the palm turns up, and one that goes mostly aside is no hammer.
+    traces({{0,0,0,0,60},{12,16,12,0,60}},hz,nil,"Spell_Expelliarmus")
+    traces({{0,0,0,60},{0,30,30,60},{0,32,8,-10}},hz,nil,"Spell_Diffindo")
+    -- A wide turn of the wrist counts although the hand drifts, a narrower one does not.
+    traces({{0,0,0,0,0},{0,0,-15,0,125}},hz,nil,"Spell_TransformationOverland")
+    traces({{0,0,0,0,0},{0,0,-15,0,90}},hz,nil,"Spell_Descendo")
 end
 
 -- Named spells dispatch after motion settles while RT remains held, and invalid/competing

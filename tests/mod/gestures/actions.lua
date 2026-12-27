@@ -38,6 +38,19 @@ for _, hz in ipairs({30,72,120}) do
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y+52*t,w.z),o end,"",hz)
     gesture(rest,{},function(t,w,o) return hand(w.x,w.y,w.z-52*t),o end,"",hz)
     gesture(rest,{},flick,"basic",hz)
+    -- A wand that begins to the side and behind casts only with a fast, long flick.
+    local function cocked(_,w,o) local p=hand(w.x,w.y,w.z,60); p.fx,p.fy=-0.09,0.49; return p,o end
+    local function down(_,w,o) return hand(w.x,w.y,w.z,-20),o end
+    local function fromTheSide(seconds) return {{0.12,{},cocked},{seconds,{},function(t,w,o)
+        local p=hand(w.x,w.y,w.z,60-80*t); local side=math.rad(100*(1-t))
+        p.fx,p.fy=p.fx*math.cos(side),p.fx*math.sin(side); return p,o end},{0.2,{},down}} end
+    exercise(hz,fromTheSide(0.066),"basic")
+    exercise(hz,fromTheSide(0.2),"")
+    -- A throw may arc upwards, as long as it still goes forward.
+    local function arc(ahead,up) return {{0.12,{},rest},
+        {0.2,WAND_GRIP,function(t,w,o) return hand(w.x+ahead*t,w.y,w.z+up*t,46,0.8),o end},{0.16,WAND_GRIP,rest}} end
+    exercise(hz,arc(40,40),"throw")
+    exercise(hz,arc(40,60),"")
     -- Lowering the hand turns the same way, but slowly.
     exercise(hz,{{0.12,{},rest},{0.3,{},flick},{0.2,{},rest}},"")
     -- A flick counts at any height, out of sight and right after the wand comes back from the shoulder.
