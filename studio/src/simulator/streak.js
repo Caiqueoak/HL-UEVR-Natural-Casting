@@ -39,13 +39,14 @@ export class Streak {
 
   result() { return this.results[this.key] ??= { hits: 0, misses: 0, best: 0, done: false, instead: {} }; }
 
-  // Judges an attempt at the current task: 'hit', 'done', 'miss' or 'ignored'.
-  add(attempt, recognized) {
-    this.ignoredBecause = this.whyIgnored(attempt, recognized);
+  // Judges an attempt at the current task: 'hit', 'done', 'miss' or 'ignored'. A `quiet` attempt was made where
+  // nothing should come out.
+  add(attempt, recognized, quiet = this.quiet) {
+    this.ignoredBecause = this.whyIgnored(attempt, recognized, quiet);
     this.spellCame = Boolean(recognized) && recognized !== this.action;
     if (this.ignoredBecause) return 'ignored';
     const result = this.result();
-    if (this.quiet) {
+    if (quiet) {
       result.misses += 1;
       result.instead[recognized] = (result.instead[recognized] ?? 0) + 1;
       return 'miss';
@@ -68,8 +69,8 @@ export class Streak {
 
   // Not a failed spell: lost tracking, a trigger without a movement and what the player does after the last one.
   // A wrong spell always counts, also a second one from the press that completed the streak.
-  whyIgnored({ result, frames, extra }, recognized) {
-    if (this.quiet) return recognized ? undefined : 'nothing was cast, as asked';
+  whyIgnored({ result, frames, extra }, recognized, quiet) {
+    if (quiet) return recognized ? undefined : 'nothing was cast, as asked';
     if (this.count >= this.needed && recognized !== this.action && !extra) return 'the spell was already complete';
     if (result.miss === REPORTED) return undefined;
     if (this.afterSpell && recognized !== this.action) return 'this was the spell before it';

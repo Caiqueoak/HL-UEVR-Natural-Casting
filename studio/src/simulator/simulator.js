@@ -42,7 +42,7 @@ export class Simulator {
     this.streaks = { streak: new Streak(), debug: new Streak({ needed: 10, collecting: true }) };
     this.selection = { chosen: [], movements: {} };
     this.review = new Review({
-      save: connection.save, situation: () => this.situation(), judge: (attempt, recognized) => this.judge(attempt, recognized), show: (text, tone) => this.show(text, tone), onChange: () => this.render(),
+      save: connection.save, situation: () => this.situation(), judge: (attempt, recognized, quiet) => this.judge(attempt, recognized, quiet), show: (text, tone) => this.show(text, tone), onChange: () => this.render(),
     });
     this.isolation = new Isolation(connection.save);
     this.connectInputs(surface);
@@ -132,7 +132,9 @@ export class Simulator {
   // What a movement was made for, as the recordings keep it.
   situation() {
     const { items, goal, rightHanded, source, activity, context } = this;
-    return { items, goal, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
+    // In a step that isolates with the free trigger, whatever comes out while it is released is unwanted.
+    const unwanted = Boolean(goal?.seconds || (goal?.isolated && !this.isolation.active));
+    return { items, goal, unwanted, movement: this.selection.movements[goal?.id], rightHanded, source, activity, context };
   }
 
   // Frames --------------------------------------------------------------------
@@ -201,12 +203,12 @@ export class Simulator {
   // The streak -----------------------------------------------------------------
 
   // Counts an attempt and says what the player reads about it.
-  judge(attempt, recognized) {
+  judge(attempt, recognized, quiet) {
     const { streak } = this, { goal } = this;
-    const verdict = streak.add(attempt, recognized);
+    const verdict = streak.add(attempt, recognized, quiet);
     const [text, tone] = {
       hit: [`${streak.count} of ${streak.needed}`, 'hit'], done: [`${goal.title}: complete`, 'hit'],
-      miss: [streak.quiet ? `${this.review.titleOf(recognized)} came out. Nothing should.` : `${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. ${streak.collecting ? `Still ${streak.count} of ${streak.needed}` : 'Start over'}.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
+      miss: [quiet ? `${this.review.titleOf(recognized)} came out. Nothing should.` : `${recognized ? `${this.review.titleOf(recognized)} came out` : 'Nothing came out'}. ${streak.collecting ? `Still ${streak.count} of ${streak.needed}` : 'Start over'}.`, 'bad'], ignored: [`Did not count: ${streak.ignoredBecause}.`, 'nothing'],
     }[verdict];
     if (verdict !== 'ignored') this.waiting = verdict === 'done' ? this.waiting || NEXT_SECONDS : 0; // more of the same do not delay the next
     return { verdict, text, tone, streak: { run: streak.run, needed: streak.needed, count: streak.count, verdict } };

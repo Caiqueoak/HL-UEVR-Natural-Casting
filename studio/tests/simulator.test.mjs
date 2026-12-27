@@ -178,6 +178,26 @@ test('a quiet task is done by time, and anything that comes out is a mistake', (
   assert.deepEqual([streak.needed, streak.pass(5)], [10, false]);
 });
 
+test('a cast made where nothing should come out counts against the task and adds no sample', () => {
+  const streak = new Streak({ needed: 2, collecting: true });
+  streak.aim('a', { times: 2 });
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a', true), 'miss');
+  assert.equal(streak.add(tried({ miss: 'no match' }), null, true), 'ignored');
+  assert.deepEqual([streak.count, streak.results.a.hits, streak.results.a.misses], [0, 0, 1]);
+  assert.equal(streak.add(tried({ cast: 'x' }), 'a'), 'hit');
+});
+
+test('where nothing should come out, only a movement reported as refused is still a wanted one', () => {
+  const saved = [], judged = [], goal = { id: 'a', sends: ['x'], isolated: true };
+  const review = new Review({
+    save: record => saved.push(record), situation: () => ({ goal, unwanted: true, items: [goal] }), show: () => {}, onChange: () => {},
+    judge: (attempt, recognized, quiet) => { judged.push(quiet); return { verdict: 'ignored' }; },
+  });
+  for (const result of [{ cast: 'x' }, { miss: REPORTED }]) review.review({ id: '1', result, frames: [] });
+  assert.deepEqual(judged, [true, undefined]);
+  assert.deepEqual(saved.map(record => record.quiet), [true, undefined]);
+});
+
 test('the free trigger isolates the Basic Cast only in its own step', () => {
   const isolation = new Isolation(() => {}), pulled = { ...NO_INPUT, offTrigger: 1 };
   for (const goal of [undefined, { id: 'natural/lumos' }, { id: 'natural/basic', step: 'no buttons' }]) {

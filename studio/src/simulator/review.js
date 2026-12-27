@@ -38,9 +38,11 @@ export class Review {
 
   // Stores a finished attempt, shows it and asks what the player meant.
   review(attempt) {
-    const { rightHanded, source, activity, context, goal, movement } = this.situation(), selected = goal?.id ?? null;
+    const { rightHanded, source, activity, context, goal, unwanted, movement } = this.situation(), selected = goal?.id ?? null;
     const { cast } = attempt.result, recognized = cast ? this.itemOf(cast)?.id ?? cast : null;
-    const about = { rightHanded, source, activity, context, selected, step: goal?.step, movement, recognized, ...(goal?.seconds && { quiet: true }) };
+    // What the player reports as refused was meant, whatever the trigger says by now.
+    const quiet = unwanted && attempt.result.miss !== REPORTED;
+    const about = { rightHanded, source, activity, context, selected, step: goal?.step, movement, recognized, ...(quiet && { quiet }) };
     if (goal) { this.reviewStreak(attempt, about); return; }
     this.attempts.store(attempt, about);
     this.list(attempt.id, recognized, recognized !== null);
@@ -52,12 +54,12 @@ export class Review {
 
   // The streak names the spell to do, so nothing is asked afterwards.
   reviewStreak(attempt, about) {
-    const { verdict, streak, text, tone } = this.judge(attempt, about.recognized);
+    const { verdict, streak, text, tone } = this.judge(attempt, about.recognized, about.quiet);
     this.attempts.store(attempt, { ...about, streak });
     // What does not count is still explained; otherwise the simulator looks stuck.
     if (verdict !== 'ignored') {
       this.list(attempt.id, about.recognized, verdict !== 'miss');
-      this.explain(attempt, about.recognized);
+      this.explain(attempt, about.recognized, about.quiet);
     }
     this.show(text, tone);
     this.onChange();
@@ -70,8 +72,8 @@ export class Review {
   remember(entry) { this.history = [entry, ...this.history].slice(0, HISTORY); }
 
   // Says what the hand did and, when it was not what was asked for, what that needs.
-  explain(attempt, recognized) {
-    const { goal } = this.situation(), right = recognized !== null && !goal?.seconds && (!goal || recognized === goal.id);
+  explain(attempt, recognized, quiet) {
+    const { goal } = this.situation(), right = recognized !== null && !quiet && (!goal || recognized === goal.id);
     this.detail = [
       ...(recognized ? [] : [{ text: MISSES[attempt.result.miss] ?? attempt.result.miss, tone: 'bad' }]),
       ...(!right && goal?.onlyGrips && pulledTrigger(attempt) ? [{ text: ONLY_GRIPS, tone: 'bad' }] : []),
