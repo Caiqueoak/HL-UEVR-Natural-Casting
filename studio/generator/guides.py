@@ -28,6 +28,7 @@ class Guide:
     left: bool = False              # the left hand does it, also for left-handers
     mounts: tuple = ()              # riding: the mounts it is for
     after: tuple = ()               # riding: the movements that come before it
+    styles: tuple = ()              # riding: the styles it belongs to; none named: all
     achieves: dict | None = None    # riding: what the ride must reach. None: the ride ends
     anchor: str = "end"
     probe: str = "off"
@@ -75,13 +76,20 @@ def riding(rules):
     broom, hippogriff, creatures = ("broom",), ("hippogriff",), ("hippogriff", "graphorn")
     out, pull = rules["push"]["out"] + 6, rules["pull"]["out"] + 6
 
-    def ride(name, mounts, achieves, wand=None, off=None, lean=0, seconds=0.5, still=0.3, after=(), grips=BOTH):
-        """The hands go to `wand` and `off`, and the head `lean` forward, in `seconds`, and stay for `still`."""
+    def ride(name, mounts, achieves, wand=None, off=None, lean=0, seconds=0.5, still=0.3, after=(), grips=BOTH, styles=(), stick=None, times=1):
+        """The hands go to `wand` and `off`, and the head `lean` forward, in `seconds`, and stay for `still`.
+        More than one of `times` brings them back before each new one. `stick` pushes the left stick once they hold."""
         def way(start, moved):
             end = shifted(start, **{c: start[c] + by for c, by in (moved or {}).items()})
-            return [*stroke(start, end, seconds), Key(seconds + still, end)]
+            one = [*stroke(start, end, seconds), Key(seconds + still, end)]
+            back = [*one, *[Key(seconds + still + k.time, k.pose) for k in stroke(end, start, seconds)[1:]], Key(length, start)]
+            earlier = [Key(n * length + k.time, k.pose) for n in range(times - 1) for k in back[:-1]]
+            return [*earlier, *[Key((times - 1) * length + k.time, k.pose) for k in one]]
+        length = 2 * (seconds + still)
+        end = (times - 1) * length + seconds + still
+        inputs = [(0, 99, grips), *([(0.3, 99, dict(leftStick=stick))] if stick else [])]
         return Guide("ride/" + name, wand=way(hold, wand), off=way(hold, off), head=way(dict(x=0, y=0, z=0), dict(x=lean, z=-lean / 4)) if lean else [],
-                     inputs=[(0, 99, grips)], span=(0, seconds + still), mounts=mounts, after=tuple("ride/" + a for a in after), achieves=achieves)
+                     inputs=inputs, span=(0, end), mounts=mounts, after=tuple("ride/" + a for a in after), achieves=achieves, styles=styles)
 
     def both(**moved):
         return dict(wand=moved, off=moved)
@@ -90,16 +98,30 @@ def riding(rules):
     full = rules["lean"]["full"] + 4
     raised = rules["takeoff"]["up"] + 8
     arm = dict(grips={}, still=rules["dismount"]["hold"] + 0.3)
+    leaning, pushing, paced, holding, wrist = ("lean",), ("push",), ("lean", "push"), ("hold",), ("wrist",)
+    reach, tip = rules["hold"]["full"] + 4, rules["wrist"]["full"] + 8
+    go, halted = dict(field="forward", least=0.5), dict(field="forward", most=-0.5)
+    boosted = dict(field="boost", least=1)
     return [
-        ride("lean", broom, dict(field="forward", least=0.5), lean=full),
+        ride("lean", broom, go, lean=full, styles=leaning),
+        ride("boost", broom, boosted, **both(x=-rules["boostPull"] - 5), lean=full, styles=leaning),
+        ride("sitback", broom, halted, **both(x=-pull), lean=-6, styles=leaning),
+        ride("broompush", broom, dict(field="pace", least=1), **both(x=out), styles=pushing),
+        ride("broomboost", broom, boosted, **both(x=out), times=len(rules["paces"]) + 1, styles=pushing),
+        ride("broombrake", broom, halted, **both(x=-pull), after=["broompush"], styles=pushing),
+        ride("hold", broom + creatures, go, **both(x=reach), styles=holding),
+        ride("holdboost", broom, boosted, **both(x=rules["hold"]["boost"] + 4), styles=holding),
+        ride("holdbrake", broom, halted, **both(x=-reach), styles=holding),
+        ride("tilt", broom + creatures, go, **both(pitch=-tip), styles=wrist),
+        ride("tiltboost", broom, boosted, **both(pitch=-rules["wrist"]["boost"] - 8), styles=wrist),
+        ride("tiltbrake", broom, halted, **both(pitch=tip), styles=wrist),
+        ride("stick", broom + creatures, go, stick=[0, 1], styles=("stick",)),
+        ride("push", creatures, dict(field="pace", least=1), **both(x=out), styles=paced),
+        ride("sprint", creatures, dict(field="forward", least=1), lean=rules["sprint"] + 5, after=["push"], styles=leaning),
+        ride("stop", creatures, dict(field="pace", most=0), **both(x=-pull), still=rules["pull"]["stop"] + 0.3, after=["push"], styles=paced),
         ride("swing", broom, dict(field="turn", least=0.5, either=True), wand=dict(y=aside), off=dict(y=-aside)),
         ride("climb", broom, dict(field="climb", least=0.5), **both(z=rules["climb"]["full"])),
-        ride("boost", broom, dict(field="boost", least=1), **both(x=-rules["boostPull"] - 5), lean=full),
-        ride("sitback", broom, dict(field="forward", most=-0.5), **both(x=-pull), lean=-6),
-        ride("push", creatures, dict(field="pace", least=1), **both(x=out)),
         ride("onerein", creatures, dict(field="turn", least=0.5, either=True), wand=dict(x=-aside)),
-        ride("sprint", creatures, dict(field="forward", least=1), lean=rules["sprint"] + 5, after=["push"]),
-        ride("stop", creatures, dict(field="pace", most=0), **both(x=-pull), still=rules["pull"]["stop"] + 0.3, after=["push"]),
         ride("takeoff", hippogriff, dict(field="flying", least=1), **both(z=raised), still=rules["takeoff"]["hold"] + 0.3),
         ride("land", hippogriff, dict(field="flying", most=0), **both(z=-rules["climb"]["full"] - 4), still=2.5, after=["takeoff"]),
         ride("getoff", broom + creatures, None, off=dict(x=-26, y=40, z=-15, pitch=-90), **arm),

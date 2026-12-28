@@ -16,7 +16,7 @@ local M = {}
 
 -- deps: grip, gripPriority, wandHand, pose (wand, off, heading), head (world location), raw (tracking-space pose
 -- by index, 0 left, 1 right, 2 head), zones, actor {show(location, yaw), hide()}, canSummon, playing,
--- ride ({mount, flying} or nil), mount, log.
+-- ride ({mount, flying} or nil), mount, log and, optionally, style() for another riding style.
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
     local summon, dismount = broomSummon.new(), riding.newDismount()
@@ -64,7 +64,7 @@ function M.install(deps)
         local head, left, right = deps.raw(2), deps.raw(0), deps.raw(1)
         if not (head and deps.playing()) then command = nil return end
         command = reins:update(dt, ride, head, {[0]=left, [1]=right},
-            {[0]=grip.isPressed(Handed.Left), [1]=grip.isPressed(Handed.Right)})
+            {[0]=grip.isPressed(Handed.Left), [1]=grip.isPressed(Handed.Right)}, deps.style and deps.style())
         if command.takeoff then takeoffUntil = os.clock() + TAKEOFF_PRESS end
     end
 

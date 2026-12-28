@@ -251,10 +251,23 @@ class StudioTest(unittest.TestCase):
         self.assertIn("button:B", outputs(left))
         self.assertIs(rides(left)[-1], False)
 
-    def still(self, session, seconds=0.4, right=(30, 20, -30), left=(30, -20, -30), **inputs):
+    def test_the_riding_style_changes_without_getting_off(self):
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
+        session.say("Spell_UpGraphorn")
+        both = dict(wandGrip=True, offGrip=True)
+        ahead = dict(right=(56, 20, -30), left=(56, -20, -30), **both)
+        forward = lambda events: [e["ride"]["forward"] for e in events if "ride" in e][-1]
+        self.still(session, riding="hold", **both)
+        self.assertEqual(forward(self.still(session, riding="hold", **ahead)), 1, "held out, it goes")
+        self.assertEqual(forward(self.still(session, riding="hold", **both)), 0, "and only while held")
+        self.still(session, riding="push", **both)
+        self.still(session, riding="push", **ahead)
+        self.assertGreater(forward(self.still(session, riding="push", **both)), 0, "pushed, it keeps going")
+
+    def still(self, session, seconds=0.4, right=(30, 20, -30), left=(30, -20, -30), riding=None, **inputs):
         """Both hands rest at these places from the head while the given buttons are held."""
         place = lambda p: dict(location=[generate.HEAD[i] + p[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0))
-        frame = dict(dt=1 / 72, head=HEAD, tracked=True, right=place(right), left=place(left),
+        frame = dict(dt=1 / 72, head=HEAD, tracked=True, riding=riding, right=place(right), left=place(left),
                      inputs=dict(wandTrigger=0, offTrigger=0, wandGrip=False, offGrip=False) | inputs)
         return [event for _ in range(int(seconds * 72)) for event in session.step(frame)]
 

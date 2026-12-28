@@ -8,7 +8,7 @@ const DISTANCE = 1.25;
 const TITLES = { main: 'Training room', which: 'Which spell did you want?' };
 
 // The buttons of a page: { id, label, x, y, w, h, on }. Kept apart from the drawing to be testable.
-export function layout({ page, activity, items: choices, selected, guide, voice, needed, approvable }) {
+export function layout({ page, activity, items: choices, selected, guide, voice, riding, needed, approvable }) {
   const items = [];
   const row = (y, h, entries, columns = entries.length) => {
     const gap = 12, w = (WIDTH - 2 * MARGIN - gap * (columns - 1)) / columns;
@@ -21,7 +21,7 @@ export function layout({ page, activity, items: choices, selected, guide, voice,
     return items;
   }
   row(110, 84, [['activity:free', 'Free', activity === 'free'], ['activity:streak', 'Full sequence', activity === 'streak'], ['activity:debug', 'Debug sequence', activity === 'debug']]);
-  row(212, 66, [['guide', 'Guide on the hands', guide], ['voice', 'Voice', voice]]);
+  row(212, 66, [['guide', 'Guide on the hands', guide], ['voice', 'Voice', voice], ['riding', `Speed: ${riding}`]]);
   row(306, 70, spells('select'), COLUMNS);
   row(HEIGHT - 110, 76, [['centre', 'Centre'], ...(activity !== 'free' ? [[`needed:${needed - 1}`, '−'], [`needed:${needed}`, `${needed} in a row`], [`needed:${needed + 1}`, '+'], ['restart', 'Restart']] : []), ...(approvable ? [['approve', 'Approve version']] : []),
     ['cancel', 'Close'], ['leave', 'Leave VR']]);

@@ -43,17 +43,19 @@ assert(summon:cancel() == "vanish" and summon.state == "idle" and summon:cancel(
 
 -- The reins, in tracking space: metres, x right, y up, -z forward. The head looks forward unless turned.
 local SEAT = {0, 1.2, 0}
-local function rider(mount, flying)
+local function rider(mount, flying, style)
     local reins, ride = reinsOf.new(), {mount=mount, flying=flying}
     local command
     -- Holds for `seconds` with the hands moved by `left` and `right` {forward, right, up} cm, nil lets go.
     local function hold(seconds, left, right, lean)
         local function hand(side, moved)
-            return moved and {x=(side * 15 + moved[2]) / 100, y=SEAT[2] - 0.35 + moved[3] / 100, z=-(35 + moved[1]) / 100}
+            local dip = math.rad(moved and moved[4] or 0)
+            return moved and {x=(side * 15 + moved[2]) / 100, y=SEAT[2] - 0.35 + moved[3] / 100, z=-(35 + moved[1]) / 100,
+                fy=-math.sin(dip)}
         end
         local head = {x=0, y=SEAT[2], z=-(lean or 0) / 100, fx=0, fy=0, fz=-1}
         for _ = 1, math.max(1, math.floor(seconds * 90 + 0.5)) do
-            command = reins:update(1 / 90, ride, head, {[0]=hand(-1, left), [1]=hand(1, right)}, {[0]=left ~= nil, [1]=right ~= nil})
+            command = reins:update(1 / 90, ride, head, {[0]=hand(-1, left), [1]=hand(1, right)}, {[0]=left ~= nil, [1]=right ~= nil}, style)
         end
         return command
     end
@@ -108,6 +110,36 @@ assert(braked.forward == -1 and braked.climb == 0, "Sitting back and pulling bra
 assert(hold(0.2, {0, 20, 0}, {0, 20, 0}).turn == 1 and hold(0.2, {0, 0, 25}, {0, 0, 25}).climb == 1, "The hands point the handle")
 assert(hold(1, nil, nil, 20).forward == 0, "Without the handle, leaning does nothing")
 assert(hold(0.2, REST, nil, 0).forward == 0, "Taking hold again starts from there")
+
+-- One push more than the fastest pace boosts a broom; letting go stops it.
+hold = rider("broom", true, "push")
+hold(0.2, REST, REST)
+local function push(times) local seen; for _ = 1, times do hold(0.2, AHEAD, AHEAD); seen = hold(0.2, REST, REST) end return seen end
+assert(push(1).forward == 0.45 and hold(0.2, REST, REST, 20).forward == 0.45, "A push goes, and leaning adds nothing")
+assert(push(2).forward == 1 and not push(0) and push(1).boost, "The fourth push boosts")
+assert(hold(0.2, BACK, BACK).boost == false and hold(1, BACK, BACK).forward == -1, "A held pull brakes")
+assert(push(1).forward == 0.45 and hold(0.2, nil, nil).forward == 0 and hold(0.2, REST, REST).forward == 0, "Let go, it hovers")
+
+hold = rider("broom", true, "hold")
+hold(0.2, REST, REST)
+assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).forward == 1 and hold(0.2, REST, REST).forward == 0, "Speed lasts while the hands are out")
+assert(hold(0.2, {30, 0, 0}, {30, 0, 0}).boost and hold(0.2, AHEAD, REST).forward == 0, "Stretched boosts, one hand goes nowhere")
+assert(hold(0.2, {-22, 0, 0}, {-22, 0, 0}).forward == -1, "Pulled, it brakes")
+
+hold = rider("broom", true, "wrist")
+hold(0.2, REST, REST)
+assert(hold(0.2, {0, 0, 0, 43}, {0, 0, 0, 43}).forward == 1, "Tipped down, it goes")
+assert(hold(0.2, {0, 0, 0, 58}, {0, 0, 0, 58}).boost and hold(0.2, {0, 0, 0, -43}, {0, 0, 0, -43}).forward == -1)
+assert(hold(0.2, {0, 0, 0, 8}, {0, 0, 0, 8}).forward == 0 and hold(0.2, REST, REST, 20).forward == 0, "A small tip and a lean do nothing")
+
+hold = rider("broom", true, "stick")
+hold(0.2, REST, REST)
+assert(hold(0.2, AHEAD, AHEAD, 20).forward == 0 and hold(0.2, {0, 20, 0}, {0, 20, 0}).turn == 1, "The stick keeps the speed, the hands steer")
+
+hold = rider("graphorn", false, "hold")
+hold(0.2, REST, REST)
+assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).forward == 1 and hold(0.2, {-22, 0, 0}, {-22, 0, 0}).forward == 0, "On the ground it does not back up")
+assert(not pcall(function() rider("broom", true, "nod")(0.1, REST, REST) end), "An unknown style is an error")
 
 local dismount = riding.newDismount()
 local function off(seconds, ready, away, pointing)

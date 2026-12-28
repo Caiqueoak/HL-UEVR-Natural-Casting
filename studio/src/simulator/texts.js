@@ -24,6 +24,9 @@ export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, 
 // The riding movements, by their id.
 export const rideWords = id => source.rides[id];
 
+// The ways to give a mount its speed, by the mod's name for each.
+export const RIDING_STYLES = source.ridingStyles;
+
 // The texts name the wand hand and the free hand. The player reads which one that is.
 export function forHands(item, rightHanded) {
   const [wand, free] = rightHanded ? ['right', 'left'] : ['left', 'right'];

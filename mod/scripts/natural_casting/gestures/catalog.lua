@@ -145,6 +145,11 @@ M.broom = {
 }
 -- Riding. Centimetres from where the head and the hands were when they took hold; seconds.
 M.riding = {
+    -- What gives the speed: "lean" the body, "push" the hands out and back, "hold" them out,
+    -- "wrist" tilt the grips or the left "stick". The hands steer and climb in all of them.
+    style="lean", styles={"lean", "push", "hold", "wrist", "stick"},
+    hold={deadzone=6, full=18, boost=26},
+    wrist={deadzone=12, full=35, boost=50}, -- degrees the grips tip, down to go
     -- A creature: both reins pushed `out` go up a pace and count again once back within `back`.
     push={out=12, back=6}, pull={out=12, back=6, stop=0.7}, paces={0.45, 0.75, 1},
     sprint=15, -- leaning this far forward runs as fast as the creature goes

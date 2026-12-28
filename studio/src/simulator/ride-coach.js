@@ -3,8 +3,8 @@ export class RideCoach {
   // `moves`: { id, mounts, achieves } in the order to try them, from the generator.
   constructor(moves = []) { Object.assign(this, { all: moves, moves: [], at: 0 }); }
 
-  start(mount) {
-    this.moves = this.all.filter(({ mounts }) => mounts.includes(mount));
+  start(mount, style) {
+    this.moves = this.all.filter(({ mounts, styles }) => mounts.includes(mount) && styles.includes(style));
     this.go(0);
   }
 

@@ -75,7 +75,7 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
 end
 
 -- Joins the ride rules to the world as game/install.lua does. The flying broom is only its place, for the page to draw.
-local function installRides(world, wandHand, controllers, output)
+local function installRides(world, wandHand, controllers, output, style)
     local tracking = {isControllerTracked=function() return true end}
     local actor = {
         show=function(location, yaw)
@@ -90,7 +90,7 @@ local function installRides(world, wandHand, controllers, output)
         head=function() return controllers.getControllerLocation(HEAD) end, raw=world.body.readPose,
         playing=function() return not world.paused end,
         ride=function() return world.mounted and {mount=world.mounted, flying=world.flying} or nil end,
-        zones=world.body.zones, actor=actor, log=function() end,
+        zones=world.body.zones, actor=actor, log=function() end, style=style,
         canSummon=world.canReachBody,
         mount=function() world.mount("broom") output("spell", "Spell_UpBroom") end,
     })
@@ -179,7 +179,8 @@ local function start(gesture)
     })
     installCasting(gesture, current, world, wandHand, controllers, output)
     world.connectBody()
-    local rides = installRides(world, wandHand, controllers, output)
+    local function style() return current.frame and current.frame.riding or gesture.riding end
+    local rides = installRides(world, wandHand, controllers, output, style)
     local report = worldOf.reporter(world, output)
     local heldB = false
 

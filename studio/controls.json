@@ -85,7 +85,18 @@
   "natural/Spell_Petrificus": {"title": "Petrificus Totalus", "text": "Turn the wrist."},
   "natural/Spell_Transformation": {"title": "Alter an object", "text": "Turn the wrist."}
 },
+  "ridingStyles": {"lean": "Lean the body", "push": "Push and return", "hold": "Push and hold", "wrist": "Tilt the wrists", "stick": "Left stick"},
 "rides": {
+    "ride/broompush": {"title": "Go", "how": "BOTH HANDS · HOLD GRIPS ON THE HANDLE", "text": "Push both hands forward, then bring them back. Again goes faster."},
+    "ride/broomboost": {"title": "Boost", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "At top speed, push both hands forward once more."},
+    "ride/broombrake": {"title": "Slow down", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Pull both hands toward you. Again slows more; hold to brake."},
+    "ride/hold": {"title": "Go", "how": "BOTH HANDS · HOLD GRIPS", "text": "Keep both hands pushed forward. The further, the faster."},
+    "ride/holdboost": {"title": "Boost", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Stretch both arms forward."},
+    "ride/holdbrake": {"title": "Brake", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Keep both hands pulled toward you."},
+    "ride/tilt": {"title": "Go", "how": "BOTH HANDS · HOLD GRIPS", "text": "Tip both controllers down. The further, the faster."},
+    "ride/tiltboost": {"title": "Boost", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Tip both controllers far down."},
+    "ride/tiltbrake": {"title": "Brake", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Tip both controllers up."},
+    "ride/stick": {"title": "Go", "how": "BOTH HANDS · HOLD GRIPS · LEFT STICK", "text": "Push the left stick forward."},
   "ride/lean": {"title": "Go", "how": "BOTH HANDS · HOLD GRIPS ON THE HANDLE", "text": "Lean your body forward. The further, the faster."},
   "ride/swing": {"title": "Turn", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Swing both hands to the side you want to go."},
   "ride/climb": {"title": "Climb", "how": "BOTH HANDS · KEEP HOLDING GRIPS", "text": "Raise both hands. Lower them to dive."},

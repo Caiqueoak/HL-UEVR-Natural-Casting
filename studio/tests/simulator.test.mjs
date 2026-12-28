@@ -486,11 +486,13 @@ test('the player reads which hand is the wand hand', () => {
 
 test('the riding movements follow each other as the ride does them', () => {
   const still = { forward: 0, turn: 0, pace: 0 };
+  const styles = ['push'];
   const coach = new RideCoach([
-    { id: 'push', mounts: ['graphorn'], achieves: { field: 'pace', least: 1 } }, { id: 'lean', mounts: ['broom'], achieves: { field: 'forward', least: 0.5 } },
-    { id: 'turn', mounts: ['graphorn'], achieves: { field: 'turn', least: 0.5, either: true } }, { id: 'stop', mounts: ['graphorn'], achieves: { field: 'pace', most: 0 } },
-    { id: 'off', mounts: ['graphorn'], achieves: null }]);
-  coach.start('graphorn');
+    { id: 'push', styles, mounts: ['graphorn'], achieves: { field: 'pace', least: 1 } }, { id: 'lean', styles, mounts: ['broom'], achieves: { field: 'forward', least: 0.5 } },
+    { id: 'turn', styles, mounts: ['graphorn'], achieves: { field: 'turn', least: 0.5, either: true } }, { id: 'stop', styles, mounts: ['graphorn'], achieves: { field: 'pace', most: 0 } },
+    { id: 'off', styles, mounts: ['graphorn'], achieves: null },
+    { id: 'tilt', styles: ['wrist'], mounts: ['graphorn'], achieves: null }]);
+  coach.start('graphorn', 'push');
   assert.equal(coach.progress, '1 of 4');
   assert.equal(coach.follow(still), undefined);
   assert.equal(coach.follow({ ...still, pace: 1 }).id, 'push');
@@ -503,6 +505,8 @@ test('the riding movements follow each other as the ride does them', () => {
   assert.equal(coach.move.id, 'off');
   coach.step(1);
   assert.equal(coach.move.id, 'push');
+  coach.start('graphorn', 'wrist');
+  assert.deepEqual(coach.moves.map(({ id }) => id), ['tilt'], 'each style has its own movements');
 });
 
 test('the broom needs the voice, and the player reads it', () => {

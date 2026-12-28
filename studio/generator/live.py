@@ -21,6 +21,7 @@ class Session:
         row = {index: frame[hand] for hand, index in HANDS.items()}
         row.update({2: frame["head"], "inputs": frame["inputs"], "tracked": frame["tracked"]})
         row["paused"] = frame.get("paused", False)
+        row["riding"] = frame.get("riding")
         casts, misses, body, broom, ride = self.live.step(self.table(row), frame["dt"])
         events = [dict(cast=c) for c in casts.split(",") if c] + [dict(miss=m) for m in misses.split(",") if m]
         if body:  # only when it changed

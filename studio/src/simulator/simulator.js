@@ -19,10 +19,12 @@ import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
 import { REPORTED, Streak } from './streak.js';
-import { COMMANDS, forHands, RIDE_WORDS, rideWords, spellTitle, words } from './texts.js';
+import { COMMANDS, forHands, RIDE_WORDS, RIDING_STYLES, rideWords, spellTitle, words } from './texts.js';
 
 const RESULT_SECONDS = 4;
 const DEBUG_CHECKPOINT = 'studio:debug-checkpoint';
+const RIDING_STYLE = 'studio:riding-style';
+const storedStyle = () => Object.hasOwn(RIDING_STYLES, localStorage.getItem(RIDING_STYLE)) ? localStorage.getItem(RIDING_STYLE) : 'lean';
 const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before the next spell
 const REPORTED_SECONDS = 4; // of movement kept when the player says that nothing came out
 
@@ -40,7 +42,7 @@ export class Simulator {
   constructor({ scene, panel, result, onPose, onSelect, onGuide, onRide, cloak }) {
     Object.assign(this, {
       panel, result, onPose, onSelect, onGuide, onRide,
-      active: false, activity: 'streak', guide: true, body: EMPTY_BODY, problem: '', waiting: 0,
+      active: false, activity: 'streak', guide: true, body: EMPTY_BODY, problem: '', waiting: 0, riding: storedStyle(),
     });
     this.view = new HeadsetView(scene);
     this.room = new Room(scene, cloak);
@@ -193,7 +195,7 @@ export class Simulator {
 
   sendToRecognizer({ wand, off, head, tracked }, inputs, dt, paused) {
     const [right, left] = this.rightHanded ? [wand, off] : [off, wand];
-    const sent = { dt, right, left, head, tracked, inputs, paused };
+    const sent = { dt, right, left, head, tracked, inputs, paused, riding: this.riding };
     connection.sendFrame(sent);
     return sent;
   }
@@ -331,7 +333,7 @@ export class Simulator {
     this.ride = ride;
     if (!changed) { this.followCoach(); return; }
     this.review.attempts.clear();
-    if (ride) this.coach.start(ride.mount);
+    if (ride) this.coach.start(ride.mount, this.riding);
     this.onRide(Boolean(ride));
     this.showGuide();
     this.show(ride ? `Riding the ${ride.mount}` : 'Back on your feet', 'hit');
@@ -406,6 +408,19 @@ export class Simulator {
     this.select(tasks[(at + by + tasks.length) % tasks.length].key);
   }
 
+  // Changes what gives the speed, without getting off.
+  setRiding(style) {
+    this.riding = style;
+    localStorage.setItem(RIDING_STYLE, style);
+    if (this.ride) { this.coach.start(this.ride.mount, style); this.showGuide(); }
+    this.render();
+  }
+
+  nextRiding() {
+    const styles = Object.keys(RIDING_STYLES);
+    this.setRiding(styles[(styles.indexOf(this.riding) + 1) % styles.length]);
+  }
+
   stepRide(by) { this.coach.step(by); this.showGuide(); this.render(); }
 
   openMenu(page = 'main') { this.menu.page = page; this.drawMenu(); this.render(); }
@@ -413,7 +428,7 @@ export class Simulator {
 
   drawMenu() {
     this.menu.show({
-      page: this.menu.page, activity: this.activity, selected: this.goal?.key, guide: this.guide, voice: this.voice.on, needed: this.streak?.needed, approvable: this.approvable,
+      page: this.menu.page, activity: this.activity, selected: this.goal?.key, guide: this.guide, voice: this.voice.on, riding: RIDING_STYLES[this.riding], needed: this.streak?.needed, approvable: this.approvable,
       items: (this.menu.page === 'which' ? this.items : this.tasks).map(({ id, key = id, title }) => ({ id: key, title })),
     }, this.seenHead);
   }
@@ -429,6 +444,7 @@ export class Simulator {
       approve: () => { this.approve(); this.closeMenu(); },
       guide: () => { this.guide = !this.guide; this.showGuide(); this.drawMenu(); },
       voice: () => { this.voice.toggle(); this.closeMenu(); },
+      riding: () => { this.nextRiding(); this.drawMenu(); },
       centre: () => { this.quest.centre(); this.closeMenu(); },
       cancel: () => { this.review.question = undefined; this.closeMenu(); },
       leave: () => { this.menu.close(); this.quest.stop(); },
@@ -492,13 +508,14 @@ export class Simulator {
   renderPage() {
     const { quest, voice, review } = this, { question } = review, { summary, assignment: shown } = this.briefing;
     renderPagePanel(this.panel, {
-      activities: ACTIVITIES, activity: this.activity, assignment: shown, streak: summary, detail: this.ride ? [] : review.detail,
+      ridingStyles: RIDING_STYLES, riding: this.riding, activities: ACTIVITIES, activity: this.activity, assignment: shown, streak: summary, detail: this.ride ? [] : review.detail,
       question: question && { text: review.asking, expected: question.asked, others: this.items.filter(({ id }) => id !== question.asked) },
       problem: this.warning, history: review.history,
       quest: { worn: quest.worn, facing: quest.facing, running: quest.running, ready: quest.ready && quest.tracked, status: questStatus(quest) },
       voice: { on: voice.on, status: voice.status, failed: voice.failed },
     }, {
       setActivity: name => this.setActivity(name),
+      setRiding: style => this.setRiding(style),
       answer: id => review.answer(id),
       setNeeded: value => this.setNeeded(value),
       reportNothing: () => this.reportNothing(),
