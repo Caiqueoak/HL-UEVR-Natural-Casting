@@ -40,8 +40,8 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Open the item wheel | Tap the left trigger with the hand stretched out, then grip an item |
 | Open the mount wheel | Double tap the left trigger, then grip a mount |
 | Throw a plant | Throw your hand forward and release the grip |
-| Call the equipped broom | Say “Up, broom”, or pick it on the mount wheel |
-| Get on the called broom | Grip the broom with the left hand, bring it between your legs and release |
+| Call the equipped broom | Hold the left grip and draw a circle with the tip up, say “Up, broom”, or pick it on the mount wheel |
+| Get on the called broom | Hold the left grip and draw a circle with the tip up, or say “Up, broom”. Grip the broom, bring it between your legs and release |
 | Call a hippogriff or a graphorn | Say “Veni, Hippogriff” or “Veni, Graphorn” |
 | Fly the broom | Grip the handle, lean forward for speed, raise or lower your hands to climb or dive and swing them to turn |
 | Ride a hippogriff or a graphorn | Grip the reins; push both forward to walk and again to go faster; pull one back to turn; lean forward to sprint. In flight, raise or lower your hands |

@@ -14,7 +14,7 @@ import { spellOf } from './room/effects.js';
 import { Rides } from './room/rides.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
-import { ACTIVITIES, assignment, headsetBoard, questStatus, rideAssignment, streakSummary, voiceWarning, wandWarning } from './screens/briefing.js';
+import { ACTIVITIES, assignment, headsetBoard, questStatus, rideAssignment, streakSummary, wandWarning } from './screens/briefing.js';
 import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
@@ -497,7 +497,7 @@ export class Simulator {
   }
 
   // What stops every movement from working right now.
-  get warning() { return this.xrProblem || this.problem || (this.ride ? '' : voiceWarning(this.goal, this.voice.on, this.broom) || wandWarning(this.body.stowed, this.goal)); }
+  get warning() { return this.xrProblem || this.problem || (this.ride ? '' : wandWarning(this.body.stowed, this.goal)); }
 
   get briefing() {
     if (this.ride) return { assignment: rideAssignment(forHands(rideWords(this.coach.move.id), this.rightHanded), this.coach.progress) };

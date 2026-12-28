@@ -14,11 +14,6 @@ export function assignment(goal, reasons = []) {
 // The riding movement to try now.
 export function rideAssignment({ title, how, text }, progress) { return { title, how, text, why: `Riding: ${progress}. It moves on when you do it.` }; }
 
-// The broom only comes when it is called, so the voice must listen.
-export function voiceWarning(goal, listening, called) {
-  return goal?.after === 'body:call' && !listening && !called ? 'Turn on the voice in the menu, then say “Up, broom”.' : '';
-}
-
 // Without the wand no movement casts anything, so the player reads it before trying. The commands need no wand.
 export function wandWarning(stowed, goal) {
   if (!stowed || goal?.id.startsWith('command/')) return '';

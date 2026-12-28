@@ -5,7 +5,7 @@ What the player reads about each one is in `controls.json`.
 """
 from dataclasses import dataclass, field
 
-from references import Key, OFF_REST, WAND_REST, shifted, stroke
+from references import Key, OFF_REST, WAND_REST, circle, shifted, stroke
 
 EAR = dict(x=4, y=13, z=3, pitch=60)
 HIP = dict(x=-8, y=24, z=-70, pitch=-50)
@@ -13,6 +13,7 @@ CHEST = dict(x=2, y=12, z=-31, pitch=20)
 MOUTH = dict(x=9, y=0, z=-9, pitch=40)
 LEGS = dict(x=5, y=0, z=-75, pitch=-30)
 BOTH = dict(wandGrip=True, offGrip=True)
+CALL_RADIUS, CALL_SECONDS = 11, 0.95
 
 
 @dataclass
@@ -61,13 +62,16 @@ def on_the_body():
 
 
 def mount_the_broom(broom):
-    """The hand waits until the called broom has arrived."""
-    here = broom["arrive"] + 0.1
+    """A circle with the grip calls the broom; the hand grips it again once it has arrived."""
+    start = shifted(OFF_REST, pitch=72)
+    drawn = circle(start, CALL_RADIUS, CALL_SECONDS, "horizontal")
+    released = CALL_SECONDS + 0.2
+    here = released + broom["arrive"] + 0.1
     hovering = shifted(OFF_REST, x=broom["rest"]["x"], y=broom["rest"]["out"], z=broom["rest"]["z"])
     legs = shifted(OFF_REST, **LEGS)
-    return Guide("command/mountbroom", say="Spell_UpBroom", expected=("body:call", "spell:Spell_UpBroom"),
-                 off=[Key(0, OFF_REST), Key(here, OFF_REST), Key(here + 0.3, hovering), Key(here + 0.6, hovering), Key(here + 1.1, legs), Key(here + 1.5, legs)],
-                 inputs=[(here + 0.4, here + 1.35, dict(offGrip=True))], span=(here, here + 1.5))
+    return Guide("command/mountbroom", expected=("body:call", "spell:Spell_UpBroom"),
+                 off=[*drawn, Key(here, start), Key(here + 0.3, hovering), Key(here + 0.6, hovering), Key(here + 1.1, legs), Key(here + 1.5, legs)],
+                 inputs=[(0, released, dict(offGrip=True)), (here + 0.4, here + 1.35, dict(offGrip=True))], span=(0, here + 1.5))
 
 
 def riding(rules):

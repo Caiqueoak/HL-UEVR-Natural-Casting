@@ -1,11 +1,14 @@
 -- Calls the broom, catches and mounts it, rides by the reins and gets off; see docs/architecture.md.
 local uevrUtils = require("libs/uevr_utils")
 local castButtons = require("natural_casting/game/cast_buttons")
+local broomCall = require("natural_casting/gestures/broom_call")
 local broomSummon = require("natural_casting/gestures/broom_summon")
 local riding = require("natural_casting/gestures/riding")
 local reinsOf = require("natural_casting/gestures/reins")
 
 local CLAIM = "natural_broom"
+-- Who may own a grip that holds nothing: the casting layer's claim on an outstretched free hand.
+local EMPTY_GRIP = {natural_offhand=true}
 local BEFORE_MOUNT_HELPER = 10 -- the take-off button is pressed before the mount helper reads it
 local AFTER_MOUNT_HELPER = -5 -- so the gestures' sticks do not count as taps of the physical stick
 local AFTER_EVERY_HIDING = -210
@@ -19,7 +22,7 @@ local M = {}
 -- ride ({mount, flying} or nil), mount, log and, optionally, style() for another riding style.
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
-    local summon, dismount = broomSummon.new(), riding.newDismount()
+    local call, summon, dismount = broomCall.new(), broomSummon.new(), riding.newDismount()
     local reins = reinsOf.new()
     local within, command, takeoffUntil = false, nil, 0
     local rides = {}
@@ -50,10 +53,17 @@ function M.install(deps)
         if event == "mount" then deps.mount() end
     end
 
+    -- A grip that took a thing from the body or the world draws no call.
+    local function gripsNothing(hand)
+        local owner = grip.getOwner(hand)
+        return grip.isPressed(hand) and (owner == nil or EMPTY_GRIP[owner] == true)
+    end
+
     local function onFoot(dt, off, heading)
-        if not deps.canSummon() then follow(summon:cancel())
+        if not deps.canSummon() then call:reset() follow(summon:cancel())
         else
             local free = freeHand()
+            if call:update(dt, gripsNothing(free), off, heading, free == Handed.Right) then callBroom() end
             follow(summon:update(dt, off, grip.getOwner(free) == CLAIM, zones.inside("mount")))
             within = summon:reaches(off)
         end
@@ -134,7 +144,7 @@ function M.install(deps)
         local _, off, heading = deps.pose()
         if not off then return end
         local ride = deps.ride()
-        if ride then mounted(dt, ride, off) return end
+        if ride then call:reset() mounted(dt, ride, off) return end
         command = nil
         reins:reset()
         onFoot(dt, off, heading)

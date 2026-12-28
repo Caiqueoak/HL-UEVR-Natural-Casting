@@ -1,4 +1,4 @@
 [
   {"id": "natural/basic", "step": "with LT", "how": "RIGHT HAND: FLICK WHILE LEFT TRIGGER IS HELD", "text": "Flick from the right, the left, above and below, always ending in front. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "flicks from the sides now count"},
-  {"id": "command/mountbroom", "times": 5, "reason": "the broom now comes by voice, and riding shows its movements"}
+  {"id": "command/mountbroom", "times": 5, "reason": "the broom now comes with a circle of the gripping free hand"}
 ]

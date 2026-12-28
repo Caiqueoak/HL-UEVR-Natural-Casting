@@ -17,7 +17,7 @@ import { useBaseLayer, watchXR } from '../src/simulator/screens/headset.js';
 import { Review } from '../src/simulator/review.js';
 import { Isolation } from '../src/simulator/isolation.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
-import { assignment, streakSummary, voiceWarning, wandWarning } from '../src/simulator/screens/briefing.js';
+import { assignment, streakSummary, wandWarning } from '../src/simulator/screens/briefing.js';
 import { RideCoach } from '../src/simulator/ride-coach.js';
 import { COMMANDS, forHands, outputTitle, words } from '../src/simulator/texts.js';
 
@@ -509,10 +509,3 @@ test('the riding movements follow each other as the ride does them', () => {
   assert.deepEqual(coach.moves.map(({ id }) => id), ['tilt'], 'each style has its own movements');
 });
 
-test('the broom needs the voice, and the player reads it', () => {
-  const mount = COMMANDS.find(({ id }) => id === 'command/mountbroom');
-  assert.match(voiceWarning(mount, false, undefined), /voice/);
-  assert.equal(voiceWarning(mount, true, undefined), '');
-  assert.equal(voiceWarning(mount, false, {}), '');
-  assert.equal(voiceWarning(COMMANDS[0], false, undefined), '');
-});

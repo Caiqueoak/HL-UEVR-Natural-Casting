@@ -26,9 +26,15 @@ local function at(x, y, z) return {x=x / 100, y=y / 100, z=z / 100, fx=0, fy=0, 
 local raw = {[2]=at(0, 120, 0)}
 local function reins(forward) raw[0], raw[1] = at(-15, 85, -35 - forward), at(15, 85, -35 - forward) end
 local world = {off={x=20, y=-20, z=30, fz=0}, inside={}, riding=nil, canSummon=true, mounts=0}
+local grip = require("libs/grip")
 local rides = require("natural_casting/game/rides").install({
-    grip=require("libs/grip"), gripPriority=60, wandHand=function() return Handed.Right end,
-    pose=function() return world.off, world.off, 0 end,
+    grip=grip, gripPriority=60, wandHand=function() return Handed.Right end,
+    -- A whole pose, as the adapter reads it: what a test leaves out points ahead.
+    pose=function()
+        local off = {fx=1, fy=0, px=0, py=1, pz=0}
+        for key, value in pairs(world.off) do off[key] = value end
+        return off, off, 0
+    end,
     head=function() return {X=0, Y=0, Z=170} end,
     zones={inside=function(key) return world.inside[key] == true end},
     actor={show=function(location) world.shown = location end, hide=function() world.shown = nil end},
@@ -54,7 +60,33 @@ for i = 1, 270 do
     world.off = {x=20 + 14 * math.cos(angle), y=-20 + 14 * math.sin(angle), z=30, fz=0}
     frame(0)
 end
-assert(rides.state() == "idle", "A hand that circles overhead calls nothing")
+assert(rides.state() == "idle", "A hand that circles without its grip calls nothing")
+-- The free hand, tip up, going once round in front.
+local function circle(buttons, steps)
+    for i = 0, steps do
+        local angle = 2 * math.pi * i / 90
+        world.off = {x=30 + 12 * math.cos(angle), y=-20 + 12 * math.sin(angle), z=-30, fx=0.3, fy=0, fz=0.95, px=0, py=1, pz=0}
+        frame(buttons)
+    end
+    seconds(0.4, buttons)
+end
+frame()
+world.inside = {heal=true}
+grip.registerClaim("thing", function(hand) if hand == Handed.Left and world.inside.heal then return 90 end end, {hide=grip.Hide.Systems})
+circle(LB, 90)
+assert(rides.state() == "idle", "A grip that took a thing draws no call")
+world.inside = {}
+frame()
+circle(LB, 45)
+frame()
+assert(rides.state() == "idle", "Half a circle calls nothing")
+circle(LB, 90)
+assert(rides.state() ~= "idle", "A whole circle with the grip calls the broom")
+world.canSummon = false
+frame()
+world.canSummon = true
+world.off = {x=20, y=-20, z=30, fz=0}
+frame()
 assert(rides.voice("Spell_UpBroom"))
 frame()
 assert(rides.state() == "arriving" and world.shown.X > 300 and world.shown.Z > 370, "“Up, broom” calls it from above")
