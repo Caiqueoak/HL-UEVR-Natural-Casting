@@ -58,7 +58,7 @@ local WHEEL_SLOTS = {"ItemTop", "ItemTR", "ItemRight", "ItemBR", "ItemBottom", "
 -- A double tap of the left trigger opens the diamond of the stock wheel's four standalone
 -- items instead of the ring. A single tap acts once this many seconds pass without a second
 -- tap; 0 makes single taps act immediately and disables the diamond.
-local DOUBLE_TAP_WINDOW = 0.3
+local triggerTaps = require("natural_casting/gestures/trigger_taps").new()
 local DIAMOND_RADIUS = 18 -- Centimetres from the diamond's centre to each model.
 -- Feather wind is a world-space material offset; these parameters are scaled with the model.
 local WIND_PARAMETERS = {"Movement Amount", "Wind Texture Scale"}
@@ -242,7 +242,6 @@ local countDisplay = nil
 local cachedCounts = nil
 local countElapsed, countReadFailed = 0, false
 local triggerWasPressed = true -- Require a release after reset, for either input.
-local tapTime = nil -- When an unclassified trigger tap began (os.clock), until single/double is known.
 local gripWasPressed = {[0] = true, [1] = true}
 local consumeGrip = {[0] = false, [1] = false}
 local leftChord, leftPressTime = false, nil -- Current left grip belongs to an LB+RB chord.
@@ -370,7 +369,7 @@ function M.reset()
 	accessPawn, paletteAccess, gadgetAvailable = nil, false, false
 	pending = {}
 	triggerWasPressed = true
-	tapTime = nil
+	triggerTaps:reset()
 	gripWasPressed = {[0] = true, [1] = true}
 	consumeGrip = {[0] = false, [1] = false}
 	leftChord, leftPressTime = false, nil
@@ -1263,22 +1262,10 @@ local function captureInput(retval, userIndex, state)
 	end
 	if allowed and checkAccess then hasPaletteAccess() end
 	allowed = allowed and accessPawn == pawn and paletteAccess
-	-- Classify taps before acting: a second tap within DOUBLE_TAP_WINDOW opens the diamond
-	-- (or swaps the open display); otherwise the single tap acts once the window has passed.
-	if tapTime ~= nil and (not allowed or os.clock() - tapTime > DOUBLE_TAP_WINDOW) then
-		tapTime = nil
-		if allowed then queue({toggle = true}) end
-	end
-	if tapped and allowed then
-		if tapTime ~= nil then
-			tapTime = nil
-			queue({toggle = true, double = true})
-		elseif DOUBLE_TAP_WINDOW > 0 then
-			tapTime = os.clock()
-		else
-			queue({toggle = true})
-		end
-	end
+	-- Classify taps before acting: a second tap opens the diamond (or swaps the open display);
+	-- otherwise the single tap acts once it is known to be alone.
+	local tap = triggerTaps:update(tapped, allowed, os.clock())
+	if tap then queue({toggle = true, double = tap == "double" or nil}) end
 	triggerWasPressed = trigger
 	-- With the wheel closed, LB+RB together is the game's Ancient Magic input. A left grip
 	-- that starts with RB held, or is joined by RB within CHORD_WINDOW, passes to the game.

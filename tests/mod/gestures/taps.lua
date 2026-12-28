@@ -1,0 +1,17 @@
+-- One tap of the free trigger or two.
+local triggerTaps = require("natural_casting/gestures/trigger_taps")
+
+local taps = triggerTaps.new()
+assert(taps:update(true, true, 0) == nil, "A first tap is not yet known to be alone")
+assert(taps:update(false, true, 0.29) == nil)
+assert(taps:update(false, true, 0.31) == "single" and taps:update(false, true, 0.4) == nil)
+assert(taps:update(true, true, 1) == nil and taps:update(true, true, 1.2) == "double")
+assert(taps:update(false, true, 2) == nil, "A double tap leaves nothing behind")
+taps:update(true, true, 3)
+assert(taps:update(true, true, 3.5) == "single" and taps:update(false, true, 3.9) == "single", "A late tap starts over")
+taps:update(true, true, 5)
+assert(taps:update(false, false, 5.1) == nil and taps:update(false, true, 5.5) == nil, "Where the wheels may not open, a tap is forgotten")
+assert(taps:update(true, false, 6) == nil and taps:update(false, true, 6.5) == nil)
+taps:update(true, true, 7)
+taps:reset()
+assert(taps:update(false, true, 8) == nil)

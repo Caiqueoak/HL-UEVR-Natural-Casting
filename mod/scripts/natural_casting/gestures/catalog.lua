@@ -144,6 +144,9 @@ M.broom = {
     arrive=1.5, wait=10, reach=28,
 }
 -- Riding. Centimetres from where the head and the hands were when they took hold; seconds.
+-- A second tap of the free trigger within this many seconds opens the mount wheel instead of the item wheel.
+M.wheel = {doubleTapWindow=0.3}
+
 M.riding = {
     -- What gives the speed: "lean" the body, "push" the hands out and back, "hold" them out,
     -- "wrist" tilt the grips or the left "stick". The hands steer and climb in all of them.
