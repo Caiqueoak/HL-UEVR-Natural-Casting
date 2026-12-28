@@ -21,6 +21,17 @@ end
 -- deps.regenerateHands() makes the hands anew.
 function M.install(deps)
     local earScratchLeft, leftTriggerWasHeld, gripBelongsToHead = false, false, false
+    local rightGripWasHeld = false
+
+    -- A right grip pressed at the right ear. The casting layer asks about that hand first (see wandAtEar), so the
+    -- press is told here rather than by the one-shot answer of the gestures, which that question uses up.
+    local function pressedAtRightEar(state)
+        local _, _, _, atEar = gestures.getHeadGestures(state, Handed.Right, true)
+        local held = uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
+        local pressed = held and not rightGripWasHeld
+        rightGripWasHeld = held
+        return pressed and atEar
+    end
 
     -- Left ear scratch (left trigger pulled at the ear) opens the map (Back). The pull must start at the ear: one that
     -- passed the threshold elsewhere first already belongs to the palette or the game. Until the trigger is nearly
@@ -40,12 +51,11 @@ function M.install(deps)
 
     uevrUtils.registerOnPreInputGetStateCallback(function(_, _, state)
         local gripMouthLeft, _, _, gripEarLeft, _, _, _, triggerEarLeft = gestures.getHeadGestures(state, Handed.Left, true)
-        local _, _, _, gripEarRight = gestures.getHeadGestures(state, Handed.Right, false)
         -- While an item from Physical Item Grab is in the left hand, a left grip collects or drops it instead of opening the menu or drinking.
         local holdingItem = interactions.isHoldingItem(Handed.Left)
         if gripEarLeft and not holdingItem then uevrUtils.pressButton(state, XINPUT_GAMEPAD_START) end
         openMapAtEar(state, triggerEarLeft)
-        if gripEarRight then deps.regenerateHands() end
+        if pressedAtRightEar(state) then deps.regenerateHands() end
         -- With the 3D potion wheel the palette drinks at the mouth, so the grip does not also press D-pad down.
         if gripMouthLeft and not holdingItem and configui.getValue("widget_wheel_type") ~= PALETTE_WHEEL then
             uevrUtils.pressButton(state, XINPUT_GAMEPAD_DPAD_DOWN)
