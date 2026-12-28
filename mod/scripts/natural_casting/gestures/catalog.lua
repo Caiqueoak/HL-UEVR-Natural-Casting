@@ -147,6 +147,9 @@ M.broom = {
 -- A second tap of the free trigger within this many seconds opens the mount wheel instead of the item wheel.
 M.wheel = {doubleTapWindow=0.3}
 
+-- A held plant is thrown when the grip lets go within this many seconds of a thrust.
+M.plantThrow = {releaseWindow=0.5}
+
 M.riding = {
     -- What gives the speed: "lean" the body, "push" the hands out and back, "hold" them out,
     -- "wrist" tilt the grips or the left "stick". The hands steer and climb in all of them.

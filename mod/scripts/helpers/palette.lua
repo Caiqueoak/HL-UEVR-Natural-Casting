@@ -69,13 +69,8 @@ local CHORD_WINDOW = 0.2
 -- becomes a chord without the copy flashing in the hand first.
 local COPY_DELAY = 0.1
 -- Using a held copy (gesture mode). A potion is used when the hand reaches the mouth
--- zone from libs/gestures. A plant is used when the grip is released within
--- THROW_RELEASE_WINDOW seconds of a thrust (the gestures punch detector).
-local THROW_RELEASE_WINDOW = 0.5
--- The shared punch detector only advances while polled, so a new plant copy would inherit
--- the previous hold's cooldown and hand position. Polling it with this huge delta (seconds)
--- finishes either and records the current hand position without reporting a thrust.
-local PUNCH_PRIME_DELTA = 1000000
+-- zone from libs/gestures. A plant is used when it is thrown (natural_casting/gestures/plant_throw).
+local plantThrow = require("natural_casting/gestures/plant_throw").new(gestures, Handed.Left)
 -- A drunk potion stays in the hand until the game's gulp plays, then disappears. The drink
 -- animation's DrinkPotion event is about 0.4 s in; raise this if the bottle leaves too early.
 local DRINK_GULP_SECONDS = 1.0
@@ -221,9 +216,8 @@ local enabled = false
 local gestureBased = false
 ---@type any, any, any
 local activeActor, activeMesh, activePawn = nil, nil, nil
--- The gadget the held copy represents, seconds since its last thrust (nil if none),
--- and whether a drink is already queued for it.
-local activeItem, thrustAge, useQueued = nil, nil, false
+-- The gadget the held copy represents and whether a drink is already queued for it.
+local activeItem, useQueued = nil, false
 -- Seconds left to keep the game's drink tool hidden, and the tool hidden last.
 local drinkToolTime, hiddenDrinkTool = nil, nil
 -- The drink being confirmed: held actor, item, count before drinking, seconds since, next check.
@@ -309,7 +303,8 @@ end
 function M.clearActiveMesh()
 	local actor, mesh = activeActor, activeMesh
 	activeActor, activeMesh, activePawn = nil, nil, nil
-	activeItem, thrustAge, useQueued = nil, nil, false
+	activeItem, useQueued = nil, false
+	plantThrow:reset()
 	drinkCheck, awaitMouthExit = nil, false
 	if actor == nil and mesh == nil then return end
 	-- Only detach our own attachment; a feed can or wand may occupy the same hand.
@@ -794,12 +789,7 @@ function M.createSelectedMesh(chosen)
 		return false, attached and "Could not attach the gadget copy to the left hand" or tostring(result)
 	end
 	activeItem = item
-	if not isPotion(item) then
-		-- The first call ends any leftover cooldown or unfinished punch; the second ends
-		-- the cooldown that finishing a punch starts. Both reset the last hand position.
-		gestures.detectGesture(gestures.Gesture.PUNCH, PUNCH_PRIME_DELTA, Handed.Left)
-		gestures.detectGesture(gestures.Gesture.PUNCH, PUNCH_PRIME_DELTA, Handed.Left)
-	end
+	if not isPotion(item) then plantThrow:prime() end
 	return true
 end
 
@@ -1304,8 +1294,7 @@ local function captureInput(retval, userIndex, state)
 			if not TOGGLE_GRIP_FOR_ADJUSTMENTS and gestureBased and entry.hand == Handed.Left and gripWasPressed[entry.hand] then
 				-- Decide a plant throw now: the tick removes the copy on release before
 				-- queued actions run, clearing the held item and its thrust.
-				local thrown = activeItem ~= nil and not isPotion(activeItem)
-					and thrustAge ~= nil and thrustAge <= THROW_RELEASE_WINDOW
+				local thrown = activeItem ~= nil and not isPotion(activeItem) and plantThrow:thrown()
 				queue({release = true, use = thrown and activeItem or nil})
 			end
 		elseif entry.hand == Handed.Left and leftChordEnded then
@@ -1519,8 +1508,7 @@ local function runTick(engine, delta)
 	end
 	-- Track thrusts while a plant copy is held. The detector needs every frame of the hold.
 	if activeItem ~= nil and not isPotion(activeItem) and type(delta) == "number" and delta > 0 and delta < math.huge then
-		if thrustAge ~= nil then thrustAge = thrustAge + delta end
-		if gestures.detectGesture(gestures.Gesture.PUNCH, delta, Handed.Left) then thrustAge = 0 end
+		plantThrow:update(delta)
 	end
 	if drinkCheck ~= nil and type(delta) == "number" and delta > 0 and delta < math.huge then
 		tickDrinkCheck(delta)
