@@ -42,10 +42,10 @@ def guides(catalog):
 
 def on_the_body():
     """Reach a place, press there and let go."""
-    def reach(name, hand, place, button, sends, **more):
+    def reach(name, hand, place, button, sends, also=(), **more):
         rest = WAND_REST if hand == "wand" else OFF_REST
         there = shifted(rest, **place)
-        return Guide("command/" + name, inputs=[(0.55, 0.85, {button: True})], span=(0, 0.95), expected=(sends,), probe=hand,
+        return Guide("command/" + name, inputs=[(0.55, 0.85, {button: True})], span=(0, 0.95), expected=(sends, *also), probe=hand,
                      **{hand: [*stroke(rest, there, 0.45), Key(0.95, there)]}, **more)
     chest = shifted(OFF_REST, **CHEST)
     mouth = shifted(OFF_REST, **MOUTH)
@@ -58,7 +58,17 @@ def on_the_body():
               inputs=[(0.55, 1.45, dict(offGrip=True))], span=(0, 1.5), expected=("body:heal", "body:drink"), left=True),
         reach("map", "off", EAR, "offTrigger", "button:BACK", left=True),
         reach("fieldguide", "off", EAR, "offGrip", "button:START", left=True),
+        tap("wheel", 1, "body:wheel"),
+        tap("mountwheel", 2, "body:mountwheel"),
+        # Always the right hand, so for a left-hander it is the other one. The game still gets the grip.
+        reach("hands", "wand", EAR, "wandGrip", "body:hands", also=("button:RB",), left=True),
     ]
+
+
+def tap(name, times, sends):
+    """The free trigger is tapped where the hand rests; a single tap is known once no second one came."""
+    return Guide("command/" + name, inputs=[(0.3 + 0.2 * n, 0.4 + 0.2 * n, dict(offTrigger=1)) for n in range(times)],
+                 span=(0, 1.0), expected=(sends,), left=True)
 
 
 def mount_the_broom(broom):

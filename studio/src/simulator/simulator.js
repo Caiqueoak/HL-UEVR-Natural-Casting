@@ -353,6 +353,7 @@ export class Simulator {
     if (CALLED_BY_VOICE.includes(cast)) return;
     if (this.ride) return; // the mount's own controls, not an attempt at anything
     if (this.goal?.after === cast) return; // on the way to what was asked for
+    if (this.goal?.also?.includes(cast)) return; // what the game gets besides
     if (this.isolation.active && !this.goal.sends.includes(cast)) return;
     this.room.play(cast);
     this.review.attempts.finish({ cast });

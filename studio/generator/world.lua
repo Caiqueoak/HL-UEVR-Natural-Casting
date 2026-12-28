@@ -97,6 +97,18 @@ end
 -- The potion wheel's part at the body: a left grip on the chest takes an item, which is drunk at the mouth.
 function M.palette(world, report)
     local grab, gripped = noop, false
+    local taps = require("natural_casting/gestures/trigger_taps").new()
+    local pulled = false
+    -- A tap of the free trigger opens a wheel, and the game does not see the trigger.
+    function world.followWheel(state)
+        local down = state.Gamepad.bLeftTrigger > TRIGGER_PRESSED
+        local tap = taps:update(down and not pulled, world.canReachBody(), world.hooks.now)
+        pulled = down
+        if tap then report("body", tap == "double" and "mountwheel" or "wheel") end
+    end
+    function world.hideTrigger(state)
+        if world.canReachBody() then state.Gamepad.bLeftTrigger = 0 end
+    end
     function world.followItem(state)
         local held = world.grip.isPressed(Handed.Left)
         local started = held and not gripped
@@ -128,7 +140,11 @@ function M.loadModules(world, options)
     world.connectBody = function() world.body.connect() end
     -- The palette hides every left grip from the game while the player has the controls.
     world.grip.registerHider("palette", function(hand) return hand == Handed.Left and not world.paused end)
-    world.hooks.registerOnPreInputGetStateCallback(function(_, _, state) world.followItem(state) end, 6)
+    world.hooks.registerOnPreInputGetStateCallback(function(_, _, state)
+        world.followItem(state)
+        world.followWheel(state)
+    end, 6)
+    world.hooks.registerOnPostInputGetStateCallback(function(_, _, state) world.hideTrigger(state) end, -300)
 end
 
 -- Reports each button and trigger that reaches the game, once per press, and the wand going in and out of its place.

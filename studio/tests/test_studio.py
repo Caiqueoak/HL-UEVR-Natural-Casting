@@ -282,6 +282,9 @@ class StudioTest(unittest.TestCase):
             "heal": [dict(offGrip=True, left=heal)], "item": [dict(offGrip=True, left=item)],
             "drink": [dict(offGrip=True, left=heal), dict(offGrip=True, left=(9, 0, -9))],
             "wand": [dict(wandGrip=True, right=hip), dict(right=hip), dict(wandGrip=True, right=hip)],
+            "wheel": [dict(seconds=0.1, offTrigger=1), dict(seconds=0.5)],
+            "mountwheel": [dict(seconds=0.1, offTrigger=1), dict(seconds=0.1), dict(seconds=0.1, offTrigger=1)],
+            "hands": [dict(wandGrip=True, right=(4, 13, 3))],
         }
         hover, legs = (42, -18, -32), (5, 0, -75)
         steps["mountbroom"] = [dict(seconds=2), dict(left=hover), dict(left=hover, offGrip=True), dict(left=legs, offGrip=True), dict(left=legs)]
@@ -295,7 +298,7 @@ class StudioTest(unittest.TestCase):
                 session.say("Spell_UpBroom")
             sent = [cast for step in held for cast in outputs(self.still(session, **step))]
             on_the_way = [controls[name]["after"]] if "after" in controls[name] else []
-            self.assertEqual(sent, on_the_way + controls[name]["sends"], name)
+            self.assertEqual(sent, on_the_way + controls[name]["sends"] + controls[name].get("also", []), name)
             self.assertEqual(outputs(self.still(session)), [], name)
 
     def test_the_stick_still_jumps_and_dodges(self):
