@@ -274,6 +274,7 @@ class StudioTest(unittest.TestCase):
     def test_the_buttons_reach_the_game_as_the_mod_leaves_them(self):
         """What the game gets for each control, and nothing more, through the mod's own modules."""
         ear, hip, book, heal, item = (4, -13, 3), (-8, 24, -70), (-8, -24, -70), (2, -12, -31), (2, 12, -31)
+        held = (22, -20, -30)
         steps = {
             "jump": [dict(a=True)], "dodge": [dict(b=True)],
             "lock": [dict(rightStickClick=True)], "walk": [dict(leftStickClick=True)],
@@ -285,18 +286,21 @@ class StudioTest(unittest.TestCase):
             "wheel": [dict(seconds=0.1, offTrigger=1), dict(seconds=0.5)],
             "mountwheel": [dict(seconds=0.1, offTrigger=1), dict(seconds=0.1), dict(seconds=0.1, offTrigger=1)],
             "hands": [dict(wandGrip=True, right=(4, 13, 3))],
+            "tutorial": [dict(offTrigger=1, left=(12, -5, -2))],
+            "toss": [dict(offGrip=True, seconds=0.5, left=held), *[dict(offGrip=True, seconds=1 / 72, left=(30 + 4 * n, -20, -30)) for n in range(1, 10)],
+                     dict(left=(66, -20, -30), seconds=0.2)],
         }
         hover, legs = (42, -18, -32), (5, 0, -75)
         steps["mountbroom"] = [dict(seconds=2), dict(left=hover), dict(left=hover, offGrip=True), dict(left=legs, offGrip=True), dict(left=legs)]
         controls = {c["id"]: c for c in json.loads((generate.ROOT / "studio/controls.json").read_text(encoding="utf-8"))["controls"] if "sends" in c}
         self.assertEqual(set(steps), set(controls))
-        for name, held in steps.items():
-            session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
+        for name, frames in steps.items():
+            session = live.Session(self.recognizer, dict(context=controls[name].get("conditions", {}), rightHanded=True))
             self.still(session)
-            self.still(session, **{hand: place for hand, place in held[0].items() if hand in ("left", "right")})
+            self.still(session, **{hand: place for hand, place in frames[0].items() if hand in ("left", "right")})
             if name == "mountbroom":
                 session.say("Spell_UpBroom")
-            sent = [cast for step in held for cast in outputs(self.still(session, **step))]
+            sent = [cast for step in frames for cast in outputs(self.still(session, **step))]
             on_the_way = [controls[name]["after"]] if "after" in controls[name] else []
             self.assertEqual(sent, on_the_way + controls[name]["sends"] + controls[name].get("also", []), name)
             self.assertEqual(outputs(self.still(session)), [], name)

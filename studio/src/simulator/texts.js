@@ -14,12 +14,12 @@ export const RIDE_WORDS = [
   { spell: 'Spell_Finite', say: 'Finite' },
 ];
 
-const BODY = { call: 'Broom called', stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand', wheel: 'Item wheel', mountwheel: 'Mount wheel', hands: 'Hands rebuilt' };
+const BODY = { call: 'Broom called', stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand', wheel: 'Item wheel', mountwheel: 'Mount wheel', hands: 'Hands rebuilt', tutorial: 'Guide opened', toss: 'Plant thrown' };
 const PADS = { UP: 'directional pad up', DOWN: 'directional pad down', LEFT: 'directional pad left', RIGHT: 'directional pad right', LT: 'left trigger', RT: 'right trigger' };
 
 // What the player does with the body, the sticks and the buttons. `sends` lists what may reach the game
 // and `after` what comes out on the way there.
-export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, title, how, text, alone, sends, after, also }) => ({ id: `command/${id}`, title, how, text: text || how, ...alone, sends, after, also }));
+export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, title, how, text, alone, sends, after, also, conditions }) => ({ id: `command/${id}`, title, how, text: text || how, ...alone, sends, after, also, conditions }));
 
 // The riding movements, by their id.
 export const rideWords = id => source.rides[id];

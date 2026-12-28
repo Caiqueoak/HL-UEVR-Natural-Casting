@@ -10,6 +10,7 @@ from references import Key, OFF_REST, WAND_REST, circle, shifted, stroke
 EAR = dict(x=4, y=13, z=3, pitch=60)
 HIP = dict(x=-8, y=24, z=-70, pitch=-50)
 CHEST = dict(x=2, y=12, z=-31, pitch=20)
+EYES = dict(x=12, y=5, z=-2, pitch=50)
 MOUTH = dict(x=9, y=0, z=-9, pitch=40)
 LEGS = dict(x=5, y=0, z=-75, pitch=-30)
 BOTH = dict(wandGrip=True, offGrip=True)
@@ -60,6 +61,8 @@ def on_the_body():
         reach("fieldguide", "off", EAR, "offGrip", "button:START", left=True),
         tap("wheel", 1, "body:wheel"),
         tap("mountwheel", 2, "body:mountwheel"),
+        reach("tutorial", "off", EYES, "offTrigger", "body:tutorial", left=True),
+        throw_the_plant(),
         # Always the right hand, so for a left-hander it is the other one. The game still gets the grip.
         reach("hands", "wand", EAR, "wandGrip", "body:hands", also=("button:RB",), left=True),
     ]
@@ -69,6 +72,15 @@ def tap(name, times, sends):
     """The free trigger is tapped where the hand rests; a single tap is known once no second one came."""
     return Guide("command/" + name, inputs=[(0.3 + 0.2 * n, 0.4 + 0.2 * n, dict(offTrigger=1)) for n in range(times)],
                  span=(0, 1.0), expected=(sends,), left=True)
+
+
+def throw_the_plant():
+    """The hand that holds the plant goes forward fast and lets go on the way."""
+    held = shifted(OFF_REST, x=-8)
+    out = shifted(OFF_REST, x=32, z=6)
+    return Guide("command/toss", off=[Key(0, held), Key(0.5, held), Key(0.68, out), Key(1.1, out)],
+                 inputs=[(0.15, 0.72, dict(offGrip=True))], span=(0, 1.1), expected=("body:toss",), left=True,
+                 context=dict(holdingPlant=True))
 
 
 def mount_the_broom(broom):

@@ -14,6 +14,9 @@ local BUTTONS = {
 for _, button in ipairs(BUTTONS) do _G["XINPUT_GAMEPAD_" .. button[2]] = button[3] end
 
 local TRIGGER_PRESSED = 128 -- of 255; what the game takes for a pull
+local TRIGGER_RELEASED = 30
+local TUTORIAL_PRIORITY = 100 -- before every other handler
+local GRIP_PRIORITY = require("helpers/grip_priority")
 local noop = function() end
 local M = {}
 
@@ -91,7 +94,40 @@ function M.new(options)
     modules["helpers/palette"] = M.palette(world, options.report)
 
     M.loadModules(world, options)
+    M.tutorial(world, options.report)
+    if options.context.holdingPlant then M.plant(world, options.report) end
     return world
+end
+
+-- A plant from the wheel is in the free hand: every grip takes it up, and a thrust before letting go throws it.
+function M.plant(world, report)
+    local throw = require("natural_casting/gestures/plant_throw").new(world.gestures, Handed.Left)
+    local gripped = false
+    world.grip.registerClaim("palette", function(hand)
+        return hand == Handed.Left and world.canReachBody() and GRIP_PRIORITY.PALETTE_WHEEL or nil
+    end, {hide=world.grip.Hide.None})
+    world.hooks.registerOnPreInputGetStateCallback(function()
+        local held = world.grip.isPressed(Handed.Left)
+        if held and not gripped then throw:prime() end
+        if gripped and not held and throw:thrown() and world.canReachBody() then report("body", "toss") end
+        gripped = held
+    end, 6)
+    world.hooks.registerPostEngineTickCallback(function(_, dt)
+        if gripped then throw:update(dt) end
+    end)
+end
+
+-- The tutorial opens on a free trigger pulled at the eyes, and hides that pull (libs/tutorial).
+function M.tutorial(world, report)
+    local pulled = false
+    world.hooks.registerOnPreInputGetStateCallback(function(_, _, state)
+        if pulled and state.Gamepad.bLeftTrigger < TRIGGER_RELEASED then pulled = false end
+        if not pulled and world.canReachBody() and world.gestures.detectGestureWithState(world.gestures.Gesture.EYE_ZONE_TRIGGER, state, Handed.Left, true) then
+            pulled = true
+            report("body", "tutorial")
+        end
+        if pulled then state.Gamepad.bLeftTrigger = 0 end
+    end, TUTORIAL_PRIORITY)
 end
 
 -- The potion wheel's part at the body: a left grip on the chest takes an item, which is drunk at the mouth.

@@ -47,6 +47,14 @@ local function controllersOf(current)
         getControllerLocation=function(hand) return vector(current.frame[hand].location) end,
         getControllerDirection=function(hand) return vector(current.frame[hand].direction) end,
         getControllerRightVector=right,
+        getControllerRotation=function(hand)
+            local d = current.frame[hand].direction
+            return {Pitch=math.deg(math.atan(d[3], math.sqrt(d[1]^2+d[2]^2))), Yaw=math.deg(math.atan(d[2], d[1])), Roll=0}
+        end,
+        getControllerUpVector=function(hand)
+            local f, r = vector(current.frame[hand].direction), right(hand)
+            return {X=f.Y*r.Z-f.Z*r.Y, Y=f.Z*r.X-f.X*r.Z, Z=f.X*r.Y-f.Y*r.X}
+        end,
     }
 end
 
