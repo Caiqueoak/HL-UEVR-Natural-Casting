@@ -24,6 +24,7 @@ import { COMMANDS, forHands, RIDE_WORDS, RIDING_STYLES, rideWords, spellTitle, w
 const RESULT_SECONDS = 4;
 const DEBUG_CHECKPOINT = 'studio:debug-checkpoint';
 const RIDING_STYLE = 'studio:riding-style';
+const ENDS_RIDE = ['ride/getoff', 'ride/broomoff'];
 const storedStyle = () => Object.hasOwn(RIDING_STYLES, localStorage.getItem(RIDING_STYLE)) ? localStorage.getItem(RIDING_STYLE) : 'lean';
 const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before the next spell
 const RIDE_AGAIN_SECONDS = 1.5; // the hands come back before the mount stands still again
@@ -351,7 +352,7 @@ export class Simulator {
   receive({ cast, miss, error, ready, zones, broom, ride, ...body }) {
     if (!this.active) return;
     if (broom !== undefined) this.broom = broom || undefined;
-    if (ride === false && this.ride && this.goal?.id === 'ride/getoff') this.countRide(); // only the mod ends a ride here
+    if (ride === false && this.ride && ENDS_RIDE.includes(this.goal?.id)) this.countRide(); // only the mod ends a ride here
     if (ride !== undefined) this.followRide(ride || undefined);
     if (ready) this.problem = '';
     if (zones) this.zones = zones;

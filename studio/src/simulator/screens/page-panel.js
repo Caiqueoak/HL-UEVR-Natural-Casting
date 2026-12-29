@@ -10,7 +10,7 @@ export function renderPagePanel(container, view, actions) {
     ...question(view.question, actions.answer),
     element('h3', 'Quest controllers'), ...questControls(view.quest, actions),
     ...voice(view.voice, actions.toggleVoice),
-    element('h3', 'Riding speed'), choice(view.ridingStyles, view.riding, actions.setRiding),
+    element('h3', 'Creature speed'), choice(view.ridingStyles, view.riding, actions.setRiding),
     ...(view.problem ? [element('p', view.problem, 'bad')] : []),
     element('h3', 'Attempts'), attempts(view.history),
     element('p', 'Every attempt is recorded only on this computer, in studio/recordings.', 'quiet'),

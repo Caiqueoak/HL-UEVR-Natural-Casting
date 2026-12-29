@@ -26,6 +26,9 @@ standIn("libs/uevr_utils", {
     registerOnPostInputGetStateCallback=function(f) post[#post+1] = f end,
     registerPostEngineTickCallback=function(f) ticks[#ticks+1] = f end,
     find_first_of=function() return toSpells.quickActions end,
+    vector=function(x, y, z) return {X=x, Y=y, Z=z} end,
+    -- The floor is `state.floor` cm under the rider.
+    getLineTraceHitResult=function(_, _, _, _, _, _, reach) if state.floor and state.floor <= reach then return {} end end,
 })
 standIn("libs/configui", {
     getValue=function(id) return values[id] end, setLabel=function(id, text) labels[id] = text end, setHidden=noop,
@@ -64,7 +67,7 @@ global("XINPUT_GAMEPAD_Y", 0x8000)
 global("XINPUT_GAMEPAD_B", 0x2000)
 global("XINPUT_GAMEPAD_LEFT_SHOULDER", 0x100)
 global("XINPUT_GAMEPAD_RIGHT_SHOULDER", 0x200)
-global("pawn", {bInCombatMode=false})
+global("pawn", {bInCombatMode=false, K2_GetActorLocation=function() return {} end, GetAttachParentActor=function() end})
 global("json", {dump_string=function(record) logs[#logs+1] = record; return "record" .. #logs end})
 local files = {}
 global("io", setmetatable({open=function(name, mode)
@@ -112,6 +115,15 @@ local function frame(rt, dt)
     return input.Gamepad
 end
 local function frames(n, rt) for _ = 1, n do frame(rt) end end
+
+-- A broom is off the ground until the floor is close under it, whatever the game says of its flight.
+local currentRide = require("natural_casting/game/install").currentRide
+assert(currentRide() == nil, "On foot there is no ride")
+state.walking = false
+assert(not currentRide().grounded)
+state.floor = 120
+assert(currentRide().grounded, "A broom close to the floor stands")
+state.walking, state.floor = true, nil
 
 -- Where a movement may act --------------------------------------------------
 frames(60)

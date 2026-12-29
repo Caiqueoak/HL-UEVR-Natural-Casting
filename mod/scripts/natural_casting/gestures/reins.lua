@@ -52,19 +52,19 @@ local function summary(moved, count)
     return all
 end
 
--- What both hands say together: forward as far as the one that says least, back likewise; and boost.
+-- What both hands say together: forward as far as the one that says least, back likewise.
 local function throttle(least, most, limits)
     local go = math.max(0, axis(least, limits))
-    if go > 0 then return go, least >= limits.boost end
-    return math.min(0, axis(most, limits)), false
+    if go > 0 then return go end
+    return math.min(0, axis(most, limits))
 end
 
--- The styles whose speed lasts only while the movement does. Each returns forward and boost.
+-- The styles whose speed lasts only while the movement does. Each returns a creature's forward.
 local DIRECT = {
     hold=function(hands) return throttle(hands.leastFwd, hands.mostFwd, RIDING.hold) end,
     wrist=function(hands) return throttle(hands.leastDip, hands.mostDip, RIDING.wrist) end,
     -- A forward of 0 leaves the stick to the controller.
-    stick=function() return 0, false end,
+    stick=function() return 0 end,
 }
 
 function M.new()
@@ -121,33 +121,16 @@ function M.new()
         }
     end
 
-    -- Lean for speed; full lean with the hands drawn in boosts, sitting back and pulling brakes.
-    local function leanedBroom(hands, lean)
-        local speed = math.max(0, axis(lean, RIDING.lean))
+    -- Lean for speed, sit back and pull to brake; both arms stretched out boost it, leaning or not.
+    local function broomSpeed(hands, count, lean)
         if -hands.fwd > RIDING.pull.out and lean < RIDING.lean.deadzone then return -1, false end
-        return speed, speed == 1 and -hands.fwd > RIDING.boostPull
+        return math.max(0, axis(lean, RIDING.lean)), count == 2 and hands.leastFwd - lean >= RIDING.boost
     end
 
-    -- One push more than the fastest pace boosts.
-    local function pushedBroom(dt, hands)
-        changePace(dt, hands, #RIDING.paces + 1)
-        if pulled > 0 and pace == 0 then return -1, false end
-        return RIDING.paces[math.min(pace, #RIDING.paces)] or 0, pace > #RIDING.paces
-    end
-
-    local function broomSpeed(dt, hands, lean)
-        if styled == "lean" then return leanedBroom(hands, lean) end
-        if styled == "push" then return pushedBroom(dt, hands) end
-        return DIRECT[styled](hands)
-    end
-
-    -- A broom let go hovers; the hands point the handle.
-    local function broom(dt, hands, count, lean)
-        if count == 0 then
-            pace, pushed, pulled = 0, false, 0
-            return {forward=0, turn=0, climb=0}
-        end
-        local forward, boost = broomSpeed(dt, hands, lean)
+    -- A broom let go hovers; one hand is enough to point the handle.
+    local function broom(hands, count, lean)
+        if count == 0 then return {forward=0, turn=0, climb=0} end
+        local forward, boost = broomSpeed(hands, count, lean)
         return {forward=forward, boost=boost, turn=axis(hands.right, RIDING.turn),
             climb=forward < 0 and 0 or axis(hands.up, RIDING.climb)}
     end
@@ -158,7 +141,7 @@ function M.new()
     end
 
     -- `ride` is {mount="broom"|"hippogriff"|"graphorn", flying}; `hands` and `grips` go by hand, 0 left and 1 right.
-    -- `style` is one of the catalog's riding styles. Returns the sticks from -1 to 1, `boost`, `takeoff`,
+    -- `style` is one of the catalog's riding styles; it says how a creature is paced. Returns the sticks from -1 to 1, `boost`, `takeoff`,
     -- and the `pace`, `lean` and number of `held` hands.
     function reins:update(dt, ride, head, hands, grips, style)
         choose(style or RIDING.style)
@@ -168,7 +151,7 @@ function M.new()
         if frame then moved, count = movedHands(frame, taken, hands, grips) else taken = {} end
         local lean = frame and within(frame, head).fwd or 0
         local all = summary(moved, count)
-        local command = ride.mount == "broom" and broom(dt, all, count, lean) or creature(dt, ride, all, count, lean)
+        local command = ride.mount == "broom" and broom(all, count, lean) or creature(dt, ride, all, count, lean)
         command.pace, command.lean, command.held = pace, lean, count
         return command
     end

@@ -1,4 +1,4 @@
--- Calling, catching and mounting the broom through the shipped grip arbiter, and getting off.
+-- Catching and mounting the called broom through the shipped grip arbiter, riding and getting off.
 local LB, RB, A, B = 0x100, 0x200, 0x1000, 0x2000
 local NAMES = {"libs/uevr_utils", "libs/grip", "natural_casting/game/cast_buttons", "natural_casting/game/rides"}
 local saved = {modules={}, Handed=Handed, lb=XINPUT_GAMEPAD_LEFT_SHOULDER, rb=XINPUT_GAMEPAD_RIGHT_SHOULDER, a=XINPUT_GAMEPAD_A, b=XINPUT_GAMEPAD_B, clock=os.clock}
@@ -54,37 +54,13 @@ local function frame(buttons, leftTrigger)
     return state.Gamepad
 end
 local function seconds(count, ...) local seen; for _ = 1, math.floor(count * 90 + 0.5) do seen = frame(...) end return seen end
+-- True when any frame of the time presses the game's dismount.
+local function getsOff(count, buttons)
+    local pressed = false
+    for _ = 1, math.floor(count * 90 + 0.5) do pressed = frame(buttons).wButtons & B ~= 0 or pressed end
+    return pressed
+end
 
-for i = 1, 270 do
-    local angle = 2 * math.pi * i / 90
-    world.off = {x=20 + 14 * math.cos(angle), y=-20 + 14 * math.sin(angle), z=30, fz=0}
-    frame(0)
-end
-assert(rides.state() == "idle", "A hand that circles without its grip calls nothing")
--- The free hand, tip up, going once round in front.
-local function circle(buttons, steps)
-    for i = 0, steps do
-        local angle = 2 * math.pi * i / 90
-        world.off = {x=30 + 12 * math.cos(angle), y=-20 + 12 * math.sin(angle), z=-30, fx=0.3, fy=0, fz=0.95, px=0, py=1, pz=0}
-        frame(buttons)
-    end
-    seconds(0.4, buttons)
-end
-frame()
-world.inside = {heal=true}
-grip.registerClaim("thing", function(hand) if hand == Handed.Left and world.inside.heal then return 90 end end, {hide=grip.Hide.Systems})
-circle(LB, 90)
-assert(rides.state() == "idle", "A grip that took a thing draws no call")
-world.inside = {}
-frame()
-circle(LB, 45)
-frame()
-assert(rides.state() == "idle", "Half a circle calls nothing")
-circle(LB, 90)
-assert(rides.state() ~= "idle", "A whole circle with the grip calls the broom")
-world.canSummon = false
-frame()
-world.canSummon = true
 world.off = {x=20, y=-20, z=30, fz=0}
 frame()
 assert(rides.voice("Spell_UpBroom"))
@@ -97,10 +73,11 @@ frame()
 assert(frame(0, 255).bLeftTrigger == 255, "The trigger stays the game's")
 assert(frame(LB).wButtons == 0 and rides.state() == "held", "The grip catches it and the game does not get it")
 world.off = {x=5, y=0, z=-75, fz=0}
-world.inside.mount = true
+world.inside.legs0 = true
 seconds(0.2, LB)
 frame()
 assert(world.mounts == 1 and rides.state() == "idle" and world.shown == nil, "Released between the legs: mounted")
+world.inside = {}
 assert(frame(LB).wButtons == LB, "Without a broom the grip is the game's again")
 frame()
 
@@ -142,6 +119,43 @@ raw[0].y, raw[1].y = 1.2, 1.2
 local pressed = false
 for _ = 1, 60 do pressed = pressed or frame(LB | RB).wButtons == A end
 assert(pressed, "Raised reins press the take-off")
+
+-- Off a broom: it must stand, and a grip between the legs is pulled out to one side.
+world.canSummon = true
+local function between(y) world.off = {x=5, y=y, z=-75, fz=0} end
+local function takenOut(buttons, grounded)
+    world.riding, world.inside = {mount="broom", grounded=grounded}, {legs0=true, legs1=true}
+    between(0)
+    frame()
+    seconds(0.2, buttons)
+    local still = getsOff(0.2, buttons)
+    between(-32)
+    return not still and getsOff(0.2, buttons)
+end
+assert(not takenOut(LB, false), "In the air nothing gets off")
+assert(rides.voice("Spell_Finite") and not getsOff(0.2), "Nor does “Finite”")
+for hand, grips in pairs({[Handed.Left]=LB, [Handed.Right]=RB}) do
+    assert(takenOut(grips, true), "Either hand pulls the broom out: " .. hand)
+    world.riding, world.inside = nil, {}
+    frame(grips)
+    assert(rides.state() == "held" and world.shown, "Off the broom, it is in the hand: " .. hand)
+    between(-40)
+    seconds(0.2, grips)
+    assert(rides.state() == "held" and world.shown.Y < -30, "And it follows it")
+    frame()
+    assert(rides.state() == "idle" and world.shown == nil, "Let go away from the legs, it goes")
+    frame()
+end
+
+world.riding, world.inside = {mount="broom", grounded=true}, {legs0=true}
+between(0)
+frame()
+assert(rides.voice("Spell_Finite") and frame().wButtons == B, "“Finite” gets off a broom that stands")
+world.riding, world.inside = nil, {}
+frame()
+assert(rides.state() == "hovering" and math.abs(world.shown.Y + 18) < 1, "And leaves it waiting beside the free hand")
+seconds(11)
+assert(rides.state() == "idle")
 
 for _, name in ipairs(NAMES) do package.loaded[name] = saved.modules[name] end
 Handed, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_B, os.clock = saved.Handed, saved.lb, saved.b, saved.clock

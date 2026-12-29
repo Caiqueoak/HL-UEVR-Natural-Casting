@@ -84,6 +84,7 @@ end
 
 -- Joins the ride rules to the world as game/install.lua does. The flying broom is only its place, for the page to draw.
 local function installRides(world, wandHand, controllers, output, style)
+    local broomExit = world.require("natural_casting/gestures/catalog").riding.broomExit
     local tracking = {isControllerTracked=function() return true end}
     local actor = {
         show=function(location, yaw)
@@ -97,7 +98,11 @@ local function installRides(world, wandHand, controllers, output, style)
         pose=function() return casting.readPose(controllers, tracking, wandHand) end,
         head=function() return controllers.getControllerLocation(HEAD) end, raw=world.body.readPose,
         playing=function() return not world.paused end,
-        ride=function() return world.mounted and {mount=world.mounted, flying=world.flying} or nil end,
+        ride=function()
+            if not world.mounted then return nil end
+            local grounded = world.mounted == "broom" and world.height * 100 <= broomExit.ground
+            return {mount=world.mounted, flying=world.flying, grounded=grounded}
+        end,
         zones=world.body.zones, actor=actor, log=function() end, style=style,
         canSummon=world.canReachBody,
         mount=function() world.mount("broom") output("spell", "Spell_UpBroom") end,

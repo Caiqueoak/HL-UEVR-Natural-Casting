@@ -1,34 +1,35 @@
--- Calls the broom, catches and mounts it, rides by the reins and gets off; see docs/architecture.md.
+-- Catches and mounts the called broom, rides by the reins and gets off; see docs/architecture.md.
 local uevrUtils = require("libs/uevr_utils")
 local castButtons = require("natural_casting/game/cast_buttons")
-local broomCall = require("natural_casting/gestures/broom_call")
 local broomSummon = require("natural_casting/gestures/broom_summon")
 local riding = require("natural_casting/gestures/riding")
 local reinsOf = require("natural_casting/gestures/reins")
 
 local CLAIM = "natural_broom"
--- Who may own a grip that holds nothing: the casting layer's claim on an outstretched free hand.
-local EMPTY_GRIP = {natural_offhand=true}
 local BEFORE_MOUNT_HELPER = 10 -- the take-off button is pressed before the mount helper reads it
 local AFTER_MOUNT_HELPER = -5 -- so the gestures' sticks do not count as taps of the physical stick
 local AFTER_EVERY_HIDING = -210
 local TAKEOFF_PRESS = 0.2
+local DISMOUNT_WAIT = 3 -- the game takes a moment to put the player down
 local VOICE_CALL, VOICE_DISMOUNT = "Spell_UpBroom", "Spell_Finite"
 
 local M = {}
 
 -- deps: grip, gripPriority, wandHand, pose (wand, off, heading), head (world location), raw (tracking-space pose
 -- by index, 0 left, 1 right, 2 head), zones, actor {show(location, yaw), hide()}, canSummon, playing,
--- ride ({mount, flying} or nil), mount, log and, optionally, style() for another riding style.
+-- ride ({mount, flying, grounded} or nil), mount, log and, optionally, style() for another riding style.
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
-    local call, summon, dismount = broomCall.new(), broomSummon.new(), riding.newDismount()
-    local reins = reinsOf.new()
+    local summon, reins = broomSummon.new(), reinsOf.new()
+    local dismount, exit = riding.newDismount(), riding.newBroomExit()
     local within, command, takeoffUntil = false, nil, 0
+    -- The hand that holds the broom, and the broom that waits for the game to put the player down.
+    local holder, leaving = nil, nil
     local rides = {}
 
     local function freeHand() return deps.wandHand() == Handed.Right and Handed.Left or Handed.Right end
     local function side() return freeHand() == Handed.Left and -1 or 1 end
+    local function byHand(wand, off) return {[freeHand()]=off, [deps.wandHand()]=wand} end
 
     -- From head-relative centimetres to the world, turned as the head looks.
     local function place(position, heading)
@@ -53,19 +54,26 @@ function M.install(deps)
         if event == "mount" then deps.mount() end
     end
 
-    -- A grip that took a thing from the body or the world draws no call.
-    local function gripsNothing(hand)
-        local owner = grip.getOwner(hand)
-        return grip.isPressed(hand) and (owner == nil or EMPTY_GRIP[owner] == true)
+    -- After getting off a broom: in the hand that pulled it out, or else waiting beside the free hand.
+    local function takeAlong(hands)
+        if not leaving then return end
+        if os.clock() > leaving.expires then leaving = nil return end
+        if leaving.hand then
+            holder = leaving.hand
+            summon:take(hands[holder])
+        else summon:park(side()) end
+        leaving = nil
     end
 
-    local function onFoot(dt, off, heading)
-        if not deps.canSummon() then call:reset() follow(summon:cancel())
+    local function onFoot(dt, hands, heading)
+        if not deps.canSummon() then follow(summon:cancel())
         else
-            local free = freeHand()
-            if call:update(dt, gripsNothing(free), off, heading, free == Handed.Right) then callBroom() end
-            follow(summon:update(dt, off, grip.getOwner(free) == CLAIM, zones.inside("mount")))
-            within = summon:reaches(off)
+            takeAlong(hands)
+            local hand = summon.state == "held" and holder or freeHand()
+            local event = summon:update(dt, hands[hand], grip.getOwner(hand) == CLAIM, zones.inside("legs" .. hand))
+            if event == "catch" then holder = hand end
+            follow(event)
+            within = summon:reaches(hands[freeHand()])
         end
         show(heading)
     end
@@ -73,33 +81,47 @@ function M.install(deps)
     local function steer(dt, ride)
         local head, left, right = deps.raw(2), deps.raw(0), deps.raw(1)
         if not (head and deps.playing()) then command = nil return end
-        command = reins:update(dt, ride, head, {[0]=left, [1]=right},
-            {[0]=grip.isPressed(Handed.Left), [1]=grip.isPressed(Handed.Right)}, deps.style and deps.style())
+        local function holds(hand) return grip.isPressed(hand) and not exit:holds(hand) end
+        command = reins:update(dt, ride, head, {[0]=left, [1]=right}, {[0]=holds(Handed.Left), [1]=holds(Handed.Right)},
+            deps.style and deps.style())
         if command.takeoff then takeoffUntil = os.clock() + TAKEOFF_PRESS end
     end
 
-    -- Getting off asks for both reins let go, and a creature that stands.
-    local function getOff(dt, ride, off)
-        local free = command and command.held == 0 and (ride.mount == "broom" or command.pace == 0)
+    -- A broom on the ground is pulled out from between the legs, as it was brought there.
+    local function getOffBroom(ride, hands)
+        local function heldAt(hand) if grip.getOwner(hand) == CLAIM then return hands[hand].y end end
+        local pulled = exit:update({[0]=heldAt(Handed.Left), [1]=heldAt(Handed.Right)})
+        if pulled and ride.grounded then rides.dismount(pulled) end
+    end
+
+    -- Getting off a creature asks for both reins let go and a creature that stands.
+    local function getOffCreature(dt, off)
+        local free = command and command.held == 0 and command.pace == 0
         if dismount:update(dt, free, zones.inside("dismount"), off.fz) then rides.dismount() end
     end
 
-    local function mounted(dt, ride, off)
-        follow(summon:cancel())
+    local function mounted(dt, ride, hands)
+        within = false
+        if not leaving then follow(summon:cancel()) end
         deps.actor.hide()
+        if ride.mount == "broom" then getOffBroom(ride, hands) end
         steer(dt, ride)
-        getOff(dt, ride, off)
+        if ride.mount ~= "broom" then getOffCreature(dt, hands[freeHand()]) end
     end
 
-    function rides.dismount()
-        deps.log("[Broom] get off")
+    -- `hand` keeps the broom that the player gets off, when one pulled it out.
+    function rides.dismount(hand)
+        deps.log("[Ride] get off")
+        local ride = deps.ride()
+        if ride and ride.mount == "broom" then leaving = {hand=hand, expires=os.clock() + DISMOUNT_WAIT} end
         castButtons.press(XINPUT_GAMEPAD_B)
     end
 
     -- True when the spoken spell was one of ours and the game must not get it.
     function rides.voice(spell)
         if spell == VOICE_DISMOUNT then
-            if deps.ride() then rides.dismount() end
+            local ride = deps.ride()
+            if ride and (ride.mount ~= "broom" or ride.grounded) then rides.dismount() end
             return true
         end
         if spell ~= VOICE_CALL or deps.ride() then return false end
@@ -128,8 +150,14 @@ function M.install(deps)
         if command.boost then state.Gamepad.bLeftTrigger = 255 end
     end
 
+    -- The hand takes the broom that waits for it, or, on one that stands, takes it between the legs.
+    local function reachesBroom(hand)
+        local ride = deps.ride()
+        if not ride then return hand == freeHand() and within end
+        return ride.mount == "broom" and ride.grounded and zones.inside("legs" .. hand)
+    end
     grip.registerClaim(CLAIM, function(hand)
-        if hand == freeHand() and within then return deps.gripPriority end
+        if reachesBroom(hand) then return deps.gripPriority end
     end, {hide=grip.Hide.Systems})
 
     local function whileRiding(register, priority, apply)
@@ -141,13 +169,14 @@ function M.install(deps)
     whileRiding(uevrUtils.registerOnPreInputGetStateCallback, AFTER_MOUNT_HELPER, applySticks)
     whileRiding(uevrUtils.registerOnPostInputGetStateCallback, AFTER_EVERY_HIDING, holdReins)
     uevrUtils.registerPostEngineTickCallback(function(_, dt)
-        local _, off, heading = deps.pose()
+        local wand, off, heading = deps.pose()
         if not off then return end
         local ride = deps.ride()
-        if ride then call:reset() mounted(dt, ride, off) return end
+        if ride then mounted(dt, ride, byHand(wand, off)) return end
         command = nil
         reins:reset()
-        onFoot(dt, off, heading)
+        exit:update({})
+        onFoot(dt, byHand(wand, off), heading)
     end)
 
     return rides

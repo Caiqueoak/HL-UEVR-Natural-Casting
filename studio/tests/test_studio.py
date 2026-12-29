@@ -257,6 +257,33 @@ class StudioTest(unittest.TestCase):
             ride = [e["ride"] for e in self.still(session) if "ride" in e][-1]
             self.assertEqual((ride["mount"], ride["flying"], ride["pace"]), (mount, mount == "broom", 0))
 
+    def test_either_hand_gets_off_the_broom_on_the_ground_and_holds_it(self):
+        handle, legs = (36, 15, -35), (5, 0, -75)
+        for hand, out in (("left", -34), ("right", 34)):
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="broom"))
+            events = self.broom_off(session, hand, out, handle, legs)
+            self.assertIs([e["ride"] for e in events if "ride" in e][-1], False, hand)
+            self.assertIn("button:B", outputs(events), hand)
+            self.assertIsNotNone([e["broom"] for e in events if "broom" in e][-1], hand)
+
+    def test_high_above_the_ground_nothing_gets_off_the_broom(self):
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="broom"))
+        both = dict(wandGrip=True, offGrip=True)
+        self.still(session, **both)
+        risen = self.still(session, 4, right=(30, 20, 5), left=(30, -20, 5), **both)
+        self.assertGreater([e["ride"] for e in risen if "ride" in e][-1]["height"], 1.8)
+        events = self.broom_off(session, "left", -34, (36, 15, -35), (5, 0, -75))
+        self.assertNotIn("button:B", outputs(events))
+
+    def broom_off(self, session, hand, out, handle, legs):
+        """One hand stays on the handle while the other takes the broom between the legs and pulls it to its side."""
+        aside = (legs[0], out, legs[2])
+        def frames(place, gripping, seconds):
+            other = dict(right=handle, left=place) if hand == "left" else dict(left=handle, right=place)
+            holding = dict(wandGrip=True, offGrip=gripping) if hand == "left" else dict(offGrip=True, wandGrip=gripping)
+            return self.still(session, seconds, **other, **holding)
+        return [*frames(handle, False, 0.3), *frames(legs, False, 0.3), *frames(legs, True, 0.3), *frames(aside, True, 0.6)]
+
     def test_the_riding_style_changes_without_getting_off(self):
         session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         session.say("Spell_UpGraphorn")

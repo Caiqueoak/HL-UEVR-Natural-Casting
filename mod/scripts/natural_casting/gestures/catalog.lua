@@ -151,22 +151,25 @@ M.wheel = {doubleTapWindow=0.3}
 M.plantThrow = {releaseWindow=0.5}
 
 M.riding = {
-    -- What gives the speed: "lean" the body, "push" the hands out and back, "hold" them out,
-    -- "wrist" tilt the grips or the left "stick". The hands steer and climb in all of them.
+    -- A broom goes as fast as its rider leans, or as the left stick says; the hands steer and climb it.
+    -- What gives a creature's speed: "lean" (the hands push out and back, and leaning sprints), "push",
+    -- "hold" the hands out, "wrist" tilt the grips or the left "stick".
     style="lean", styles={"lean", "push", "hold", "wrist", "stick"},
-    hold={deadzone=6, full=18, boost=26},
-    wrist={deadzone=12, full=35, boost=50}, -- degrees the grips tip, down to go
+    hold={deadzone=6, full=18},
+    wrist={deadzone=12, full=35}, -- degrees the grips tip, down to go
     -- A creature: both reins pushed `out` go up a pace and count again once back within `back`.
     push={out=12, back=6}, pull={out=12, back=6, stop=0.7}, paces={0.45, 0.75, 1},
     sprint=15, -- leaning this far forward runs as fast as the creature goes
     takeoff={up=25, hold=0.3},
     -- Steering: nothing within `deadzone`, all at `full`.
     turn={deadzone=6, full=20}, climb={deadzone=8, full=22},
-    -- A broom goes as fast as its rider leans; at full lean, with the hands drawn in by `boostPull`, it boosts.
-    lean={deadzone=6, full=18}, boostPull=8,
+    -- A broom: the lean for full speed. Both hands stretched `boost` further out than the body leans boost it.
+    lean={deadzone=6, full=18}, boost=20,
     trigger=30, -- of 255; past this the free trigger is held, which boosts a broom as X does
     -- With the reins let go, the free arm held out to its side and pointing down gets off.
     dismount={pointing=-0.85, hold=1},
+    -- Off a broom that stands `ground` above the floor or less: a grip between the legs pulled `pull` aside.
+    broomExit={pull=28, ground=180},
 }
 
 return M

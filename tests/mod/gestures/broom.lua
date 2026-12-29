@@ -1,4 +1,4 @@
--- The broom's flight to the hand, the reins and getting off.
+-- The broom's flight to the hand and back into it, the reins and getting off.
 local broomSummon = require("natural_casting/gestures/broom_summon")
 local bodyZones = require("natural_casting/gestures/body_zones")
 local reinsOf = require("natural_casting/gestures/reins")
@@ -38,6 +38,13 @@ summon = waiting()
 run(summon, 0.1, summon.position, true, false)
 assert(run(summon, 0.1, summon.position, false, false) == "vanish", "Released anywhere else, it goes")
 assert(run(waiting(), 10.1, HIGH, false, false) == "vanish", "Not caught within ten seconds, it goes")
+summon = broomSummon.new()
+summon:take(legs)
+assert(summon.state == "held" and run(summon, 0.1, legs, true, true) == "", "A broom got off is in the hand")
+assert(run(summon, 0.1, legs, false, false) == "vanish")
+summon:park(-1)
+assert(summon.state == "hovering" and summon.position.y < 0 and run(summon, 10.1, HIGH, false, false) == "vanish", "Or waits beside it")
+
 summon = called()
 assert(summon:cancel() == "vanish" and summon.state == "idle" and summon:cancel() == nil)
 
@@ -104,37 +111,23 @@ hold = rider("broom", true)
 assert(hold(0.5, REST, REST).forward == 0, "Upright, the broom hovers")
 local half = hold(0.2, REST, REST, 12).forward
 assert(half > 0.3 and half < 0.7 and hold(0.2, REST, REST, 20).forward == 1, "The further the lean, the faster")
-assert(not hold(0.2, REST, REST, 20).boost and hold(0.2, {-10, 0, 0}, {-10, 0, 0}, 20).boost, "Full lean and hands drawn in boost")
+assert(not hold(0.2, REST, REST, 20).boost, "Leaning alone does not boost")
+assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).boost, "Both arms stretched boost, without a lean: the stick may be flying")
+assert(not hold(0.2, {22, 0, 0}, {22, 0, 0}, 20).boost and hold(0.2, {44, 0, 0}, {44, 0, 0}, 20).boost, "Leaning is not stretching")
+assert(not hold(0.2, {30, 0, 0}, REST).boost and not hold(0.2, {30, 0, 0}, nil).boost, "One arm does not boost")
+hold(0.1, REST, REST)
 local braked = hold(0.2, BACK, BACK, -8)
 assert(braked.forward == -1 and braked.climb == 0, "Sitting back and pulling brakes")
 assert(hold(0.2, {0, 20, 0}, {0, 20, 0}).turn == 1 and hold(0.2, {0, 0, 25}, {0, 0, 25}).climb == 1, "The hands point the handle")
 assert(hold(1, nil, nil, 20).forward == 0, "Without the handle, leaning does nothing")
 assert(hold(0.2, REST, nil, 0).forward == 0, "Taking hold again starts from there")
 
--- One push more than the fastest pace boosts a broom; letting go stops it.
-hold = rider("broom", true, "push")
-hold(0.2, REST, REST)
-local function push(times) local seen; for _ = 1, times do hold(0.2, AHEAD, AHEAD); seen = hold(0.2, REST, REST) end return seen end
-assert(push(1).forward == 0.45 and hold(0.2, REST, REST, 20).forward == 0.45, "A push goes, and leaning adds nothing")
-assert(push(2).forward == 1 and not push(0) and push(1).boost, "The fourth push boosts")
-assert(hold(0.2, BACK, BACK).boost == false and hold(1, BACK, BACK).forward == -1, "A held pull brakes")
-assert(push(1).forward == 0.45 and hold(0.2, nil, nil).forward == 0 and hold(0.2, REST, REST).forward == 0, "Let go, it hovers")
-
-hold = rider("broom", true, "hold")
-hold(0.2, REST, REST)
-assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).forward == 1 and hold(0.2, REST, REST).forward == 0, "Speed lasts while the hands are out")
-assert(hold(0.2, {30, 0, 0}, {30, 0, 0}).boost and hold(0.2, AHEAD, REST).forward == 0, "Stretched boosts, one hand goes nowhere")
-assert(hold(0.2, {-22, 0, 0}, {-22, 0, 0}).forward == -1, "Pulled, it brakes")
-
-hold = rider("broom", true, "wrist")
-hold(0.2, REST, REST)
-assert(hold(0.2, {0, 0, 0, 43}, {0, 0, 0, 43}).forward == 1, "Tipped down, it goes")
-assert(hold(0.2, {0, 0, 0, 58}, {0, 0, 0, 58}).boost and hold(0.2, {0, 0, 0, -43}, {0, 0, 0, -43}).forward == -1)
-assert(hold(0.2, {0, 0, 0, 8}, {0, 0, 0, 8}).forward == 0 and hold(0.2, REST, REST, 20).forward == 0, "A small tip and a lean do nothing")
-
-hold = rider("broom", true, "stick")
-hold(0.2, REST, REST)
-assert(hold(0.2, AHEAD, AHEAD, 20).forward == 0 and hold(0.2, {0, 20, 0}, {0, 20, 0}).turn == 1, "The stick keeps the speed, the hands steer")
+-- The broom answers the same whatever paces the creatures.
+for _, style in ipairs({"push", "hold", "wrist", "stick"}) do
+    hold = rider("broom", true, style)
+    hold(0.2, REST, REST)
+    assert(hold(0.2, REST, REST, 20).forward == 1 and hold(0.2, AHEAD, AHEAD).forward == 0, style)
+end
 
 hold = rider("graphorn", false, "hold")
 hold(0.2, REST, REST)
@@ -155,6 +148,14 @@ assert(off(2, false, true, -1) == 0, "Nor while holding the reins")
 assert(off(0.5, true, true, -1) == 0, "Nor for a moment")
 assert(off(2, true, true, -1) == 1, "Out, down and held gets off once")
 
+local exit = riding.newBroomExit()
+assert(exit:update({[0]=0}) == nil and exit:holds(0) and not exit:holds(1), "Taken, not yet pulled")
+assert(exit:update({[0]=-20}) == nil, "A small way is steering")
+assert(exit:update({[0]=-30}) == 0 and exit:update({[0]=-40}) == nil, "Pulled out once")
+assert(exit:update({}) == nil and not exit:holds(0))
+exit:update({[1]=5})
+assert(exit:update({[1]=35}) == 1, "Either hand, to either side")
+
 -- The legs zone takes a hand at the middle, not one that hangs at rest.
 local hand
 local zones = bodyZones.new(function(index)
@@ -164,7 +165,7 @@ end)
 local function at(forward, right, down) -- centimetres from the eyes
     hand = {x=right / 100, y=1.7 - down / 100, z=-forward / 100}
     zones.update(1, 1)
-    return zones.inside("mount")
+    return zones.inside("legs0")
 end
 assert(at(10, 0, 80), "Between the legs")
 assert(not at(0, -30, 75), "A hand at rest hangs further out")

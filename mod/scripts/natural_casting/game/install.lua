@@ -4,6 +4,7 @@ local controllers = require("libs/controllers")
 local configui = require("libs/configui")
 local gestures = require("libs/gestures")
 local grip = require("libs/grip")
+local catalog = require("natural_casting/gestures/catalog")
 local input = require("libs/input")
 local ui = require("libs/ui")
 local spells = require("helpers/spells")
@@ -52,12 +53,20 @@ function M.install(deps)
     }
 end
 
--- The mount that the player steers: {mount, flying}, or nil.
+-- True when the floor is close under the rider. The game calls a broom flying even when it stands.
+local function nearGround()
+    local from = pawn:K2_GetActorLocation()
+    local hit = uevrUtils.getLineTraceHitResult(from, uevrUtils.vector(0, 0, -1), 0, false,
+        {pawn, pawn:GetAttachParentActor()}, nil, catalog.riding.broomExit.ground)
+    return hit ~= nil
+end
+
+-- The mount that the player steers: {mount, flying, grounded}, or nil. `grounded` is told for a broom.
 function M.currentRide()
     local types, mount = mounts.EMountTypes, mounts.getMountType()
     if mount == nil or mount > types.Hippogriff_Ground then return end
     local name = mount == types.Graphorn_Ground and "graphorn" or mount > types.Graphorn_Ground and "hippogriff" or "broom"
-    return {mount=name, flying=mounts.getIsFlying()}
+    return {mount=name, flying=mounts.getIsFlying(), grounded=name == "broom" and nearGround() or nil}
 end
 
 -- The broom called to the hand, and what the hands do while riding.

@@ -1,4 +1,5 @@
 -- A called broom: it swoops down from high in front, waits to be gripped, and is brought between the legs.
+-- A broom that the player got off is in the hand again, or waits beside it.
 -- Positions are head-relative centimetres: x forward, y to the right, z up.
 local BROOM = require("natural_casting/gestures/catalog").broom
 local M = {}
@@ -19,11 +20,19 @@ function M.new()
 
     local function finish(event) summon.state, summon.position = "idle", nil return event end
 
+    local function beside(side) return {x=BROOM.rest.x, y=BROOM.rest.out * side, z=BROOM.rest.z} end
+
+    -- Puts the broom in a hand that already grips.
+    function summon:take(hand) self.state, self.position, gripped = "held", copy(hand), true end
+
+    -- Leaves the broom waiting beside the free hand, as one that has just arrived.
+    function summon:park(side) self.state, self.position, age, gripped = "hovering", beside(side), BROOM.arrive, true end
+
     -- `side` is -1 when the free hand is the left one and 1 when it is the right one.
     function summon:call(side)
         if self.state ~= "idle" then return false end
         start = {x=BROOM.start.x, y=BROOM.start.out * side, z=BROOM.start.z}
-        rest = {x=BROOM.rest.x, y=BROOM.rest.out * side, z=BROOM.rest.z}
+        rest = beside(side)
         self.state, self.position, age, gripped = "arriving", copy(start), 0, true
         return true
     end
@@ -32,7 +41,7 @@ function M.new()
 
     function summon:cancel() if self.state ~= "idle" then return finish("vanish") end end
 
-    -- `gripping`: the free hand holds the grip on the broom. `atLegs`: it is between the legs.
+    -- `gripping`: the hand holds the grip on the broom. `atLegs`: it is between the legs.
     -- Returns "arrive", "catch", "mount" or "vanish" when one of them happens.
     function summon:update(dt, hand, gripping, atLegs)
         local pressed = gripping and not gripped

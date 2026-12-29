@@ -96,8 +96,9 @@ function M.new(raw, onEnter)
         -- Potions are always taken with the left hand, from either side of the chest.
         track("heal", "chest", -1, 0)
         track("selected", "item", 1, 0)
-        -- The free hand mounts and gets off.
-        track("mount", "legs", -wandSide, 1-handed)
+        -- Either hand brings the broom between the legs or takes it from there; the free hand gets off a creature.
+        track("legs0", "legs", -1, 0)
+        track("legs1", "legs", 1, 1)
         track("dismount", "dismount", -wandSide, 1-handed)
     end
 

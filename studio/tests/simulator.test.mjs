@@ -471,7 +471,7 @@ test('debug sequence resumes a refusal step and keeps prior results', () => {
 });
 
 test('every instruction begins with the hand and says what to press', () => {
-  const says = /^(WAND HAND|FREE HAND|LEFT HAND|RIGHT HAND|BOTH HANDS|VOICE) · /;
+  const says = /^(WAND HAND|FREE HAND|LEFT HAND|RIGHT HAND|EITHER HAND|BOTH HANDS|VOICE) · /;
   const outside = ['menuspells', 'calibrate', 'voice', 'slotbuttons', 'dpad', 'cutscene']; // settings, not movements
   const shown = [...source.controls.filter(({ id }) => !outside.includes(id)), ...Object.values(source.rides), ...Object.keys(source.spells).map(id => words({ id }))];
   assert.deepEqual(shown.filter(({ how }) => !says.test(how)).map(({ title }) => title), []);
