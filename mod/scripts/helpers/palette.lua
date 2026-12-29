@@ -246,6 +246,12 @@ local closedWheelGrab
 function M.setClosedWheelGrab(callback)
     closedWheelGrab = callback
 end
+
+local onItemUsed
+
+function M.setOnItemUsed(callback)
+    onItemUsed = callback
+end
 local leftAccessory = false -- Current left grip belongs to an accessory (e.g. a broom handle).
 local pending = {}
 local grips = {
@@ -1346,7 +1352,7 @@ end
 -- Use the gadget a held copy represented. The grip stays latched until release, so the
 -- game never sees an LB tap; only a new grip makes a new copy. Diamond mounts are summoned
 -- and Felix Felicis is used by inventory name: neither is a quick-wheel item.
-local function useItem(item)
+local function useInventoryItem(item)
 	if item.summon ~= nil then
 		if not mountReady(item, functionLibrary()) then print("Palette: " .. item.name .. " is unavailable here"); return false end
 		spells[item.summon](pawn)
@@ -1374,6 +1380,13 @@ local function useItem(item)
 	manager:UseQuickWheelItem()
 	print("Palette: used " .. item.name)
 	return true
+end
+
+-- A used item shows its panel on the hand for a moment; a summoned mount is not an item.
+local function useItem(item)
+	local used = useInventoryItem(item)
+	if used and item.summon == nil and onItemUsed then onItemUsed() end
+	return used
 end
 
 -- Hide the potion tool whose bottle the game's drink animation raises. Only potion tools

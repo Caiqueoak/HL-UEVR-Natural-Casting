@@ -415,6 +415,13 @@ local function isOnCooldown(pawn, spellRecord)
 	return status.respectCooldowns and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
+local lastCast -- the pawn and record of the spell cast last, whose cooldown the wand icon shows
+
+function M.isCooling()
+	if lastCast == nil or uevrUtils.getValid(lastCast.pawn) == nil or uevrUtils.getValid(lastCast.record) == nil then return false end
+	return isOnCooldown(lastCast.pawn, lastCast.record)
+end
+
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
 local function startCooldown(pawn, spellRecord)
 	if not status.respectCooldowns then return end
@@ -870,6 +877,7 @@ local function castSpellByName(pawn, spellName, muteVoice)
 								if lookupName == "Spell_Conjuration" or lookupName == "Spell_Transformation" or lookupName == "Spell_Vanishment" then
 									M.slotEditSpell(string.sub(lookupName, 7))
 								end
+								lastCast = {pawn=pawn, record=spellToolRecord}
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then

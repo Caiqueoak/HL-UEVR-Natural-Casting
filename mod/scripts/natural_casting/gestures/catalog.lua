@@ -143,6 +143,10 @@ M.broom = {
     start={x=500, out=80, z=300}, rest={x=42, out=18, z=-32}, dip=90,
     arrive=1.5, wait=10, reach=28,
 }
+-- The panels on the left hand. The wrist is looked at within `angle` degrees of the head's direction and
+-- `reach` centimetres of the eyes; a used item shows its panel for `itemSeconds`.
+M.hud = {enter={angle=25, reach=55}, leave={angle=38, reach=65}, itemSeconds=3}
+
 -- Riding. Centimetres from where the head and the hands were when they took hold; seconds.
 -- A second tap of the free trigger within this many seconds opens the mount wheel instead of the item wheel.
 M.wheel = {doubleTapWindow=0.3}

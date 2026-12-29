@@ -36,7 +36,14 @@ standIn("libs/configui", {
     onUpdate=function(id, f) onChange[id] = f end,
     onCreateOrUpdate=function(id, f) onChange[id] = f; f(values[id]) end,
 })
-standIn("libs/controllers", {})
+local headAt, wristAt = {X=0, Y=0, Z=170}, {X=5, Y=-25, Z=100}
+standIn("libs/controllers", {getControllerLocation=function(hand) return hand == 2 and headAt or wristAt end,
+    getControllerDirection=function() return {X=1, Y=0, Z=-0.3} end})
+local panels = {}
+standIn("libs/widgetcomponent", {get=function(label)
+    panels[label] = panels[label] or {setVisibility=function(self, shown) self.shown = shown end}
+    return panels[label]
+end})
 standIn("libs/input", {setStickTurnDisabled=noop})
 standIn("libs/ui", {registerWidgetChangeCallback=function(name, f) guards[name] = f end, isRemapDisabled=function() return false end,
     isInputDisabled=function() return false end})
@@ -50,12 +57,13 @@ standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Graphorn_Ground
 standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})
 standIn("helpers/interactions", {isHoldingItem=function() return false end})
-standIn("helpers/palette", {isWheelOpen=is("wheel"), getActiveMesh=noop, setClosedWheelGrab=function(f) guards.wheelGrab = f end})
+standIn("helpers/palette", {isWheelOpen=is("wheel"), getActiveMesh=noop, setClosedWheelGrab=function(f) guards.wheelGrab = f end,
+    setOnItemUsed=function(f) guards.itemUsed = f end})
 standIn("helpers/holster", {isWandStowed=is("stowed"), setGameplayInputGuard=function(f) guards.gameplay = f end,
     setHipGesture=function(f) guards.hip = f end})
 standIn("helpers/spells", {
     setMovementMenu=function(menu) toSpells.menu = menu end, setSpellFeedback=function(f) toSpells.feedback = f end,
-    setAimDiagnostic=noop, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
+    setAimDiagnostic=noop, isCooling=is("cooling"), isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
     cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
@@ -124,6 +132,36 @@ assert(not currentRide().grounded)
 state.floor = 120
 assert(currentRide().grounded, "A broom close to the floor stands")
 state.walking, state.floor = true, nil
+
+-- The panels on the left hand --------------------------------------------------
+local function shownPanels()
+    local names = {}
+    for _, label in ipairs({"Minimap", "HealthBar", "Mounts", "WheelItem"}) do
+        if panels[label].shown then names[#names+1] = label end
+    end
+    return table.concat(names, ",")
+end
+frames(2)
+assert(shownPanels() == "", "A resting arm shows nothing")
+wristAt = {X=30, Y=-4, Z=158}; frame(0)
+assert(shownPanels() == "Minimap,HealthBar", "A look at the wrist shows the map and health")
+wristAt = {X=5, Y=-25, Z=100}
+pawn.bInCombatMode = true; frame(0)
+assert(shownPanels() == "HealthBar", "Combat shows health")
+pawn.bInCombatMode = false
+guards.itemUsed(); frame(0)
+assert(shownPanels() == "WheelItem", "A used item shows its panel")
+seconds = seconds+5; frame(0)
+assert(shownPanels() == "")
+state.walking = false; frame(0)
+assert(shownPanels() == "Mounts", "The broom panel is up on the broom")
+state.walking = true; frame(0)
+state.cooling = true; frame(0)
+assert(icon.color == "#FF4545FF", "The icon is red while the spell cools")
+state.cooling = false; frame(0)
+assert(icon.color == "#65E897FF", "and green when it is ready")
+delays[#delays]()
+assert(icon.color == "#FFFFFFFF")
 
 -- Where a movement may act --------------------------------------------------
 frames(60)

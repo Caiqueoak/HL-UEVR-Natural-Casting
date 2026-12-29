@@ -18,6 +18,6 @@
         "attachTo": "Left Hand"
     },
     "fe110750-d193-45a5-b5de-e661422d4a6f": {
-        "attachTo": "Right Hand"
+        "attachTo": 999
     }
 }
