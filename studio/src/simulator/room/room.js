@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { Board } from '../screens/board.js';
 import { buildProp, buildRoom, dispose } from './props.js';
 import { effectOf } from './effects.js';
+import { particles } from './particles.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TARGET = v(0, 0, -3.1);
 const ANY_SPELL = 'spell:Spell_PewPew';
-const COUNT = 220;
 const TONES = { hit: '#37d67a', other: '#ffb84d', nothing: '#c3ccd8', bad: '#ff7a70' };
 
 export class Room {
@@ -26,9 +26,12 @@ export class Room {
     this.bolt = this.ray.clone();
     this.bolt.material = this.ray.material.clone();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshBasicMaterial({ ...glow, side: THREE.DoubleSide }));
+    this.ice = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0.1, transparent: true, flatShading: true, depthWrite: false }));
+    this.ice.position.copy(TARGET).setY(0.9);
+    this.ice.scale.set(0.55, 1.05, 0.45);
     this.banner = new Board(1400, 260, 2.8);
     this.banner.mesh.position.set(0, 2.45, -3.3);
-    this.root.add(this.tipLight, this.flashLight, this.sparkle.points, this.ray, this.bolt, this.dome, this.banner.mesh);
+    this.root.add(this.tipLight, this.flashLight, this.sparkle.points, this.ray, this.bolt, this.dome, this.ice, this.banner.mesh);
     scene.add(this.root);
     this.tip = v(0.2, 1.3, -0.5);
     this.along = v(0, 0, -1);
@@ -60,7 +63,7 @@ export class Room {
   rest() {
     for (const { light, full } of this.lights) light.intensity = full;
     this.tipLight.intensity = this.flashLight.intensity = 0;
-    this.sparkle.points.visible = this.ray.visible = this.bolt.visible = this.dome.visible = false;
+    this.sparkle.points.visible = this.ray.visible = this.bolt.visible = this.dome.visible = this.ice.visible = false;
     this.cloak(1);
   }
 
@@ -138,6 +141,12 @@ export class Room {
         room.dome.material.color.set(color);
         room.dome.material.opacity = opacity;
       },
+      // A faceted shell of ice closes around the target.
+      encase: (color, opacity) => {
+        room.ice.visible = opacity > 0;
+        room.ice.material.color.set(color);
+        room.ice.material.opacity = opacity;
+      },
       sparks: (color, kind, t, { y = 0.9, player = false } = {}) => room.sparkle.draw(color, kind, t, { from: room.tip, at: player ? v(0, 1.35, -1.4) : v(TARGET.x, y, TARGET.z) }),
       scatter: t => room.prop.traverse(mesh => {
         if (!mesh.isMesh) return;
@@ -171,52 +180,4 @@ export class Room {
     mesh.scale.set(width, width, along.length() * reach);
     mesh.material.color.set(color);
   }
-}
-
-function dot() {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), context = canvas.getContext('2d');
-  const glow = context.createRadialGradient(16, 16, 0, 16, 16, 16);
-  glow.addColorStop(0, '#ffffff');
-  glow.addColorStop(1, '#ffffff00');
-  context.fillStyle = glow;
-  context.fillRect(0, 0, 32, 32);
-  return new THREE.CanvasTexture(canvas);
-}
-
-// One cloud of points whose shape depends only on the kind and the time.
-function particles() {
-  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3));
-  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ map: dot(), size: 0.06, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  points.frustumCulled = false;
-  const seeds = Array.from({ length: COUNT }, (_, i) => [0.618, 0.755, 0.57].map(step => (i * step) % 1));
-  const shapes = {
-    burst: (a, b, c, t) => { const r = (0.2 + b) * 1.5 * (1 - Math.exp(-3 * t)), angle = a * 6.28, up = c * 2 - 1; return [Math.cos(angle) * r * (1 - up * up * 0.5), up * r - 0.8 * t * t, Math.sin(angle) * r]; },
-    rise: (a, b, c, t) => { const angle = a * 6.28 + t * 2, r = 0.25 + 0.3 * b; return [Math.cos(angle) * r, ((c + t * 0.5) % 1) * 1.8 - 0.9, Math.sin(angle) * r]; },
-    ring: (a, b, c, t) => { const angle = a * 6.28, r = 0.2 + t * 1.6; return [Math.cos(angle) * r, b * 0.12 * (1 - t), Math.sin(angle) * r]; },
-    flames: (a, b, c, t) => { const k = (c + t * 1.1) % 1, r = 0.26 * (1 - k) * Math.sqrt(b), angle = a * 6.28; return [Math.cos(angle) * r, k * 1.5 - 0.8, Math.sin(angle) * r]; },
-    tip: (a, b, c, t) => { const angle = a * 6.28 + t, r = 0.05 + 0.05 * b, up = c * 2 - 1; return [Math.cos(angle) * r, up * r, Math.sin(angle) * r]; },
-  };
-  return {
-    points,
-    draw(color, kind, t, { from, at }) {
-      const positions = geometry.attributes.position;
-      const along = from && at && at.clone().sub(from);
-      seeds.forEach(([a, b, c], i) => {
-        let [x, y, z] = [0, 0, 0];
-        if (shapes[kind]) { [x, y, z] = shapes[kind](a, b, c, t); x += at.x; y += at.y; z += at.z; } else {
-          // These go from the wand to the target.
-          const k = { cone: (c + t * 2.2) % 1, wave: Math.min(1, t * 1.8) - 0.08 * c, fly: t - 0.1 * c, path: (c + t * 0.25) % 1 }[kind];
-          const wide = { cone: 0.75 * k, wave: 1.3 * k, fly: 0.12, path: 0.05 }[kind];
-          x = from.x + along.x * k + (a * 2 - 1) * wide;
-          y = kind === 'path' ? 0.05 + 0.1 * b : from.y + along.y * k + (b * 2 - 1) * wide * (kind === 'wave' ? 0.9 : 0.4);
-          z = from.z + along.z * k;
-        }
-        positions.setXYZ(i, x, y, z);
-      });
-      positions.needsUpdate = true;
-      points.material.color.set(color);
-      points.material.opacity = kind === 'burst' ? Math.max(0, 1 - t / 1.2) : 0.9;
-      points.visible = true;
-    },
-  };
 }

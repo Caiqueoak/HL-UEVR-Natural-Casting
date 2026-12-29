@@ -11,6 +11,7 @@ import source from '../controls.json' with { type: 'json' };
 import { createRecordings } from '../server/recordings.mjs';
 import { Attempts, holdsSomething, reach } from '../src/simulator/attempts.js';
 import { EFFECTS, effectOf } from '../src/simulator/room/effects.js';
+import { KINDS } from '../src/simulator/room/particles.js';
 import { itemAt, layout } from '../src/simulator/screens/menu.js';
 import { pathInWords } from '../src/simulator/path-words.js';
 import { PROPS, buildProp } from '../src/simulator/room/props.js';
@@ -397,7 +398,7 @@ test('every natural gesture acts on the room and every effect can run to its end
     const nothing = () => {};
     const tools = { get prop() { return prop; }, part: part => { const found = prop.getObjectByName(part); assert.ok(found, `${name}: ${part}`); return found; },
       become: other => { prop = buildProp(other); }, aim: () => [0, 1], tint: nothing, light: nothing, flash: nothing, beam: nothing, sky: nothing,
-      shield: nothing, sparks: nothing, scatter: nothing, pieces: nothing, extra: nothing, cloak: nothing };
+      shield: nothing, encase: nothing, sparks: nothing, scatter: nothing, pieces: nothing, extra: nothing, cloak: nothing };
     effect.before?.(tools);
     for (let t = 0; t <= effect.seconds; t += 0.1) {
       effect.run(t, tools);
@@ -406,6 +407,24 @@ test('every natural gesture acts on the room and every effect can run to its end
   }
   assert.equal(effectOf('button:Y'), EFFECTS.Protego);
   assert.equal(effectOf('spell:Spell_PewPew'), EFFECTS.PewPew);
+});
+
+test('no two spells look the same in the room', () => {
+  const looks = new Map();
+  for (const [name, effect] of Object.entries(EFFECTS)) {
+    const seen = new Set();
+    let prop = buildProp(effect.prop);
+    const note = tool => () => { seen.add(tool); };
+    const tools = { get prop() { return prop; }, part: part => prop.getObjectByName(part), become: other => { seen.add('become'); prop = buildProp(other); },
+      aim: () => { seen.add('aim'); return [0, 1]; }, sparks: (color, kind) => { assert.ok(KINDS.includes(kind), `${name}: ${kind}`); seen.add(`sparks:${kind}`); } };
+    for (const tool of ['tint', 'light', 'flash', 'beam', 'sky', 'shield', 'scatter', 'pieces', 'extra', 'cloak', 'encase']) tools[tool] = note(tool);
+    effect.before?.(tools);
+    seen.clear();
+    for (let t = 0; t <= effect.seconds; t += 0.02) effect.run(t, tools);
+    const look = [...seen].sort().join(' ');
+    looks.set(look, [...(looks.get(look) ?? []), name]);
+  }
+  assert.deepEqual([...looks].filter(([, names]) => names.length > 1), []);
 });
 
 test('the page draws the ride that the mod reports', () => {
