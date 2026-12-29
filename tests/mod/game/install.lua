@@ -36,14 +36,7 @@ standIn("libs/configui", {
     onUpdate=function(id, f) onChange[id] = f end,
     onCreateOrUpdate=function(id, f) onChange[id] = f; f(values[id]) end,
 })
-local headAt, wristAt = {X=0, Y=0, Z=170}, {X=5, Y=-25, Z=100}
-standIn("libs/controllers", {getControllerLocation=function(hand) return hand == 2 and headAt or wristAt end,
-    getControllerDirection=function() return {X=1, Y=0, Z=-0.3} end})
-local panels = {}
-standIn("libs/widgetcomponent", {get=function(label)
-    panels[label] = panels[label] or {setVisibility=function(self, shown) self.shown = shown end}
-    return panels[label]
-end})
+standIn("libs/controllers", {})
 standIn("libs/input", {setStickTurnDisabled=noop})
 standIn("libs/ui", {registerWidgetChangeCallback=function(name, f) guards[name] = f end, isRemapDisabled=function() return false end,
     isInputDisabled=function() return false end})
@@ -57,13 +50,12 @@ standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Graphorn_Ground
 standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})
 standIn("helpers/interactions", {isHoldingItem=function() return false end})
-standIn("helpers/palette", {isWheelOpen=is("wheel"), getActiveMesh=noop, setClosedWheelGrab=function(f) guards.wheelGrab = f end,
-    setOnItemUsed=function(f) guards.itemUsed = f end})
+standIn("helpers/palette", {isWheelOpen=is("wheel"), getActiveMesh=noop, setClosedWheelGrab=function(f) guards.wheelGrab = f end})
 standIn("helpers/holster", {isWandStowed=is("stowed"), setGameplayInputGuard=function(f) guards.gameplay = f end,
     setHipGesture=function(f) guards.hip = f end})
 standIn("helpers/spells", {
     setMovementMenu=function(menu) toSpells.menu = menu end, setSpellFeedback=function(f) toSpells.feedback = f end,
-    setAimDiagnostic=noop, isCooling=is("cooling"), isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
+    setAimDiagnostic=noop, nextReady=function() local name = state.readySpell; state.readySpell = nil return name end, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
     cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
@@ -106,11 +98,12 @@ setmetatable(_G, {__index=function(_, name) assert(known[name], "Unknown global 
 for name in pairs(package.loaded) do if name:match("^natural_casting/game/") then package.loaded[name] = nil end end
 values.natural_diagnostics_enabled, values.left_arm_block = true, true
 local icon = {setTexture=function(self, file) self.file = file end, setColor=function(self, color) self.color = color end}
+local iconScale = 1
 local menu = {}
 os.clock = function() return seconds end
 local layer = require("natural_casting/game/install").install({
     version="test", guide={isOpen=function() return state.guide == true end}, guideMenu=menu,
-    spellIcon={ready=function() return icon end, current=function() return icon end},
+    spellIcon={ready=function() return icon end, current=function() return icon end, scale=function(share) iconScale = share end},
 })
 assert(toSpells.menu == menu, "The spell menu shows the movements")
 
@@ -132,36 +125,6 @@ assert(not currentRide().grounded)
 state.floor = 120
 assert(currentRide().grounded, "A broom close to the floor stands")
 state.walking, state.floor = true, nil
-
--- The panels on the left hand --------------------------------------------------
-local function shownPanels()
-    local names = {}
-    for _, label in ipairs({"Minimap", "HealthBar", "Mounts", "WheelItem"}) do
-        if panels[label].shown then names[#names+1] = label end
-    end
-    return table.concat(names, ",")
-end
-frames(2)
-assert(shownPanels() == "", "A resting arm shows nothing")
-wristAt = {X=30, Y=-4, Z=158}; frame(0)
-assert(shownPanels() == "Minimap,HealthBar", "A look at the wrist shows the map and health")
-wristAt = {X=5, Y=-25, Z=100}
-pawn.bInCombatMode = true; frame(0)
-assert(shownPanels() == "HealthBar", "Combat shows health")
-pawn.bInCombatMode = false
-guards.itemUsed(); frame(0)
-assert(shownPanels() == "WheelItem", "A used item shows its panel")
-seconds = seconds+5; frame(0)
-assert(shownPanels() == "")
-state.walking = false; frame(0)
-assert(shownPanels() == "Mounts", "The broom panel is up on the broom")
-state.walking = true; frame(0)
-state.cooling = true; frame(0)
-assert(icon.color == "#FF4545FF", "The icon is red while the spell cools")
-state.cooling = false; frame(0)
-assert(icon.color == "#65E897FF", "and green when it is ready")
-delays[#delays]()
-assert(icon.color == "#FFFFFFFF")
 
 -- Where a movement may act --------------------------------------------------
 frames(60)
@@ -223,6 +186,14 @@ values.natural_diagnostics_enabled = false; intervals[2000]()
 local written = #logs
 frames(200); layer.recorder.event("x"); intervals[2000]()
 assert(#logs == written, "Turned off, nothing more is recorded")
+
+-- A cooldown that ends ----------------------------------------------------------
+state.readySpell = "Spell_Accio"; frame(0, 0)
+assert(icon.file == "Accio.png" and icon.color == "#65E897FF", "The spell that is ready shows in green")
+frame(0, 0.45); assert(iconScale > 1.8, "It swells")
+frame(0, 0.5); assert(iconScale == 1 and icon.color == "#FFFFFFFF", "and settles as it was")
+values.natural_spell_feedback = false; state.readySpell = "Spell_Glacius"; frame(0)
+assert(icon.file == "Accio.png", "The option silences it"); values.natural_spell_feedback = nil
 
 -- Equipped spells ---------------------------------------------------------------
 local equipped = require("natural_casting/game/equipped_spells")

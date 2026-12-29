@@ -18,12 +18,9 @@ local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
 local ridesOf = require("natural_casting/game/rides")
-local hudOf = require("natural_casting/game/hud")
 local broomActor = require("natural_casting/game/broom_actor")
 local mounts = require("helpers/mounts")
 local interactions = require("helpers/interactions")
-local palette = require("helpers/palette")
-local widgets = require("libs/widgetcomponent")
 
 local M = {}
 
@@ -38,18 +35,18 @@ end
 function M.install(deps)
     local recorder = recorderOf.new(deps.version, session.testSpells)
     local log = recorder.event
-    local feedback, showCooling = feedbackOf.new(deps.spellIcon, log)
+    local feedback, wandReady = feedbackOf.new(deps.spellIcon, log)
     local screens = screensOf.new(ui.registerWidgetChangeCallback, log)
     local availability = availabilityOf.new(deps.guide, screens)
     local body = bodyGrips.install(readTrackedPose, availability, log)
 
     M.connectSpells(deps.guideMenu, feedback, log)
+    M.connectReady(wandReady)
     local casting = M.startSession(recorder, availability, feedback, body)
     M.followTargetLock(feedback, log)
     body.connect()
     M.connectThumbrest()
     local rides = M.connectRides(availability, body, log)
-    M.connectHud(availability, showCooling)
 
     return {
         recorder = recorder, screens = screens, restart = casting.reset, rides = rides,
@@ -93,29 +90,20 @@ function M.connectRides(availability, body, log)
     })
 end
 
--- The panels on the left hand, and the cooling of the spell shown at the wand.
-function M.connectHud(availability, showCooling)
-    local hud = hudOf.install({
-        ticks = uevrUtils.registerPostEngineTickCallback,
-        widgets = widgets,
-        clock = os.clock,
-        playing = availability.gameplay,
-        head = function() return controllers.getControllerLocation(2) end,
-        forward = function() return controllers.getControllerDirection(2) end,
-        wrist = function() return controllers.getControllerLocation(Handed.Left) end,
-        combat = function() return uevrUtils.getValid(pawn) ~= nil and pawn.bInCombatMode == true end,
-        mount = function() local ride = M.currentRide() return ride and ride.mount end,
-        cooling = spells.isCooling,
-        showCooling = showCooling,
-    })
-    palette.setOnItemUsed(hud.itemUsed)
-end
-
 -- The game's spell menu shows the movement of each spell.
 function M.connectSpells(menu, feedback, log)
     spells.setMovementMenu(menu)
     spells.setSpellFeedback(feedback)
     spells.setAimDiagnostic(log)
+end
+
+-- A spell shows at the wand when its cooldown ends.
+function M.connectReady(wandReady)
+    uevrUtils.registerPostEngineTickCallback(function(_, dt)
+        local ready = spells.nextReady()
+        if ready then wandReady.start(ready) end
+        wandReady.update(dt)
+    end)
 end
 
 function M.startSession(recorder, availability, feedback, body)

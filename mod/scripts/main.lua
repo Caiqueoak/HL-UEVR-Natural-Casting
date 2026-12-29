@@ -667,10 +667,11 @@ end
 
 -- Creating the widget takes about 80 ms, so it is done at level change rather than on the first cast.
 -- The icon stays collapsed until it has a texture. Hand creation callbacks attach it once the hands exist.
+local HAND_SPELL_ICON_SCALE = 0.08
 local function createHandSpellIcon()
 	if configui.getValue("disable_spell_icons") or uevrUtils.getValid(status.handSpellComponent) ~= nil then return end
 	status.handSpellComponent, status.handSpellIcon, status.handSpellWidgetComponent = widgetcomponent.createImageComponent(40, {
-		scale = {0.08, 0.08, 0.08},
+		scale = {HAND_SPELL_ICON_SCALE, HAND_SPELL_ICON_SCALE, HAND_SPELL_ICON_SCALE},
 		twoSided = true,
 		drawSize = {120, 120},
 		useExposure = true,
@@ -714,6 +715,11 @@ local casting = require("natural_casting/game/install").install({
     spellIcon = {
         ready = function() createHandSpellIcon(); return status.handSpellIcon end,
         current = function() return status.handSpellIcon end,
+        scale = function(share)
+            if uevrUtils.getValid(status.handSpellComponent) == nil then return end
+            local size = HAND_SPELL_ICON_SCALE * share
+            status.handSpellComponent:SetRelativeScale3D(uevrUtils.vector(size, size, size))
+        end,
     },
 })
 local castingLog = casting.recorder.event

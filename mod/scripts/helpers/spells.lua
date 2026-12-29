@@ -10,6 +10,7 @@ local holster = require('helpers/holster')
 local remap = require('libs/remap')
 local equippedSpells = require('natural_casting/game/equipped_spells')
 local castButtons = require('natural_casting/game/cast_buttons')
+local cooldownWatch = require('natural_casting/game/cooldown_watch')
 
 -- Spell icons are re-imported on every hover otherwise (~21 ms each). Module-wide setting.
 widgetModule.enableTextureCache = true
@@ -415,12 +416,12 @@ local function isOnCooldown(pawn, spellRecord)
 	return status.respectCooldowns and pawn:GetCooldownPercent(spellRecord) < 1
 end
 
-local lastCast -- the pawn and record of the spell cast last, whose cooldown the wand icon shows
-
-function M.isCooling()
-	if lastCast == nil or uevrUtils.getValid(lastCast.pawn) == nil or uevrUtils.getValid(lastCast.record) == nil then return false end
-	return isOnCooldown(lastCast.pawn, lastCast.record)
-end
+local cooldowns = cooldownWatch.new(function(spell)
+	if uevrUtils.getValid(spell.pawn) == nil or uevrUtils.getValid(spell.record) == nil then return nil end
+	return isOnCooldown(spell.pawn, spell.record)
+end)
+-- The name of a spell whose cooldown ended since the last question, or nil.
+M.nextReady = cooldowns.nextReady
 
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
 local function startCooldown(pawn, spellRecord)
@@ -877,7 +878,7 @@ local function castSpellByName(pawn, spellName, muteVoice)
 								if lookupName == "Spell_Conjuration" or lookupName == "Spell_Transformation" or lookupName == "Spell_Vanishment" then
 									M.slotEditSpell(string.sub(lookupName, 7))
 								end
-								lastCast = {pawn=pawn, record=spellToolRecord}
+								cooldowns.cast(lookupName, {pawn=pawn, record=spellToolRecord})
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
