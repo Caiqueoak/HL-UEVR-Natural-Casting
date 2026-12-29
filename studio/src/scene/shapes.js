@@ -28,6 +28,24 @@ export function translucent(meshes, surfaceOf, order = 1) {
   }
 }
 
+// A wide robe sleeve, open at the end that flares around the wrist.
+export function sleeve(parent, surface, startRadius, endRadius) {
+  const group = new THREE.Group();
+  const cloth = Object.assign(surface.clone(), { side: THREE.DoubleSide });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(endRadius, startRadius, 1, 24, 1, true), cloth);
+  group.add(shaft);
+  parent.add(group);
+  return { group, between: (a, b) => span(shaft, a, b) };
+}
+
+// Stretches a cylinder of height 1 from one point to another.
+function span(shaft, a, b) {
+  const along = b.clone().sub(a);
+  shaft.position.copy(a).add(b).multiplyScalar(0.5);
+  shaft.scale.y = Math.max(along.length(), 0.0001);
+  shaft.quaternion.setFromUnitVectors(UP, along.normalize());
+}
+
 // A limb with rounded ends whose radius tapers from start to end.
 export function limb(parent, surface, startRadius, endRadius) {
   const group = new THREE.Group();
@@ -39,10 +57,7 @@ export function limb(parent, surface, startRadius, endRadius) {
   return {
     group,
     between(a, b) {
-      const along = b.clone().sub(a);
-      shaft.position.copy(a).add(b).multiplyScalar(0.5);
-      shaft.scale.y = Math.max(along.length(), 0.0001);
-      shaft.quaternion.setFromUnitVectors(UP, along.normalize());
+      span(shaft, a, b);
       start.position.copy(a);
       end.position.copy(b);
     },

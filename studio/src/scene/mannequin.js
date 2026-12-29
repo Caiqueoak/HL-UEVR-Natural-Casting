@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Hand } from './hand.js';
 import { SPECTATOR_ONLY } from './layers.js';
 import { palmNormal, toScene, directionToScene } from './space.js';
-import { ellipsoid, limb, material, translucent } from './shapes.js';
+import { ellipsoid, limb, material, sleeve, translucent } from './shapes.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UPPER_ARM = 0.30, FOREARM = 0.265;
@@ -26,7 +26,7 @@ export class Mannequin {
 
   makeBodyTranslucent() {
     const meshes = [];
-    for (const part of [this.body, ...Object.values(this.arms).flatMap(arm => [arm.upper.group, arm.lower.group])]) {
+    for (const part of [this.body, ...Object.values(this.arms).flatMap(arm => [arm.upper.group, arm.lower.group, arm.sleeve.group])]) {
       part.traverse(object => { if (object.isMesh) meshes.push(object); });
     }
     translucent(meshes, mesh => Object.assign(mesh.material.clone(), { transparent: true, opacity: SEE_THROUGH }));
@@ -98,6 +98,7 @@ export class Mannequin {
       upper: limb(scene, cloth, 0.052, 0.043),
       lower: limb(scene, cloth, 0.043, 0.031),
       cuff: limb(scene, skin, 0.029, 0.026),
+      sleeve: sleeve(scene, cloth, 0.046, 0.085),
       hand: new Hand(scene, side === 1),
     };
   }
@@ -137,6 +138,8 @@ export class Mannequin {
     const cuff = elbow.clone().lerp(wrist, 0.78);
     arm.lower.between(elbow, cuff);
     arm.cuff.between(cuff, wrist);
+    // Past the wrist, as loose robes hang: what the panels on the hand have to stay clear of.
+    arm.sleeve.between(elbow.clone().lerp(wrist, 0.3), elbow.clone().lerp(wrist, 1.15));
   }
 
   showPalms(visible) { for (const { hand } of Object.values(this.arms)) hand.palmArrow.visible = visible; }

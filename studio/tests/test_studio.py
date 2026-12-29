@@ -215,6 +215,14 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(hold("left", (2, 3, -31))[-1]["inside"], ["heal"], "just past the middle")
         self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item", "legs", "dismount"})
 
+    def test_the_panels_on_the_left_hand_follow_the_rules_of_the_mod(self):
+        hold = self.body_session()
+        shown = lambda events: [e["hud"] for e in events if "hud" in e]
+        self.assertEqual(shown(hold("left", (30, -20, -30))), [], "A resting arm shows nothing")
+        looked = shown(hold("left", (35, -3, -15)))[-1]
+        self.assertEqual(looked, dict(map=True, health=True, broom=False, item=False))
+        self.assertEqual(shown(hold("left", (30, -20, -30)))[-1], dict(map=False, health=False, broom=False, item=False))
+
     def test_a_stowed_wand_casts_nothing(self):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
         frames = generate.build_frames(gesture, references.OFF_REST)

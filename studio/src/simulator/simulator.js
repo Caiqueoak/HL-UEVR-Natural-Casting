@@ -13,6 +13,7 @@ import { RideLog } from './ride-log.js';
 import { spellOf } from './room/effects.js';
 import { Rides } from './room/rides.js';
 import { Gear } from './room/gear.js';
+import { Hud } from './room/hud.js';
 import { Room } from './room/room.js';
 import { ACTIVITIES, assignment, headsetBoard, mountAssignment, questStatus, rideAssignment, streakSummary, wandWarning } from './screens/briefing.js';
 import { HeadsetView } from './screens/headset.js';
@@ -52,6 +53,7 @@ export class Simulator {
     this.view = new HeadsetView(scene);
     this.room = new Room(scene, cloak);
     this.gear = new Gear(scene);
+    this.hud = new Hud(scene);
     this.rides = new Rides(scene);
     this.menu = new Menu(scene);
     this.streaks = { streak: new Streak(), debug: new Streak({ needed: 10, collecting: true }) };
@@ -106,6 +108,7 @@ export class Simulator {
     this.followRide(undefined);
     this.broom = undefined;
     this.rides.clear();
+    this.hud.clear();
     this.waitingForRelease = true;
     this.review.attempts.clear();
     this.room.setTarget(this.goal?.sends[0]);
@@ -135,6 +138,7 @@ export class Simulator {
     this.room.leave();
     this.followRide(undefined);
     this.rides.clear();
+    this.hud.clear();
     this.gear.root.visible = this.view.board.mesh.visible = false;
     connection.end();
     this.show('');
@@ -247,6 +251,7 @@ export class Simulator {
     if (this.rides.mounted) this.gear.root.visible = false;
     const along = directionToScene(seen.wand.direction);
     this.room.update(dt, toScene(seen.wand.location).addScaledVector(along, WAND_LENGTH), along);
+    this.hud.update(dt, { left: this.rightHanded ? seen.off : seen.wand, wand: seen.wand, eyes: toScene(seen.head.location) });
   }
 
   // The called broom in the scene, its handle turned away from the player.
@@ -349,8 +354,9 @@ export class Simulator {
 
   // The recognizers ------------------------------------------------------------
 
-  receive({ cast, miss, error, ready, zones, broom, ride, ...body }) {
+  receive({ cast, miss, error, ready, zones, broom, ride, hud, ...body }) {
     if (!this.active) return;
+    if (hud) this.hud.show(hud);
     if (broom !== undefined) this.broom = broom || undefined;
     if (ride === false && this.ride && ENDS_RIDE.includes(this.goal?.id)) this.countRide(); // only the mod ends a ride here
     if (ride !== undefined) this.followRide(ride || undefined);
@@ -398,6 +404,7 @@ export class Simulator {
 
   useCast(cast) {
     if (CALLED_BY_VOICE.includes(cast)) return;
+    this.hud.cool(cast); // the wand cools after any spell that leaves it
     if (this.goal?.mount) return;
     if (this.ride) return; // the mount's own controls, not an attempt at anything
     if (this.goal?.after === cast) return; // on the way to what was asked for
@@ -416,6 +423,7 @@ export class Simulator {
     const output = `spell:${name}`, title = spellTitle(spellOf(output));
     this.review.remember({ text: `${title} (voice)`, className: this.goal?.sends.includes(output) ? 'good' : '' });
     this.room.play(output);
+    this.hud.cool(output);
     this.show(title, 'hit');
     this.render();
   }
