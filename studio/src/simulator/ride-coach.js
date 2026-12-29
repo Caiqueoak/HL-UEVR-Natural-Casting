@@ -3,14 +3,14 @@ export class RideCoach {
   // `moves`: { id, mounts, achieves } in the order to try them, from the generator.
   constructor(moves = []) { Object.assign(this, { all: moves, moves: [], at: 0 }); }
 
-  start(mount, style) {
-    this.moves = this.all.filter(({ mounts, styles }) => mounts.includes(mount) && styles.includes(style));
+  start(mount) {
+    this.moves = this.all.filter(({ mounts }) => mounts.includes(mount));
     this.go(0);
   }
 
   // Teaches only the movement `id`; the caller keeps asking for it until it was done often enough.
-  aim(mount, style, id) {
-    this.start(mount, style);
+  aim(mount, id) {
+    this.start(mount);
     this.go(this.moves.findIndex(move => move.id === id));
   }
 

@@ -93,7 +93,6 @@ def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False)
     """From the starting pose to the final one; `with_return` then brings the hands back."""
     end = gesture.span[1]
     off = gesture.off or [type(gesture.wand[0])(0, rest)]
-    head = getattr(gesture, "head", None)
     finish = end + HOLD
     count = round((PREROLL + finish + (RETURN if with_return else 0)) * rate)
     frames = []
@@ -116,9 +115,6 @@ def build_frames(gesture, rest, rate=RATE, right_handed=True, with_return=False)
         wand_pose, off_pose = controller(sample(gesture.wand), right_handed), controller(sample(off), not right_handed)
         frames.append(dict(time=round(t, 5), progress=progress, inputs=inputs,
                            wand=wand_pose, off=off_pose))
-        if head:
-            moved_head = sample(head)
-            frames[-1]["head"] = head_at([HEAD[0] + moved_head["x"], HEAD[1], HEAD[2] + moved_head["z"]])
     return frames
 
 
@@ -150,10 +146,10 @@ class Recognizer:
     def zones(self):
         return to_python(self.production.zones)
 
-    def load(self, gesture, frames, right_handed=True, riding=None):
+    def load(self, gesture, frames, right_handed=True):
         wand, off = (1, 0) if right_handed else (0, 1)
-        rows = [{wand: f["wand"], off: f["off"], 2: f.get("head") or head_at(HEAD), "inputs": f["inputs"], "progress": f["progress"]} for f in frames]
-        setup = dict(context=gesture.context, rightHanded=right_handed, riding=riding, say=getattr(gesture, "say", None), mount=next(iter(getattr(gesture, "mounts", ())), None))
+        rows = [{wand: f["wand"], off: f["off"], 2: head_at(HEAD), "inputs": f["inputs"], "progress": f["progress"]} for f in frames]
+        setup = dict(context=gesture.context, rightHanded=right_handed, say=getattr(gesture, "say", None), mount=next(iter(getattr(gesture, "mounts", ())), None))
         return self.table(setup), self.table(rows)
 
     def play(self, gesture, frames, rate=RATE, right_handed=True):
@@ -161,9 +157,9 @@ class Recognizer:
         outputs = self.production.play(setup, rows, rate)
         return [dict(frame=o.frame - 1, output=f"{o.kind}:{o.value}") for o in outputs.values()]
 
-    def rides(self, guide, frames, rate, right_handed, style):
+    def rides(self, guide, frames, rate, right_handed):
         """The ride at every frame, None once it ended."""
-        setup, rows = self.load(guide, frames, right_handed, style)
+        setup, rows = self.load(guide, frames, right_handed)
         return [dict(ride.items()) if ride else None for ride in self.production.rides(setup, rows, rate).values()]
 
     def sweep(self, gesture, frames, changes):
@@ -199,22 +195,14 @@ def achieved(goal, ride):
     return value >= goal["least"] if "least" in goal else value <= goal["most"]
 
 
-def styles_of(recognizer, guide):
-    """The riding styles a movement belongs to; none named means all of them."""
-    return guide.styles or tuple(recognizer.catalog["riding"]["styles"].values())
-
-
 def guide_works(recognizer, guide, known, rest):
     """The shipped rules answer the motion as they should, for both hands and at every frame rate."""
     def works(rate, right_handed):
         frames = guide_frames(guide, rest, rate, right_handed, with_return=True)
         if not guide.mounts:
             return tuple(o["output"] for o in recognizer.play(guide, frames, rate, right_handed)) == guide.expected
-        return all(works_in(style, frames, rate, right_handed) for style in styles_of(recognizer, guide))
-
-    def works_in(style, frames, rate, right_handed):
         before = [f for name in guide.after for f in guide_frames(known[name], rest, rate, right_handed, with_return=True)]
-        rides = recognizer.rides(guide, before + frames, rate, right_handed, style)
+        rides = recognizer.rides(guide, before + frames, rate, right_handed)
         begins, ends = (len(before) + next(i for i, f in enumerate(frames) if f["time"] >= t) for t in guide.span)
         return not achieved(guide.achieves, rides[begins]) and any(achieved(guide.achieves, ride) for ride in rides[begins:ends + 1])
     # With the wand in the left hand the mod does not yet give that hand the potions and the map.
@@ -224,7 +212,7 @@ def guide_works(recognizer, guide, known, rest):
 
 def describe_guide(recognizer, guide, known, rest):
     clips = {hand: dict(frames=guide_frames(guide, rest, right_handed=hand == "right")) for hand in ("right", "left")}
-    return dict(id=guide.id, probe=guide.probe, span=guide.span, head=HEAD, clips=clips, mounts=guide.mounts, achieves=guide.achieves, styles=styles_of(recognizer, guide),
+    return dict(id=guide.id, probe=guide.probe, span=guide.span, head=HEAD, clips=clips, mounts=guide.mounts, achieves=guide.achieves,
                 passed=guide_works(recognizer, guide, known, rest))
 
 
@@ -340,7 +328,7 @@ def generate(with_tolerances, output=DATA, first=None):
         shown = [describe_guide(recognizer, guide, known, OFF_REST) for guide in known.values()]
         for item in shown:
             write_json(output / file_name(item["id"]), item)
-        shown = [{k: item[k] for k in ("id", "mounts", "achieves", "styles", "passed")} | dict(file=file_name(item["id"])) for item in shown]
+        shown = [{k: item[k] for k in ("id", "mounts", "achieves", "passed")} | dict(file=file_name(item["id"])) for item in shown]
         index = dict(source=source, complete=False, gestures=entries, guides=shown)
         write_json(output / "index.json", index)
         report(stage="published", source=source)

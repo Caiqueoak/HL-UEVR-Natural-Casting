@@ -83,8 +83,8 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
 end
 
 -- Joins the ride rules to the world as game/install.lua does. The flying broom is only its place, for the page to draw.
-local function installRides(world, wandHand, controllers, output, style)
-    local broomExit = world.require("natural_casting/gestures/catalog").riding.broomExit
+local function installRides(world, wandHand, controllers, output)
+    local exit = world.require("natural_casting/gestures/catalog").riding.exit
     local tracking = {isControllerTracked=function() return true end}
     local actor = {
         show=function(location, yaw)
@@ -100,10 +100,10 @@ local function installRides(world, wandHand, controllers, output, style)
         playing=function() return not world.paused end,
         ride=function()
             if not world.mounted then return nil end
-            local grounded = world.mounted == "broom" and world.height * 100 <= broomExit.ground
+            local grounded = world.mounted == "broom" and world.height * 100 <= exit.ground
             return {mount=world.mounted, flying=world.flying, grounded=grounded}
         end,
-        zones=world.body.zones, actor=actor, log=function() end, style=style,
+        zones=world.body.zones, actor=actor, log=function() end,
         canSummon=world.canReachBody,
         mount=function() world.mount("broom") output("spell", "Spell_UpBroom") end,
     })
@@ -192,8 +192,7 @@ local function start(gesture)
     })
     installCasting(gesture, current, world, wandHand, controllers, output)
     world.connectBody()
-    local function style() return current.frame and current.frame.riding or gesture.riding end
-    local rides = installRides(world, wandHand, controllers, output, style)
+    local rides = installRides(world, wandHand, controllers, output)
     local report = worldOf.reporter(world, output)
     local heldB = false
 
@@ -221,7 +220,7 @@ local function start(gesture)
         heldB = b
         if world.mounted then travel(world, state.Gamepad, dt) end
     end
-    return step, outputs, world, rides, current, controllers
+    return step, outputs, world, rides
 end
 
 -- Where the hands are on the body and what they hold. Returns the state when it changes.
@@ -237,31 +236,6 @@ local function bodyOf(world)
         if state == lastState and math.abs(body.yaw-lastYaw) < 0.03 then return nil end
         lastState, lastYaw = state, body.yaw
         return body
-    end
-end
-
--- The panels on the left hand by the mod's rules, with the player's left hand in every handedness. Combat is a
--- stand-in: the game fights on for some seconds after a Basic Cast. Returns what is shown when it changes.
-local COMBAT_SECONDS = 6
-local USES = {["body:drink"]=true, ["body:toss"]=true}
-local function hudOf(world, current, controllers)
-    local rules = world.require("natural_casting/screens/hud").new()
-    local now, fightingUntil, last = 0, 0, "false,false,false,false"
-    return function(dt, new)
-        now = now+dt
-        for _, output in ipairs(new) do
-            if USES[output] then rules.itemUsed(now) end
-            if output == "spell:Spell_PewPew" then fightingUntil = now+COMBAT_SECONDS end
-        end
-        local tracked = current.frame.tracked ~= false
-        local shown = rules.update({playing=not world.paused, now=now, combat=now < fightingUntil, mount=world.mounted,
-            head=tracked and controllers.getControllerLocation(HEAD) or nil,
-            forward=tracked and controllers.getControllerDirection(HEAD) or nil,
-            wrist=tracked and controllers.getControllerLocation(Handed.Left) or nil})
-        local state = string.format("%s,%s,%s,%s", shown.map, shown.health, shown.broom, shown.item)
-        if state == last then return nil end
-        last = state
-        return shown
     end
 end
 
@@ -299,14 +273,13 @@ return {
     play=play,
     rides=ridesOf,
     -- `step(frame, dt)` returns what was sent since the last step, why a finished stroke cast nothing, the body
-    -- when it changed, the called broom while it is out, the ride from getting on until getting off, and the
-    -- panels on the left hand when they change.
+    -- when it changed, the called broom while it is out, and the ride from getting on until getting off.
     -- `say` takes a spoken spell.
     live=function(gesture)
         local misses = {}
         gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
-        local step, outputs, world, rides, current, controllers = start(gesture)
-        local body, hud = bodyOf(world), hudOf(world, current, controllers)
+        local step, outputs, world, rides = start(gesture)
+        local body = bodyOf(world)
         local delivered, missed, rode, flew = 0, 0, false, false
         return {
             say=function(spell) world.say(spell) end,
@@ -321,7 +294,7 @@ return {
                 if world.broom then broom = world.broom elseif flew then broom = false end
                 if world.mounted then ride = rideOf(world, rides) elseif rode then ride = false end
                 flew, rode = world.broom ~= nil, world.mounted ~= nil
-                return table.concat(new, ","), reasons, body(), broom, ride, hud(dt, new)
+                return table.concat(new, ","), reasons, body(), broom, ride
             end,
         }
     end,

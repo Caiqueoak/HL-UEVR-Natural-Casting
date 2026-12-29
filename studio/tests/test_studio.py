@@ -104,9 +104,9 @@ class StudioTest(unittest.TestCase):
 
     def test_a_riding_guide_that_does_not_reach_its_goal_is_noticed(self):
         known = {guide.id: guide for guide in guides.guides(self.recognizer.catalog)}
-        lean = known["ride/lean"]
-        self.assertTrue(generate.guide_works(self.recognizer, lean, known, references.OFF_REST))
-        still = dataclasses.replace(lean, head=[])
+        climb = known["ride/climb"]
+        self.assertTrue(generate.guide_works(self.recognizer, climb, known, references.OFF_REST))
+        still = dataclasses.replace(climb, wand=climb.wand[:1], off=climb.off[:1])
         self.assertFalse(generate.guide_works(self.recognizer, still, known, references.OFF_REST))
 
     def test_spells_follow_each_other_with_a_new_press(self):
@@ -213,15 +213,7 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(hold("left", (2, 12, -31))[-1]["inside"], ["selected"])
         self.assertEqual(self.body_session(False)("left", (-8, -24, -70))[-1]["inside"], ["wand"])
         self.assertEqual(hold("left", (2, 3, -31))[-1]["inside"], ["heal"], "just past the middle")
-        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item", "legs", "dismount"})
-
-    def test_the_panels_on_the_left_hand_follow_the_rules_of_the_mod(self):
-        hold = self.body_session()
-        shown = lambda events: [e["hud"] for e in events if "hud" in e]
-        self.assertEqual(shown(hold("left", (30, -20, -30))), [], "A resting arm shows nothing")
-        looked = shown(hold("left", (35, -3, -15)))[-1]
-        self.assertEqual(looked, dict(map=True, health=True, broom=False, item=False))
-        self.assertEqual(shown(hold("left", (30, -20, -30)))[-1], dict(map=False, health=False, broom=False, item=False))
+        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item", "legs"})
 
     def test_a_stowed_wand_casts_nothing(self):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
@@ -247,8 +239,8 @@ class StudioTest(unittest.TestCase):
                                                 boost=False, held=0, pace=0, lean=0))
         both = dict(wandGrip=True, offGrip=True)
         self.assertEqual(rides(self.still(session, **both))[-1]["held"], 2)
-        pushed = rides(self.still(session, right=(46, 20, -30), left=(46, -20, -30), **both))[-1]
-        self.assertEqual((pushed["pace"], pushed["forward"]), (1, 14745 / 32767), "a push walks")
+        beaten = rides(self.still(session, right=(30, 20, -50), left=(30, -20, -50), **both))[-1]
+        self.assertEqual((beaten["pace"], beaten["forward"]), (1, 14745 / 32767), "a beat of the reins walks")
         self.still(session, **both)
         risen = rides(self.still(session, 1, right=(30, 20, 0), left=(30, -20, 0), **both))[-1]
         self.assertTrue(risen["flying"], "raised reins take off")
@@ -292,23 +284,32 @@ class StudioTest(unittest.TestCase):
             return self.still(session, seconds, **other, **holding)
         return [*frames(handle, False, 0.3), *frames(legs, False, 0.3), *frames(legs, True, 0.3), *frames(aside, True, 0.6)]
 
-    def test_the_riding_style_changes_without_getting_off(self):
-        session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
-        session.say("Spell_UpGraphorn")
-        both = dict(wandGrip=True, offGrip=True)
-        ahead = dict(right=(56, 20, -30), left=(56, -20, -30), **both)
-        forward = lambda events: [e["ride"]["forward"] for e in events if "ride" in e][-1]
-        self.still(session, riding="hold", **both)
-        self.assertEqual(forward(self.still(session, riding="hold", **ahead)), 1, "held out, it goes")
-        self.assertEqual(forward(self.still(session, riding="hold", **both)), 0, "and only while held")
-        self.still(session, riding="push", **both)
-        self.still(session, riding="push", **ahead)
-        self.assertGreater(forward(self.still(session, riding="push", **both)), 0, "pushed, it keeps going")
+    def test_a_hand_between_the_legs_gets_off_a_creature_that_stands(self):
+        reins, legs = (36, 15, -35), (5, 0, -75)
+        for hand, out in (("left", -34), ("right", 34)):
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="graphorn"))
+            events = self.creature_off(session, hand, out, reins, legs)
+            self.assertIs([e["ride"] for e in events if "ride" in e][-1], False, hand)
 
-    def still(self, session, seconds=0.4, right=(30, 20, -30), left=(30, -20, -30), riding=None, **inputs):
+    def test_leaning_does_not_move_a_creature(self):
+        session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="graphorn"))
+        both = dict(wandGrip=True, offGrip=True)
+        self.still(session, **both)
+        ahead = dict(HEAD, location=[HEAD["location"][0] + 25, *HEAD["location"][1:]])
+        rides = [e["ride"] for e in self.still(session, head=ahead, **both) if "ride" in e]
+        self.assertEqual({(r["forward"], r["pace"]) for r in rides} - {(0, 0)}, set())
+
+    def creature_off(self, session, hand, out, reins, legs):
+        """Both hands let go of the reins, then one takes hold between the legs and pulls to its side."""
+        grip = "offGrip" if hand == "left" else "wandGrip"
+        frames = lambda place, seconds, **held: self.still(session, seconds, **{"left": reins, "right": reins, hand: place}, **held)
+        return [*frames(reins, 0.3, wandGrip=True, offGrip=True), *frames(legs, 0.3),
+                *frames(legs, 0.3, **{grip: True}), *frames((legs[0], out, legs[2]), 0.6, **{grip: True})]
+
+    def still(self, session, seconds=0.4, right=(30, 20, -30), left=(30, -20, -30), head=HEAD, **inputs):
         """Both hands rest at these places from the head while the given buttons are held."""
         place = lambda p: dict(location=[generate.HEAD[i] + p[i] for i in range(3)], direction=(1, 0, 0), right=(0, 1, 0))
-        frame = dict(dt=1 / 72, head=HEAD, tracked=True, riding=riding, right=place(right), left=place(left),
+        frame = dict(dt=1 / 72, head=head, tracked=True, right=place(right), left=place(left),
                      inputs=dict(wandTrigger=0, offTrigger=0, wandGrip=False, offGrip=False) | inputs)
         return [event for _ in range(int(seconds * 72)) for event in session.step(frame)]
 
@@ -487,14 +488,12 @@ class StudioTest(unittest.TestCase):
         wanted = generate.read_json(selection.WANTED)
         self.assertEqual([entry["id"] for entry in wanted if not entry["id"].startswith("ride/") and entry["id"] not in known], [])
 
-    def test_every_riding_step_is_taught_on_its_mount_and_style(self):
+    def test_every_riding_step_is_taught_on_its_mount(self):
         rides = {guide.id: guide for guide in guides.guides(self.recognizer.catalog) if guide.id.startswith("ride/")}
         steps = [entry for entry in generate.read_json(selection.WANTED) if entry["id"].startswith("ride/")]
         for entry in steps:
             guide = rides[entry["id"]]
             self.assertIn(entry["mount"], guide.mounts, entry["id"])
-            if "style" in entry:
-                self.assertIn(entry["style"], guide.styles, entry["id"])
         keys = [(entry["id"], entry["step"]) for entry in steps]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual({entry["id"] for entry in steps}, set(rides), "every riding movement is in the debug sequence")

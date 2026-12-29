@@ -12,8 +12,8 @@ export function assignment(goal, reasons = []) {
 }
 
 // A riding step while the player is not on its mount.
-export function mountAssignment({ title, mount }, say) {
-  return { title, how: `X: GET ON THE ${mount.toUpperCase()}`, text: `Or say “${say}”.`, why: '' };
+export function mountAssignment({ title, mount }) {
+  return { title, how: `X: GET ON THE ${mount.toUpperCase()}`, text: '', why: '' };
 }
 
 // The riding movement to try now.

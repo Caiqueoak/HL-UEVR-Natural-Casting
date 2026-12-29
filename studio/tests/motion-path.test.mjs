@@ -40,12 +40,3 @@ test('the camera looks across the movement', () => {
   assert.equal(view(t => ({ location: [30, 20 - 40 * t, 120] })), 'behind'); // a sweep
   assert.equal(view(t => ({ location: [30, 20, 100 + 40 * t] })), 'behind'); // a lift
 });
-
-test('a body that leans forward is traced in front of the eyes', () => {
-  const [gesture, clip] = recording(() => ({}));
-  const frames = clip.frames.map(frame => ({ ...frame, head: { location: [22 * frame.time, 0, 165] } }));
-  const [line, ...more] = movementLines(gesture, { frames }, true);
-  assert.equal(line.role, 'head');
-  assert.equal(more.length, 0);
-  assert.ok(line.points[0].z < -0.3 && line.points.at(-1).z < line.points[0].z);
-});
