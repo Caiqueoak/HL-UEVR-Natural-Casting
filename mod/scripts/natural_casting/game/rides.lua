@@ -17,11 +17,12 @@ local M = {}
 
 -- deps: grip, gripPriority, wandHand, pose (wand, off, heading), head (world location), raw (tracking-space pose
 -- by index, 0 left, 1 right, 2 head), zones, actor {show(location, yaw), hide()}, canSummon, playing,
--- ride ({mount, flying, grounded} or nil), mount, log and, optionally, style() for another riding style.
+-- ride ({mount, flying, grounded} or nil), mount and log.
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
     local summon, reins = broomSummon.new(), reinsOf.new()
-    local dismount, exit = riding.newDismount(), riding.newBroomExit()
+    local exit = riding.newExit()
+    local tookLow = {} -- by hand, while its grip is held: whether it took hold between the legs
     local within, command, takeoffUntil = false, nil, 0
     -- The hand that holds the broom, and the broom that waits for the game to put the player down.
     local holder, leaving = nil, nil
@@ -81,9 +82,9 @@ function M.install(deps)
     local function steer(dt, ride)
         local head, left, right = deps.raw(2), deps.raw(0), deps.raw(1)
         if not (head and deps.playing()) then command = nil return end
-        local function holds(hand) return grip.isPressed(hand) and not exit:holds(hand) end
-        command = reins:update(dt, ride, head, {[0]=left, [1]=right}, {[0]=holds(Handed.Left), [1]=holds(Handed.Right)},
-            deps.style and deps.style())
+        -- The hand that takes a broom out no longer steers it.
+        local function holds(hand) return grip.isPressed(hand) and not (ride.mount == "broom" and exit:holds(hand)) end
+        command = reins:update(dt, ride, head, {[0]=left, [1]=right}, {[0]=holds(Handed.Left), [1]=holds(Handed.Right)})
         if command.takeoff then takeoffUntil = os.clock() + TAKEOFF_PRESS end
     end
 
@@ -94,10 +95,21 @@ function M.install(deps)
         if pulled and ride.grounded then rides.dismount(pulled) end
     end
 
-    -- Getting off a creature asks for both reins let go and a creature that stands.
-    local function getOffCreature(dt, off)
-        local free = command and command.held == 0 and command.pace == 0
-        if dismount:update(dt, free, zones.inside("dismount"), off.fz) then rides.dismount() end
+    local function rememberGrips()
+        for hand = 0, 1 do
+            if not grip.isPressed(hand) then tookLow[hand] = nil
+            elseif tookLow[hand] == nil then tookLow[hand] = zones.inside("legs" .. hand) end
+        end
+    end
+
+    -- A creature that stands is got off by the same movement. Both hands together only hold the reins.
+    local function getOffCreature(ride, hands)
+        rememberGrips()
+        local stands = command and command.pace == 0 and not ride.flying
+        local function alone(hand, other)
+            if stands and tookLow[hand] and not grip.isPressed(other) then return hands[hand].y end
+        end
+        if exit:update({[0]=alone(0, 1), [1]=alone(1, 0)}) then rides.dismount() end
     end
 
     local function mounted(dt, ride, hands)
@@ -106,7 +118,7 @@ function M.install(deps)
         deps.actor.hide()
         if ride.mount == "broom" then getOffBroom(ride, hands) end
         steer(dt, ride)
-        if ride.mount ~= "broom" then getOffCreature(dt, hands[freeHand()]) end
+        if ride.mount ~= "broom" then getOffCreature(ride, hands) end
     end
 
     -- `hand` keeps the broom that the player gets off, when one pulled it out.

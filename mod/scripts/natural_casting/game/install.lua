@@ -58,7 +58,7 @@ end
 local function nearGround()
     local from = pawn:K2_GetActorLocation()
     local hit = uevrUtils.getLineTraceHitResult(from, uevrUtils.vector(0, 0, -1), 0, false,
-        {pawn, pawn:GetAttachParentActor()}, nil, catalog.riding.broomExit.ground)
+        {pawn, pawn:GetAttachParentActor()}, nil, catalog.riding.exit.ground)
     return hit ~= nil
 end
 

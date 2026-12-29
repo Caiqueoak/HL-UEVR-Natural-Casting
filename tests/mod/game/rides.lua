@@ -24,7 +24,7 @@ os.clock = function() return now end
 
 local function at(x, y, z) return {x=x / 100, y=y / 100, z=z / 100, fx=0, fy=0, fz=-1} end
 local raw = {[2]=at(0, 120, 0)}
-local function reins(forward) raw[0], raw[1] = at(-15, 85, -35 - forward), at(15, 85, -35 - forward) end
+local function reins(forward, up) raw[0], raw[1] = at(-15, 85 + (up or 0), -35 - forward), at(15, 85 + (up or 0), -35 - forward) end
 local world = {off={x=20, y=-20, z=30, fz=0}, inside={}, riding=nil, canSummon=true, mounts=0}
 local grip = require("libs/grip")
 local rides = require("natural_casting/game/rides").install({
@@ -94,22 +94,40 @@ reins(0)
 assert(frame(0).sThumbLY == 0, "Hands near the reins without their grips move nothing")
 seconds(0.2, LB | RB)
 assert(frame(LB | RB).wButtons == 0, "The grips are the reins, not buttons")
-reins(16)
+reins(0, -16)
 seconds(0.1, LB | RB)
 reins(0)
-assert(seconds(0.1, LB | RB).sThumbLY == 14745, "A push walks")
+assert(seconds(0.1, LB | RB).sThumbLY == 14745, "A beat of the reins walks")
 assert(frame(0).sThumbLY == 14745, "And letting go keeps walking")
 assert(not rides.voice("Spell_UpBroom"), "Riding, the call is left to the game")
 assert(rides.voice("Spell_Finite") and frame().wButtons == B, "“Finite” presses the game's dismount")
 seconds(0.5)
-world.inside, world.off = {dismount=true}, {x=10, y=-55, z=-50, fz=-1}
-assert(seconds(1.2).wButtons == 0, "A walking creature is not got off")
-reins(0)
+-- Off a creature: a lone grip between the legs pulled out to one side, while the creature stands.
+local function low(y) world.off = {x=5, y=y, z=-75, fz=0} end
+local function pulledAside(buttons)
+    low(0)
+    seconds(0.2, buttons)
+    low(-32)
+    return getsOff(0.2, buttons)
+end
+world.inside = {legs0=true, legs1=true}
+frame()
+assert(not pulledAside(LB), "A walking creature is not got off")
+frame()
 seconds(0.1, LB | RB)
 reins(-16)
 seconds(1, LB | RB)
-assert(seconds(1.2, LB | RB).wButtons == 0, "Nor with the reins in the hands")
-assert(seconds(1.2).wButtons == B, "Stopped and let go, the arm out and down gets off")
+assert(not pulledAside(LB | RB), "Nor with both reins in the hands")
+frame()
+world.inside = {}
+seconds(0.1, LB)
+world.inside = {legs0=true, legs1=true}
+assert(not pulledAside(LB), "Nor by a hand that took hold elsewhere")
+for hand, grips in pairs({[Handed.Left]=LB, [Handed.Right]=RB}) do
+    frame()
+    assert(pulledAside(grips), "It stands: either hand gets off: " .. hand)
+    seconds(0.5)
+end
 
 world.riding, world.inside = {mount="hippogriff", flying=false}, {}
 seconds(0.6)

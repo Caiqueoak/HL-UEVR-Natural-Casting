@@ -50,51 +50,53 @@ assert(summon:cancel() == "vanish" and summon.state == "idle" and summon:cancel(
 
 -- The reins, in tracking space: metres, x right, y up, -z forward. The head looks forward unless turned.
 local SEAT = {0, 1.2, 0}
-local function rider(mount, flying, style)
+local function rider(mount, flying)
     local reins, ride = reinsOf.new(), {mount=mount, flying=flying}
     local command
     -- Holds for `seconds` with the hands moved by `left` and `right` {forward, right, up} cm, nil lets go.
     local function hold(seconds, left, right, lean)
         local function hand(side, moved)
-            local dip = math.rad(moved and moved[4] or 0)
-            return moved and {x=(side * 15 + moved[2]) / 100, y=SEAT[2] - 0.35 + moved[3] / 100, z=-(35 + moved[1]) / 100,
-                fy=-math.sin(dip)}
+            return moved and {x=(side * 15 + moved[2]) / 100, y=SEAT[2] - 0.35 + moved[3] / 100, z=-(35 + moved[1]) / 100}
         end
         local head = {x=0, y=SEAT[2], z=-(lean or 0) / 100, fx=0, fy=0, fz=-1}
         for _ = 1, math.max(1, math.floor(seconds * 90 + 0.5)) do
-            command = reins:update(1 / 90, ride, head, {[0]=hand(-1, left), [1]=hand(1, right)}, {[0]=left ~= nil, [1]=right ~= nil}, style)
+            command = reins:update(1 / 90, ride, head, {[0]=hand(-1, left), [1]=hand(1, right)}, {[0]=left ~= nil, [1]=right ~= nil})
         end
         return command
     end
     return hold, ride
 end
-local REST, AHEAD, BACK = {0, 0, 0}, {16, 0, 0}, {-16, 0, 0}
+local REST, BACK, LOW = {0, 0, 0}, {-16, 0, 0}, {0, 0, -16}
 
 local hold = rider("graphorn")
 assert(hold(0.5, REST, REST).forward == 0, "Holding the reins still moves nothing")
-assert(hold(0.5, AHEAD, AHEAD).forward == 0.45, "A push walks, and staying out adds nothing")
-assert(hold(0.2, REST, REST).forward == 0.45, "The pace holds")
-hold(0.2, AHEAD, AHEAD)
+assert(hold(0.5, LOW, LOW).forward == 0.45, "Both hands beating the reins are one beat: it walks")
+assert(hold(0.7, REST, REST).forward == 0.45, "Rising again adds nothing, and the pace holds")
+assert(hold(0.2, REST, LOW).pace == 2, "One hand is enough")
 hold(0.2, REST, REST)
-assert(hold(0.2, AHEAD, AHEAD).pace == 3 and hold(0.2, AHEAD, AHEAD).forward == 1, "Three pushes run")
-assert(hold(1).forward == 1 and hold(1).held == 0, "Letting go keeps the pace")
+assert(hold(0.2, LOW, REST).pace == 3 and hold(0.2, REST, REST).forward == 1, "Three beats run")
+hold(0.2, LOW, LOW)
+assert(hold(1).forward == 1 and hold(1).held == 0, "Letting go keeps the pace, which has a top")
 hold(0.1, REST, REST)
 assert(hold(0.2, BACK, BACK).pace == 2, "A short pull goes down a pace")
 assert(hold(0.6, BACK, BACK).pace == 0 and hold(0.1, BACK, BACK).forward == 0, "A held pull stops")
 hold(0.1, REST, REST)
-assert(hold(0.2, AHEAD, REST).pace == 0, "One rein pushed is no pace")
+assert(hold(0.5, {16, 0, 0}, {16, 0, 0}).pace == 0, "Pushing the reins is no beat")
+hold(0.1, REST, REST)
+for step = 1, 16 do assert(hold(0.1, {0, 0, -step}, {0, 0, -step}).pace == 0, "Nor are hands that sink slowly") end
+hold(0.7, REST, REST)
 assert(hold(0.2, BACK, REST).turn < -0.5, "The left rein pulled turns left")
 assert(hold(0.2, REST, BACK).turn > 0.5, "The right one right")
 assert(hold(0.2, {0, 16, 0}, {0, 16, 0}).turn > 0.5 and hold(0.2, REST, REST).turn == 0, "Both hands aside turn too")
 assert(hold(0.2, REST, REST, 20).forward == 0, "Leaning does not start a creature")
-hold(0.1, AHEAD, AHEAD)
-hold(0.1, REST, REST)
-assert(hold(0.2, REST, REST, 20).forward == 1 and hold(0.2, REST, REST).forward == 0.45, "Leaning sprints while it lasts")
+hold(0.2, LOW, LOW)
+hold(0.7, REST, REST)
+assert(hold(0.2, REST, REST, 20).forward == 0.45 and hold(0.2, REST, REST, -20).forward == 0.45, "nor change its pace")
 assert(hold(1, {0, 0, 30}, {0, 0, 30}).takeoff == false, "A graphorn does not fly")
 
 hold = rider("hippogriff")
 hold(0.5, REST, REST)
-assert(hold(0.1, {0, 0, 30}, {0, 0, 30}).takeoff == false, "Raising for a moment is not enough")
+assert(hold(0.3, {0, 0, 30}, {0, 0, 30}).takeoff == false, "Hands that rise to beat do not stay up long enough")
 local takeoffs = 0
 for _ = 1, 90 do if hold(0, {0, 0, 30}, {0, 0, 30}).takeoff then takeoffs = takeoffs + 1 end end
 assert(takeoffs == 1, "Both reins raised and held take off, once")
@@ -122,33 +124,7 @@ assert(hold(0.2, {0, 20, 0}, {0, 20, 0}).turn == 1 and hold(0.2, {0, 0, 25}, {0,
 assert(hold(1, nil, nil, 20).forward == 0, "Without the handle, leaning does nothing")
 assert(hold(0.2, REST, nil, 0).forward == 0, "Taking hold again starts from there")
 
--- The broom answers the same whatever paces the creatures.
-for _, style in ipairs({"push", "hold", "wrist", "stick"}) do
-    hold = rider("broom", true, style)
-    hold(0.2, REST, REST)
-    assert(hold(0.2, REST, REST, 20).forward == 1 and hold(0.2, AHEAD, AHEAD).forward == 0, style)
-end
-
-hold = rider("graphorn", false, "hold")
-hold(0.2, REST, REST)
-assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).forward == 1 and hold(0.2, {-22, 0, 0}, {-22, 0, 0}).forward == 0, "On the ground it does not back up")
-assert(not pcall(function() rider("broom", true, "nod")(0.1, REST, REST) end), "An unknown style is an error")
-
-local dismount = riding.newDismount()
-local function off(seconds, ready, away, pointing)
-    local times = 0
-    for _ = 1, math.floor(seconds * 90 + 0.5) do
-        if dismount:update(1 / 90, ready, away, pointing) then times = times + 1 end
-    end
-    return times
-end
-assert(off(2, true, false, -1) == 0, "An arm that hangs does not get off")
-assert(off(2, true, true, -0.2) == 0, "Nor one that points ahead")
-assert(off(2, false, true, -1) == 0, "Nor while holding the reins")
-assert(off(0.5, true, true, -1) == 0, "Nor for a moment")
-assert(off(2, true, true, -1) == 1, "Out, down and held gets off once")
-
-local exit = riding.newBroomExit()
+local exit = riding.newExit()
 assert(exit:update({[0]=0}) == nil and exit:holds(0) and not exit:holds(1), "Taken, not yet pulled")
 assert(exit:update({[0]=-20}) == nil, "A small way is steering")
 assert(exit:update({[0]=-30}) == 0 and exit:update({[0]=-40}) == nil, "Pulled out once")

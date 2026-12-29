@@ -15,10 +15,8 @@ M.ZONES = {
     -- takes the item goes well to the other side, so they part to the right of the middle.
     chest={minForward=-4,  maxForward=21, minOut=-7, maxOut=24, minUp=-35, maxUp=-14, stay=3},
     item={minForward=-4,   maxForward=21, minOut=7,  maxOut=24, minUp=-35, maxUp=-14, stay=3, calibratedAs="chest"},
-    -- Where a broom is brought to get on it: low and in the middle, while a hand at rest hangs further out.
+    -- Where a broom is brought to get on it, and any mount is taken to get off: low and in the middle, while a hand at rest hangs further out.
     legs={minForward=-10, maxForward=34, minOut=-16, maxOut=15, minUp=-95, maxUp=-48, stay=4},
-    -- The free arm stretched out to its side, below the shoulder.
-    dismount={minForward=-25, maxForward=60, minOut=34, maxOut=90, minUp=-75, maxUp=-12, stay=4},
 }
 M.LIMIT = 15               -- the furthest a calibration may move a zone, per axis
 local NECK_BACK, NECK_DOWN = 8, 10  -- from the headset to the base of the neck
@@ -96,10 +94,9 @@ function M.new(raw, onEnter)
         -- Potions are always taken with the left hand, from either side of the chest.
         track("heal", "chest", -1, 0)
         track("selected", "item", 1, 0)
-        -- Either hand brings the broom between the legs or takes it from there; the free hand gets off a creature.
+        -- Either hand brings the broom between the legs or takes hold there to get off.
         track("legs0", "legs", -1, 0)
         track("legs1", "legs", 1, 1)
-        track("dismount", "dismount", -wandSide, 1-handed)
     end
 
     function self.inside(key)
