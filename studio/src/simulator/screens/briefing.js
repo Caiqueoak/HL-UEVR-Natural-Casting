@@ -11,6 +11,11 @@ export function assignment(goal, reasons = []) {
   return goal ? { ...goal, why: reasons.length ? `Why: ${reasons.join('; ')}.` : '' } : { title: 'Cast what you like', how: 'FREE MODE', text: 'Then say which spell you wanted.' };
 }
 
+// A riding step while the player is not on its mount.
+export function mountAssignment({ title, mount }, say) {
+  return { title, how: `X: GET ON THE ${mount.toUpperCase()}`, text: `Or say “${say}”.`, why: '' };
+}
+
 // The riding movement to try now.
 export function rideAssignment({ title, how, text }, progress) { return { title, how, text, why: `Riding: ${progress}. It moves on when you do it.` }; }
 

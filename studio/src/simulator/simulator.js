@@ -14,7 +14,7 @@ import { spellOf } from './room/effects.js';
 import { Rides } from './room/rides.js';
 import { Gear } from './room/gear.js';
 import { Room } from './room/room.js';
-import { ACTIVITIES, assignment, headsetBoard, questStatus, rideAssignment, streakSummary, wandWarning } from './screens/briefing.js';
+import { ACTIVITIES, assignment, headsetBoard, mountAssignment, questStatus, rideAssignment, streakSummary, wandWarning } from './screens/briefing.js';
 import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
@@ -26,10 +26,14 @@ const DEBUG_CHECKPOINT = 'studio:debug-checkpoint';
 const RIDING_STYLE = 'studio:riding-style';
 const storedStyle = () => Object.hasOwn(RIDING_STYLES, localStorage.getItem(RIDING_STYLE)) ? localStorage.getItem(RIDING_STYLE) : 'lean';
 const NEXT_SECONDS = 1.5; // the last effect of a finished streak plays before the next spell
+const RIDE_AGAIN_SECONDS = 1.5; // the hands come back before the mount stands still again
 const REPORTED_SECONDS = 4; // of movement kept when the player says that nothing came out
 
 // What a word, not a movement, brings out; no attempt at a spell ends with it.
 const CALLED_BY_VOICE = ['body:call', 'spell:Spell_UpHippogriff', 'spell:Spell_UpGraphorn'];
+
+// What calls each mount, to say again after getting off.
+const MOUNT_CALLS = { broom: 'Spell_UpBroom', hippogriff: 'Spell_UpHippogriff', graphorn: 'Spell_UpGraphorn' };
 
 const EMPTY_BODY = { inside: [], yaw: 0, stowed: false, holding: null };
 
@@ -80,11 +84,19 @@ export class Simulator {
 
   // Asks for the chosen spell or command, from zero.
   aim() {
-    this.waiting = 0;
+    this.waiting = this.ridingAgain = 0;
     const { goal } = this;
     if (goal) this.streak.aim(goal.key, { action: goal.id, times: goal.times, afterSpell: goal.afterSpell, refuses: goal.refuse });
-    this.restart();
+    if (goal?.mount && this.ride?.mount === goal.mount) this.coachGoal(); // starting over would end the ride
+    else this.restart();
     this.render();
+  }
+
+  // Teaches the movement of the current riding step, in its own speed style.
+  coachGoal() {
+    const { id, mount } = this.goal;
+    this.coach.aim(mount, this.ridingStyle, id);
+    this.showGuide();
   }
 
   restart() {
@@ -97,7 +109,17 @@ export class Simulator {
     this.review.attempts.clear();
     this.room.setTarget(this.goal?.sends[0]);
     this.showGuide();
-    connection.begin({ context: this.context, rightHanded: this.rightHanded });
+    this.startSession();
+  }
+
+  // A riding step starts on its mount, so that it tests only its movement.
+  startSession() { connection.begin({ context: this.context, rightHanded: this.rightHanded, mount: this.goal?.mount }); }
+
+  // Speed, boost and height stay after the movement that gave them, so each new try starts from a standing mount.
+  rideAgain(dt) {
+    if (this.ridingAgain <= 0) return;
+    this.ridingAgain -= dt;
+    if (this.ridingAgain <= 0) this.startSession();
   }
 
   end() {
@@ -116,6 +138,11 @@ export class Simulator {
 
   // Everything that can be asked for.
   get items() { return [...this.spells, ...this.commands]; }
+
+  // The movements on a mount. Only the debug sequence asks for them, each with the mount to try it on.
+  get rideItems() {
+    return this.coach.all.map(({ id }) => ({ id, ...forHands(rideWords(id), this.rightHanded), sends: [] }));
+  }
   get practising() { return this.activity !== 'free'; }
   get streak() { return this.streaks[this.activity]; }
 
@@ -124,7 +151,8 @@ export class Simulator {
   get tasks() {
     if (this.activity !== 'debug') return this.items.map(item => ({ ...item, key: item.id }));
     const taskOf = (item, choice) => ({ ...item, ...choice, key: [item.id, choice.step].filter(Boolean).join('#'), title: [item.title, choice.step].filter(Boolean).join(': ') });
-    return this.selection.chosen.flatMap(choice => this.items.filter(({ id }) => id === choice.id).map(item => taskOf(item, choice)));
+    const items = [...this.items, ...this.rideItems];
+    return this.selection.chosen.flatMap(choice => items.filter(({ id }) => id === choice.id).map(item => taskOf(item, choice)));
   }
 
   // Why the debug sequence asks for the goal.
@@ -154,6 +182,7 @@ export class Simulator {
   // One frame of the player's hands: the menu or the recognizer gets it, then the room is drawn.
   advance(frame, dt) {
     this.waitForNextSpell(dt);
+    this.rideAgain(dt);
     const seen = this.asSeenFromTheHead(frame);
     const choosing = this.menu.open;
     if (choosing) this.pointAtMenu(seen.wand, frame.inputs);
@@ -195,7 +224,7 @@ export class Simulator {
 
   sendToRecognizer({ wand, off, head, tracked }, inputs, dt, paused) {
     const [right, left] = this.rightHanded ? [wand, off] : [off, wand];
-    const sent = { dt, right, left, head, tracked, inputs, paused, riding: this.riding };
+    const sent = { dt, right, left, head, tracked, inputs, paused, riding: this.ridingStyle };
     connection.sendFrame(sent);
     return sent;
   }
@@ -242,7 +271,7 @@ export class Simulator {
   }
 
   waitForNextSpell(dt) {
-    if (this.waiting <= 0 || this.ride) return; // choosing again would end the ride
+    if (this.waiting <= 0 || (this.ride && !this.goal?.mount)) return; // choosing again would end a free ride
     this.waiting -= dt;
     if (this.waiting > 0) return;
     const next = this.streak.next(this.tasks.map(({ key }) => key));
@@ -303,12 +332,13 @@ export class Simulator {
   select(key) {
     const id = this.tasks.find(task => task.key === key)?.id ?? key;
     this.taskKey = key;
-    this.command = COMMANDS.find(command => command.id === id);
+    this.command = [...COMMANDS, ...this.rideItems].find(command => command.id === id);
     if (this.command || id === this.gesture.id) this.aim();
     else this.onSelect(id);
   }
 
   confirm() {
+    if (this.goal?.mount && this.ride?.mount !== this.goal.mount) { this.restart(); this.render(); return; }
     if (this.ride) return;
     if (this.goal) this.reportNothing(); else this.review.confirm();
   }
@@ -318,13 +348,14 @@ export class Simulator {
   receive({ cast, miss, error, ready, zones, broom, ride, ...body }) {
     if (!this.active) return;
     if (broom !== undefined) this.broom = broom || undefined;
+    if (ride === false && this.ride && this.goal?.id === 'ride/getoff') this.countRide(); // only the mod ends a ride here
     if (ride !== undefined) this.followRide(ride || undefined);
     if (ready) this.problem = '';
     if (zones) this.zones = zones;
     if (body.inside) this.followBody(body);
     if (error) { this.problem = error; this.render(); }
     if (cast) this.useCast(cast);
-    if (miss && !this.ride) this.review.attempts.reject(miss);
+    if (miss && !this.ride && !this.goal?.mount) this.review.attempts.reject(miss);
   }
 
   followRide(ride) {
@@ -334,6 +365,7 @@ export class Simulator {
     if (!changed) { this.followCoach(); return; }
     this.review.attempts.clear();
     if (ride) this.coach.start(ride.mount, this.riding);
+    if (ride && this.goal?.mount === ride.mount) this.coachGoal();
     this.onRide(Boolean(ride));
     this.showGuide();
     this.show(ride ? `Riding the ${ride.mount}` : 'Back on your feet', 'hit');
@@ -342,15 +374,26 @@ export class Simulator {
 
   // Shows the next riding movement when this one is done.
   followCoach() {
+    if (this.goal?.mount && this.ride?.mount !== this.goal.mount) return;
     const done = this.ride && this.coach.follow(this.ride);
     if (!done) return;
+    if (this.goal?.mount) { this.coachGoal(); this.countRide(); return; }
     this.show(`${rideWords(done.id).title}: done`, 'hit');
     this.showGuide();
     this.render();
   }
 
+  // The mod's ride did what the step asks for; a movement on a mount casts nothing.
+  countRide() {
+    const { text, tone } = this.judge({ result: {}, frames: [] }, this.goal.id);
+    this.show(text, tone);
+    this.ridingAgain = this.streak.isDone(this.goal.key) ? 0 : RIDE_AGAIN_SECONDS;
+    this.render();
+  }
+
   useCast(cast) {
     if (CALLED_BY_VOICE.includes(cast)) return;
+    if (this.goal?.mount) return;
     if (this.ride) return; // the mount's own controls, not an attempt at anything
     if (this.goal?.after === cast) return; // on the way to what was asked for
     if (this.goal?.also?.includes(cast)) return; // what the game gets besides
@@ -400,7 +443,7 @@ export class Simulator {
     if (this.menu.open) { if (name === 'upper') this.closeMenu(); return; }
     if (name === 'lower') this.confirm();
     else if (name === 'upper') this.openMenu(this.review.question ? 'which' : 'main');
-    else if (this.ride) this.stepRide(name === 'right' ? 1 : -1);
+    else if (this.ride && !this.goal?.mount) this.stepRide(name === 'right' ? 1 : -1);
     else if (this.goal) this.step(name === 'right' ? 1 : -1);
   }
 
@@ -409,11 +452,15 @@ export class Simulator {
     this.select(tasks[(at + by + tasks.length) % tasks.length].key);
   }
 
+  // What gives the speed now: a riding step has its own style, else the player's.
+  get ridingStyle() { return this.goal?.style ?? this.riding; }
+
   // Changes what gives the speed, without getting off.
   setRiding(style) {
     this.riding = style;
     localStorage.setItem(RIDING_STYLE, style);
-    if (this.ride) { this.coach.start(this.ride.mount, style); this.showGuide(); }
+    if (this.ride && this.goal?.mount === this.ride.mount) this.coachGoal();
+    else if (this.ride) { this.coach.start(this.ride.mount, style); this.showGuide(); }
     this.render();
   }
 
@@ -498,12 +545,19 @@ export class Simulator {
   }
 
   // What stops every movement from working right now.
-  get warning() { return this.xrProblem || this.problem || (this.ride ? '' : wandWarning(this.body.stowed, this.goal)); }
+  get warning() { return this.xrProblem || this.problem || (this.ride || this.goal?.mount ? '' : wandWarning(this.body.stowed, this.goal)); }
 
   get briefing() {
-    if (this.ride) return { assignment: rideAssignment(forHands(rideWords(this.coach.move.id), this.rightHanded), this.coach.progress) };
+    const step = this.goal?.mount ? this.goal : undefined;
+    if (this.ride && !step) return { assignment: rideAssignment(forHands(rideWords(this.coach.move.id), this.rightHanded), this.coach.progress) };
     const summary = this.practising ? { ...streakSummary(this.streak, this.tasks, outcome => this.review.nameOf(outcome)), approvable: this.approvable } : undefined;
-    return { summary, assignment: summary?.finished ? summary.finished : assignment(this.goal, this.reasons) };
+    return { summary, assignment: summary?.finished ? summary.finished : this.taskAssignment(step) };
+  }
+
+  taskAssignment(step) {
+    if (!step || this.ride?.mount === step.mount) return assignment(this.goal, this.reasons);
+    const { say } = RIDE_WORDS.find(({ spell }) => spell === MOUNT_CALLS[step.mount]);
+    return mountAssignment(step, say);
   }
 
   renderPage() {

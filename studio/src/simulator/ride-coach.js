@@ -8,6 +8,12 @@ export class RideCoach {
     this.go(0);
   }
 
+  // Teaches only the movement `id`; the caller keeps asking for it until it was done often enough.
+  aim(mount, style, id) {
+    this.start(mount, style);
+    this.go(this.moves.findIndex(move => move.id === id));
+  }
+
   get move() { return this.moves[this.at]; }
 
   // The place in the list: "2 of 6".

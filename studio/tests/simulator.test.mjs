@@ -507,5 +507,10 @@ test('the riding movements follow each other as the ride does them', () => {
   assert.equal(coach.move.id, 'push');
   coach.start('graphorn', 'wrist');
   assert.deepEqual(coach.moves.map(({ id }) => id), ['tilt'], 'each style has its own movements');
+  coach.aim('graphorn', 'push', 'stop');
+  assert.equal(coach.move.id, 'stop', 'a debug step teaches one movement');
+  assert.equal(coach.follow(still), undefined, 'it must walk before it stops');
+  coach.follow({ ...still, pace: 1 });
+  assert.equal(coach.follow(still).id, 'stop');
 });
 

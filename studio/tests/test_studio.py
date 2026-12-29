@@ -251,6 +251,12 @@ class StudioTest(unittest.TestCase):
         self.assertIn("button:B", outputs(left))
         self.assertIs(rides(left)[-1], False)
 
+    def test_a_debug_step_starts_on_its_mount(self):
+        for mount in ("broom", "hippogriff", "graphorn"):
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount=mount))
+            ride = [e["ride"] for e in self.still(session) if "ride" in e][-1]
+            self.assertEqual((ride["mount"], ride["flying"], ride["pace"]), (mount, mount == "broom", 0))
+
     def test_the_riding_style_changes_without_getting_off(self):
         session = live.Session(self.recognizer, dict(context={}, rightHanded=True))
         session.say("Spell_UpGraphorn")
@@ -444,7 +450,19 @@ class StudioTest(unittest.TestCase):
     def test_every_wanted_log_names_something_that_exists(self):
         known = {g.id for g in self.gestures} | {"command/" + c["id"] for c in selection.read_controls() if "sends" in c}
         wanted = generate.read_json(selection.WANTED)
-        self.assertEqual([entry["id"] for entry in wanted if entry["id"] not in known], [])
+        self.assertEqual([entry["id"] for entry in wanted if not entry["id"].startswith("ride/") and entry["id"] not in known], [])
+
+    def test_every_riding_step_is_taught_on_its_mount_and_style(self):
+        rides = {guide.id: guide for guide in guides.guides(self.recognizer.catalog) if guide.id.startswith("ride/")}
+        steps = [entry for entry in generate.read_json(selection.WANTED) if entry["id"].startswith("ride/")]
+        for entry in steps:
+            guide = rides[entry["id"]]
+            self.assertIn(entry["mount"], guide.mounts, entry["id"])
+            if "style" in entry:
+                self.assertIn(entry["style"], guide.styles, entry["id"])
+        keys = [(entry["id"], entry["step"]) for entry in steps]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual({entry["id"] for entry in steps}, set(rides), "every riding movement is in the debug sequence")
 
     def test_axes_match_the_adapter(self):
         """Forward, outward and up in a reference reach the rules with the same meaning."""

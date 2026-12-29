@@ -138,7 +138,8 @@ def result_of(recognizer, attempt, owners):
 def choose(state, approved, wanted):
     """[{id, reasons: [{text, other}]}]: the wanted logs alone, or else what changed and what it may be mistaken for."""
     if wanted:
-        return [wanted_log(entry) for entry in wanted if entry["id"] in state["definitions"]]
+        # A movement on a mount has no recorded attempts, so only the wanted logs ask for it.
+        return [wanted_log(entry) for entry in wanted if entry["id"] in state["definitions"] or entry["id"].startswith("ride/")]
     reasons = defaultdict(list)
     approved = approved or dict(definitions={}, movements={}, results={}, first={})
     known = [item for item in state["definitions"] if item in approved["definitions"]]
@@ -169,8 +170,9 @@ def choose(state, approved, wanted):
 def wanted_log(entry):
     """Several entries may ask for the same spell, each as one `step` that tests one thing and says `how`. `times` is the
     number of samples, `isolated` lets the free trigger isolate the spell and `afterSpell` wants another spell first.
-    `text` replaces what the movement tells the player to do. In a `refuse` step the movement must cast nothing."""
-    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "text", "times", "isolated", "afterSpell", "refuse") if key in entry}
+    `text` replaces what the movement tells the player to do. In a `refuse` step the movement must cast nothing.
+    A `ride/` entry also names the `mount` it is tried on and, for a movement that gives speed, its `style`."""
+    return dict(id=entry["id"], reasons=[dict(text=entry["reason"])]) | {key: entry[key] for key in ("step", "how", "text", "times", "isolated", "afterSpell", "refuse", "mount", "style") if key in entry}
 
 
 def still_asked(result, state, approved):
