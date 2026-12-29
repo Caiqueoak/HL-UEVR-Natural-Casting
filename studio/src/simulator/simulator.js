@@ -115,11 +115,14 @@ export class Simulator {
   // A riding step starts on its mount, so that it tests only its movement.
   startSession() { connection.begin({ context: this.context, rightHanded: this.rightHanded, mount: this.goal?.mount }); }
 
-  // Speed, boost and height stay after the movement that gave them, so each new try starts from a standing mount.
+  // A new try starts the ride over: speed, boost and height stay after the movement that gave them, so a riding step
+  // gets a standing mount. A step on foot that got the player on a mount puts them down, to try again and move on.
   rideAgain(dt) {
     if (this.ridingAgain <= 0) return;
     this.ridingAgain -= dt;
-    if (this.ridingAgain <= 0) this.startSession();
+    if (this.ridingAgain > 0) return;
+    if (!this.goal?.mount) this.followRide(undefined);
+    this.startSession();
   }
 
   end() {
@@ -364,6 +367,7 @@ export class Simulator {
     this.ride = ride;
     if (!changed) { this.followCoach(); return; }
     this.review.attempts.clear();
+    if (ride && this.practising && !this.goal?.mount) this.ridingAgain = RIDE_AGAIN_SECONDS;
     if (ride) this.coach.start(ride.mount, this.riding);
     if (ride && this.goal?.mount === ride.mount) this.coachGoal();
     this.onRide(Boolean(ride));
