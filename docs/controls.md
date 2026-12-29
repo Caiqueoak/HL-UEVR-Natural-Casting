@@ -40,14 +40,15 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Open the item wheel | Tap the left trigger with the hand stretched out, then grip an item |
 | Open the mount wheel | Double tap the left trigger, then grip a mount |
 | Throw a plant | Throw your hand forward and release the grip |
-| Call the equipped broom | Hold the left grip and draw a circle with the tip up, say “Up, broom”, or pick it on the mount wheel |
-| Get on the called broom | Hold the left grip and draw a circle with the tip up, or say “Up, broom”. Grip the broom, bring it between your legs and release |
+| Call the equipped broom | Say “Up, broom”, or pick it on the mount wheel |
+| Get on the called broom | Say “Up, broom”, grip the broom, bring it between your legs and release |
 | Call a hippogriff or a graphorn | Say “Veni, Hippogriff” or “Veni, Graphorn” |
-| Fly the broom | Grip the handle, lean forward for speed, raise or lower your hands to climb or dive and swing them to turn |
-| Ride a hippogriff or a graphorn | Grip the reins; push both forward to walk and again to go faster; pull one back to turn; lean forward to sprint. In flight, raise or lower your hands |
-| Slow, stop or brake | Pull both reins to your chest: a short pull slows, holding it stops. On a broom, sit back and pull the handle |
-| Get off a broom or creature | Stop, let go of both reins and hold the free arm out to the side, pointing down, or say “Finite” |
-| Broom boost | Lean fully forward and draw your hands toward you |
+| Fly the broom | Grip the handle, lean forward or push the left stick for speed, raise or lower your hands to climb or dive and swing them to turn. Let go and it flies straight on at the same speed |
+| Ride a hippogriff or a graphorn | Grip the reins; beat them from top to bottom, with one hand or both, to walk and again to go faster; pull one back to turn. In flight, raise or lower your hands |
+| Slow, stop or brake | Pull both hands to your chest: a short pull slows a creature, holding it stops |
+| Get off a creature | Stop, let go of both reins, grip between your legs with one hand and pull to that side, or say “Finite” |
+| Get off the broom | Stop near the ground, let go of the handle, grip between your legs with one hand and pull to that side, or say “Finite” |
+| Broom boost | Hold the free hand's trigger while you fly |
 | Take off and land with the hippogriff | Raise both reins to face height and hold; to land, fly low and lower your hands |
 | Boat | Say “Navigato” near water; X takes or leaves the helm |
 
@@ -58,8 +59,8 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Basic Cast | Snap the wand hand to the front from any side, no buttons |
 | Protego / Stupefy | Hold the free hand in front of your forehead, palm away from you |
 | Lumos | Hold the wand trigger, tip up, and turn the wrist |
-| Revelio | Hold the wand trigger, horizontal circle, tip up |
-| Charmed compass | Hold the wand trigger, horizontal circle, tip down |
+| Revelio | Hold the wand trigger, horizontal circle, tip up; on a mount too, with that hand off the reins or the handle |
+| Charmed compass | Hold the wand trigger, horizontal circle, tip down; on a mount too, with that hand off the reins or the handle |
 | End Lumos, Accio or Wingardium | Hold the wand trigger and shake the wrist in place |
 
 ## Ancient Magic, curses and keys

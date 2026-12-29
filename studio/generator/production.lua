@@ -64,13 +64,20 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
     local tracking = {isControllerTracked=function() return current.frame.tracked ~= false end}
     -- The wand casts while the game runs, it is out and no item is in the hand; see game/availability.lua.
     local function canHoldTrigger() return world.canReachBody() and not world.holding and not world.holster.isWandStowed() end
+    local function canCastMounted()
+        return world.byGestures and not world.paused and not world.holding and not world.holster.isWandStowed()
+    end
     casting.install({
         hooks=world.hooks, grip=world.grip, gripPriority=GRIP_PRIORITY.NATURAL_CASTING, grabPriority=GRIP_PRIORITY.SPELL_GRAB,
         diagnostics=function() return false end,
         log=function() end,
         trace=gesture.trace,
         wandHand=function() return wandHand end,
-        context=function() return canHoldTrigger() and pawn or nil end,
+        context=function()
+            if world.mounted then return canCastMounted() and pawn or nil, true end
+            return canHoldTrigger() and pawn or nil
+        end,
+        pressForGame=world.require("natural_casting/game/cast_buttons").press,
         captureRT=canHoldTrigger,
         chestItem=world.body.zones.chestItem,
         wandAtEar=world.headButtons.wandAtEar,
@@ -103,6 +110,7 @@ local function installRides(world, wandHand, controllers, output)
             local grounded = world.mounted == "broom" and world.height * 100 <= exit.ground
             return {mount=world.mounted, flying=world.flying, grounded=grounded}
         end,
+        byGestures=function() return world.byGestures end, earClaim=world.headButtons.CLAIM,
         zones=world.body.zones, actor=actor, log=function() end,
         canSummon=world.canReachBody,
         mount=function() world.mount("broom") output("spell", "Spell_UpBroom") end,
@@ -167,20 +175,25 @@ local function travel(world, pad, dt)
     if world.mounted == "hippogriff" and world.height == 0 then world.flying = false end
 end
 
--- helpers/mounts.lua boosts a broom by either trigger and hides the right one from the game.
-local function boostBroom(world, pad)
-    local onBroom = world.mounted == "broom"
-    world.boosting = onBroom and world.require("natural_casting/gestures/riding").boosts(pad.bLeftTrigger, pad.bRightTrigger)
-    if onBroom then pad.bRightTrigger = 0 end
+-- helpers/mounts.lua boosts a broom by the free hand's trigger, which opens no wheel then.
+local BOOST_PRIORITY = 12
+local function installBoost(world)
+    local boosts = world.require("natural_casting/gestures/riding").boosts
+    world.hooks.registerOnPreInputGetStateCallback(function(_, _, state)
+        local pad, onBroom = state.Gamepad, world.mounted == "broom"
+        world.boosting = onBroom and boosts(pad.bLeftTrigger)
+        if onBroom then pad.bLeftTrigger = 0 end
+    end, BOOST_PRIORITY)
 end
 
 -- What reaches the game while riding, for the page to draw, and what the reins read, for the player to see.
 local function rideOf(world, rides)
-    local pad, command = world.pad, rides.command() or {}
+    local pad, steering = world.pad, rides.command()
+    local command = steering or {}
     local held = command.held or 0
     return {mount=world.mounted, flying=world.flying, height=world.height,
         forward=pad.sThumbLY/32767, turn=pad.sThumbLX/32767, climb=pad.sThumbRY/32767,
-        boost=world.boosting, coasting=held == 0 and pad.sThumbLY > 0,
+        boost=world.boosting, coasting=steering ~= nil and held == 0 and pad.sThumbLY > 0,
         held=held, pace=command.pace or 0, lean=command.lean or 0}
 end
 
@@ -198,13 +211,19 @@ local function start(gesture)
             return current.frame and not lost and rawPose(current.frame[hand], hand == HEAD) or nil
         end,
     })
+    world.byGestures = gesture.rideGestures ~= false
+    installBoost(world)
     installCasting(gesture, current, world, wandHand, controllers, output)
     world.connectBody()
     local rides = installRides(world, wandHand, controllers, output)
     local report = worldOf.reporter(world, output)
     local heldB = false
 
-    function world.mount(name) world.mounted, world.flying, world.height = name, name == "broom", name == "broom" and 1 or 0 end
+    -- As helpers/mounts.lua does, on a mount the right stick no longer jumps and dodges. No name gets off.
+    function world.mount(name)
+        world.mounted, world.flying, world.height = name, name == "broom", name == "broom" and 1 or 0
+        world.require("libs/remap").setCurrentProfileByLabel(name and "MountPawn" or "Default")
+    end
     -- A spoken spell: the ride rules take their own words, and the game calls the creatures.
     function world.say(spell)
         if world.paused or rides.voice(spell) then return end
@@ -220,12 +239,11 @@ local function start(gesture)
         current.frame, current.index = frame, current.index+1
         world.paused = frame.paused == true
         local state = gamepad(frame.inputs, gesture.rightHanded)
-        boostBroom(world, state.Gamepad)
         world.hooks.run(state, dt)
         world.pad = state.Gamepad
         if not world.paused then report(state.Gamepad) end
         local b = state.Gamepad.wButtons & XINPUT_GAMEPAD_B ~= 0
-        if b and not heldB then world.mounted = nil end
+        if b and not heldB then world.mount(nil) end
         heldB = b
         if world.mounted then travel(world, state.Gamepad, dt) end
     end

@@ -2,8 +2,8 @@
 local RIDING = require("natural_casting/gestures/catalog").riding
 local M = {}
 
--- On a broom either trigger boosts; they go from 0 to 255.
-function M.boosts(left, right) return math.max(left, right) > RIDING.trigger end
+-- The free hand's trigger, from 0 to 255, boosts a broom. The wand's trigger is for spells.
+function M.boosts(freeTrigger) return freeTrigger > RIDING.trigger end
 
 -- Getting off: a grip taken between the legs and pulled out to one side.
 function M.newExit()

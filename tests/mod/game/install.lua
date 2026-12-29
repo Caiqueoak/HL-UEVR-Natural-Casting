@@ -46,7 +46,7 @@ standIn("libs/grip", {Hide={Systems=1}, registerClaim=function(name, f) claims[n
     isOwner=function(_, name) return name == "spell_book" and state.book end})
 standIn("helpers/grip_priority", {NATURAL_CASTING=40, SPELL_BOOK=50})
 standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Graphorn_Ground=2, Hippogriff_Ground=4}, getIsFlying=is("flying"),
-    getMountType=function() return state.walking and 6 or 0 end})
+    getMountType=function() return state.walking and 6 or 0 end, getMountPawn=function(rider) return rider end})
 standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})
 standIn("helpers/interactions", {isHoldingItem=function() return false end})
@@ -129,13 +129,18 @@ state.walking, state.floor = true, nil
 -- Where a movement may act --------------------------------------------------
 frames(60)
 assert(frame(255).bRightTrigger == 0, "RT belongs to the movements"); frame(0)
-for _, blocked in ipairs({{"cutscene", true}, {"paused", true}, {"wheel", true}, {"guide", true}, {"walking", false}, {"stowed", true}, {"drawn", false}}) do
+for _, blocked in ipairs({{"cutscene", true}, {"paused", true}, {"wheel", true}, {"guide", true}, {"stowed", true}, {"drawn", false}}) do
     local key, value = table.unpack(blocked)
     local before = state[key]
     state[key] = value; frames(3)
     assert(frame(255).bRightTrigger == 255, "The game keeps RT: " .. key)
     state[key] = before; frames(60)
 end
+state.walking = false; frames(60)
+assert(frame(255).bRightTrigger == 0, "Riding by gestures, the wand hand still casts"); frame(0)
+values.ride_gestures = false; frames(3)
+assert(frame(255).bRightTrigger == 255, "Riding by the controller, the game keeps RT"); frame(0)
+state.walking, values.ride_gestures = true, nil; frames(60)
 guards.UI_BP_Vendor_C(true); frames(2)
 assert(frame(255).bRightTrigger == 255 and not guards.gameplay(), "A shop keeps its buttons")
 guards.UI_BP_Vendor_C(false); frames(60)

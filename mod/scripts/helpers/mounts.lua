@@ -429,15 +429,15 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, userIndex, state)
 	if userIndex == 0 and status.mountType == M.EMountTypes.Broom_Flying then status.broomStickY = state.Gamepad.sThumbLY end
 end, -10)
 
--- On a flying broom either trigger gives the game's left trigger speed boost, since the palette keeps the physical left
--- trigger and hides it from the game. The right one is hidden from the game, so that it does not cast; the boost is pressed
--- after the palette's suppression (post-input priority -100). Menus (remap disabled) keep both.
+-- On a flying broom the left trigger is only the game's speed boost. It is read after the gestures at the head, which
+-- hide a pull of their own, and before the palette, which would open its wheel. The boost is pressed after the
+-- palette's suppression (post-input priority -100). Menus (remap disabled) keep the trigger.
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, userIndex, state)
 	status.broomBoost = nil
 	if userIndex ~= 0 or status.mountType ~= M.EMountTypes.Broom_Flying or ui.isRemapDisabled() then return end
-	status.broomBoost = riding.boosts(state.Gamepad.bLeftTrigger, state.Gamepad.bRightTrigger)
-	state.Gamepad.bRightTrigger = 0
-end, 1000)
+	status.broomBoost = riding.boosts(state.Gamepad.bLeftTrigger)
+	state.Gamepad.bLeftTrigger = 0
+end, 12)
 
 uevrUtils.registerOnPostInputGetStateCallback(function(retval, userIndex, state)
 	if status.broomBoost then state.Gamepad.bLeftTrigger = 255 end

@@ -6,7 +6,7 @@ local riding = require("natural_casting/gestures/riding")
 local reinsOf = require("natural_casting/gestures/reins")
 
 local CLAIM = "natural_broom"
-local BEFORE_MOUNT_HELPER = 10 -- the take-off button is pressed before the mount helper reads it
+local BEFORE_MOUNT_HELPER = 10 -- so its stick shortcuts see the take-off button and no physical stick
 local AFTER_MOUNT_HELPER = -5 -- so the gestures' sticks do not count as taps of the physical stick
 local AFTER_EVERY_HIDING = -210
 local TAKEOFF_PRESS = 0.2
@@ -17,12 +17,14 @@ local M = {}
 
 -- deps: grip, gripPriority, wandHand, pose (wand, off, heading), head (world location), raw (tracking-space pose
 -- by index, 0 left, 1 right, 2 head), zones, actor {show(location, yaw), hide()}, canSummon, playing,
--- ride ({mount, flying, grounded} or nil), mount and log.
+-- ride ({mount, flying, grounded} or nil), byGestures (false leaves a mount to the game's own controls), earClaim (who
+-- owns a grip taken at the ear), mount and log.
 function M.install(deps)
     local grip, zones = deps.grip, deps.zones
     local summon, reins = broomSummon.new(), reinsOf.new()
     local exit = riding.newExit()
     local tookLow = {} -- by hand, while its grip is held: whether it took hold between the legs
+    -- `command` is what the reins ask of the mount, nil while the game's own controls have it.
     local within, command, takeoffUntil = false, nil, 0
     local push = 0 -- the player's own left stick, from -1 back to 1 forward
     -- The hand that holds the broom, and the broom that waits for the game to put the player down.
@@ -80,10 +82,19 @@ function M.install(deps)
         show(heading)
     end
 
+    local function letGo()
+        command, push = nil, 0
+        reins:reset()
+    end
+
+    -- A grip at the ear opens a menu and holds nothing.
+    local function holds(hand) return grip.isPressed(hand) and grip.getOwner(hand) ~= deps.earClaim end
+
     local function steer(dt, ride)
+        if not deps.byGestures() then letGo() return end
         local head, left, right = deps.raw(2), deps.raw(0), deps.raw(1)
         if not (head and deps.playing()) then command = nil return end
-        local grips = {[0]=grip.isPressed(Handed.Left), [1]=grip.isPressed(Handed.Right)}
+        local grips = {[0]=holds(Handed.Left), [1]=holds(Handed.Right)}
         command = reins:update(dt, ride, head, {[0]=left, [1]=right}, grips, push)
         if command.takeoff then takeoffUntil = os.clock() + TAKEOFF_PRESS end
     end
@@ -142,39 +153,46 @@ function M.install(deps)
     end
 
     function rides.state() return summon.state end
-    -- What the reins ask of the mount, while riding.
+    -- What the reins ask of the mount, while riding by gestures.
     function rides.command() return command end
 
     local function stick(share) return math.floor(share * 32767) end
+    -- The physical sticks steer nothing; the left one only gives a broom its speed, through the reins.
+    local function takeOverSticks(state)
+        local pad = state.Gamepad
+        push = pad.sThumbLY / 32767
+        pad.sThumbLY, pad.sThumbLX, pad.sThumbRY = 0, 0, 0
+    end
     local function takeOff(state)
         if os.clock() < takeoffUntil then uevrUtils.pressButton(state, XINPUT_GAMEPAD_A) end
     end
-    -- The hands alone point a broom, and its left stick gives only the speed.
-    local function steerBroom(pad)
-        push = pad.sThumbLY / 32767
+    local function beforeMountHelper(state)
+        takeOverSticks(state)
+        takeOff(state)
+    end
+    local function applySticks(state)
+        local pad = state.Gamepad
         pad.sThumbLY, pad.sThumbLX, pad.sThumbRY = stick(command.forward), stick(command.turn), stick(command.climb)
     end
-    -- A creature's stick that the reins leave alone stays with the controller's own.
-    local function steerCreature(pad)
-        if command.forward ~= 0 then pad.sThumbLY = stick(command.forward) end
-        if command.turn ~= 0 then pad.sThumbLX = stick(command.turn) end
-        if command.climb ~= 0 then pad.sThumbRY = stick(command.climb) end
-    end
-    local function applySticks(state, ride)
-        local steerMount = ride.mount == "broom" and steerBroom or steerCreature
-        steerMount(state.Gamepad)
-    end
     -- The grips are the reins, so the game does not get them as buttons.
-    local function holdReins(state)
+    local function hideGrips(state)
         uevrUtils.unpressButton(state, XINPUT_GAMEPAD_LEFT_SHOULDER)
         uevrUtils.unpressButton(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
+    end
+    -- The right trigger is the game's own gallop and fast flight.
+    local function gallop(state)
+        if command.gallop then state.Gamepad.bRightTrigger = 255 end
+    end
+    local function afterEveryHiding(state)
+        hideGrips(state)
+        gallop(state)
     end
 
     -- The hand takes the broom that waits for it, or the one it rides, between the legs.
     local function reachesBroom(hand)
         local ride = deps.ride()
         if not ride then return hand == freeHand() and within end
-        return ride.mount == "broom" and zones.inside("legs" .. hand)
+        return ride.mount == "broom" and deps.byGestures() and zones.inside("legs" .. hand)
     end
     grip.registerClaim(CLAIM, function(hand)
         if reachesBroom(hand) then return deps.gripPriority end
@@ -182,20 +200,18 @@ function M.install(deps)
 
     local function whileRiding(register, priority, apply)
         register(function(_, user, state)
-            local ride = user == 0 and command and deps.ride()
-            if ride then apply(state, ride) end
+            if user == 0 and command and deps.ride() then apply(state) end
         end, priority)
     end
-    whileRiding(uevrUtils.registerOnPreInputGetStateCallback, BEFORE_MOUNT_HELPER, takeOff)
+    whileRiding(uevrUtils.registerOnPreInputGetStateCallback, BEFORE_MOUNT_HELPER, beforeMountHelper)
     whileRiding(uevrUtils.registerOnPreInputGetStateCallback, AFTER_MOUNT_HELPER, applySticks)
-    whileRiding(uevrUtils.registerOnPostInputGetStateCallback, AFTER_EVERY_HIDING, holdReins)
+    whileRiding(uevrUtils.registerOnPostInputGetStateCallback, AFTER_EVERY_HIDING, afterEveryHiding)
     uevrUtils.registerPostEngineTickCallback(function(_, dt)
         local wand, off, heading = deps.pose()
         if not off then return end
         local ride = deps.ride()
         if ride then mounted(dt, ride, byHand(wand, off)) return end
-        command, push = nil, 0
-        reins:reset()
+        letGo()
         exit:update({})
         onFoot(dt, byHand(wand, off), heading)
     end)

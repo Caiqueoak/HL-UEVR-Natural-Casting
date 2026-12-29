@@ -139,8 +139,8 @@ hold(0.2, nil, nil, 0, 1)
 hold = rider("broom", true)
 assert(hold(1).forward == 0, "A new ride starts standing")
 
-assert(riding.boosts(255, 0) and riding.boosts(0, 255), "Either trigger boosts")
-assert(not riding.boosts(0, 0) and not riding.boosts(20, 20), "A finger that rests on it does not")
+assert(riding.boosts(255), "The free hand's trigger boosts")
+assert(not riding.boosts(0) and not riding.boosts(20), "A finger that rests on it does not")
 
 local exit = riding.newExit()
 assert(exit:update({[0]=0}) == nil, "Taken, not yet pulled")

@@ -419,6 +419,7 @@ local configDefinition = {
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "button_slot_cast", label = "Cast Slots with RT + A/B/X/Y", initialValue = false },
+                { widgetType = "checkbox", id = "ride_gestures", label = "Ride Brooms and Creatures with Gestures (off: Controller)", initialValue = true },
                 { widgetType = "checkbox", id = "thumbrest_dpad", label = "Directional Pad on Right Thumbrest + Left Stick", initialValue = false },
                 { widgetType = "button", id = "body_zones_calibrate", label = "Calibrate Waist and Chest" },
                 { widgetType = "text", id = "body_zones_status", wrapped = true, label = "Close this menu, then grip once with the wand hand at your waist and once with the left hand on the left side of your chest." },

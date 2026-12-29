@@ -275,10 +275,10 @@ class StudioTest(unittest.TestCase):
         self.assertNotIn("button:B", outputs(events))
 
     def test_low_hands_fly_the_broom_and_it_goes_on_without_them(self):
-        """The hands take hold where the player does it, low; the triggers boost and the stick does not steer."""
+        """The hands take hold where the player does it, low; the free trigger boosts and the stick does not steer."""
         low = dict(left=(18, -5, -65), right=(16, 12, -60))
         both = dict(wandGrip=True, offGrip=True)
-        for trigger in ("wandTrigger", "offTrigger"):
+        for trigger, boosts in (("offTrigger", True), ("wandTrigger", False)):
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="broom"))
             last = lambda events: [e["ride"] for e in events if "ride" in e][-1]
             self.still(session, **low, **both)
@@ -289,8 +289,28 @@ class StudioTest(unittest.TestCase):
             resting = last(self.still(session, 1))
             self.assertEqual((resting["forward"], resting["turn"], resting["coasting"]), (1, 0, True))
             events = self.still(session, **{trigger: 1})
-            self.assertTrue(last(events)["boost"], trigger)
-            self.assertNotIn("button:RT", outputs(events))
+            self.assertEqual(last(events)["boost"] if events else False, boosts, trigger)
+            self.assertFalse({"button:RT", "button:LT", "body:wheel"} & set(outputs(events)), trigger)
+
+    def test_a_mounted_player_casts_what_the_game_allows_with_the_free_wand_hand(self):
+        known = {gesture.id: gesture for gesture in self.gestures}
+        sends = {"natural/" + c["id"]: c["mounted"] for c in selection.read_controls() if "mounted" in c}
+        self.assertEqual(sends, {"natural/revelio": ["button:LEFT"], "natural/compass": ["button:UP"]})
+        for mount in ("broom", "graphorn", "hippogriff"):
+            for name in (*sends, "natural/Spell_Depulso", "natural/basic"):
+                session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount=mount))
+                self.assertEqual(outputs(self.perform(session, known[name], offGrip=True)), sends.get(name, []), (mount, name))
+
+    def test_by_the_controller_the_game_gets_the_sticks_and_nothing_goes_on(self):
+        both = dict(wandGrip=True, offGrip=True)
+        for mount in ("broom", "graphorn"):
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount=mount, rideGestures=False))
+            last = lambda events: [e["ride"] for e in events if "ride" in e][-1]
+            steered = last(self.still(session, leftStick=[1, 1], rightStick=[0, 1], **both))
+            self.assertEqual((steered["forward"], steered["turn"], steered["climb"], steered["held"]), (1, 1, 1, 0))
+            released = last(self.still(session))
+            self.assertEqual((released["forward"], released["coasting"]), (0, False))
+            self.assertIs(last(self.still(session, b=True)), False)
 
     def test_a_hand_between_the_legs_gets_off_a_creature_that_stands(self):
         for hand, out in (("left", -34), ("right", 34)):
@@ -320,6 +340,11 @@ class StudioTest(unittest.TestCase):
         frame = dict(dt=1 / 72, head=head, tracked=True, right=place(right), left=place(left),
                      inputs=dict(wandTrigger=0, offTrigger=0, wandGrip=False, offGrip=False) | inputs)
         return [event for _ in range(int(seconds * 72)) for event in session.step(frame)]
+
+    def perform(self, session, gesture, **held):
+        """The events of a whole reference movement, with more buttons held by the hand that does not cast."""
+        return [event for f in generate.build_frames(gesture, references.OFF_REST) for event in session.step(
+            dict(dt=1 / generate.RATE, head=HEAD, tracked=True, inputs=f["inputs"] | held, right=f["wand"], left=f["off"]))]
 
     def test_the_buttons_reach_the_game_as_the_mod_leaves_them(self):
         """What the game gets for each control, and nothing more, through the mod's own modules."""

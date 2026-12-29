@@ -159,7 +159,7 @@ M.riding = {
     -- Steering: nothing within `deadzone`, all at `full`.
     turn={deadzone=6, full=20}, climb={deadzone=8, full=22},
     lean={deadzone=6, full=18}, push=0.3,
-    trigger=30, -- of 255; either trigger past this boosts a broom
+    trigger=30, -- of 255; the free hand's trigger past this boosts a broom
     -- Getting off a mount that stands still, a broom `ground` above the floor or less: one grip between the legs
     -- pulled `pull` aside.
     exit={pull=28, ground=180},

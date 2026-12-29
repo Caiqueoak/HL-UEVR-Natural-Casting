@@ -120,7 +120,7 @@ function M.new()
 
     -- `ride` is {mount="broom"|"hippogriff"|"graphorn", flying}; `hands` and `grips` go by hand, 0 left and 1 right.
     -- `push` is the left stick, from -1 back to 1 forward; only a broom goes by it.
-    -- Returns the sticks from -1 to 1, `takeoff`, and the `pace`, `lean` and number of `held` hands.
+    -- Returns the sticks from -1 to 1, `takeoff`, `gallop`, and the `pace`, `lean` and number of `held` hands.
     function reins:update(dt, ride, head, hands, grips, push)
         if not (grips[0] or grips[1]) then frame = nil
         else frame = frame or frameAt(head) end
@@ -130,6 +130,7 @@ function M.new()
         local lean = frame and within(frame, head).fwd or 0
         local all = summary(moved, count)
         local command = ride.mount == "broom" and broom(all, count, lean, push) or creature(dt, ride, all, count, beats)
+        command.gallop = pace == #RIDING.paces
         command.pace, command.lean, command.held = pace, lean, count
         return command
     end

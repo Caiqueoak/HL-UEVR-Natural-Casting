@@ -18,6 +18,7 @@ local availabilityOf = require("natural_casting/game/availability")
 local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
 local ridesOf = require("natural_casting/game/rides")
+local castButtons = require("natural_casting/game/cast_buttons")
 local broomActor = require("natural_casting/game/broom_actor")
 local mounts = require("helpers/mounts")
 local interactions = require("helpers/interactions")
@@ -62,11 +63,25 @@ local function nearGround()
     return hit ~= nil
 end
 
--- The mount that the player steers: {mount, flying, grounded}, or nil. `grounded` is told for a broom.
-function M.currentRide()
+local function mountName()
     local types, mount = mounts.EMountTypes, mounts.getMountType()
     if mount == nil or mount > types.Hippogriff_Ground then return end
-    local name = mount == types.Graphorn_Ground and "graphorn" or mount > types.Graphorn_Ground and "hippogriff" or "broom"
+    return mount == types.Graphorn_Ground and "graphorn" or mount > types.Graphorn_Ground and "hippogriff" or "broom"
+end
+
+-- The player's choice between the gestures and the game's own controls for every mount.
+local function ridesByGestures() return configui.getValue("ride_gestures") ~= false end
+
+-- The pawn that casts now and whether it rides, or nil.
+local function currentCaster(availability)
+    if not mountName() then return availability.caster() end
+    if ridesByGestures() and availability.gameplay() then return mounts.getMountPawn(pawn), true end
+end
+
+-- The mount that the player steers: {mount, flying, grounded}, or nil. `grounded` is told for a broom.
+function M.currentRide()
+    local name = mountName()
+    if not name then return end
     return {mount=name, flying=mounts.getIsFlying(), grounded=name == "broom" and nearGround() or nil}
 end
 
@@ -85,6 +100,8 @@ function M.connectRides(availability, body, log)
         canSummon = function() return availability.canReachBody() and not interactions.isHoldingItem(freeHand()) end,
         playing = availability.gameplay,
         ride = M.currentRide,
+        byGestures = ridesByGestures,
+        earClaim = headButtons.CLAIM,
         mount = function() spells.castSpell(pawn, "Spell_UpBroom", false) end,
         log = log,
     })
@@ -128,7 +145,8 @@ function M.startSession(recorder, availability, feedback, body)
         wandAtEar = headButtons.wandAtEar,
         slotButtons = function() return configui.getValue("button_slot_cast") == true end,
         captureRT = availability.canHoldTrigger,
-        context = availability.caster,
+        context = function() return currentCaster(availability) end,
+        pressForGame = castButtons.press,
         allowBlock = function(caster)
             return configui.getValue("left_arm_block")
                 and (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)

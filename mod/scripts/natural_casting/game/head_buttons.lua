@@ -10,7 +10,7 @@ local GRIP_PRIORITY = require("helpers/grip_priority")
 local INPUT_PRIORITY = 20
 local TRIGGER_PULLED, TRIGGER_RELEASED = 128, 30 -- of 255
 local PALETTE_WHEEL = 2 -- the potion wheel that drinks at the mouth by itself
-local M = {}
+local M = {CLAIM="head_gesture"}
 
 -- A grip with the wand hand at the ear makes the hands anew, so it is no movement.
 function M.wandAtEar(state)
@@ -73,7 +73,7 @@ function M.install(deps)
     -- copy and an item grab or interaction doesn't start. An open palette wheel still wins, and an item already being carried keeps the
     -- grip (its release at the ear collects it); see helpers/grip_priority. The mouth is not claimed: the palette drinks there. The gesture's own
     -- hiding stays below, so the claim hides nothing.
-    grip.registerClaim("head_gesture", function(hand, state)
+    grip.registerClaim(M.CLAIM, function(hand, state)
         if hand ~= Handed.Left then return nil end
         local _, _, _, gripEar = gestures.getHeadGestures(state, Handed.Left, true)
         return gripEar and GRIP_PRIORITY.HEAD_GESTURE or nil

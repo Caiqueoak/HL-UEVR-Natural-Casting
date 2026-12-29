@@ -40,13 +40,16 @@ local rides = require("natural_casting/game/rides").install({
     actor={show=function(location) world.shown = location end, hide=function() world.shown = nil end},
     raw=function(index) return raw[index] end, playing=function() return true end,
     canSummon=function() return world.canSummon end, ride=function() return world.riding end,
+    byGestures=function() return not world.controller end, earClaim="ear",
     mount=function() world.mounts = world.mounts + 1 end, log=function() end,
 })
+
+grip.registerClaim("ear", function() return world.atEar and 90 or nil end)
 
 -- One frame; returns what the game sees. `sticks` is what the player does with them: {LX, LY, RY}.
 local function frame(buttons, leftTrigger, sticks)
     sticks = sticks or {0, 0, 0}
-    local state = {Gamepad={wButtons=buttons or 0, bLeftTrigger=leftTrigger or 0, sThumbLX=sticks[1], sThumbLY=sticks[2], sThumbRY=sticks[3]}}
+    local state = {Gamepad={wButtons=buttons or 0, bLeftTrigger=leftTrigger or 0, bRightTrigger=0, sThumbLX=sticks[1], sThumbLY=sticks[2], sThumbRY=sticks[3]}}
     for _, list in ipairs({pre, post}) do
         for _, entry in ipairs(list) do entry.func(nil, 0, state) end
     end
@@ -100,7 +103,7 @@ seconds(0.1, LB | RB)
 reins(0)
 assert(seconds(0.1, LB | RB).sThumbLY == 14745, "A beat of the reins walks")
 assert(frame(0).sThumbLY == 14745, "And letting go keeps walking")
-assert(frame(0, 0, {9000, 0, 0}).sThumbLX == 9000, "A creature keeps the stick the reins leave alone")
+assert(frame(0, 0, {9000, 0, 0}).sThumbLX == 0, "The stick steers no creature that the reins ride")
 assert(not rides.voice("Spell_UpBroom"), "Riding, the call is left to the game")
 assert(rides.voice("Spell_Finite") and frame().wButtons == B, "“Finite” presses the game's dismount")
 seconds(0.5)
@@ -131,6 +134,37 @@ for hand, grips in pairs({[Handed.Left]=LB, [Handed.Right]=RB}) do
     seconds(0.5)
 end
 
+-- The top pace is the game's gallop.
+local function beatOnce()
+    reins(0, -16)
+    seconds(0.15, LB | RB)
+    reins(0)
+    return seconds(0.15, LB | RB)
+end
+world.riding, world.inside = nil, {}
+frame()
+world.riding = {mount="graphorn"}
+reins(0)
+seconds(0.2, LB | RB)
+assert(beatOnce().bRightTrigger == 0, "A walk is no gallop")
+for _ = 1, 4 do beatOnce() end
+assert(frame(LB | RB).bRightTrigger == 255, "The top pace gallops")
+
+-- By the controller, the game has every stick and grip, and nothing keeps going.
+world.controller, world.inside = true, {legs0=true, legs1=true}
+seconds(0.1)
+local own = frame(LB, 0, {9000, 8000, 7000})
+assert(own.sThumbLX == 9000 and own.sThumbLY == 8000 and own.sThumbRY == 7000 and own.bRightTrigger == 0, "The sticks are the game's")
+assert(own.wButtons == LB, "So are the grips")
+frame()
+assert(frame().sThumbLY == 0, "Without the stick it does not go on")
+assert(not pulledAside(LB), "And no hand gets off")
+world.riding = {mount="broom", grounded=true}
+frame()
+assert(not pulledAside(RB) and frame(RB).wButtons == RB, "Nor off a broom")
+frame()
+world.controller = nil
+
 world.riding, world.inside = {mount="hippogriff", flying=false}, {}
 seconds(0.6)
 reins(0)
@@ -151,6 +185,14 @@ local flown = seconds(0.1, LB | RB, 0, {FULL, FULL, FULL})
 assert(flown.sThumbLY == FULL and flown.sThumbLX == 0 and flown.sThumbRY == 0, "The sticks do not point it")
 assert(seconds(1, LB | RB).sThumbLY == FULL and seconds(1).sThumbLY == FULL, "It goes on without the stick and without the hands")
 assert(seconds(0.1, 0, 0, {FULL, 0, 0}).sThumbLX == 0, "Nor does the stick point it then")
+assert(frame(LB | RB).bRightTrigger == 0, "A broom never gallops")
+frame()
+world.atEar = true
+seconds(0.1, LB)
+raw[0] = at(10, 85, -35)
+assert(seconds(0.1, LB).sThumbLX == 0, "A grip at the ear holds no broom")
+world.atEar = nil
+frame()
 raw[0], raw[1] = at(-15, 60, -16), at(15, 60, -16)
 seconds(0.1, LB)
 raw[0] = at(10, 60, -16)
