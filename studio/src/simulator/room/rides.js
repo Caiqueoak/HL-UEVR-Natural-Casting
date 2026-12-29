@@ -1,7 +1,8 @@
 // The called broom and the ride: what the mod's rules report, drawn. Nothing here decides anything.
 import * as THREE from 'three';
-import { ellipsoid, limb, material } from '../../scene/shapes.js';
+import { ellipsoid, material } from '../../scene/shapes.js';
 import { Board } from '../screens/board.js';
+import { buildBroom, buildGraphorn, buildHippogriff, gaitOf } from './mounts.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const SKY = 0x7fa9d6;
@@ -19,7 +20,7 @@ export function flown(ride, dt) {
 // What the mount does and what the hands and body are read as, so that a gesture can be refined.
 export function rideStatus(ride, { speed }) {
   const broom = ride.mount === 'broom';
-  const parts = [`Speed ${Math.abs(speed).toFixed(0)} m/s`];
+  const parts = [gaitOf(ride), `Speed ${Math.abs(speed).toFixed(0)} m/s`];
   if (ride.mount !== 'graphorn') parts.push(`height ${ride.height.toFixed(0)} m`);
   if (!broom) parts.push(`pace ${ride.pace}`);
   parts.push(`lean ${ride.lean.toFixed(0)} cm`);
@@ -35,12 +36,15 @@ export class Rides {
     this.broom = buildBroom();
     this.trail = buildTrail();
     this.sky = buildSky();
+    this.dust = buildParticles(0xbfa982, 0.11, 40);
+    this.wind = buildParticles(0xffffff, 0.035, 60);
     this.mounts = { broom: buildBroom(), hippogriff: buildHippogriff(), graphorn: buildGraphorn() };
     this.board = new Board(1400, 130, 1.8);
     this.board.mesh.position.set(0, 2.3, -2.6);
     this.broom.visible = this.trail.points.visible = this.board.mesh.visible = false;
     this.reins = buildReins();
-    scene.add(this.broom, this.trail.points, this.sky.root, this.board.mesh, this.reins.lines, ...Object.values(this.mounts));
+    scene.add(this.broom, this.trail.points, this.sky.root, this.board.mesh, this.reins.lines, this.dust.points, this.wind.points,
+      ...Object.values(this.mounts));
     this.clear();
   }
 
@@ -80,7 +84,8 @@ export class Rides {
     if (this.riding !== ride.mount) this.takeOff(ride.mount, eyes);
     const next = flown(ride, dt);
     this.sky.fly(next);
-    this.animate(ride, next);
+    this.animate(dt, ride, next);
+    this.stream(dt, ride, next);
     this.reins.hold(this.mounts[ride.mount], hands);
     const text = rideStatus(ride, next);
     this.board.show(text, () => this.board.write(text, 20, 30, 46, '#f2f5fa', { align: 'center' }));
@@ -90,6 +95,9 @@ export class Rides {
   takeOff(mount, eyes) {
     this.riding = mount;
     this.drop = eyes - STANDING_EYES;
+    this.stride = this.air = 0;
+    this.dust.clear();
+    this.wind.clear();
     this.background ??= this.scene.background;
     this.scene.background = new THREE.Color(SKY);
     this.sky.root.visible = this.board.mesh.visible = true;
@@ -101,85 +109,37 @@ export class Rides {
     if (this.background) this.scene.background = this.background;
     this.background = this.riding = undefined;
     this.sky.root.visible = this.board.mesh.visible = this.reins.lines.visible = false;
+    this.dust.points.visible = this.wind.points.visible = false;
     for (const model of Object.values(this.mounts)) model.visible = false;
   }
 
-  // The mount leans into the turn, noses up to climb, and beats its wings or walks.
-  animate(ride, { speed }) {
-    const model = this.mounts[ride.mount];
+  // The mount leans into the turn, noses up to climb, and moves as it does: hovers, walks, gallops or flies.
+  animate(dt, ride, { speed }) {
+    const model = this.mounts[ride.mount], gait = gaitOf(ride);
+    const flying = gait === 'flying' || gait === 'gliding';
+    if (ride.mount === 'hippogriff' && flying !== this.air > 0.5) chime(flying ? [520, 780] : [390, 260]);
+    this.air += ((flying ? 1 : 0) - this.air) * Math.min(1, dt * 4);
+    this.stride += speed ? dt * (4 + Math.abs(speed) * 1.2) : 0;
+    const bounce = gait === 'galloping' ? Math.abs(Math.sin(this.stride)) * 0.07 : gait === 'walking' ? Math.abs(Math.sin(this.stride)) * 0.02
+      : Math.sin(this.time * 2) * 0.015;
     model.rotation.set(ride.climb * 0.35, -ride.turn * 0.25, -ride.turn * 0.35);
-    model.position.y = model.userData.seat + this.drop + Math.sin(this.time * 2) * 0.015;
-    const beat = Math.sin(this.time * (3 + Math.abs(speed)));
-    for (const [side, wing] of model.userData.wings ?? []) wing.rotation.z = side * (0.15 + 0.5 * beat);
-    for (const [phase, leg] of model.userData.legs ?? []) leg.rotation.x = speed ? Math.sin(this.time * 7 + phase) * 0.4 : 0;
+    model.position.y = model.userData.seat + this.drop + bounce;
+    model.userData.pose({ time: this.time, stride: this.stride, gait, climb: ride.climb, air: this.air });
+  }
+
+  // Dust behind a creature that runs on the ground; streaks of wind past a fast flight.
+  stream(dt, ride, { speed }) {
+    const gait = gaitOf(ride), ground = this.drop + 0.04;
+    const running = gait === 'galloping';
+    const rushing = gait === 'flying' && Math.abs(speed) >= SPEEDS[ride.mount];
+    this.dust.update(dt, running ? 2 : 0, () => [spread(0.8), ground + Math.random() * 0.15, 0.6 + Math.random() * 0.3],
+      [0, 0.25, speed * 0.6]);
+    this.wind.update(dt, rushing ? (ride.boost ? 4 : 1) : 0, () => [spread(3), 0.6 + Math.random() * 2, -2.5 - Math.random() * 2],
+      [0, 0, Math.abs(speed) * 1.2]);
   }
 }
 
-function buildBroom() {
-  const group = new THREE.Group();
-  limb(group, material(0x6b4526), 0.018, 0.022).between(v(0, 0.04, -0.62), v(0, 0, 0.35));
-  const bristles = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 14), material(0xb98d4a, { roughness: 0.95 }));
-  bristles.rotation.x = -Math.PI / 2;
-  bristles.position.z = 0.6;
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 10, 20), material(0x9aa3ad, { metalness: 0.6 }));
-  band.position.z = 0.36;
-  group.add(bristles, band);
-  group.userData.seat = 0.82;
-  return group;
-}
-
-function buildHippogriff() {
-  const group = new THREE.Group(), feathers = material(0x8d9aa8), coat = material(0x7a5a3a), horn = material(0xd8b65a);
-  ellipsoid(group, coat, [0.3, 0.27, 0.62], [0, 0, 0.1]);
-  ellipsoid(group, feathers, [0.27, 0.28, 0.34], [0, 0.06, -0.34]);
-  limb(group, feathers, 0.17, 0.1).between(v(0, 0.12, -0.5), v(0, 0.55, -0.82));
-  ellipsoid(group, feathers, [0.14, 0.13, 0.18], [0, 0.58, -0.88]);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 10), horn);
-  beak.rotation.x = -Math.PI / 2 - 0.5;
-  beak.position.set(0, 0.52, -1.08);
-  group.add(beak);
-  for (const side of [-1, 1]) ellipsoid(group, material(0xff9a1f), [0.02, 0.022, 0.02], [side * 0.11, 0.62, -0.96]);
-  limb(group, coat, 0.08, 0.02).between(v(0, 0.02, 0.7), v(0, -0.25, 1.2));
-  group.userData.legs = [-1, 1].flatMap(side => [-0.3, 0.45].map((z, i) => leg(group, i ? coat : horn, [side * 0.2, -0.12, z], 0.55, (side + i) * Math.PI / 2)));
-  group.userData.wings = [-1, 1].map(side => {
-    const wing = new THREE.Group();
-    wing.position.set(side * 0.24, 0.14, -0.15);
-    for (let i = 0; i < 6; i++) {
-      const feather = ellipsoid(wing, i % 2 ? feathers : material(0x66717d), [0.55 - i * 0.04, 0.012, 0.09], [side * (0.5 - i * 0.03), 0, i * 0.11]);
-      feather.rotation.y = -side * i * 0.07;
-    }
-    group.add(wing);
-    return [side, wing];
-  });
-  group.userData.seat = 0.55;
-  group.userData.bit = v(0, 0.55, -0.98);
-  return group;
-}
-
-function buildGraphorn() {
-  const group = new THREE.Group(), hide = material(0x6e6a63, { roughness: 0.95 }), ivory = material(0xd9cfb6);
-  ellipsoid(group, hide, [0.48, 0.42, 0.8], [0, 0, 0.1]);
-  ellipsoid(group, hide, [0.36, 0.3, 0.36], [0, 0.2, -0.45]);
-  ellipsoid(group, hide, [0.25, 0.23, 0.32], [0, 0.08, -0.92]);
-  for (const side of [-1, 1]) {
-    limb(group, ivory, 0.065, 0.02).between(v(side * 0.16, 0.24, -0.96), v(side * 0.52, 0.62, -1.18));
-    limb(group, ivory, 0.02, 0.006).between(v(side * 0.52, 0.62, -1.18), v(side * 0.5, 0.82, -1.3));
-    ellipsoid(group, material(0xffc04a), [0.025, 0.025, 0.02], [side * 0.14, 0.17, -1.2]);
-  }
-  for (let i = -2; i <= 2; i++) limb(group, hide, 0.035, 0.012).between(v(i * 0.07, -0.04, -1.16), v(i * 0.11, -0.34, -1.3));
-  group.userData.legs = [-1, 1].flatMap(side => [-0.4, 0.55].map((z, i) => leg(group, hide, [side * 0.33, -0.22, z], 0.5, (side + i) * Math.PI / 2, 0.11)));
-  group.userData.seat = 0.55;
-  group.userData.bit = v(0, 0.02, -1.15);
-  return group;
-}
-
-function leg(parent, surface, at, length, phase, radius = 0.06) {
-  const hip = new THREE.Group();
-  hip.position.set(...at);
-  limb(hip, surface, radius, radius * 0.6).between(v(0, 0, 0), v(0, -length, 0));
-  parent.add(hip);
-  return [phase, hip];
-}
+const spread = width => (Math.random() - 0.5) * width;
 
 // A rein from the creature's mouth to each hand that grips; the broom has its handle.
 function buildReins() {
@@ -194,8 +154,8 @@ function buildReins() {
       const bit = mount.userData.bit;
       lines.visible = Boolean(bit && hands.length);
       if (!lines.visible) return;
-      mount.updateMatrixWorld();
-      const mouth = mount.localToWorld(bit.clone());
+      mount.updateMatrixWorld(true);
+      const mouth = bit.getWorldPosition(v(0, 0, 0));
       hands.forEach((hand, i) => places.set([...mouth.toArray(), ...hand.toArray()], i * 6));
       geometry.setDrawRange(0, hands.length * 2);
       geometry.attributes.position.needsUpdate = true;
@@ -258,6 +218,29 @@ function buildSky() {
         thing.position.x = wrap(thing.position.x);
         thing.position.z = wrap(thing.position.z + moved);
       }
+    },
+  };
+}
+
+// Motes that are born at `from()`, drift at `velocity` and die within a second.
+function buildParticles(color, size, count) {
+  const places = new Float32Array(count * 3).fill(-100), ages = new Array(count).fill(1);
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(places, 3));
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.7, depthWrite: false }));
+  points.frustumCulled = points.visible = false;
+  let next = 0;
+  return {
+    points,
+    clear() { places.fill(-100); ages.fill(1); geometry.attributes.position.needsUpdate = true; },
+    update(dt, born, from, velocity) {
+      for (let i = 0; i < born; i++, next = (next + 1) % count) { places.set(from(), next * 3); ages[next] = 0; }
+      for (let i = 0; i < count; i++) {
+        ages[i] += dt;
+        if (ages[i] >= 0.8) places[i * 3 + 1] = -100;
+        else velocity.forEach((speed, axis) => { places[i * 3 + axis] += speed * dt; });
+      }
+      points.visible = true;
+      geometry.attributes.position.needsUpdate = true;
     },
   };
 }

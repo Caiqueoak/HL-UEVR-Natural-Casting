@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { RideLog } from '../src/simulator/ride-log.js';
 import { flown, rideStatus } from '../src/simulator/room/rides.js';
+import { buildBroom, buildGraphorn, buildHippogriff, gaitOf } from '../src/simulator/room/mounts.js';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -416,6 +417,23 @@ test('the page draws the ride that the mod reports', () => {
   assert.match(rideStatus({ ...ride, held: 0 }, level), /grip the handle/);
   assert.match(rideStatus({ ...ride, forward: -1 }, level), /lean 18 cm · braking/);
   assert.match(rideStatus({ ...ride, mount: 'graphorn', pace: 2 }, level), /pace 2/);
+});
+
+test('each mount moves as what it is doing and can be drawn so', () => {
+  const ride = { mount: 'hippogriff', height: 0, forward: 0, turn: 0, climb: 0, boost: false };
+  assert.equal(gaitOf(ride), 'standing');
+  assert.equal(gaitOf({ ...ride, forward: 0.45 }), 'walking');
+  assert.equal(gaitOf({ ...ride, forward: 1 }), 'galloping');
+  assert.equal(gaitOf({ ...ride, height: 5 }), 'flying');
+  assert.equal(gaitOf({ ...ride, height: 5, climb: -1 }), 'gliding');
+  assert.equal(gaitOf({ ...ride, mount: 'broom' }), 'hovering');
+  for (const build of [buildBroom, buildHippogriff, buildGraphorn]) {
+    const model = build();
+    for (const gait of ['standing', 'walking', 'galloping', 'hovering', 'flying', 'gliding']) {
+      model.userData.pose({ time: 1.3, stride: 2.1, gait, climb: 1, air: gait === 'flying' ? 1 : 0 });
+    }
+    model.traverse(part => assert.ok([...part.position.toArray(), ...part.scale.toArray(), part.rotation.x].every(Number.isFinite)));
+  }
 });
 
 test('a ride is recorded apart from the attempts, in chunks and when it ends', () => {
