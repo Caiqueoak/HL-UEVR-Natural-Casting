@@ -20,7 +20,7 @@ import { HeadsetView } from './screens/headset.js';
 import { Menu } from './screens/menu.js';
 import { renderPagePanel } from './screens/page-panel.js';
 import { REPORTED, Streak } from './streak.js';
-import { COMMANDS, forHands, RIDE_WORDS, rideWords, spellTitle, words } from './texts.js';
+import { COMMANDS, controllerRideWords, forHands, mountedSends, RIDE_WORDS, rideWords, spellTitle, words } from './texts.js';
 
 const RESULT_SECONDS = 4;
 const DEBUG_CHECKPOINT = 'studio:debug-checkpoint';
@@ -73,10 +73,10 @@ export class Simulator {
   }
 
   // Starts over with the given gesture of the generator's `index`; called again whenever it changes. A command stays until something else is chosen.
-  begin(gesture, { gestures, guides = [] }, rightHanded) {
+  begin(gesture, { gestures, guides = [] }, rightHanded, ridesByGestures) {
     if (!this.active) this.room.enter();
     if (gesture.id !== this.gesture?.id) this.command = undefined;
-    Object.assign(this, { active: true, gesture, rightHanded, coach: new RideCoach(guides.filter(({ mounts }) => mounts.length)),
+    Object.assign(this, { active: true, gesture, rightHanded, ridesByGestures, coach: new RideCoach(guides.filter(({ mounts }) => mounts.length)),
       spells: gestures.map(entry => ({ ...entry, ...forHands(words(entry), rightHanded), sends: [entry.expected] })), commands: COMMANDS.map(command => forHands(command, rightHanded)) });
     this.quest.rightHanded = rightHanded;
     this.aim();
@@ -113,8 +113,11 @@ export class Simulator {
     this.startSession();
   }
 
+  // The steps on a mount are gestures, whatever the player chose for a free ride.
+  get teachesRide() { return Boolean(this.goal?.mount) || this.ridesByGestures; }
+
   // A riding step starts on its mount, so that it tests only its movement.
-  startSession() { connection.begin({ context: this.context, rightHanded: this.rightHanded, mount: this.goal?.mount }); }
+  startSession() { connection.begin({ context: this.context, rightHanded: this.rightHanded, mount: this.goal?.mount, rideGestures: this.teachesRide }); }
 
   // A new try starts the ride over: speed, boost and height stay after the movement that gave them, so a riding step
   // gets a standing mount. A step on foot that got the player on a mount puts them down, to try again and move on.
@@ -169,6 +172,7 @@ export class Simulator {
     if (!this.practising || !tasks.length) return undefined;
     const { id } = this.command ?? this.gesture, same = tasks.filter(task => task.id === id);
     const task = same.find(({ key }) => key === this.taskKey) ?? same[0] ?? { ...this.items.find(item => item.id === id), key: id };
+    if (task.mount && !this.command) return { ...task, sends: mountedSends(id) };
     return this.command ? task : { ...task, conditions: this.gesture.conditions, probe: this.gesture.probe };
   }
 
@@ -382,7 +386,7 @@ export class Simulator {
 
   // Shows the next riding movement when this one is done.
   followCoach() {
-    if (this.goal?.mount && this.ride?.mount !== this.goal.mount) return;
+    if (!this.teachesRide || (this.goal?.mount && this.ride?.mount !== this.goal.mount)) return;
     const done = this.ride && this.coach.follow(this.ride);
     if (!done) return;
     if (this.goal?.mount) { this.coachGoal(); this.countRide(); return; }
@@ -391,7 +395,7 @@ export class Simulator {
     this.render();
   }
 
-  // The mod's ride did what the step asks for; a movement on a mount casts nothing.
+  // The mod did what the step on a mount asks for.
   countRide() {
     const { text, tone } = this.judge({ result: {}, frames: [] }, this.goal.id);
     this.show(text, tone);
@@ -401,6 +405,7 @@ export class Simulator {
 
   useCast(cast) {
     if (CALLED_BY_VOICE.includes(cast)) return;
+    if (this.goal?.mount && this.ride && this.goal.sends.includes(cast)) { this.countRide(); return; }
     if (this.goal?.mount) return;
     if (this.ride) return; // the mount's own controls, not an attempt at anything
     if (this.goal?.after === cast) return; // on the way to what was asked for
@@ -492,7 +497,7 @@ export class Simulator {
   }
 
   // Actions that are only a button have no path.
-  showGuide() { this.onGuide(this.guide ? (this.ride ? this.coach.move : this.goal)?.id : undefined); }
+  showGuide() { this.onGuide(this.guide ? (this.ride && this.teachesRide ? this.coach.move ?? this.goal : this.goal)?.id : undefined); }
 
   setActivity(activity) {
     if (activity === this.activity) return;
@@ -540,6 +545,7 @@ export class Simulator {
 
   get briefing() {
     const step = this.goal?.mount ? this.goal : undefined;
+    if (this.ride && !this.teachesRide) return { assignment: assignment(controllerRideWords(this.ride.mount)) };
     if (this.ride && !step) return { assignment: rideAssignment(forHands(rideWords(this.coach.move.id), this.rightHanded), this.coach.progress) };
     const summary = this.practising ? { ...streakSummary(this.streak, this.tasks, outcome => this.review.nameOf(outcome)), approvable: this.approvable } : undefined;
     return { summary, assignment: summary?.finished ? summary.finished : this.taskAssignment(step) };

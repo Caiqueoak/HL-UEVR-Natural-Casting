@@ -24,6 +24,12 @@ export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, 
 // The riding movements, by their id.
 export const rideWords = id => source.rides[id];
 
+// How a mount is ridden without gestures.
+export const controllerRideWords = mount => source.controllerRides[mount];
+
+// What a spell sends to the game while the player rides, where most send nothing.
+export const mountedSends = id => byGesture.get(id)?.mounted ?? [];
+
 // The texts name the wand hand and the free hand. The player reads which one that is.
 export function forHands(item, rightHanded) {
   const [wand, free] = rightHanded ? ['right', 'left'] : ['left', 'right'];
