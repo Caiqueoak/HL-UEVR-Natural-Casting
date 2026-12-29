@@ -11,7 +11,8 @@
  {"id": "ride/stick", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
  {"id": "ride/swing", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
  {"id": "ride/climb", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
- {"id": "ride/boost", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
+ {"id": "ride/boost", "step": "broom", "mount": "broom", "times": 3, "reason": "boosting by either trigger is new"},
+ {"id": "ride/letgo", "step": "broom", "mount": "broom", "times": 3, "reason": "flying on without hands is new"},
  {"id": "ride/sitback", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
  {"id": "ride/broomoff", "step": "broom", "mount": "broom", "times": 4, "reason": "getting off the broom, try both hands"}
 ]

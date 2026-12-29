@@ -26,7 +26,8 @@ export function rideStatus(ride, { speed }) {
   parts.push(`lean ${ride.lean.toFixed(0)} cm`);
   if (ride.boost) parts.push('boost');
   if (ride.forward < 0) parts.push('braking');
-  if (!ride.held) parts.push(broom ? 'grip the handle' : 'grip the reins');
+  if (ride.coasting) parts.push('goes on by itself');
+  else if (!ride.held) parts.push(broom ? 'grip the handle' : 'grip the reins');
   return parts.join(' · ');
 }
 

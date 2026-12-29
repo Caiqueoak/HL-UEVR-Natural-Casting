@@ -387,15 +387,12 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, user_index, state)
 		state.Gamepad.sThumbRX = 0
 	end
 
-	if isHippogriff() or status.mountType == M.EMountTypes.Broom_Flying or status.mountType == M.EMountTypes.Graphorn_Ground then
+	--a broom keeps its speed by itself; see natural_casting/gestures/reins.lua
+	if isHippogriff() or status.mountType == M.EMountTypes.Graphorn_Ground then
 		if status.autoflyEnabled then
 			--double tap left stick forward or press L3 to toggle forward flight		
 			if uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_LEFT_THUMB) then
-				if isHippogriff()  or status.mountType == M.EMountTypes.Graphorn_Ground then
-					status.autoflyLocked = not status.autoflyLocked
-				else
-					status.autoflyLocked = false
-				end
+				status.autoflyLocked = not status.autoflyLocked
 				status.autoflyLastForwardTap = nil
 			end
 
@@ -432,15 +429,14 @@ uevrUtils.registerOnPreInputGetStateCallback(function(retval, userIndex, state)
 	if userIndex == 0 and status.mountType == M.EMountTypes.Broom_Flying then status.broomStickY = state.Gamepad.sThumbLY end
 end, -10)
 
--- On a flying broom X or the left trigger give the game's left trigger speed boost, since the palette keeps the physical left
--- trigger and hides it from the game. X is read before the mod's own X press (stick casting) and hidden from the game; the boost is pressed
--- after the palette's suppression (post-input priority -100). Menus (remap disabled) keep X.
+-- On a flying broom either trigger gives the game's left trigger speed boost, since the palette keeps the physical left
+-- trigger and hides it from the game. The right one is hidden from the game, so that it does not cast; the boost is pressed
+-- after the palette's suppression (post-input priority -100). Menus (remap disabled) keep both.
 uevrUtils.registerOnPreInputGetStateCallback(function(retval, userIndex, state)
 	status.broomBoost = nil
 	if userIndex ~= 0 or status.mountType ~= M.EMountTypes.Broom_Flying or ui.isRemapDisabled() then return end
-	local x = uevrUtils.isButtonPressed(state, XINPUT_GAMEPAD_X)
-	if x then uevrUtils.unpressButton(state, XINPUT_GAMEPAD_X) end
-	status.broomBoost = riding.boosts(x, state.Gamepad.bLeftTrigger)
+	status.broomBoost = riding.boosts(state.Gamepad.bLeftTrigger, state.Gamepad.bRightTrigger)
+	state.Gamepad.bRightTrigger = 0
 end, 1000)
 
 uevrUtils.registerOnPostInputGetStateCallback(function(retval, userIndex, state)

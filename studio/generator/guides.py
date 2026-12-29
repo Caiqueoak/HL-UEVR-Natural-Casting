@@ -14,7 +14,9 @@ EYES = dict(x=12, y=5, z=-2, pitch=50)
 MOUTH = dict(x=9, y=0, z=-9, pitch=40)
 LEGS = dict(x=5, y=0, z=-75, pitch=-30)
 BOTH = dict(wandGrip=True, offGrip=True)
-HOLD = dict(x=36, y=15, z=-35, pitch=10, yaw=0, roll=0)  # on the reins or the handle, in front of the chest
+# Where riders take hold, measured in the recorded rides: the handle low before the lap, the reins at the belly.
+HANDLE = dict(x=24, y=8, z=-62, pitch=10, yaw=0, roll=0)
+REINS = dict(x=26, y=14, z=-50, pitch=10, yaw=0, roll=0)
 BROOM, HIPPOGRIFF, CREATURES = ("broom",), ("hippogriff",), ("hippogriff", "graphorn")
 
 
@@ -37,7 +39,8 @@ class Guide:
 
 
 def guides(catalog):
-    return [*on_the_body(), mount_the_broom(catalog["broom"]), *riding(catalog["riding"]), *getting_off(catalog["riding"]["exit"])]
+    return [*on_the_body(), mount_the_broom(catalog["broom"]), *riding(catalog["riding"]), letting_go(),
+            *getting_off(catalog["riding"]["exit"])]
 
 
 def on_the_body():
@@ -93,27 +96,35 @@ def mount_the_broom(broom):
 
 
 def getting_off(exit):
-    """A hand takes hold between the legs and pulls out to its side. The other one stays on the broom's handle, but lets go of a creature's reins."""
-    start = dict(HOLD)
-    legs = shifted(start, **LEGS)
-    aside = shifted(legs, y=exit["pull"] + 6)
-    def off(name, mounts, wand_grips):
+    """Both hands let go, then one takes hold between the legs and pulls out to its side."""
+    def off(name, mounts, start):
+        legs = shifted(start, **LEGS)
+        aside = shifted(legs, y=exit["pull"] + 6)
         return Guide("ride/" + name, mounts=mounts,
                      wand=[Key(0, start)], off=[Key(0, start), Key(0.3, start), Key(0.9, legs), Key(1.3, legs), Key(1.8, aside), Key(2.2, aside)],
-                     inputs=[(0, wand_grips, dict(wandGrip=True)), (0, 0.3, dict(offGrip=True)), (1.0, 99, dict(offGrip=True))], span=(0, 2.2))
-    return [off("broomoff", BROOM, 99), off("getoff", CREATURES, 0.3)]
+                     inputs=[(0, 0.3, BOTH), (1.0, 99, dict(offGrip=True))], span=(0, 2.2))
+    return [off("broomoff", BROOM, HANDLE), off("getoff", CREATURES, REINS)]
+
+
+def letting_go():
+    """Both hands leave the handle of a broom that flies, and rest on the legs."""
+    lap = shifted(HANDLE, x=18, y=16, z=-68)
+    rests = [Key(0, HANDLE), Key(0.6, HANDLE), Key(1.1, lap), Key(1.5, lap)]
+    return Guide("ride/letgo", mounts=BROOM, after=("ride/stick",), wand=rests, off=list(rests), inputs=[(0, 0.5, BOTH)],
+                 span=(0, 1.5), achieves=dict(field="coasting", least=1))
 
 
 def riding(rules):
-    """Both hands hold the reins or the handle in front of the chest, and move from there."""
+    """Both hands hold the reins or the handle, and move from there."""
     pull = rules["pull"]["out"] + 6
 
-    def ride(name, mounts, achieves, wand=None, off=None, seconds=0.5, still=0.3, after=(), stick=None):
-        """The hands go to `wand` and `off` in `seconds` and stay for `still`; `stick` pushes the left stick once they hold."""
+    def ride(name, mounts, achieves, wand=None, off=None, seconds=0.5, still=0.3, after=(), press=None):
+        """The hands go to `wand` and `off` in `seconds` and stay for `still`; `press` is held too once they have taken hold."""
+        hold = HANDLE if mounts == BROOM else REINS
         def way(moved):
-            goal = shifted(HOLD, **{c: HOLD[c] + by for c, by in (moved or {}).items()})
-            return [*stroke(HOLD, goal, seconds), Key(seconds + still, goal)]
-        inputs = [(0, 99, BOTH), *([(0.3, 99, dict(leftStick=stick))] if stick else [])]
+            goal = shifted(hold, **{c: hold[c] + by for c, by in (moved or {}).items()})
+            return [*stroke(hold, goal, seconds), Key(seconds + still, goal)]
+        inputs = [(0, 99, BOTH), *([(0.3, 99, press)] if press else [])]
         return Guide("ride/" + name, wand=way(wand), off=way(off), inputs=inputs, span=(0, seconds + still),
                      mounts=mounts, after=tuple("ride/" + a for a in after), achieves=achieves)
 
@@ -122,10 +133,10 @@ def riding(rules):
     # Swinging both hands to a side goes outward for one and inward for the other.
     aside = rules["turn"]["full"]
     raised = rules["takeoff"]["up"] + 8
-    forward = [0, 1]
+    forward = dict(leftStick=[0, 1])
     return [
-        ride("stick", BROOM, dict(field="forward", least=0.5), stick=forward),
-        ride("boost", BROOM, dict(field="boost", least=1), **both(x=rules["boost"] + 5), stick=forward),
+        ride("stick", BROOM, dict(field="forward", least=0.5), press=forward),
+        ride("boost", BROOM, dict(field="boost", least=1), press=forward | dict(offTrigger=1)),
         ride("sitback", BROOM, dict(field="forward", most=-0.5), **both(x=-pull)),
         ride("swing", BROOM, dict(field="turn", least=0.5, either=True), wand=dict(y=aside), off=dict(y=-aside)),
         ride("climb", BROOM, dict(field="climb", least=0.5), **both(z=rules["climb"]["full"])),

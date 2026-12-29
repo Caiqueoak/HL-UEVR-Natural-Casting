@@ -167,13 +167,21 @@ local function travel(world, pad, dt)
     if world.mounted == "hippogriff" and world.height == 0 then world.flying = false end
 end
 
+-- helpers/mounts.lua boosts a broom by either trigger and hides the right one from the game.
+local function boostBroom(world, pad)
+    local onBroom = world.mounted == "broom"
+    world.boosting = onBroom and world.require("natural_casting/gestures/riding").boosts(pad.bLeftTrigger, pad.bRightTrigger)
+    if onBroom then pad.bRightTrigger = 0 end
+end
+
 -- What reaches the game while riding, for the page to draw, and what the reins read, for the player to see.
 local function rideOf(world, rides)
     local pad, command = world.pad, rides.command() or {}
+    local held = command.held or 0
     return {mount=world.mounted, flying=world.flying, height=world.height,
         forward=pad.sThumbLY/32767, turn=pad.sThumbLX/32767, climb=pad.sThumbRY/32767,
-        boost=world.mounted == "broom" and pad.bLeftTrigger > 30,
-        held=command.held or 0, pace=command.pace or 0, lean=command.lean or 0}
+        boost=world.boosting, coasting=held == 0 and pad.sThumbLY > 0,
+        held=held, pace=command.pace or 0, lean=command.lean or 0}
 end
 
 -- Returns a function that advances the adapter by one frame, the list to which everything it sends to the
@@ -212,6 +220,7 @@ local function start(gesture)
         current.frame, current.index = frame, current.index+1
         world.paused = frame.paused == true
         local state = gamepad(frame.inputs, gesture.rightHanded)
+        boostBroom(world, state.Gamepad)
         world.hooks.run(state, dt)
         world.pad = state.Gamepad
         if not world.paused then report(state.Gamepad) end

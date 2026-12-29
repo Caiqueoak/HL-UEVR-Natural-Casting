@@ -40,11 +40,11 @@ local function movedHands(frame, taken, hands, grips)
 end
 
 local function summary(moved, count)
-    local all = {fwd=0, right=0, up=0, leastFwd=math.huge, mostFwd=-math.huge, leastUp=math.huge,
+    local all = {fwd=0, right=0, up=0, mostFwd=-math.huge, leastUp=math.huge,
         twist=count == 2 and moved[0].fwd - moved[1].fwd or 0}
     for _, hand in pairs(moved) do
         all.fwd, all.right, all.up = all.fwd + hand.fwd / count, all.right + hand.right / count, all.up + hand.up / count
-        all.leastFwd, all.mostFwd = math.min(all.leastFwd, hand.fwd), math.max(all.mostFwd, hand.fwd)
+        all.mostFwd = math.max(all.mostFwd, hand.fwd)
         all.leastUp = math.min(all.leastUp, hand.up)
     end
     return all
@@ -52,9 +52,13 @@ end
 
 function M.new()
     local frame, taken, pace, beat, pulled, raised, lifted
+    local cruise, speed -- of a broom: what it keeps by itself, and how fast it goes now
     local reins = {}
 
-    function reins:reset() frame, taken, pace, beat, pulled, raised, lifted = nil, {}, 0, reinBeat.new(), 0, 0, false end
+    function reins:reset()
+        frame, taken, pace, beat, pulled, raised, lifted = nil, {}, 0, reinBeat.new(), 0, 0, false
+        cruise, speed = 0, 0
+    end
     reins:reset()
 
     -- Each beat of the reins goes up a pace; drawn to the chest they go down one, and held there they stop.
@@ -91,23 +95,33 @@ function M.new()
         }
     end
 
-    -- Lean for speed, sit back and pull to brake; both arms stretched out boost it, leaning or not.
-    local function broomSpeed(hands, count, lean)
-        if -hands.fwd > RIDING.pull.out and lean < RIDING.lean.deadzone then return -1, false end
-        return math.max(0, axis(lean, RIDING.lean)), count == 2 and hands.leastFwd - lean >= RIDING.boost
+    -- The hands pulled back or the stick drawn back brake a broom, and then it keeps no speed.
+    local function brake(hands, lean, push)
+        if -hands.fwd > RIDING.pull.out and lean < RIDING.lean.deadzone then return -1 end
+        return push < -RIDING.push and push or nil
     end
 
-    -- A broom let go hovers; one hand is enough to point the handle.
-    local function broom(hands, count, lean)
-        if count == 0 then return {forward=0, turn=0, climb=0} end
-        local forward, boost = broomSpeed(hands, count, lean)
-        return {forward=forward, boost=boost, turn=axis(hands.right, RIDING.turn),
-            climb=forward < 0 and 0 or axis(hands.up, RIDING.climb)}
+    -- A broom keeps the speed the stick gave it, and any speed it has when the last hand lets go. A lean adds
+    -- speed only while it lasts, since nobody sits perfectly still.
+    local function broomSpeed(hands, count, lean, push)
+        local braked = brake(hands, lean, push)
+        if braked then cruise = 0 return braked end
+        if count == 0 then cruise = math.max(cruise, speed) end
+        if push > RIDING.push then cruise = math.max(cruise, push) end
+        return math.max(cruise, axis(lean, RIDING.lean))
+    end
+
+    -- One hand is enough to point the handle; with none it flies straight on.
+    local function broom(hands, count, lean, push)
+        local forward = broomSpeed(hands, count, lean, push)
+        speed = math.max(0, forward)
+        return {forward=forward, turn=axis(hands.right, RIDING.turn), climb=forward < 0 and 0 or axis(hands.up, RIDING.climb)}
     end
 
     -- `ride` is {mount="broom"|"hippogriff"|"graphorn", flying}; `hands` and `grips` go by hand, 0 left and 1 right.
-    -- Returns the sticks from -1 to 1, `boost`, `takeoff`, and the `pace`, `lean` and number of `held` hands.
-    function reins:update(dt, ride, head, hands, grips)
+    -- `push` is the left stick, from -1 back to 1 forward; only a broom goes by it.
+    -- Returns the sticks from -1 to 1, `takeoff`, and the `pace`, `lean` and number of `held` hands.
+    function reins:update(dt, ride, head, hands, grips, push)
         if not (grips[0] or grips[1]) then frame = nil
         else frame = frame or frameAt(head) end
         local moved, count, heights = {}, 0, {}
@@ -115,7 +129,7 @@ function M.new()
         local beats = beat:update(dt, heights)
         local lean = frame and within(frame, head).fwd or 0
         local all = summary(moved, count)
-        local command = ride.mount == "broom" and broom(all, count, lean) or creature(dt, ride, all, count, beats)
+        local command = ride.mount == "broom" and broom(all, count, lean, push) or creature(dt, ride, all, count, beats)
         command.pace, command.lean, command.held = pace, lean, count
         return command
     end

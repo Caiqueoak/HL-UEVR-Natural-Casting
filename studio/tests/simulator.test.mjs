@@ -435,7 +435,8 @@ test('the page draws the ride that the mod reports', () => {
   assert.equal(flown({ ...ride, boost: true }, 1).speed, 2 * level.speed);
   assert.ok(flown({ ...ride, forward: -1 }, 1).moved < 0);
   assert.equal(level.height, 3);
-  assert.match(rideStatus({ ...ride, held: 0 }, level), /grip the handle/);
+  assert.match(rideStatus({ ...ride, forward: 0, held: 0 }, level), /grip the handle/);
+  assert.match(rideStatus({ ...ride, held: 0, coasting: true }, level), /goes on by itself$/);
   assert.match(rideStatus({ ...ride, forward: -1 }, level), /lean 18 cm · braking/);
   assert.match(rideStatus({ ...ride, mount: 'graphorn', pace: 2 }, level), /pace 2/);
 });

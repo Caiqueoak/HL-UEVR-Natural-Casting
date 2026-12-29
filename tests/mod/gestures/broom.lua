@@ -54,13 +54,14 @@ local function rider(mount, flying)
     local reins, ride = reinsOf.new(), {mount=mount, flying=flying}
     local command
     -- Holds for `seconds` with the hands moved by `left` and `right` {forward, right, up} cm, nil lets go.
-    local function hold(seconds, left, right, lean)
+    -- `push` is how far the left stick is forward, from -1 to 1.
+    local function hold(seconds, left, right, lean, push)
         local function hand(side, moved)
             return moved and {x=(side * 15 + moved[2]) / 100, y=SEAT[2] - 0.35 + moved[3] / 100, z=-(35 + moved[1]) / 100}
         end
         local head = {x=0, y=SEAT[2], z=-(lean or 0) / 100, fx=0, fy=0, fz=-1}
         for _ = 1, math.max(1, math.floor(seconds * 90 + 0.5)) do
-            command = reins:update(1 / 90, ride, head, {[0]=hand(-1, left), [1]=hand(1, right)}, {[0]=left ~= nil, [1]=right ~= nil})
+            command = reins:update(1 / 90, ride, head, {[0]=hand(-1, left), [1]=hand(1, right)}, {[0]=left ~= nil, [1]=right ~= nil}, push or 0)
         end
         return command
     end
@@ -113,22 +114,39 @@ hold = rider("broom", true)
 assert(hold(0.5, REST, REST).forward == 0, "Upright, the broom hovers")
 local half = hold(0.2, REST, REST, 12).forward
 assert(half > 0.3 and half < 0.7 and hold(0.2, REST, REST, 20).forward == 1, "The further the lean, the faster")
-assert(not hold(0.2, REST, REST, 20).boost, "Leaning alone does not boost")
-assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).boost, "Both arms stretched boost, without a lean: the stick may be flying")
-assert(not hold(0.2, {22, 0, 0}, {22, 0, 0}, 20).boost and hold(0.2, {44, 0, 0}, {44, 0, 0}, 20).boost, "Leaning is not stretching")
-assert(not hold(0.2, {30, 0, 0}, REST).boost and not hold(0.2, {30, 0, 0}, nil).boost, "One arm does not boost")
+assert(hold(0.2, REST, REST).forward == 0, "Sitting up again ends what the lean gave")
+assert(hold(0.2, {22, 0, 0}, {22, 0, 0}).forward == 0, "Stretching the arms does nothing")
 hold(0.1, REST, REST)
 local braked = hold(0.2, BACK, BACK, -8)
 assert(braked.forward == -1 and braked.climb == 0, "Sitting back and pulling brakes")
 assert(hold(0.2, {0, 20, 0}, {0, 20, 0}).turn == 1 and hold(0.2, {0, 0, 25}, {0, 0, 25}).climb == 1, "The hands point the handle")
+hold(0.1, REST, REST)
 assert(hold(1, nil, nil, 20).forward == 0, "Without the handle, leaning does nothing")
-assert(hold(0.2, REST, nil, 0).forward == 0, "Taking hold again starts from there")
+
+-- Inertia: a broom that flies goes on by itself until it is braked.
+hold(0.1, REST, REST)
+hold(0.2, REST, REST, 12)
+local alone = hold(2, nil, nil, 30)
+assert(alone.forward == half and alone.turn == 0 and alone.climb == 0 and alone.held == 0, "Let go, it flies straight on as fast as it was")
+assert(hold(0.2, REST, nil, 30).forward == half, "Taking hold again changes nothing")
+assert(hold(0.2, {0, 20, 0}, nil, 30).turn == 1, "And one hand points it")
+assert(hold(0.2, REST, REST, 30, 1).forward == 1 and hold(0.5, REST, REST, 30).forward == 1, "What the stick gave stays when it is released")
+assert(hold(0.2, REST, REST, 30, 0.5).forward == 1 and hold(0.2, REST, REST, 30, 0.1).forward == 1, "On its way back the stick slows nothing")
+assert(hold(0.2, BACK, nil, 30).forward == -1 and hold(0.2, REST, nil, 30).forward == 0, "Pulled back it brakes, and then it stands")
+assert(hold(0.2, nil, nil, 0, 0.8).forward == 0.8 and hold(1).forward == 0.8, "The stick needs no hands")
+assert(hold(0.2, nil, nil, 0, -0.6).forward == -0.6 and hold(1).forward == 0, "Drawn back it brakes too")
+hold(0.2, nil, nil, 0, 1)
+hold = rider("broom", true)
+assert(hold(1).forward == 0, "A new ride starts standing")
+
+assert(riding.boosts(255, 0) and riding.boosts(0, 255), "Either trigger boosts")
+assert(not riding.boosts(0, 0) and not riding.boosts(20, 20), "A finger that rests on it does not")
 
 local exit = riding.newExit()
-assert(exit:update({[0]=0}) == nil and exit:holds(0) and not exit:holds(1), "Taken, not yet pulled")
+assert(exit:update({[0]=0}) == nil, "Taken, not yet pulled")
 assert(exit:update({[0]=-20}) == nil, "A small way is steering")
 assert(exit:update({[0]=-30}) == 0 and exit:update({[0]=-40}) == nil, "Pulled out once")
-assert(exit:update({}) == nil and not exit:holds(0))
+assert(exit:update({}) == nil)
 exit:update({[1]=5})
 assert(exit:update({[1]=35}) == 1, "Either hand, to either side")
 

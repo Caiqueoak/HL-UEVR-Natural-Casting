@@ -236,7 +236,7 @@ class StudioTest(unittest.TestCase):
         first = self.still(session)
         self.assertIn("spell:Spell_UpHippogriff", outputs(first))
         self.assertEqual(rides(first)[-1], dict(mount="hippogriff", flying=False, height=0, forward=0, turn=0, climb=0,
-                                                boost=False, held=0, pace=0, lean=0))
+                                                boost=False, coasting=False, held=0, pace=0, lean=0))
         both = dict(wandGrip=True, offGrip=True)
         self.assertEqual(rides(self.still(session, **both))[-1]["held"], 2)
         beaten = rides(self.still(session, right=(30, 20, -50), left=(30, -20, -50), **both))[-1]
@@ -258,10 +258,9 @@ class StudioTest(unittest.TestCase):
             self.assertEqual((ride["mount"], ride["flying"], ride["pace"]), (mount, mount == "broom", 0))
 
     def test_either_hand_gets_off_the_broom_on_the_ground_and_holds_it(self):
-        handle, legs = (36, 15, -35), (5, 0, -75)
         for hand, out in (("left", -34), ("right", 34)):
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="broom"))
-            events = self.broom_off(session, hand, out, handle, legs)
+            events = self.get_off(session, hand, out)
             self.assertIs([e["ride"] for e in events if "ride" in e][-1], False, hand)
             self.assertIn("button:B", outputs(events), hand)
             self.assertIsNotNone([e["broom"] for e in events if "broom" in e][-1], hand)
@@ -272,23 +271,31 @@ class StudioTest(unittest.TestCase):
         self.still(session, **both)
         risen = self.still(session, 4, right=(30, 20, 5), left=(30, -20, 5), **both)
         self.assertGreater([e["ride"] for e in risen if "ride" in e][-1]["height"], 1.8)
-        events = self.broom_off(session, "left", -34, (36, 15, -35), (5, 0, -75))
+        events = self.get_off(session, "left", -34)
         self.assertNotIn("button:B", outputs(events))
 
-    def broom_off(self, session, hand, out, handle, legs):
-        """One hand stays on the handle while the other takes the broom between the legs and pulls it to its side."""
-        aside = (legs[0], out, legs[2])
-        def frames(place, gripping, seconds):
-            other = dict(right=handle, left=place) if hand == "left" else dict(left=handle, right=place)
-            holding = dict(wandGrip=True, offGrip=gripping) if hand == "left" else dict(offGrip=True, wandGrip=gripping)
-            return self.still(session, seconds, **other, **holding)
-        return [*frames(handle, False, 0.3), *frames(legs, False, 0.3), *frames(legs, True, 0.3), *frames(aside, True, 0.6)]
+    def test_low_hands_fly_the_broom_and_it_goes_on_without_them(self):
+        """The hands take hold where the player does it, low; the triggers boost and the stick does not steer."""
+        low = dict(left=(18, -5, -65), right=(16, 12, -60))
+        both = dict(wandGrip=True, offGrip=True)
+        for trigger in ("wandTrigger", "offTrigger"):
+            session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="broom"))
+            last = lambda events: [e["ride"] for e in events if "ride" in e][-1]
+            self.still(session, **low, **both)
+            pushed = last(self.still(session, **low, **both, leftStick=[1, 1]))
+            self.assertEqual((pushed["forward"], pushed["turn"]), (1, 0))
+            turning = last(self.still(session, left=(18, 15, -65), right=(16, 32, -60), **both))
+            self.assertEqual((turning["forward"], turning["turn"], turning["boost"]), (1, 1, False))
+            resting = last(self.still(session, 1))
+            self.assertEqual((resting["forward"], resting["turn"], resting["coasting"]), (1, 0, True))
+            events = self.still(session, **{trigger: 1})
+            self.assertTrue(last(events)["boost"], trigger)
+            self.assertNotIn("button:RT", outputs(events))
 
     def test_a_hand_between_the_legs_gets_off_a_creature_that_stands(self):
-        reins, legs = (36, 15, -35), (5, 0, -75)
         for hand, out in (("left", -34), ("right", 34)):
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="graphorn"))
-            events = self.creature_off(session, hand, out, reins, legs)
+            events = self.get_off(session, hand, out)
             self.assertIs([e["ride"] for e in events if "ride" in e][-1], False, hand)
 
     def test_leaning_does_not_move_a_creature(self):
@@ -299,8 +306,9 @@ class StudioTest(unittest.TestCase):
         rides = [e["ride"] for e in self.still(session, head=ahead, **both) if "ride" in e]
         self.assertEqual({(r["forward"], r["pace"]) for r in rides} - {(0, 0)}, set())
 
-    def creature_off(self, session, hand, out, reins, legs):
-        """Both hands let go of the reins, then one takes hold between the legs and pulls to its side."""
+    def get_off(self, session, hand, out):
+        """Both hands let go, then one takes hold between the legs and pulls to its side."""
+        reins, legs = (24, 8, -62), (5, 0, -75)
         grip = "offGrip" if hand == "left" else "wandGrip"
         frames = lambda place, seconds, **held: self.still(session, seconds, **{"left": reins, "right": reins, hand: place}, **held)
         return [*frames(reins, 0.3, wandGrip=True, offGrip=True), *frames(legs, 0.3),

@@ -43,9 +43,10 @@ local rides = require("natural_casting/game/rides").install({
     mount=function() world.mounts = world.mounts + 1 end, log=function() end,
 })
 
--- One frame; returns what the game sees.
-local function frame(buttons, leftTrigger)
-    local state = {Gamepad={wButtons=buttons or 0, bLeftTrigger=leftTrigger or 0, sThumbLX=0, sThumbLY=0, sThumbRY=0}}
+-- One frame; returns what the game sees. `sticks` is what the player does with them: {LX, LY, RY}.
+local function frame(buttons, leftTrigger, sticks)
+    sticks = sticks or {0, 0, 0}
+    local state = {Gamepad={wButtons=buttons or 0, bLeftTrigger=leftTrigger or 0, sThumbLX=sticks[1], sThumbLY=sticks[2], sThumbRY=sticks[3]}}
     for _, list in ipairs({pre, post}) do
         for _, entry in ipairs(list) do entry.func(nil, 0, state) end
     end
@@ -99,6 +100,7 @@ seconds(0.1, LB | RB)
 reins(0)
 assert(seconds(0.1, LB | RB).sThumbLY == 14745, "A beat of the reins walks")
 assert(frame(0).sThumbLY == 14745, "And letting go keeps walking")
+assert(frame(0, 0, {9000, 0, 0}).sThumbLX == 9000, "A creature keeps the stick the reins leave alone")
 assert(not rides.voice("Spell_UpBroom"), "Riding, the call is left to the game")
 assert(rides.voice("Spell_Finite") and frame().wButtons == B, "“Finite” presses the game's dismount")
 seconds(0.5)
@@ -138,7 +140,25 @@ local pressed = false
 for _ = 1, 60 do pressed = pressed or frame(LB | RB).wButtons == A end
 assert(pressed, "Raised reins press the take-off")
 
--- Off a broom: it must stand, and a grip between the legs is pulled out to one side.
+-- A broom: the left stick gives only its speed, the hands alone point it, and it flies on by itself.
+local FULL = 32767
+world.riding, world.inside = nil, {}
+frame()
+world.riding = {mount="broom"}
+reins(0)
+seconds(0.2, LB | RB)
+local flown = seconds(0.1, LB | RB, 0, {FULL, FULL, FULL})
+assert(flown.sThumbLY == FULL and flown.sThumbLX == 0 and flown.sThumbRY == 0, "The sticks do not point it")
+assert(seconds(1, LB | RB).sThumbLY == FULL and seconds(1).sThumbLY == FULL, "It goes on without the stick and without the hands")
+assert(seconds(0.1, 0, 0, {FULL, 0, 0}).sThumbLX == 0, "Nor does the stick point it then")
+raw[0], raw[1] = at(-15, 60, -16), at(15, 60, -16)
+seconds(0.1, LB)
+raw[0] = at(10, 60, -16)
+assert(seconds(0.1, LB).sThumbLX == FULL, "One low hand points it")
+assert(seconds(0.1, LB, 0, {0, -FULL, 0}).sThumbLY == -FULL and seconds(0.1, LB).sThumbLY == 0, "The stick drawn back stops it")
+frame()
+
+-- Off a broom: it must stand, and a lone grip between the legs is pulled out to one side.
 world.canSummon = true
 local function between(y) world.off = {x=5, y=y, z=-75, fz=0} end
 local function takenOut(buttons, grounded)
@@ -152,6 +172,11 @@ local function takenOut(buttons, grounded)
 end
 assert(not takenOut(LB, false), "In the air nothing gets off")
 assert(rides.voice("Spell_Finite") and not getsOff(0.2), "Nor does “Finite”")
+assert(not takenOut(LB | RB, true), "Nor with both hands on the handle")
+frame()
+seconds(0.1, 0, 0, {0, FULL, 0})
+assert(not takenOut(LB, true), "Nor while it flies on")
+seconds(0.1, 0, 0, {0, -FULL, 0})
 for hand, grips in pairs({[Handed.Left]=LB, [Handed.Right]=RB}) do
     assert(takenOut(grips, true), "Either hand pulls the broom out: " .. hand)
     world.riding, world.inside = nil, {}

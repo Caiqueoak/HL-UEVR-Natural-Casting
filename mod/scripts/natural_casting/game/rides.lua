@@ -24,6 +24,7 @@ function M.install(deps)
     local exit = riding.newExit()
     local tookLow = {} -- by hand, while its grip is held: whether it took hold between the legs
     local within, command, takeoffUntil = false, nil, 0
+    local push = 0 -- the player's own left stick, from -1 back to 1 forward
     -- The hand that holds the broom, and the broom that waits for the game to put the player down.
     local holder, leaving = nil, nil
     local rides = {}
@@ -82,17 +83,9 @@ function M.install(deps)
     local function steer(dt, ride)
         local head, left, right = deps.raw(2), deps.raw(0), deps.raw(1)
         if not (head and deps.playing()) then command = nil return end
-        -- The hand that takes a broom out no longer steers it.
-        local function holds(hand) return grip.isPressed(hand) and not (ride.mount == "broom" and exit:holds(hand)) end
-        command = reins:update(dt, ride, head, {[0]=left, [1]=right}, {[0]=holds(Handed.Left), [1]=holds(Handed.Right)})
+        local grips = {[0]=grip.isPressed(Handed.Left), [1]=grip.isPressed(Handed.Right)}
+        command = reins:update(dt, ride, head, {[0]=left, [1]=right}, grips, push)
         if command.takeoff then takeoffUntil = os.clock() + TAKEOFF_PRESS end
-    end
-
-    -- A broom on the ground is pulled out from between the legs, as it was brought there.
-    local function getOffBroom(ride, hands)
-        local function heldAt(hand) if grip.getOwner(hand) == CLAIM then return hands[hand].y end end
-        local pulled = exit:update({[0]=heldAt(Handed.Left), [1]=heldAt(Handed.Right)})
-        if pulled and ride.grounded then rides.dismount(pulled) end
     end
 
     local function rememberGrips()
@@ -102,26 +95,33 @@ function M.install(deps)
         end
     end
 
-    -- A creature that stands is got off by the same movement. Both hands together only hold the reins.
-    local function getOffCreature(ride, hands)
+    local function stands(ride)
+        if not command or command.forward ~= 0 then return false end
+        if ride.mount == "broom" then return ride.grounded end
+        return not ride.flying
+    end
+
+    -- One hand that took hold between the legs gets off what stands. Both hands together only ride, and the low
+    -- hand of a rider who goes on only steers.
+    local function getOff(ride, hands)
         rememberGrips()
-        local stands = command and command.pace == 0 and not ride.flying
+        local standing = stands(ride)
         local function alone(hand, other)
-            if stands and tookLow[hand] and not grip.isPressed(other) then return hands[hand].y end
+            if standing and tookLow[hand] and not grip.isPressed(other) then return hands[hand].y end
         end
-        if exit:update({[0]=alone(0, 1), [1]=alone(1, 0)}) then rides.dismount() end
+        local pulled = exit:update({[0]=alone(0, 1), [1]=alone(1, 0)})
+        if pulled then rides.dismount(pulled) end
     end
 
     local function mounted(dt, ride, hands)
         within = false
         if not leaving then follow(summon:cancel()) end
         deps.actor.hide()
-        if ride.mount == "broom" then getOffBroom(ride, hands) end
         steer(dt, ride)
-        if ride.mount ~= "broom" then getOffCreature(ride, hands) end
+        getOff(ride, hands)
     end
 
-    -- `hand` keeps the broom that the player gets off, when one pulled it out.
+    -- `hand` keeps a broom that the player gets off, when one pulled it out.
     function rides.dismount(hand)
         deps.log("[Ride] get off")
         local ride = deps.ride()
@@ -149,24 +149,32 @@ function M.install(deps)
     local function takeOff(state)
         if os.clock() < takeoffUntil then uevrUtils.pressButton(state, XINPUT_GAMEPAD_A) end
     end
-    -- A stick the reins leave alone stays with the controller's own.
-    local function applySticks(state)
-        if command.forward ~= 0 then state.Gamepad.sThumbLY = stick(command.forward) end
-        if command.turn ~= 0 then state.Gamepad.sThumbLX = stick(command.turn) end
-        if command.climb ~= 0 then state.Gamepad.sThumbRY = stick(command.climb) end
+    -- The hands alone point a broom, and its left stick gives only the speed.
+    local function steerBroom(pad)
+        push = pad.sThumbLY / 32767
+        pad.sThumbLY, pad.sThumbLX, pad.sThumbRY = stick(command.forward), stick(command.turn), stick(command.climb)
+    end
+    -- A creature's stick that the reins leave alone stays with the controller's own.
+    local function steerCreature(pad)
+        if command.forward ~= 0 then pad.sThumbLY = stick(command.forward) end
+        if command.turn ~= 0 then pad.sThumbLX = stick(command.turn) end
+        if command.climb ~= 0 then pad.sThumbRY = stick(command.climb) end
+    end
+    local function applySticks(state, ride)
+        local steerMount = ride.mount == "broom" and steerBroom or steerCreature
+        steerMount(state.Gamepad)
     end
     -- The grips are the reins, so the game does not get them as buttons.
     local function holdReins(state)
         uevrUtils.unpressButton(state, XINPUT_GAMEPAD_LEFT_SHOULDER)
         uevrUtils.unpressButton(state, XINPUT_GAMEPAD_RIGHT_SHOULDER)
-        if command.boost then state.Gamepad.bLeftTrigger = 255 end
     end
 
-    -- The hand takes the broom that waits for it, or, on one that stands, takes it between the legs.
+    -- The hand takes the broom that waits for it, or the one it rides, between the legs.
     local function reachesBroom(hand)
         local ride = deps.ride()
         if not ride then return hand == freeHand() and within end
-        return ride.mount == "broom" and ride.grounded and zones.inside("legs" .. hand)
+        return ride.mount == "broom" and zones.inside("legs" .. hand)
     end
     grip.registerClaim(CLAIM, function(hand)
         if reachesBroom(hand) then return deps.gripPriority end
@@ -174,7 +182,8 @@ function M.install(deps)
 
     local function whileRiding(register, priority, apply)
         register(function(_, user, state)
-            if user == 0 and command and deps.ride() then apply(state) end
+            local ride = user == 0 and command and deps.ride()
+            if ride then apply(state, ride) end
         end, priority)
     end
     whileRiding(uevrUtils.registerOnPreInputGetStateCallback, BEFORE_MOUNT_HELPER, takeOff)
@@ -185,7 +194,7 @@ function M.install(deps)
         if not off then return end
         local ride = deps.ride()
         if ride then mounted(dt, ride, byHand(wand, off)) return end
-        command = nil
+        command, push = nil, 0
         reins:reset()
         exit:update({})
         onFoot(dt, byHand(wand, off), heading)
