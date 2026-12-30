@@ -146,6 +146,7 @@ PREVIEW_OPTIONS = {
     "0.1.0-alpha.29": record_diagnostics,
     "0.1.0-alpha.30": record_diagnostics,
     "0.1.0-alpha.31": record_diagnostics,
+    "0.1.0-alpha.32": record_diagnostics,
 }
 
 

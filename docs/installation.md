@@ -1,5 +1,19 @@
 # Installation and rollback
 
+## With the installer
+
+Download `Install-NaturalCasting.bat` from the [newest release](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases), close the game and UEVR, and double-click it. It needs only Windows.
+
+It uses a `HogwartsLegacy.zip` in its own folder if there is one, and otherwise downloads the newest release. It verifies the checksums, keeps your device settings, calibration and changed options, moves your current profile to `%APPDATA%\HL-UEVR-Natural-Casting-Backups` and writes `install.log` there. `--force` installs the same version again.
+
+## By hand
+
+Close the game. Rename `%APPDATA%\UnrealVRMod\HogwartsLegacy` if it exists: that is your backup. Then use UEVR's **Import Config** with `HogwartsLegacy.zip`, or extract the ZIP into that folder. An update by hand replaces your settings and calibration.
+
+In UEVR Deluxe keep the **Local Profile**. Installing a catalog entry replaces it.
+
+## Developers
+
 Close Hogwarts Legacy and UEVR before changing the profile. Compare `Get-FileHash .\HogwartsLegacy.zip -Algorithm SHA256` against the checksum from the same prerelease.
 
 ## Upgrade from the verified v2.1.0 profile
@@ -24,6 +38,8 @@ Pass the unmodified ZIP of the installed release as `--baseline` and the new rel
 After installing, the tool prints the version and commit. They are also in `NaturalCastingBuild.json` in the profile folder. Alpha.24 drops the settings of the removed casting modes and turns the diagnostics on. Optional `python -B tools/tune_vr.py` applies the Quest/RTX graphics baseline with hashed local backups.
 
 ## Rollback
+
+Without the developer tools, delete or rename `%APPDATA%\UnrealVRMod\HogwartsLegacy` and move the newest `HogwartsLegacy-<date>` folder of the backups back under that name. With them:
 
 Close the game and injector. Use the full backup directory printed by the install command.
 

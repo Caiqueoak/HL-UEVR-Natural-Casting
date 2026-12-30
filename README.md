@@ -32,11 +32,15 @@ What makes it work:
 
 ## Install and update
 
-You need Hogwarts Legacy on PC, a working [UEVR](https://github.com/praydog/UEVR) and Windows.
+You need Hogwarts Legacy on PC and a working [UEVR](https://github.com/praydog/UEVR). Nothing else.
 
-1. **First time:** follow the [installation guide](docs/installation.md).
-2. **Update:** run [Update-UEVR-Standalone.bat](tools/Update-UEVR-Standalone.bat). It installs the newest build whose tests all passed, keeps your settings and makes a backup. It closes the game and UEVR, so save first. It needs Python 3.11 or newer and the GitHub CLI, signed in.
-3. **Something went wrong?** [Go back to the previous version](docs/installation.md#rollback), or run [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) and look at the [troubleshooting](docs/troubleshooting.md). The diagnostics stay on your computer.
+1. Download `Install-NaturalCasting.bat` from the [newest release](https://github.com/Caiqueoak/HL-UEVR-Natural-Casting/releases).
+2. Close the game and UEVR, then double-click the file. Windows may warn about a downloaded script: choose **More info**, then **Run anyway**.
+3. To update, run it again. It keeps your settings and calibration, saves a backup and writes a log.
+
+Prefer not to run a script? [Import the ZIP by hand](docs/installation.md#by-hand).
+
+**Something went wrong?** [Go back to the previous version](docs/installation.md#rollback), or run [Collect-Diagnostics-Standalone.bat](tools/Collect-Diagnostics-Standalone.bat) and look at the [troubleshooting](docs/troubleshooting.md). The diagnostics stay on your computer.
 
 To open the settings, press L3+R3 (or Insert) and choose **Hogwarts Legacy Config**.
 

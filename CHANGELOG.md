@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.32
+
+- `Install-NaturalCasting.bat` installs or updates from a release with only what Windows has, keeps your settings and calibration, saves a backup and writes a log.
+- The package now starts with the settings the mod is played with: HUD on the hands, a fixed headset UI, native stereo at resolution scale 1.0 and ghosting fix. An update keeps your own `config.txt`.
+- A push to `main` with a new version publishes the release with the ZIP, its SHA-256, the installer and a build attestation.
+
 ## 0.1.0-alpha.31
 
 - The controllers vibrate only when a spell or a basic cast comes out, by movement or voice. Body places, calibration, the wand holster, a cooldown, the target lock, ladders and item grabs are silent.
