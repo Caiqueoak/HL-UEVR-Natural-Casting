@@ -154,7 +154,7 @@
     "uevr_reticule_hide": false,
     "uevr_reticule_update_distance": 200,
     "uevr_reticule_update_scale": 1.0,
-    "uevr_ui_headLockedUI": true,
+    "uevr_ui_headLockedUI": false,
     "uevr_ui_headLockedUIPosition": [
         0.0,
         0.0,
@@ -163,7 +163,7 @@
     "uevr_ui_headLockedUIShape": 1,
     "uevr_ui_headLockedUISize": 2.0,
     "uevr_ui_headLockedUIType": 1,
-    "uevr_ui_reduceMotionSickness": false,
+    "uevr_ui_reduceMotionSickness": true,
     "uevr_widgetcomponent_user_3b363951-91bd-436d-8595-1c4cdf365ef3_attachTo": 3,
     "uevr_widgetcomponent_user_3b363951-91bd-436d-8595-1c4cdf365ef3_exposure": 0,
     "uevr_widgetcomponent_user_3b363951-91bd-436d-8595-1c4cdf365ef3_location": [
@@ -266,22 +266,22 @@
         0.01889999955892563,
         0.019899999722838402
     ],
-    "uevr_widgetcomponent_user_fe110750-d193-45a5-b5de-e661422d4a6f_attachTo": 2,
+    "uevr_widgetcomponent_user_fe110750-d193-45a5-b5de-e661422d4a6f_attachTo": 4,
     "uevr_widgetcomponent_user_fe110750-d193-45a5-b5de-e661422d4a6f_exposure": 0,
     "uevr_widgetcomponent_user_fe110750-d193-45a5-b5de-e661422d4a6f_location": [
-        0.20000000298023224,
-        2.700000047683716,
-        4.400000095367432
+        -1.600100040435791,
+        8.899900436401367,
+        1.399899959564209
     ],
     "uevr_widgetcomponent_user_fe110750-d193-45a5-b5de-e661422d4a6f_rotation": [
-        -12.600099563598633,
-        82.9000015258789,
-        34.09989929199219
+        6.699900150299072,
+        88.9000015258789,
+        -71.0
     ],
     "uevr_widgetcomponent_user_fe110750-d193-45a5-b5de-e661422d4a6f_scale": [
-        0.07400000095367432,
-        0.0430000014603138,
-        0.04190000146627426
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612
     ],
     "use_agc": false,
     "use_auto_targeting": true,
@@ -292,7 +292,7 @@
     "use_mount_hand_controlled_movement": true,
     "use_voice_detection": true,
     "use_volumetric_fog": false,
-    "use_widget_hand_placement": false,
+    "use_widget_hand_placement": true,
     "voice_backend": 2,
     "voice_min_confidence": 0.4,
     "voice_test": "Wingardium",
