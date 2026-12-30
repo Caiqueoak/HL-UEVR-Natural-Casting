@@ -51,7 +51,7 @@ standIn("helpers/holster", {isWandStowed=is("stowed"), setGameplayInputGuard=fun
     setHipGesture=function(f) guards.hip = f end})
 standIn("helpers/spells", {
     setMovementMenu=function(menu) toSpells.menu = menu end, setSpellFeedback=function(f) toSpells.feedback = f end,
-    setAimDiagnostic=noop, nextReady=function() local name = state.readySpell; state.readySpell = nil return name end, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
+    setAimDiagnostic=noop, setCastTrace=function(f) toSpells.trace = f end, nextReady=function() local name = state.readySpell; state.readySpell = nil return name end, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
     cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
@@ -68,7 +68,8 @@ global("json", {dump_string=function(record) logs[#logs+1] = record; return "rec
 local files = {}
 global("io", setmetatable({open=function(name, mode)
     assert(mode == "ab", "The journal only adds")
-    return {write=function(self, text) files[name] = (files[name] or "") .. text; return self end, close=function() return true end}
+    return {write=function(self, text) files[name] = (files[name] or "") .. text; return self end,
+        flush=function(self) return self end, close=function() return true end}
 end}, {__index=io}))
 global("setInterval", function(ms, f) intervals[ms] = f end)
 global("delay", function(_, f) delays[#delays+1] = f end)
@@ -84,7 +85,8 @@ session.readRaw = function(_, hand)
     local p = poses[hand]
     return {x=p.x, y=p.y, z=p.z, fx=0, fy=0, fz=-1, rx=1, ry=0, rz=0}
 end
-global("uevr", {params={vr={}}})
+global("uevr", {params={vr={get_hmd_width=function() return 2064 end, get_hmd_height=function() return 2208 end,
+    get_mod_value=function(_, name) return name == "VR_RenderingMethod" and "0\0" or "" end}}})
 
 local known = {}
 for name in pairs(_G) do known[name] = true end
@@ -185,6 +187,15 @@ assert(fileName:match("^natural_casting_diagnostics_.+%.jsonl$") and next(files,
 assert(select(2, text:gsub("record" .. at .. "\n", "")) == 1, "Each record is written once")
 frames(10*72+2); local performance = last("performance")
 assert(math.abs(performance.fps-72) < 0.5 and #performance.stalls == 0 and performance.slowestFlushMs, "The frame rate is recorded")
+assert(performance.luaMb > 0 and performance.scriptMeanMs == 0 and performance.scene == "game")
+local system = last("system")
+assert(system.eyeWidth == 2064 and system.eyeHeight == 2208 and system.VR_RenderingMethod == "0", "The VR settings are recorded")
+assert(system.openxr == nil and system.OpenXR_ResolutionScale == nil, "What UEVR does not tell is left out")
+layer.recorder.event("before the stall"); state.cutscene = true; frame(0, 0.5); state.cutscene = false; frames(10*72)
+local stall = last("performance").stalls[1]
+assert(math.abs(stall.ms-500) < 1 and stall.scene == "cutscene" and stall.lastEvent == "before the stall")
+toSpells.trace("[Cast] now")
+assert(files[fileName]:match("record" .. #logs .. "\n$") and logs[#logs].message == "[Cast] now", "A step of a cast is on the disk at once")
 values.natural_diagnostics_enabled = false; intervals[2000]()
 local written = #logs
 frames(200); layer.recorder.event("x"); intervals[2000]()

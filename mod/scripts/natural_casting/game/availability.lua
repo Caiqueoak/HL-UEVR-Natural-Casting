@@ -12,6 +12,12 @@ local controlMode = require("natural_casting/game/control_mode")
 
 local M = {}
 
+-- What the game is showing, for the diagnostics.
+function M.scene()
+    return uevrUtils.isInCutscene() and "cutscene" or uevrUtils.isGamePaused() and "paused"
+        or not mounts.isWalking() and "riding" or "game"
+end
+
 function M.new(guide, nativeScreens)
     local availability = {}
 

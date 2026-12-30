@@ -29,14 +29,14 @@ end
 
 -- deps: version, guide (the tutorial window), guideMenu (its pictures in the spell menu), spellIcon.
 function M.install(deps)
-    local recorder = recorderOf.new(deps.version, session.testSpells)
+    local recorder = recorderOf.new(deps.version, session.testSpells, availabilityOf.scene)
     local log = recorder.event
     local feedback, wandReady = feedbackOf.new(deps.spellIcon, log)
     local screens = screensOf.new(ui.registerWidgetChangeCallback, log)
     local availability = availabilityOf.new(deps.guide, screens)
     local body = bodyGrips.install(readTrackedPose, availability, log)
 
-    M.connectSpells(deps.guideMenu, feedback, log)
+    M.connectSpells(deps.guideMenu, feedback, recorder)
     M.connectReady(wandReady)
     local casting = M.startSession(recorder, availability, feedback, body)
     M.followTargetLock(feedback, log)
@@ -50,10 +50,11 @@ function M.install(deps)
 end
 
 -- The game's spell menu shows the movement of each spell.
-function M.connectSpells(menu, feedback, log)
+function M.connectSpells(menu, feedback, recorder)
     spells.setMovementMenu(menu)
     spells.setSpellFeedback(feedback)
-    spells.setAimDiagnostic(log)
+    spells.setAimDiagnostic(recorder.event)
+    spells.setCastTrace(recorder.step)
 end
 
 -- A spell shows at the wand when its cooldown ends.

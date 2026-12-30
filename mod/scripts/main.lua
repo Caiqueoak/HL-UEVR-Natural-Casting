@@ -1,5 +1,7 @@
 -- Per-frame callback profiling. It must be the first require; comment it out when not profiling.
 --require('helpers/frame_profiler')
+-- The diagnostics tell the mod's share of each frame. It counts only what is registered after this line.
+require('natural_casting/game/script_time').install()
 local uevrUtils = require('libs/uevr_utils')
 local controllers = require('libs/controllers')
 local configui = require("libs/configui")
