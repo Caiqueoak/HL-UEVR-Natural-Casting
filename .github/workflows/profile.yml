@@ -30,6 +30,7 @@ jobs:
           cmp "$RUNNER_TEMP/first.zip" "$RUNNER_TEMP/HogwartsLegacy.zip"
           cd "$RUNNER_TEMP"
           sha256sum HogwartsLegacy.zip > HogwartsLegacy.sha256
+          sed 's/\r*$/\r/' "$GITHUB_WORKSPACE/tools/Install-NaturalCasting.bat" > Install-NaturalCasting.bat
       - name: Validate packaged Lua and integration
         run: python tests/mod/run.py --archive "$RUNNER_TEMP/HogwartsLegacy.zip"
       - name: Check the parts of the mod and the words of the voice
@@ -57,4 +58,46 @@ jobs:
           path: |
             ${{ runner.temp }}/HogwartsLegacy.zip
             ${{ runner.temp }}/HogwartsLegacy.sha256
+            ${{ runner.temp }}/Install-NaturalCasting.bat
           if-no-files-found: error
+
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install and update a profile with the public installer
+        run: python -B -m unittest discover -s tests/installer
+
+  # A push to main publishes the version in the ZIP, once.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [profile, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: HogwartsLegacy
+          path: release
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/*
+      - name: Publish the release when the version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(unzip -p release/HogwartsLegacy.zip NaturalCastingBuild.json | jq -r .version)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already published."
+            exit 0
+          fi
+          case "$version" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "v$version" release/* $pre --target "$GITHUB_SHA" \
+            --title "Natural Casting $version" --notes-file docs/release-notes.md
