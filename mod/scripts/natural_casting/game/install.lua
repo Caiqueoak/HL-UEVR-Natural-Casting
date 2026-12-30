@@ -20,6 +20,7 @@ local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
 local lessonOf = require("natural_casting/game/lesson")
 local lessonCard = require("natural_casting/game/lesson_card")
+local subtitlesOf = require("natural_casting/game/cutscene_subtitles")
 
 local M = {}
 
@@ -41,6 +42,7 @@ function M.install(deps)
     local body = bodyGrips.install(readTrackedPose, availability, log)
 
     local lesson = lessonOf.new(lessonCard.new(deps.lessonPictures), availability, recorder.step)
+    local subtitles = subtitlesOf.new(recorder.step)
 
     local function announce(name, reason)
         feedback(name, reason)
@@ -53,11 +55,12 @@ function M.install(deps)
     body.connect()
     M.connectThumbrest()
     lesson.connect()
+    subtitles.connect()
 
     return {
         recorder = recorder, screens = screens, restart = casting.reset,
         stop = function()
-            lesson.stop()
+            lesson.stop(); subtitles.stop()
             recorder.flushWindow(); recorder.flush(); casting.reset()
         end,
     }

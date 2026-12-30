@@ -280,6 +280,27 @@ values.natural_lesson_card = nil; values.control_mode = BY_CONTROLLER; frames(20
 assert(not card.visible, "By the controller the game's buttons are right"); values.control_mode = nil
 prompt(false); assert(card.built == 1, "The card is built one time")
 
+-- Subtitles ---------------------------------------------------------------------
+local function near(name, value) return math.abs(tonumber(params[name])-value) < 0.001 end
+params.UI_Distance, params.UI_Size = "2.000", "2.000"
+guards.cutscene(true); frames(2)
+assert(near("UI_Distance", 1.2) and near("UI_Size", 1.2), "Nearer, with the same size in the view")
+guards.cutscene(false); assert(near("UI_Distance", 2) and near("UI_Size", 2), "The player's plane comes back")
+assert(logged("cutscene started") and logged("cutscene ended"), "Cutscenes are recorded")
+guards.cutscene(true); frames(2); params.UI_Distance, params.UI_Size = "3.0", "2.0"; frames(40)
+assert(near("UI_Distance", 1.2) and near("UI_Size", 0.8), "A plane that something else set is brought nearer again")
+guards.cutscene(false); assert(near("UI_Distance", 3) and near("UI_Size", 2))
+guards.cutscene(true); frames(2); params.UI_Distance = "5.0"; guards.cutscene(false)
+assert(near("UI_Distance", 5), "A plane that something else set last stays"); params.UI_Size = "2.0"
+for _, case in ipairs({{"flat screen", function(on) state.flat = on end}, {"option", function(on) values.natural_cutscene_subtitles = not on end}}) do
+    params.UI_Distance = "2.0"; case[2](true); guards.cutscene(true); frames(40)
+    assert(near("UI_Distance", 2), "Not moved: " .. case[1]); guards.cutscene(false); case[2](false)
+end
+params.UI_Distance = "0.8"; guards.cutscene(true); frames(2)
+assert(near("UI_Distance", 0.8), "A nearer plane stays"); guards.cutscene(false)
+params.UI_Distance = "2.0"; guards.cutscene(true); frames(2); layer.stop()
+assert(near("UI_Distance", 2), "A script reset gives the plane back"); guards.cutscene(false)
+
 -- Equipped spells ---------------------------------------------------------------
 local equipped = require("natural_casting/game/equipped_spells")
 local function name(text) return {to_string=function() return text end} end
