@@ -33,7 +33,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Use the game's menus | A selects, B goes back, the right hand points. Shops, lessons and locks use the game's own buttons |
 | Open the mod's settings | Click both sticks, or Insert |
 
-## Items, mounts and boat
+## Items, calling mounts and boat
 
 | Action | How |
 | --- | --- |
@@ -41,8 +41,14 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Open the mount wheel | Double tap the left trigger, then grip a mount |
 | Throw a plant | Throw your hand forward and release the grip |
 | Call the equipped broom | Say “Up, broom”, or pick it on the mount wheel |
-| Get on the called broom | Say “Up, broom”, grip the broom, bring it between your legs and release |
 | Call a hippogriff or a graphorn | Say “Veni, Hippogriff” or “Veni, Graphorn” |
+| Boat | Say “Navigato” near water; X takes or leaves the helm |
+
+## Riding
+
+| Action | How |
+| --- | --- |
+| Get on the called broom | Say “Up, broom”, grip the broom, bring it between your legs and release |
 | Fly the broom | Grip the handle, lean forward or push the left stick for speed, raise or lower your hands to climb or dive and swing them to turn. Let go and it flies straight on at the same speed |
 | Ride a hippogriff or a graphorn | Grip the reins; beat them from top to bottom, with one hand or both, to walk and again to go faster; pull one back to turn. In flight, raise or lower your hands |
 | Slow, stop or brake | Pull both hands to your chest: a short pull slows a creature, holding it stops |
@@ -50,7 +56,6 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Get off the broom | Stop near the ground, let go of the handle, grip between your legs with one hand and pull to that side, or say “Finite” |
 | Broom boost | Hold the free hand's trigger while you fly |
 | Take off and land with the hippogriff | Raise both reins to face height and hold; to land, fly low and lower your hands |
-| Boat | Say “Navigato” near water; X takes or leaves the helm |
 
 ## Wand and defence
 

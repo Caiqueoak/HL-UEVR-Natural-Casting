@@ -47,7 +47,7 @@ local spokenWords = require('natural_casting/casting/spoken_words')
 local guideAnimation = require('natural_casting/screens/guide_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
     id = "natural_casting_short_pt_br", -- the name in the player's saved state; the guide is in English
-    count = 7, -- the pages of studio/controls.json
+    count = 8, -- the pages of studio/controls.json
     rememberPage = false,
     onPageChanged = guideAnimation.onPageChanged,
     onClose = guideAnimation.onClose,
@@ -121,7 +121,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.25"
+local versionTxt = "v2.1.1 Natural Casting alpha.26"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
