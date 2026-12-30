@@ -1356,7 +1356,7 @@
             "decouplePitchWhenActivePriority": "0",
             "fadeCameraWhenActive": 1,
             "fadeCameraWhenActivePriority": "0",
-            "handsWhenActive": 3,
+            "handsWhenActive": 1,
             "handsWhenActivePriority": "0",
             "inputWhenActive": 1,
             "inputWhenActivePriority": "0",

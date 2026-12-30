@@ -19,5 +19,8 @@ local file = io.open("data/ui_parameters.json", "rb")
 if file then
     local json = file:read("a"); file:close()
     for _, name in ipairs(screens.widgets) do assert(json:find('"' .. name .. '"', 1, true), name) end
+    -- A short tutorial prompt stays up while the player acts on it, so the hands must stay too.
+    local prompt = assert(json:match('UI_BP_Tutorial_NonModal%.UI_BP_Tutorial_NonModal_C":%s*(%b{})'), "The prompt is configured")
+    assert(prompt:match('"handsWhenActive":%s*(%d)') == "1", "A tutorial prompt leaves the hands visible")
 end
 print("Screens that need the game's own controls release the casting layer")
