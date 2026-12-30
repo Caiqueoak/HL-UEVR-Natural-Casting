@@ -86,7 +86,8 @@ try {
         $saved = Join-Path $env:LOCALAPPDATA "$game\Saved"
         Add-DiagnosticTree (Join-Path $saved 'Logs') "game/$game/logs" { param($f) $true }
         Add-DiagnosticTree (Join-Path $saved 'Config') "game/$game/config" { param($f) $f.Extension -eq '.ini' }
-        Add-DiagnosticTree (Join-Path $saved 'Crashes') "game/$game/crashes" { param($f) $f.Extension -in '.xml','.log','.txt','.ini','.json' }
+        # The .xml of a crash holds the command line of the game, with the player's login, so it stays out.
+        Add-DiagnosticTree (Join-Path $saved 'Crashes') "game/$game/crashes" { param($f) $f.Extension -in '.log','.txt','.ini','.json' }
     }
     $system = [ordered]@{ collected_utc = [DateTime]::UtcNow.ToString('o'); os = [Environment]::OSVersion.VersionString; powershell = $PSVersionTable.PSVersion.ToString(); game_running = [bool](Get-Process HogwartsLegacy -ErrorAction SilentlyContinue) }
     $system.profile_candidates = @($candidates | ForEach-Object { [ordered]@{ directory = $_; manifest_present = (Test-Path -LiteralPath (Join-Path $_ 'NaturalCastingBuild.json')); runtime_log_present = (Test-Path -LiteralPath (Join-Path $_ 'log.txt')) } })
