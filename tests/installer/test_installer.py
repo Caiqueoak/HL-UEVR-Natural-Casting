@@ -1,4 +1,5 @@
 """Runs the public installer against a temporary %APPDATA%. Windows only."""
+import ctypes
 import hashlib
 import json
 import os
@@ -26,6 +27,12 @@ def write_package(path, version, settings, damaged=False):
                          json.dumps({"version": version, "commit": "0" * 40, "files": checksums}))
 
 
+def short_path(path):
+    buffer = ctypes.create_unicode_buffer(1024)
+    ctypes.windll.kernel32.GetShortPathNameW(str(path), buffer, len(buffer))
+    return buffer.value
+
+
 @unittest.skipUnless(sys.platform == "win32", "the installer is a Windows script")
 class InstallerTest(unittest.TestCase):
     def setUp(self):
@@ -36,11 +43,11 @@ class InstallerTest(unittest.TestCase):
         self.script.parent.mkdir()
         self.script.write_bytes(INSTALLER.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 
-    def install(self, version, settings, **package):
+    def install(self, version, settings, appdata=None, **package):
         write_package(self.script.parent / "HogwartsLegacy.zip", version, settings, **package)
         environment = {key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}
         return subprocess.run(["cmd", "/c", str(self.script), "--no-pause"], capture_output=True,
-                              env={**environment, "APPDATA": str(self.root)}, timeout=120)
+                              env={**environment, "APPDATA": str(appdata or self.root)}, timeout=120)
 
     def settings(self):
         return json.loads((self.profile / SETTINGS).read_text("utf-8-sig"))
@@ -70,6 +77,19 @@ class InstallerTest(unittest.TestCase):
         backups = list((self.root / "HL-UEVR-Natural-Casting-Backups").glob("HogwartsLegacy-*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / "scripts/main.lua").read_text(), "1")
+
+    def test_update_merges_under_a_short_8_3_path(self):
+        appdata = self.root / "a player with a long name"
+        appdata.mkdir()
+        short = short_path(appdata)
+        if short == str(appdata):
+            self.skipTest("this drive has no 8.3 names")
+        self.install("1", {"speed": 1}, appdata=short)
+        (appdata / "UnrealVRMod" / "HogwartsLegacy" / SETTINGS).write_text(json.dumps({"speed": 9}))
+        result = self.install("2", {"speed": 2}, appdata=short)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(json.loads((appdata / "UnrealVRMod" / "HogwartsLegacy" / SETTINGS).read_text("utf-8-sig")),
+                         {"speed": 9})
 
     def test_damaged_package_leaves_the_profile_alone(self):
         self.install("1", {"volume": 1})

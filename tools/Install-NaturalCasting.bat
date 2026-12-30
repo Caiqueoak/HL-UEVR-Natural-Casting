@@ -121,8 +121,10 @@ function Copy-PlayerSettings($stage) {
     }
     $defaults = Join-Path $work 'old-defaults'
     if (Test-Path -LiteralPath $installedZip) { [IO.Compression.ZipFile]::ExtractToDirectory($installedZip, $defaults) }
-    foreach ($new in Get-ChildItem -LiteralPath (Join-Path $stage 'data') -Filter *.json -Recurse) {
-        $name = $new.FullName.Substring($stage.Length + 1)
+    # %APPDATA% can be a short 8.3 path while the files found in it carry long names.
+    $root = (Get-Item -LiteralPath $stage).FullName
+    foreach ($new in Get-ChildItem -LiteralPath (Join-Path $root 'data') -Filter *.json -Recurse) {
+        $name = $new.FullName.Substring($root.Length + 1)
         $user = Join-Path $active $name
         if ($deviceFiles -contains $name -or -not (Test-Path -LiteralPath $user)) { continue }
         $old = Join-Path $defaults $name
