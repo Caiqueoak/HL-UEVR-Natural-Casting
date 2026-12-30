@@ -11,7 +11,7 @@ if /i not "%~1"=="--no-pause" pause
 exit /b %NC_EXIT%
 #--PowerShell--
 # Installs or updates the profile. Needs only Windows: no Python, no GitHub account.
-# Uses HogwartsLegacy.zip from this folder when there is one, or downloads the newest release.
+# Always downloads the newest release.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $repository = 'Caiqueoak/HL-UEVR-Natural-Casting'
@@ -29,13 +29,6 @@ function Write-Step($number, $text) { Write-Host ''; Write-Host "[$number/5] $te
 function Write-Detail($text) { Write-Host ('  {0:HH:mm:ss}  {1}' -f (Get-Date), $text) }
 
 function Get-Package {
-    $local = Join-Path (Split-Path $env:NC_SELF) $zipName
-    if (Test-Path -LiteralPath $local) {
-        Write-Detail "Using the ZIP next to this installer: $local"
-        $checksum = [IO.Path]::ChangeExtension($local, 'sha256')
-        if (Test-Path -LiteralPath $checksum) { Test-Checksum $local $checksum }
-        return $local
-    }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Write-Detail "Asking GitHub for the newest release of $repository"
     $releases = @(Invoke-RestMethod "https://api.github.com/repos/$repository/releases?per_page=1" -UseBasicParsing)

@@ -7,12 +7,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zipfile import ZipFile
 
 INSTALLER = Path(__file__).resolve().parents[2] / "tools" / "Install-NaturalCasting.bat"
 SETTINGS = "data/hogwarts_legacy_config.json"
+GITHUB = b"https://api.github.com"
+PACKAGE = "HogwartsLegacy.zip"
 
 
 def write_package(path, version, settings, damaged=False):
@@ -25,6 +30,27 @@ def write_package(path, version, settings, damaged=False):
             package.writestr(name, text)
         package.writestr("NaturalCastingBuild.json",
                          json.dumps({"version": version, "commit": "0" * 40, "files": checksums}))
+
+
+class ReleaseHandler(SimpleHTTPRequestHandler):
+    """Answers as GitHub does: the list of releases, and the files of the newest one."""
+
+    def do_GET(self):
+        if self.path.startswith("/repos/"):
+            self.path = "/releases.json"
+        super().do_GET()
+
+    def log_message(self, *arguments):
+        pass
+
+
+def publish(folder, address, version, settings, **package):
+    write_package(folder / PACKAGE, version, settings, **package)
+    checksum = hashlib.sha256((folder / PACKAGE).read_bytes()).hexdigest()
+    (folder / "HogwartsLegacy.sha256").write_text(f"{checksum}  {PACKAGE}\n")
+    assets = [{"name": name, "size": 1, "browser_download_url": f"{address}/{name}"}
+              for name in (PACKAGE, "HogwartsLegacy.sha256")]
+    (folder / "releases.json").write_text(json.dumps([{"tag_name": f"v{version}", "assets": assets}]))
 
 
 def short_path(path):
@@ -41,10 +67,22 @@ class InstallerTest(unittest.TestCase):
         self.profile = self.root / "UnrealVRMod" / "HogwartsLegacy"
         self.script = self.root / "download" / INSTALLER.name
         self.script.parent.mkdir()
-        self.script.write_bytes(INSTALLER.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        self.address = self.serve_releases()
+        source = INSTALLER.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        self.assertEqual(source.count(GITHUB), 1)
+        self.script.write_bytes(source.replace(GITHUB, self.address.encode()))
+
+    def serve_releases(self):
+        self.release = self.root / "release"
+        self.release.mkdir()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(ReleaseHandler, directory=str(self.release)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_port}"
 
     def install(self, version, settings, appdata=None, **package):
-        write_package(self.script.parent / "HogwartsLegacy.zip", version, settings, **package)
+        publish(self.release, self.address, version, settings, **package)
         environment = {key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}
         return subprocess.run(["cmd", "/c", str(self.script), "--no-pause"], capture_output=True,
                               env={**environment, "APPDATA": str(appdata or self.root)}, timeout=120)
@@ -57,6 +95,12 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.settings(), {"volume": 1})
         self.assertIn(b"Installed: Natural Casting 1", result.stdout)
+
+    def test_an_old_package_next_to_the_installer_is_ignored(self):
+        write_package(self.script.parent / PACKAGE, "1", {"volume": 1})
+        result = self.install("2", {"volume": 2})
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn(b"Installed: Natural Casting 2", result.stdout)
 
     def test_same_version_is_not_installed_again(self):
         self.install("1", {"volume": 1})
