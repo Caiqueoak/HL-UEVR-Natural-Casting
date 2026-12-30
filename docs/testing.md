@@ -40,7 +40,7 @@ The diagnostic journal is a local record of commands and outcomes; it is written
 `tests/mod/screens/cutscenes.lua` verifies all four settings, adjustments within an active scene, idempotent callbacks, invalid depth clamping, restoration on exit and script reset. During headset acceptance, compare both eyes in the same dialogue scene using each mode. Cinema 3D is experimental on Virtual Desktop because [UEVR issue #409](https://github.com/praydog/UEVR/issues/409) reports double vision for its 2D screen at nonzero depth. Try Cinema 2D first; if the 3D scene is preferable, test VR Reduced Depth around 0.35. Confirm gameplay depth and presentation return afterward. The global rendering method is unchanged; the selector does not switch the renderer during gameplay.
 ## Collect local diagnostics
 
-Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../tools/Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash reports, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files and raw memory dumps are outside the collection.
+Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../tools/Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash logs, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files, raw memory dumps and the XML of crash reports, which can hold the login of the game, are outside the collection.
 
 ## Controls and mounts (alpha.27)
 
@@ -53,12 +53,20 @@ The software tests cover the rules and the buttons with mock callbacks. Nothing 
 5. Cast Ancient Magic from top to bottom ten times below full health: no potion may be drunk.
 6. Let a cooldown end: the tip of the wand must show it once, and the panels on the hands must be the original ones.
 
+## Spoken spells and freezes (alpha.28)
+
+`tests/mod/casting/voice_cast.lua` and `tests/mod/helpers/spells.lua` prove, with stand-ins for the game, that a spoken spell waits for the next tick and that each native step is on the disk before it runs. `tests/tools/test_diagnostics.py` proves that the watcher records a frozen window and saves its stacks. The freeze was not reproduced, so only the game can tell whether it is gone.
+
+1. Before the game, run `powershell -ExecutionPolicy Bypass -File tools\Watch-Game.ps1` and leave its window open. It writes `game_watch_<time>.csv` to the profile's `data` folder and ends with the game.
+2. Save the game. Say Avada Kedavra ten times in fights, then other spells. Avada now has the game's own animation, also by movement.
+3. If the game freezes, wait one minute for the stacks before you close it. The last `[Cast]` line of the journal names the step. `game_hang_<time>.dmp` holds a piece of the game's memory: do not share it.
+
 ## Diagnostics and frame rate (alpha.24)
 
 `tests/mod/casting/diagnostics.lua` proves that a flush adds only new lines, tries a failed write again and stops when the option is off. `tests/mod/game/frame_times.lua` covers the frame rate and the stalls. Speed on a real disk and inside the game was not measured.
 
-1. Install, and check that the updater names alpha.27 and that the overlay shows the same version. The Diagnostics status must say Recording.
-2. Play for ten minutes with fights. Lines with `"kind":"performance"` give, for ten seconds each, `fps`, `medianMs`, `p99Ms`, `slowestMs`, `slowestFlushMs` and the `stalls` with their time.
+1. Install, and check that the updater names alpha.28 and that the overlay shows the same version. The Diagnostics status must say Recording.
+2. Play for ten minutes with fights. Lines with `"kind":"performance"` give, for ten seconds each, `fps`, `medianMs`, `p99Ms`, `slowestMs`, `slowestFlushMs`, `scriptMeanMs` and `scriptSlowestMs` for the mod's callbacks, `luaMb`, and the `stalls` with their time, `scriptMs`, `scene` and `lastEvent`. One `"kind":"system"` line has the resolution of each eye and the UEVR settings.
 3. There must be no stall every two seconds. `slowestFlushMs` should stay the same at the beginning and at the end of the session.
 4. Close the game, then collect the diagnostics before updating again.
 

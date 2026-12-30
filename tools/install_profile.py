@@ -142,7 +142,7 @@ PREVIEW_OPTIONS = {
     "0.1.0-alpha.19": record_without_auto_aiming,
     "0.1.0-alpha.23": record_diagnostics,
     "0.1.0-alpha.24": record_diagnostics,
-    "0.1.0-alpha.27": record_diagnostics,
+    "0.1.0-alpha.28": record_diagnostics,
 }
 
 

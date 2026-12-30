@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.28
+
+- A spoken spell is cast in the next tick of the game, no longer inside the event of the voice plugin, where UEVR holds its lock on every script. The game froze once after a spoken Avada Kedavra. The cause is not proven; this removes the most likely one.
+- Avada Kedavra uses the game's own cast, by voice and by movement. A misspelled name sent it through the instant cast.
+- The diagnostics write each step of a cast to the disk before the step, so a freeze shows where it happened. They also record the mod's share of each frame, the memory of the scripts, what was going on at each long frame, and the headset's resolution and UEVR settings.
+- `tools/Watch-Game.ps1` records the health of the PC while the game runs and saves the stacks of a game that stops responding.
+- The diagnostics ZIP no longer has the crash report's XML, which can hold the login of the game.
+
 ## 0.1.0-alpha.27
 
 - Brooms, the hippogriff and the Graphorn have the original controls of HL_UEVR 2.1.1 again. Riding by gestures, the broom called to the hand, casting on a mount and their pages in the guide are gone.
