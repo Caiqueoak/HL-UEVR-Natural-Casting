@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.27
+
+- Brooms, the hippogriff and the Graphorn have the original controls of HL_UEVR 2.1.1 again. Riding by gestures, the broom called to the hand, casting on a mount and their pages in the guide are gone.
+- **Controls** has two choices: Gestures or Controller. Mounts are the same in both.
+- The guide has seven pages.
+
 ## 0.1.0-alpha.26
 
 - **Controls** chooses how to play: Gestures, Gestures on Foot with the Controller on Mounts, or Controller for everything. With Controller no movement and no place on the body takes a button, the thumbrest is the directional pad, and voice stays a separate option. Voice does not call the broom in this mode; the mount wheel does.

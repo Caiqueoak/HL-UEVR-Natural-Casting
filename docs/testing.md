@@ -42,26 +42,22 @@ The diagnostic journal is a local record of commands and outcomes; it is written
 
 Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../tools/Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash reports, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files and raw memory dumps are outside the collection.
 
-## Controls and mounts (alpha.26)
+## Controls and mounts (alpha.27)
 
-The software tests cover the rules and the buttons with mock callbacks, and the user rode in the simulator. Nothing here was tried in the game. In the menu, **Controls** has three choices; change it on foot and test each one.
+The software tests cover the rules and the buttons with mock callbacks. Nothing here was tried in the game. In the menu, **Controls** has two choices; change it on foot.
 
-1. **Gestures.** Say "Up, broom" and also pick it on the mount wheel: the broom that comes must be the equipped one. Get on, fly, turn, climb, dive, boost with the left trigger and brake.
-2. Let go of the broom while it flies: it must keep its speed and direction. The same on a creature that walks.
-3. Stop near the ground and get off with each hand. The mount must stay still during the pull. Note any attempt that fails and where the hand was.
-4. On the hippogriff, beat the reins to walk and to gallop, turn, take off, land and stop. On the Graphorn the same without the flight. A gallop must begin with the last beat.
-5. Let go with the wand hand, hold RT and cast Revelio, the Charmed Compass and an equipped spell on each mount. No Basic Cast may come out.
-6. **Gestures on Foot, Controller on Mounts.** On foot everything is as before. On a mount the sticks steer, A takes off, B gets off, and grips and leaning do nothing.
-7. **Controller.** RT casts the Basic Cast and RT with A, B, X or Y the slots; Y blocks, LB with RB is Ancient Magic, LB opens the wheel and the right thumbrest with the left stick is the directional pad. No movement, grip at the body or trigger at the head may do anything. A wand that was put away comes back to the hand.
-8. Go back to Gestures without restarting: the movements, the places on the body and the wheel must work again.
-9. Cast Ancient Magic from top to bottom ten times below full health: no potion may be drunk.
-10. Let a cooldown end: the tip of the wand must show it once, and the panels on the hands must be the original ones.
+1. Restart Windows before the session, and note the frame rate and any freeze.
+2. **Mounts.** Call the broom, the hippogriff and the Graphorn by voice and on the mount wheel. Ride each with the sticks, then by tilting the hands with the grips held. Boost, take off, land and get off with the buttons of HL_UEVR. No movement of the wand may cast.
+3. **Controller.** RT casts the Basic Cast and RT with A, B, X or Y the slots; Y blocks, LB with RB is Ancient Magic, LB opens the wheel and the right thumbrest with the left stick is the directional pad. No movement, grip at the body or trigger at the head may do anything. A wand that was put away comes back to the hand.
+4. Go back to Gestures without restarting: the movements, the places on the body and the wheel must work again.
+5. Cast Ancient Magic from top to bottom ten times below full health: no potion may be drunk.
+6. Let a cooldown end: the tip of the wand must show it once, and the panels on the hands must be the original ones.
 
 ## Diagnostics and frame rate (alpha.24)
 
 `tests/mod/casting/diagnostics.lua` proves that a flush adds only new lines, tries a failed write again and stops when the option is off. `tests/mod/game/frame_times.lua` covers the frame rate and the stalls. Speed on a real disk and inside the game was not measured.
 
-1. Install, and check that the updater names alpha.26 and that the overlay shows the same version. The Diagnostics status must say Recording.
+1. Install, and check that the updater names alpha.27 and that the overlay shows the same version. The Diagnostics status must say Recording.
 2. Play for ten minutes with fights. Lines with `"kind":"performance"` give, for ten seconds each, `fps`, `medianMs`, `p99Ms`, `slowestMs`, `slowestFlushMs` and the `stalls` with their time.
 3. There must be no stall every two seconds. `slowestFlushMs` should stay the same at the beginning and at the end of the session.
 4. Close the game, then collect the diagnostics before updating again.
