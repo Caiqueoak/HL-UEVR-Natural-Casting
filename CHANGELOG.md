@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix r
 
 ## Unreleased
 
+## 0.1.1
+
 - `Install-NaturalCasting.bat` always downloads the newest release. It used a `HogwartsLegacy.zip` from its own folder when there was one, which could be an old version.
 
 ## 0.1.0
