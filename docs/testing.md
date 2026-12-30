@@ -35,6 +35,18 @@ The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at
 
 The diagnostic journal is a local record of commands and outcomes; it is written while the existing gesture logging option is enabled. It avoids depending on the injector's info-level output filter. Do not treat a logged gesture as proof that the game actually cast the intended spell.
 
+## Spell lessons and subtitles (0.2.0)
+
+`tests/mod/screens/lessons.lua` and `tests/mod/game/install.lua` cover the choice of the spell, the card, the wand, the button for Revelio and the subtitle plane with stand-ins for the game. These points need the headset:
+
+1. In a lesson for Revelio or Lumos, both hands are visible and the card is above the free hand, readable, facing the eyes. The game's text is hidden.
+2. The wand comes out by itself, one time.
+3. Cast by the movement, then in another lesson by the word. The prompt closes. The diagnostics have `prompt tutorial=`, `lesson ... cast` and, for Revelio, perhaps `pressed the game's button`.
+4. A prompt for sprinting or the map keeps the game's text.
+5. In a cutscene, read the subtitles with both eyes. Change **Subtitle Distance (m)** if they are still double. After the cutscene, the menus are at the usual distance.
+
+If a prompt does not close, note its name in the diagnostics.
+
 ## Alpha.8 cutscene modes
 
 `tests/mod/screens/cutscenes.lua` verifies all four settings, adjustments within an active scene, idempotent callbacks, invalid depth clamping, restoration on exit and script reset. During headset acceptance, compare both eyes in the same dialogue scene using each mode. Cinema 3D is experimental on Virtual Desktop because [UEVR issue #409](https://github.com/praydog/UEVR/issues/409) reports double vision for its 2D screen at nonzero depth. Try Cinema 2D first; if the 3D scene is preferable, test VR Reduced Depth around 0.35. Confirm gameplay depth and presentation return afterward. The global rendering method is unchanged; the selector does not switch the renderer during gameplay.

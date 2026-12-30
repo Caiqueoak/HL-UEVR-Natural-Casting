@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix r
 
 ## Unreleased
 
+## 0.2.0
+
+- A short tutorial prompt that asks for a spell shows the movement and the word to say on a card above the free hand, in place of the controller's button. The lesson also takes the wand out. For Revelio, the mod presses the game's own button when the prompt is still open 1.5 seconds after the cast. **Show the Movement and Word in Spell Lessons** turns the card off. Other prompts keep the game's text.
+- The hands stay visible during short tutorial prompts.
+- Subtitles come nearer during cutscenes, at 1.2 m by default, and keep their size in the view. **Bring Subtitles Nearer in Cutscenes** and **Subtitle Distance** change this. The Cutscene Mode is the same as before.
+- The diagnostics record the name of each tutorial prompt and the start and end of each cutscene.
 - `Install-NaturalCasting.bat` updates the version that UEVR Deluxe shows in the remarks of the profile. It kept the text of an older version.
 
 ## 0.1.1

@@ -1,4 +1,4 @@
-# Gesture mapping — 0.1.1
+# Gesture mapping — 0.2.0
 
 Open Hogwarts Legacy Config with L3+R3 or Insert for the settings. Voice casting works beside the movements. Press F4 or pull LT near the eyes to open the guide.
 
@@ -45,6 +45,14 @@ The official HL_UEVR v2.1.1 voice DLL, acoustic model, grammar, settings and sta
 See [controls](controls.md), generated from the same list as the guide inside the game.
 
 Menus keep the game's own inputs, even while the wand is stowed. So do shops, wand and appearance choices, the lesson that teaches a spell and lockpicking, which the game runs without pausing. The targeting, cutscene, inventory and graphics settings remain available. The local diagnostic collector archives session traces, game/injector logs and profile settings.
+
+## Spell lessons
+
+A short prompt that asks for a spell shows a card above the free hand with the movement and the word to say. Lessons that the mod knows only from the text of the prompt keep the game's text beside the card, and so do Basic Cast and Stupefy. **Show the Movement and Word in Spell Lessons** in Hogwarts Legacy Config turns the card off. The card does not show while the controller plays.
+
+## Subtitles
+
+**Bring Subtitles Nearer in Cutscenes** moves the game's interface to **Subtitle Distance (m)** during a cutscene and puts it back at the end. It does not act on the flat Cinema screen.
 
 ## Cutscene Mode
 

@@ -91,6 +91,9 @@ Inside `natural_casting/`, `gestures/` recognizes movements and knows nothing ab
 | `game/body_grips.lua` | Taking the book and the wand from the body, and the calibration. |
 | `game/feedback.lua` | Pulses, the spell icon and the target lock. |
 | `game/recorder.lua`, `casting/diagnostics.lua`, `game/frame_times.lua`, `game/script_time.lua`, `game/system_info.lua` | The local diagnostics: what is recorded, the file, the frame rate, the mod's share of it, and the headset and UEVR settings. |
+| `screens/lessons.lua` | Which spell a short tutorial prompt teaches. |
+| `game/lesson.lua`, `game/lesson_card.lua` | Follows such a prompt, takes the wand out and completes the lesson; the card above the free hand. |
+| `game/cutscene_subtitles.lua` | Brings UEVR's interface plane nearer during cutscenes. |
 | `game/equipped_spells.lua` | The spells in the player's sets. |
 
 ## Continuous Natural Spellcasting
