@@ -17,7 +17,8 @@ $ProgressPreference = 'SilentlyContinue'
 $repository = 'Caiqueoak/HL-UEVR-Natural-Casting'
 $zipName = 'HogwartsLegacy.zip'
 $buildName = 'NaturalCastingBuild.json'
-$deviceFiles = 'config.txt', 'cameras.txt', 'cvars_standard.txt', 'imgui.ini', 'data\tutorial_state.json', 'ProfileMeta.json'
+$metaName = 'ProfileMeta.json'
+$deviceFiles = 'config.txt', 'cameras.txt', 'cvars_standard.txt', 'imgui.ini', 'data\tutorial_state.json', $metaName
 $profiles = Join-Path $env:APPDATA 'UnrealVRMod'
 $active = Join-Path $profiles 'HogwartsLegacy'
 $backups = Join-Path $env:APPDATA 'HL-UEVR-Natural-Casting-Backups'
@@ -126,6 +127,17 @@ function Copy-PlayerSettings($stage) {
     }
 }
 
+# UEVR Deluxe shows these remarks. The kept file still names the version that wrote it.
+function Update-ProfileRemarks($stage) {
+    $path = Join-Path $stage $metaName
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $meta = Read-Json $path
+    $build = Read-Json (Join-Path $stage $buildName)
+    $remarks = "$(Get-BuildName $stage) (HL_UEVR $($build.upstream_tag))"
+    $meta | Add-Member -NotePropertyName remarks -NotePropertyValue $remarks -Force
+    [IO.File]::WriteAllText($path, (ConvertTo-Json -InputObject $meta -Depth 100))
+}
+
 function Switch-Profile($stage) {
     New-Item -ItemType Directory -Force $profiles | Out-Null
     if (-not (Test-Path -LiteralPath $active)) {
@@ -161,6 +173,7 @@ function Install-Profile {
 
     Write-Step 4 'Keeping your settings and calibration...'
     if ($current) { Copy-PlayerSettings $stage } else { Write-Detail 'First install: using the settings of the package' }
+    Update-ProfileRemarks $stage
 
     Write-Step 5 'Replacing the profile...'
     Switch-Profile $stage

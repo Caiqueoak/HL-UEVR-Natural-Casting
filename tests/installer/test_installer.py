@@ -29,7 +29,8 @@ def write_package(path, version, settings, damaged=False):
         for name, text in files.items():
             package.writestr(name, text)
         package.writestr("NaturalCastingBuild.json",
-                         json.dumps({"version": version, "commit": "0" * 40, "files": checksums}))
+                         json.dumps({"version": version, "commit": "0" * 40, "upstream_tag": "v2",
+                                     "files": checksums}))
 
 
 class ReleaseHandler(SimpleHTTPRequestHandler):
@@ -121,6 +122,15 @@ class InstallerTest(unittest.TestCase):
         backups = list((self.root / "HL-UEVR-Natural-Casting-Backups").glob("HogwartsLegacy-*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / "scripts/main.lua").read_text(), "1")
+
+    def test_update_names_the_new_version_in_the_kept_profile_description(self):
+        self.install("1", {"volume": 1})
+        meta = self.profile / "ProfileMeta.json"
+        meta.write_text(json.dumps({"authorName": "Mine", "remarks": "Natural Casting 1"}))
+        result = self.install("2", {"volume": 1})
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(json.loads(meta.read_text("utf-8-sig")),
+                         {"authorName": "Mine", "remarks": "Natural Casting 2, commit 0000000 (HL_UEVR v2)"})
 
     def test_update_merges_under_a_short_8_3_path(self):
         appdata = self.root / "a player with a long name"
