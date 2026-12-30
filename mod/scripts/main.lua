@@ -725,16 +725,17 @@ local casting = require("natural_casting/game/install").install({
     },
 })
 local castingLog = casting.recorder.event
+local castSpoken = require("natural_casting/casting/voice_cast").new({
+    later = delay,
+    cast = function(word) return onSpellRecognize(pawn, word, true) end,
+    log = castingLog,
+})
 
 uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 	if eventName == "VoiceRecognize" then
 		print("VoiceRecognize ", eventName, tostring(eventData))
 		local data = json.load_string(eventData)
-		if data ~= nil then
-			local spellName = data.word
-			castingLog("[Voice] recognized "..tostring(spellName).." confidence="..tostring(data.confidence))
-			onSpellRecognize(pawn, spellName, true)
-		end
+		if data ~= nil then castSpoken(data.word, data.confidence) end
     end
 	if eventName == "VoiceRecognizePeak" then
 		print("VoiceRecognizePeak ", eventName, tostring(eventData))

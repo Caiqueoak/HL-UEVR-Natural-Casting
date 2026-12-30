@@ -38,6 +38,12 @@ local targeting = require("natural_casting/casting/targeting").new({
 })
 local aimDiagnostic
 function M.setAimDiagnostic(callback) aimDiagnostic = callback end
+-- Told before each native step of a cast, so that the log of a frozen game ends at the step that froze it.
+local castTrace
+function M.setCastTrace(callback) castTrace = callback end
+local function traceCast(name, step)
+	if castTrace then castTrace("[Cast] " .. tostring(name) .. ": " .. step) end
+end
 
 local function describeTarget(target)
     if not target then return "headset" end
@@ -558,7 +564,7 @@ function M.getWandAim(pawn)
 end
 
 local function isChannelingSpellName(pawn,name)
-	local isChanneling = name == "Spell_AvadaKedavra" or name == "Spell_Lumos" or name == "Spell_Incendio" or name == "Spell_Reparo" or name == "Spell_Disillusionment" or name == "Spell_Wingardium" or name == "Spell_Conjuration" or name == "Spell_Transformation" or name == "Spell_Vanishment"
+	local isChanneling = name == "Spell_Avadakedavra" or name == "Spell_Lumos" or name == "Spell_Incendio" or name == "Spell_Reparo" or name == "Spell_Disillusionment" or name == "Spell_Wingardium" or name == "Spell_Conjuration" or name == "Spell_Transformation" or name == "Spell_Vanishment"
 	if not pawn.bInCombatMode then
 		-- When in combat mode accio works like a combat spell with no pawn stopping on cast
 		isChanneling = isChanneling or name == "Spell_Accio"
@@ -601,6 +607,7 @@ local function castSpellNoAnim(pawn, spellTool)
 					local source = getWandTip()
 					if source ~= nil then
 						reportAim(actor,aim,"spell immediate")
+						traceCast(lookup, "cast immediate")
 						helper:CastSpellImmediate(actor, source, record, aim, pawn, false, 0, true, true, false, false, 0, false, 0, false, false, false, true, -1)
 						startCooldown(pawn, record)
 						return true
@@ -876,16 +883,19 @@ local function castSpellByName(pawn, spellName, muteVoice)
                             end
 							if isUnlocked and not isOnCooldown(pawn, spellToolRecord) then
 								if mute then
+									traceCast(lookupName, "mute the voice")
 									beginSpellVoiceSuppress(pawn, 2000)
 								end
 								if lookupName == "Spell_Conjuration" or lookupName == "Spell_Transformation" or lookupName == "Spell_Vanishment" then
 									M.slotEditSpell(string.sub(lookupName, 7))
 								end
 								cooldowns.cast(lookupName, {pawn=pawn, record=spellToolRecord})
+								traceCast(lookupName, "activate")
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
 								if spellTool ~= nil then
 									if not castSpellNoAnim(pawn, spellTool) then
+										traceCast(lookupName, "cast with the wand")
 										wand:CastActiveSpell()
 										--castChannelingSpellWhileMoving(pawn, spellTool, function() return wand:CastActiveSpell() end)
 									end
@@ -990,7 +1000,10 @@ local function castSpellByName(pawn, spellName, muteVoice)
 end
 
 function M.castSpell(pawn, spellName, muteVoice)
-	return castSpellByName(pawn, spellName, muteVoice)
+	traceCast(spellName, "requested")
+	local result = castSpellByName(pawn, spellName, muteVoice)
+	traceCast(spellName, "returned")
+	return result
 end
 
 
