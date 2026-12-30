@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.30
+
+- The icon on the back of the wand hand is the last spell tried, by voice or movement, with a red bar for the cooldown that is left.
+- One equipped spell a second is loaded before its first cast. Whether this removes the first cast stall is not measured yet.
+
 ## 0.1.0-alpha.29
 
 - Changing the spell icon at the wand no longer imports a picture of over 1000 px in the middle of a cast. The icons are at most 256 px.

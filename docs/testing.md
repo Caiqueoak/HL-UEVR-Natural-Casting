@@ -178,3 +178,8 @@ Software tests use synthetic motion. They do not establish comfort, real trackin
 7. **Unwanted casts.** Hold RT while aiming, walking and turning for two minutes. Record every cast.
 8. **After release.** Finish Arresto Momentum or Cancel, release RT and lower the wand quickly. This can cast Basic Cast; report whether it bothers you.
 9. **Arms.** Repeat a few gestures with the other wand hand, seated and standing.
+
+## Hand icon and preload (alpha.30)
+
+1. **Icon.** Cast by movement and by voice. The back of the wand hand shows that spell, and a red bar that shrinks while it cools.
+2. **First cast.** Wait a few seconds after loading, then cast each equipped spell twice. The log says `loaded before true` when the preload worked; compare the stall of the first cast with the second.
