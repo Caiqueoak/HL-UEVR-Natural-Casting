@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.31
+
+- The controllers vibrate only when a spell or a basic cast comes out, by movement or voice. Body places, calibration, the wand holster, a cooldown, the target lock, ladders and item grabs are silent.
+
 ## 0.1.0-alpha.30
 
 - The icon on the back of the wand hand is the last spell tried, by voice or movement, with a red bar for the cooldown that is left.
