@@ -4,6 +4,7 @@ local times = require("natural_casting/game/frame_times").new({
     clock=function() return now end,
     scriptTime=function() return scripts end,
     situation=function() return {scene="game"} end,
+    busiest=function(frames) return {{name="x.lua:1", ms=frames}} end,
 })
 local function run(frames, seconds)
     local found
@@ -12,6 +13,7 @@ local function run(frames, seconds)
 end
 assert(times.frame() == nil and run(359, 1/36) == nil, "No answer before the period ends")
 local steady = run(2, 1/36)
+assert(steady.busiest[1].ms == steady.frames, "The slowest callbacks are asked for with the frames of the period")
 assert(math.abs(steady.fps-36) < 0.1 and math.abs(steady.medianMs-1000/36) < 0.1 and #steady.stalls == 0)
 scripts = 0.002; run(100, 1/36)
 scripts = 0.12; run(1, 0.15); local stalledAt = now

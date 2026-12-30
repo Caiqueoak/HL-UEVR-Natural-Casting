@@ -51,7 +51,7 @@ function M.new(version, testSpells, scene)
     local window, elapsed -- the frames of the shared detector being collected
     local slowestFlush, lastEvent, systemWritten = 0, nil, false
     local frameTimes = frameTimesOf.new({
-        clock = os.clock, scriptTime = scriptTime.take,
+        clock = os.clock, scriptTime = scriptTime.take, busiest = scriptTime.busiest,
         situation = function() return {scene=scene(), lastEvent=lastEvent} end,
     })
     local recorder = { enabled = enabled }

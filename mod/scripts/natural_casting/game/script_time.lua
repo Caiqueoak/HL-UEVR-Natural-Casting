@@ -1,10 +1,13 @@
 -- Counts the time that the mod's own callbacks take in each frame, to tell a slow script from a slow game.
 -- helpers/frame_profiler.lua names the slow callback, but it costs too much to stay on. This only adds up.
+-- The callbacks that uevr_utils dispatches are also counted by name, to tell which one costs.
 local M = {}
 
 local FRAME_CALLBACKS = {"on_pre_engine_tick", "on_post_engine_tick", "on_xinput_get_state", "on_early_calculate_stereo_view_offset",
     "on_pre_calculate_stereo_view_offset", "on_post_calculate_stereo_view_offset"}
+local BUSIEST = 5
 local spent = 0 -- seconds since the last take
+local named = {} -- seconds for each named callback since the last busiest()
 
 -- The seconds since the last call.
 function M.take()
@@ -30,6 +33,27 @@ function M.countingSdk(sdk)
         if register then counted[name] = function(f) return register(M.counting(f)) end end
     end
     return M.withFields(sdk, {callbacks = M.withFields(sdk.callbacks, counted)})
+end
+
+-- The callback counted under its file and line, apart from the total.
+function M.named(f)
+    local source = debug.getinfo(f, "S")
+    local name = (source.short_src:match("[^/\\]+%.lua") or source.short_src) .. ":" .. source.linedefined
+    local function finish(startedAt, ...)
+        named[name] = (named[name] or 0) + os.clock()-startedAt
+        return ...
+    end
+    return function(...) return finish(os.clock(), f(...)) end
+end
+
+-- The slowest named callbacks since the last call, in milliseconds for each of the frames.
+function M.busiest(frames)
+    local list = {}
+    for name, seconds in pairs(named) do list[#list+1] = {name=name, ms=seconds/frames*1000} end
+    named = {}
+    table.sort(list, function(a, b) return a.ms > b.ms end)
+    for i = #list, BUSIEST+1, -1 do list[i] = nil end
+    return list
 end
 
 function M.withFields(real, fields)

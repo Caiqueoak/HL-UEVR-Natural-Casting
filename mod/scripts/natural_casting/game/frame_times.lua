@@ -6,7 +6,8 @@ local STALL_SECONDS = 0.1 -- the casting session gives up a movement after a fra
 local MAX_STALLS = 20     -- listed for each period
 
 -- deps: clock(), scriptTime() the seconds the mod's callbacks took since the last question,
--- situation() a new table that says what was going on at a stall.
+-- situation() a new table that says what was going on at a stall,
+-- busiest(frames) the slowest callbacks since the last question.
 function M.new(deps)
     local self = {}
     local last, startedAt, times, stalls, scripts, slowestScripts
@@ -21,7 +22,7 @@ function M.new(deps)
         return {seconds=seconds, frames=#times, fps=#times/seconds,
             medianMs=times[math.ceil(#times*0.5)]*1000, p99Ms=times[math.ceil(#times*0.99)]*1000,
             slowestMs=times[#times]*1000, scriptMeanMs=scripts/#times*1000, scriptSlowestMs=slowestScripts*1000,
-            stalls=stalls}
+            stalls=stalls, busiest=deps.busiest(#times)}
     end
 
     local function noteStall(now, elapsed, script)

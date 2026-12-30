@@ -1516,7 +1516,7 @@ end
 local function unregisterUEVRCallback(callbackName, callbackFunc)
 	if uevrCallbacks[callbackName] ~= nil then
 		for i, entry in ipairs(uevrCallbacks[callbackName]) do
-			if entry.func == callbackFunc then
+			if entry.source == callbackFunc then
 				table.remove(uevrCallbacks[callbackName], i)
 				break
 			end
@@ -1532,13 +1532,14 @@ local function registerUEVRCallback(callbackName, callbackFunc, priority)
 	if uevrCallbacks[callbackName] == nil then uevrCallbacks[callbackName] = {} end
 
 	for i, existingEntry in ipairs(uevrCallbacks[callbackName]) do
-		if existingEntry.func == callbackFunc then
+		if existingEntry.source == callbackFunc then
 			--print("Function already exists")
 			return
 		end
 	end
 
-	table.insert(uevrCallbacks[callbackName], {func = callbackFunc, priority = priority})
+	local func = require("natural_casting/game/script_time").named(callbackFunc)
+	table.insert(uevrCallbacks[callbackName], {func = func, source = callbackFunc, priority = priority})
 	-- Sort by priority (highest priority first)
 	table.sort(uevrCallbacks[callbackName], function(a, b)
 		return a.priority > b.priority
