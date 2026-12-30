@@ -30,7 +30,9 @@ Natural Spellcasting has one detector for a short wrist snap. The wrist may come
 
 `gestures/body_zones.lua` places the waist, the other hip and the chest relative to the base of the neck, estimated from the headset, and to the direction of the body. The body follows the head only beyond 40 degrees or slowly, so looking down or around does not move the zones. A hand that enters a zone gets a short pulse, and a grip up to 0.15 s after leaving still counts. The calibration moves a zone by up to 15 cm per axis. The chest goes from 14 to 35 cm below the neck, so a hand on its way to the mouth takes nothing. The left hand often passes the middle on its way to the healing potion, so the item begins 7 cm to the right of it; both follow the calibration of the chest. The waist begins 50 cm below the neck, under the hands that begin a curse, whose grip it would otherwise take. `holster.lua` keeps a wand the player drew visible while the game still hides it. The grip priorities are in `grip_priority.lua`; an item in hand and the ladder come before the zones.
 
-RT with a face button and UEVR's directional pad on the right thumbrest repeat what gestures do, so both are options and off by default.
+`game/control_mode.lua` owns the choice in the menu between gestures, gestures on foot with the controller on mounts, and the controller for everything. Each part asks it whether its gestures are on: `availability.lua` for casting and the body, `head_buttons.lua` for the buttons at the head and `install.lua` for the rides; `main.lua` switches the wheel, the item grab and the ladder. With the controller for everything the game gets its own buttons and `holster.lua` returns a wand that was put away.
+
+RT with a face button and UEVR's directional pad on the right thumbrest repeat what gestures do, so both are options and off by default. The controller for everything needs the directional pad and turns it on.
 
 ## Gesture catalog
 
@@ -83,6 +85,10 @@ Inside `natural_casting/`, `gestures/` recognizes movements and knows nothing ab
 | `casting/wand_trigger.lua` | Who owns RT. |
 | `game/install.lua` | The one call that `main.lua` makes. It lists the parts below. |
 | `game/availability.lua` | When a movement may act: not in menus, cutscenes, shops or without the wand. |
+| `game/control_mode.lua` | Whether gestures or the controller play, on foot and on mounts. |
+| `game/head_buttons.lua` | The buttons at the eyes, the ear and the mouth. |
+| `game/rides.lua`, `game/broom_actor.lua` | Riding by gestures, and the called broom in the hand. |
+| `game/cooldown_watch.lua` | Notices that a spell is ready again. |
 | `game/body_grips.lua` | Taking the book and the wand from the body, and the calibration. |
 | `game/feedback.lua` | Pulses, the spell icon and the target lock. |
 | `game/recorder.lua`, `casting/diagnostics.lua`, `game/frame_times.lua` | The local diagnostics: what is recorded, the file, and the frame rate. |
@@ -150,10 +156,10 @@ The room is a game around that session. `room.js` holds one target and plays the
 
 - The game itself is missing: every spell competes, a cast is always accepted, and Protego always blocks.
 - The potion wheel is a stand-in that only takes an item at the chest and drinks it at the mouth.
-- The wheels, sets, turning, ladders, mounts, boats and picking things up are not asked for.
+- Sets, turning, ladders, boats and picking things up are not asked for.
 - A grip of the right hand at the right ear makes the hands anew and also reaches the game as RB. That is what HL_UEVR does.
 
-**Riding.** `gestures/reins.lua` turns the gripping hands and the lean into the mount's sticks, measured from where the hands took hold; `game/rides.lua` sends them to the game and keeps the grips from it. It reads tracking-space poses, so turning the mount does not move them, and only places and times count, never speed. The simulator draws what the pad receives, and `ride-log.js` records how the player moved in `studio/recordings/rides`, to refine the gestures.
+**Riding.** `gestures/reins.lua` turns the gripping hands and the lean into the mount's sticks, measured from where the hands took hold; `game/rides.lua` sends them to the game and keeps the grips from it. It reads tracking-space poses, so turning the mount does not move them, and only places and times count, never speed. `gestures/rein_beat.lua` finds the beat of the reins and `gestures/riding.lua` what the hands do to the mount, such as getting off. Only hands that hold the mount steer it; without them it keeps its last speed and direction. RT belongs to the wand and the left trigger to the boost. A wand hand that lets go can cast; the Basic Cast stays off. The simulator draws what the pad receives, and `ride-log.js` records how the player moved in `studio/recordings/rides`, to refine the gestures.
 
 **Voice in the simulator.** `input/microphone.js` sends 40 ms pieces of plain sound to the development server, and `recognizer-session.mjs` passes them to `generator/listen.py`. That script loads the mod's own library, model, words and commit rule through `voice.py` and names the spell with `casting/spoken_words.lua`, as `main.lua` does. The sound stays on the computer and is not stored. A spoken spell is not an attempt, so it is neither recorded nor asked about. The library runs on Windows only.
 

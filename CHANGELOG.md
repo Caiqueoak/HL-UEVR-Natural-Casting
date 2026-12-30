@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.26
+
+- **Controls** chooses how to play: Gestures, Gestures on Foot with the Controller on Mounts, or Controller for everything. With Controller no movement and no place on the body takes a button, the thumbrest is the directional pad, and voice stays a separate option. Voice does not call the broom in this mode; the mount wheel does.
+- "Up, broom" or the mount wheel brings the equipped broom to the free hand. Bring it between the legs and let go to get on.
+- Mounts are ridden by gestures. Hands that hold the broom turn it and make it climb or dive, with the left stick or a lean for speed and the left trigger for the boost. Creatures go when the reins are beaten down, turn when one is pulled and stop when both are pulled to the chest. Raising the reins makes the hippogriff take off.
+- Letting go keeps the mount going the same way, so the arms can rest.
+- To get off, stop, let go, grip between the legs with one hand and pull it out to that side. The place reaches as far ahead and to the sides as the hands really go, and the pull no longer steers the mount.
+- Named spells, Revelio and the Charmed Compass work on a mount when the wand hand lets go of it. The Basic Cast does not.
+- The panels on the hands are the original ones again, without the spell panel. When a spell is ready again, the tip of the wand shows it.
+- The gesture of Ancient Magic no longer drinks a potion: the game does not get its buttons while the wand's grip is held.
+- Gripping at the right ear makes the hands anew again for right-handed players.
+- The Basic Cast comes from a snap of the wrist to the front from any side.
+- The guide has a page for riding, so eight in all.
+
 - Confringo is only a throw over the shoulder. Snapping the wrist without moving the hand forward no longer casts it.
 - The Basic Cast needs a flick of 700° per second and a hand no lower than 45 cm below the eyes, so that lowering the arm casts nothing.
 - Leaning the body no longer dodges, and its option is gone. B and the right stick back dodge as before.

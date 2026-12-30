@@ -25,6 +25,7 @@ What makes it work:
 - **No involuntary spells, as far as we can measure.** Similar movements are told apart by what the hand, the tip and the palm do. Every rule is checked against more than two thousand attempts recorded in the headset.
 - **Basic Cast is a flick of the wrist**, with no button.
 - **Your body is the menu.** The wand is at your waist, the spell book at the other hip, potions on your chest. Each place gives a pulse when your hand arrives.
+- **You ride with your hands.** Take the broom's handle or the reins; let go and the mount keeps going. A choice in the menu plays the mounts, or everything, with the controller instead.
 - **You keep walking.** Most spells no longer stop the character.
 - **Voice too**, understood with an English or a Brazilian Portuguese accent.
 - **A guide in the game**: press F4, or pull the left trigger at your eyes.
@@ -48,7 +49,7 @@ To open the settings, press L3+R3 (or Insert) and choose **Hogwarts Legacy Confi
 | Draw or stow the wand | Grip with the wand hand at your waist |
 | Open the spell menu | Grip with the free hand at the other hip |
 | Take a healing potion, or the selected item | Left grip on the left, or on the right, side of the chest |
-| Basic Cast | Flick the wrist down |
+| Basic Cast | Snap the wrist to the front, from any side |
 | Protego / Stupefy | Free hand in front of your forehead, palm away from you |
 | Lock on a target | Click the right stick |
 | Jump | A, or right stick forward |
@@ -81,11 +82,11 @@ The Gadget Wheel is where your potions and mounts can be accessed. Open the whee
 
 #### Mounts
 In addition to the normal way to summon mounts, you can also summon mounts by voice command (if it is enabled). Here are the commands you can say to summon your mounts
-- Broom - Upbroom
-- Hippogriff - Uphippogriff
-- Graphorn - Upgraphorn
+- Broom - "Up, broom"
+- Hippogriff - "Veni, Hippogriff"
+- Graphorn - "Veni, Graphorn"
 
-Once you are on your mount, you can optionally grab your mount with your left hand, right hand or both hands. If either or both hands are grabbing the mount you can then physically control the direction the mount is flying. Tilt your hands forward or back to make the mount go up and down (except for Graphorn of course) and tilt your hand left or right to make the mount go left or right. See the video below for a demonstration
+Hold the grips to take the broom's handle or the reins. Move your hands to turn, climb and dive, and let go to keep going the same way. The [controls](docs/controls.md) list every movement. To ride with the sticks and buttons, change **Controls** in the menu. The video below shows the original HL_UEVR, where the hands were tilted instead
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/TaxyOO4Irfo/maxresdefault.jpg)](https://www.youtube.com/watch?v=TaxyOO4Irfo)
 

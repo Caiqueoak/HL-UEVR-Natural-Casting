@@ -42,11 +42,26 @@ The diagnostic journal is a local record of commands and outcomes; it is written
 
 Enable gesture diagnostics in Hogwarts Legacy Config, reproduce the issue, wait at least six seconds for any pending session flush and close the game. Run [`Collect-Diagnostics.bat`](../tools/Collect-Diagnostics.bat). It creates a ZIP on the desktop containing UEVR and game logs, available gesture events and motion traces, current profile and graphics configuration, build metadata, crash reports, and GPU/CPU/OpenXR information. Review the ZIP before sharing it. It remains local until you choose to send it. Alpha.12 captures recognition events; alpha.13 adds labelled controller trajectories. The collector cannot reconstruct movements that were not recorded. Save files and raw memory dumps are outside the collection.
 
+## Controls and mounts (alpha.26)
+
+The software tests cover the rules and the buttons with mock callbacks, and the user rode in the simulator. Nothing here was tried in the game. In the menu, **Controls** has three choices; change it on foot and test each one.
+
+1. **Gestures.** Say "Up, broom" and also pick it on the mount wheel: the broom that comes must be the equipped one. Get on, fly, turn, climb, dive, boost with the left trigger and brake.
+2. Let go of the broom while it flies: it must keep its speed and direction. The same on a creature that walks.
+3. Stop near the ground and get off with each hand. The mount must stay still during the pull. Note any attempt that fails and where the hand was.
+4. On the hippogriff, beat the reins to walk and to gallop, turn, take off, land and stop. On the Graphorn the same without the flight. A gallop must begin with the last beat.
+5. Let go with the wand hand, hold RT and cast Revelio, the Charmed Compass and an equipped spell on each mount. No Basic Cast may come out.
+6. **Gestures on Foot, Controller on Mounts.** On foot everything is as before. On a mount the sticks steer, A takes off, B gets off, and grips and leaning do nothing.
+7. **Controller.** RT casts the Basic Cast and RT with A, B, X or Y the slots; Y blocks, LB with RB is Ancient Magic, LB opens the wheel and the right thumbrest with the left stick is the directional pad. No movement, grip at the body or trigger at the head may do anything. A wand that was put away comes back to the hand.
+8. Go back to Gestures without restarting: the movements, the places on the body and the wheel must work again.
+9. Cast Ancient Magic from top to bottom ten times below full health: no potion may be drunk.
+10. Let a cooldown end: the tip of the wand must show it once, and the panels on the hands must be the original ones.
+
 ## Diagnostics and frame rate (alpha.24)
 
 `tests/mod/casting/diagnostics.lua` proves that a flush adds only new lines, tries a failed write again and stops when the option is off. `tests/mod/game/frame_times.lua` covers the frame rate and the stalls. Speed on a real disk and inside the game was not measured.
 
-1. Install, and check that the updater names alpha.25 and that the overlay shows the same version. The Diagnostics status must say Recording.
+1. Install, and check that the updater names alpha.26 and that the overlay shows the same version. The Diagnostics status must say Recording.
 2. Play for ten minutes with fights. Lines with `"kind":"performance"` give, for ten seconds each, `fps`, `medianMs`, `p99Ms`, `slowestMs`, `slowestFlushMs` and the `stalls` with their time.
 3. There must be no stall every two seconds. `slowestFlushMs` should stay the same at the beginning and at the end of the session.
 4. Close the game, then collect the diagnostics before updating again.
@@ -103,7 +118,7 @@ With diagnostics on, `[Native controls]` lines name each screen as it opens and 
 
 ## Tutorial and waist holster
 
-Open the guide with F4 and also with LT near the eyes, and go through its seven pages. Test the waist, hip and chest zones, including looking down and to the sides and with the offhand out of tracking: each entry pulses once, a drawn wand shows at once, and a grip in front of the body takes nothing. Calibrate them and test again. Walk with the right thumb resting on the controller: no potion, menu or spell may start. Verify LT tap/double tap and normal walking. Open the Field Guide/map with the wand stowed; check native A/B, Y, RT, navigation, map zoom and settings.
+Open the guide with F4 and also with LT near the eyes, and go through its eight pages. Test the waist, hip and chest zones, including looking down and to the sides and with the offhand out of tracking: each entry pulses once, a drawn wand shows at once, and a grip in front of the body takes nothing. Calibrate them and test again. Walk with the right thumb resting on the controller: no potion, menu or spell may start. Verify LT tap/double tap and normal walking. Open the Field Guide/map with the wand stowed; check native A/B, Y, RT, navigation, map zoom and settings.
 
 The pictures of the movements must play: each card holds the start, moves along the path in the direction of the arrows and holds the end. Check their place over the page, that opening a page does not stall the headset, and that changing the page, closing the guide and changing the level leave no picture behind.
 
