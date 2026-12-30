@@ -45,11 +45,16 @@ local function traceCast(name, step)
 	if castTrace then castTrace("[Cast] " .. tostring(name) .. ": " .. step) end
 end
 
--- The class a spell loads on its first cast, which stalls the game. Recorded to preload it.
-local function traceTool(name, tool)
+local function isLoaded(record)
+	local ok, loaded = pcall(function() return record:IsLoaded() end)
+	if ok then return loaded end
+end
+
+-- The class a spell loads on its first cast, which stalls the game, and whether it was already there.
+local function traceTool(name, tool, loadedBefore)
 	if tool == nil or not castTrace then return end
 	local ok, class = pcall(function() return tool:get_class():get_full_name() end)
-	traceCast(name, "tool " .. tostring(ok and class or "unknown"))
+	traceCast(name, "tool " .. tostring(ok and class or "unknown") .. ", loaded before " .. tostring(loadedBefore))
 end
 
 local function describeTarget(target)
@@ -436,6 +441,17 @@ end)
 -- The name of a spell whose cooldown ended since the last question, or nil.
 M.nextReady = cooldowns.nextReady
 
+local lastAttempt -- {name, pawn, record}: the icon at the hand shows it
+-- The last spell tried and the share of its cooldown already passed, 1 when it is ready.
+function M.lastAttempt()
+	if not lastAttempt then return end
+	local share = 1
+	if status.respectCooldowns and uevrUtils.getValid(lastAttempt.pawn) and uevrUtils.getValid(lastAttempt.record) then
+		share = lastAttempt.pawn:GetCooldownPercent(lastAttempt.record)
+	end
+	return lastAttempt.name, share
+end
+
 -- CastSpellImmediate bypasses the game's cooldown so apply it manually. Map keys omit the "Spell_" prefix
 local function startCooldown(pawn, spellRecord)
 	if not status.respectCooldowns then return end
@@ -460,6 +476,24 @@ local function lastingSpell(pawn)
 	local record = tool and tool.GetSpellToolRecord and tool:GetSpellToolRecord()
 	local name = record and record.LookupName:to_string()
 	if ENDS_WHEN_CANCELLED[name] then return name, tool end
+end
+
+local asked = {} -- by toolset and spell: a level brings a new toolset
+-- Asks the game to load one equipped spell ahead of its first cast, which would otherwise stall the frame.
+function M.preloadNext(pawn, equipped)
+	local wand = equipped and getWand(pawn)
+	local toolset = wand and wand.ToolSetComponent
+	if not toolset or not toolset.AsyncLoadToolByName then return end
+	for _, record in pairs(toolset:GetToolRecords()) do
+		local name = record.LookupName:to_string()
+		local key = tostring(toolset) .. name
+		if equipped[name] and not asked[key] and isLoaded(record) == false then
+			asked[key] = true
+			traceCast(name, "preload")
+			toolset:AsyncLoadToolByName(record.LookupName)
+			return
+		end
+	end
 end
 
 -- Returns the name of the spell it cancelled. `again` also stops the tool, for a spell that stayed after a cancel.
@@ -816,6 +850,7 @@ hook_function("Class /Script/Phoenix.CaptureDeviceItemTool", "OnCaptureStateChan
 -- Holster: these summon a mount or the boat, or open the map view, without the wand, so they still work while it is put away.
 local castWhileStowed = { Spell_UpBroom = true, Spell_UpHippogriff = true, Spell_UpGraphorn = true, Spell_Navigato = true, Spell_Viaspecto = true }
 local function castSpellByName(pawn, spellName, muteVoice)
+	if spellName and spellName:match("^Spell_") then lastAttempt = {name=spellName} end
 	if holster.isWandStowed() and not castWhileStowed[spellName] then return "blocked: wand stowed" end
 	local wand = getWand(pawn)
 	if not wand then return "blocked: no wand" end
@@ -879,6 +914,7 @@ local function castSpellByName(pawn, spellName, muteVoice)
 						local lookupName = spellToolRecord.LookupName:to_string()
 						if lookupName == spellName then
 							M.print("Found spell tool record for " .. lookupName .. " ")
+							lastAttempt = {name=lookupName, pawn=pawn, record=spellToolRecord}
 							local isUnlocked = isSpellAvailable(spellToolRecord) --spellManager:IsUnlocked(spellToolRecord.LookupName)
 							M.print(lookupName .. " is unlocked: " .. (isUnlocked and "true" or "false"))
 							if not isUnlocked then
@@ -899,8 +935,9 @@ local function castSpellByName(pawn, spellName, muteVoice)
 								cooldowns.cast(lookupName, {pawn=pawn, record=spellToolRecord})
 								traceCast(lookupName, "activate")
 								wand:CancelCurrentSpell()
+								local loadedBefore = isLoaded(spellToolRecord)
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
-								traceTool(lookupName, spellTool)
+								traceTool(lookupName, spellTool, loadedBefore)
 								if spellTool ~= nil then
 									if not castSpellNoAnim(pawn, spellTool) then
 										traceCast(lookupName, "cast with the wand")

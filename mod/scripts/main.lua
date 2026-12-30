@@ -672,6 +672,28 @@ end
 -- Creating the widget takes about 80 ms, so it is done at level change rather than on the first cast.
 -- The icon stays collapsed until it has a texture. Hand creation callbacks attach it once the hands exist.
 local HAND_SPELL_ICON_SCALE = 0.08
+local COOLDOWN_BAR = {width=40, height=5, below=26, color="#FF4545FF"} -- in the widget's units, under the icon
+local cooldownBar, barShare -- and what the bar draws now
+local function addCooldownBar()
+	barShare = nil
+	if status.handSpellWidgetComponent == nil then return end
+	cooldownBar = widgetModule.Image.new(COOLDOWN_BAR.width)
+	cooldownBar:setVisible(false)
+	cooldownBar:setColor(COOLDOWN_BAR.color)
+	cooldownBar:addToWidget(status.handSpellWidgetComponent.sourceWidget, {
+		align = widgetModule.Image.ALIGN.CENTER,
+		offset = uevrUtils.vector2D(0, COOLDOWN_BAR.below),
+	})
+end
+
+local function showCooldown(share)
+	if cooldownBar == nil or share == barShare then return end
+	barShare = share
+	cooldownBar:setVisible(share ~= nil)
+	if share ~= nil then
+		cooldownBar:setSize(uevrUtils.vector2D(COOLDOWN_BAR.width * (1 - share), COOLDOWN_BAR.height))
+	end
+end
 local function createHandSpellIcon()
 	if configui.getValue("disable_spell_icons") or uevrUtils.getValid(status.handSpellComponent) ~= nil then return end
 	status.handSpellComponent, status.handSpellIcon, status.handSpellWidgetComponent = widgetcomponent.createImageComponent(40, {
@@ -681,6 +703,7 @@ local function createHandSpellIcon()
 		useExposure = true,
 		exposure = configui.getValue("hand_spell_icon_exposure"),
 	})
+	addCooldownBar()
 	attachHandSpellIcon()
 end
 
@@ -692,10 +715,6 @@ local function onSpellRecognize(pawn, spellName, muteVoice)
 	if uevrUtils.getValid(status.handSpellComponent) ~= nil and status.handSpellComponent:GetAttachParent() == nil then
 		attachHandSpellIcon()
 	end
-	if status.handSpellIcon ~= nil then
-		status.handSpellIcon:setTexture(spellName .. ".png")
-	end
-
 	spellName = spokenWords.spellOf(spellName)
 	return spells.castSpell(getSpellPawn(), spellName, muteVoice) or "request returned"
 
@@ -724,6 +743,7 @@ local casting = require("natural_casting/game/install").install({
             local size = HAND_SPELL_ICON_SCALE * share
             status.handSpellComponent:SetRelativeScale3D(uevrUtils.vector(size, size, size))
         end,
+        cooling = showCooldown,
     },
 })
 local castingLog = casting.recorder.event

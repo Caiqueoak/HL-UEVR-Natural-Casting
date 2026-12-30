@@ -51,7 +51,8 @@ standIn("helpers/holster", {isWandStowed=is("stowed"), setGameplayInputGuard=fun
     setHipGesture=function(f) guards.hip = f end})
 standIn("helpers/spells", {
     setMovementMenu=function(menu) toSpells.menu = menu end, setSpellFeedback=function(f) toSpells.feedback = f end,
-    setAimDiagnostic=noop, setCastTrace=function(f) toSpells.trace = f end, nextReady=function() local name = state.readySpell; state.readySpell = nil return name end, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
+    setAimDiagnostic=noop, setCastTrace=function(f) toSpells.trace = f end, nextReady=function() local name = state.readySpell; state.readySpell = nil return name end,
+    lastAttempt=function() return state.lastSpell, state.lastShare end, preloadNext=function() state.preloads = (state.preloads or 0) + 1 end, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
     cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
@@ -101,7 +102,7 @@ local menu = {}
 os.clock = function() return seconds end
 local layer = require("natural_casting/game/install").install({
     version="test", guide={isOpen=function() return state.guide == true end}, guideMenu=menu,
-    spellIcon={ready=function() return icon end, current=function() return icon end, scale=function(share) iconScale = share end},
+    spellIcon={ready=function() return icon end, current=function() return icon end, scale=function(share) iconScale = share end, cooling=function(share) icon.cooling = share end},
 })
 assert(toSpells.menu == menu, "The spell menu shows the movements")
 
@@ -170,6 +171,10 @@ for _, f in ipairs(delays) do f() end
 assert(#pulses == before+2 and icon.color == "#FFFFFFFF", "Two pulses, and the icon turns white again")
 values.natural_spell_feedback = false; toSpells.feedback("Spell_Accio", "gesture")
 assert(icon.file == "Bombarda.png" and #pulses == before+2, "The option silences it"); values.natural_spell_feedback = nil
+state.lastSpell, state.lastShare = "Spell_Glacius", 0.5; frame()
+assert(icon.file == "Glacius.png" and icon.cooling == 0.5, "The hand shows the last spell tried and its cooldown")
+state.lastShare = 1; frame()
+assert(icon.cooling == nil, "A ready spell has no bar"); state.lastSpell = nil
 frame(); state.locked = true; before = #pulses; frame()
 assert(#pulses == before+1, "The game's target lock is felt"); state.locked = false; frame()
 
@@ -194,6 +199,7 @@ assert(system.openxr == nil and system.OpenXR_ResolutionScale == nil, "What UEVR
 layer.recorder.event("before the stall"); state.cutscene = true; frame(0, 0.5); state.cutscene = false; frames(10*72)
 local stall = last("performance").stalls[1]
 assert(math.abs(stall.ms-500) < 1 and stall.scene == "cutscene" and stall.lastEvent == "before the stall")
+assert(state.preloads > 0, "Equipped spells are loaded ahead")
 toSpells.trace("[Cast] now")
 assert(files[fileName]:match("record" .. #logs .. "\n$") and logs[#logs].message == "[Cast] now", "A step of a cast is on the disk at once")
 values.natural_diagnostics_enabled = false; intervals[2000]()

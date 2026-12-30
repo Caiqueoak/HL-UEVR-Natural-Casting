@@ -13,6 +13,7 @@ local session = require("natural_casting/casting/session")
 local screensOf = require("natural_casting/screens/native_screens")
 local recorderOf = require("natural_casting/game/recorder")
 local feedbackOf = require("natural_casting/game/feedback")
+local equippedSpells = require("natural_casting/game/equipped_spells")
 local availabilityOf = require("natural_casting/game/availability")
 local controlMode = require("natural_casting/game/control_mode")
 local bodyGrips = require("natural_casting/game/body_grips")
@@ -57,12 +58,20 @@ function M.connectSpells(menu, feedback, recorder)
     spells.setCastTrace(recorder.step)
 end
 
--- A spell shows at the wand when its cooldown ends.
+local PRELOAD_SECONDS = 1 -- one spell at a time, so that loading does not stall the frame it should spare
+
+-- The hand shows the last spell tried and its cooldown, and each spell when its cooldown ends.
 function M.connectReady(wandReady)
+    local sincePreload = 0
     uevrUtils.registerPostEngineTickCallback(function(_, dt)
+        sincePreload = sincePreload + dt
+        if sincePreload >= PRELOAD_SECONDS then
+            sincePreload = 0
+            spells.preloadNext(pawn, (equippedSpells.get()))
+        end
         local ready = spells.nextReady()
         if ready then wandReady.start(ready) end
-        wandReady.update(dt)
+        wandReady.update(dt, spells.lastAttempt())
     end)
 end
 

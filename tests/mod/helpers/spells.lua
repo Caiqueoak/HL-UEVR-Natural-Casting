@@ -53,14 +53,14 @@ local wand = {
 pawn.GetWand = function() return wand end
 
 local function cast(name, muteVoice)
-    calls, record = {}, {LookupName=text(name)}
+    calls, record = {}, {LookupName=text(name), IsLoaded=function() return false end}
     return spells.castSpell(pawn, name, muteVoice), table.concat(calls, " | ")
 end
 
 local result, order = cast("Spell_Accio", true)
 assert(result == "native cast requested")
 assert(order == "[Cast] Spell_Accio: requested | [Cast] Spell_Accio: mute the voice | volume 0"
-    .. " | [Cast] Spell_Accio: activate | cancel | activate | [Cast] Spell_Accio: tool Class AccioTool | [Cast] Spell_Accio: cast immediate | immediate"
+    .. " | [Cast] Spell_Accio: activate | cancel | activate | [Cast] Spell_Accio: tool Class AccioTool, loaded before false | [Cast] Spell_Accio: cast immediate | immediate"
     .. " | [Cast] Spell_Accio: returned", order)
 for _, f in ipairs(afterDelay) do f() end
 assert(calls[#calls] == "volume 1", "The voice comes back")
@@ -71,6 +71,30 @@ assert(order:match("%[Cast%] Spell_Avadakedavra: cast with the wand | active | %
 
 spells.setCastTrace(nil); cast("Spell_Accio", true)
 assert(calls[1] == "volume 0", "Without a trace the cast is the same")
+
+-- The icon at the hand follows the last spell that was tried, with what is left of its cooldown.
+spells.setRespectCooldowns(true)
+pawn.GetCooldownPercent = function() return 0.25 end
+cast("Spell_Accio", true)
+local tried, share = spells.lastAttempt()
+assert(tried == "Spell_Accio" and share == 0.25, "A spell that cools is the last tried, with its share")
+pawn.GetCooldownPercent = function() return 1 end
+assert(select(2, spells.lastAttempt()) == 1, "A ready spell is full")
+spells.setRespectCooldowns(false)
+
+-- Spells are loaded ahead of their first cast, one a call and each once.
+local loaded = {}
+local function toolRecord(name, ready)
+    return {LookupName=text(name), IsLoaded=function() return ready end}
+end
+local records = {toolRecord("Spell_Stupefy", true), toolRecord("Spell_Accio", false), toolRecord("Spell_Glacius", false), toolRecord("Spell_Reparo", false)}
+wand.ToolSetComponent = {GetToolRecords=function() return records end,
+    AsyncLoadToolByName=function(_, name) loaded[#loaded+1] = name.to_string() end}
+local equipped = {Spell_Stupefy=true, Spell_Accio=true, Spell_Glacius=true}
+spells.preloadNext(pawn, equipped)
+assert(table.concat(loaded, " ") == "Spell_Accio", "One equipped spell that is not loaded")
+spells.preloadNext(pawn, equipped); spells.preloadNext(pawn, equipped)
+assert(table.concat(loaded, " ") == "Spell_Accio Spell_Glacius", "and each one once")
 
 for name, module in pairs(savedModules) do package.loaded[name] = module or nil end
 for name, value in pairs(savedGlobals) do rawset(_G, name, value or nil) end
