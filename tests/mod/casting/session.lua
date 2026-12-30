@@ -1,6 +1,4 @@
 Handed={Left=0,Right=1}
-XINPUT_GAMEPAD_DPAD_UP,XINPUT_GAMEPAD_DPAD_LEFT=0x0001,0x0004
-package.loaded["natural_casting/casting/session"]=nil -- it reads the buttons when it loads
 local casting=require("natural_casting/casting/session")
 local tick,post
 local pre={}
@@ -11,7 +9,6 @@ local slotButtons=false
 local nativeCaptured=false
 local player={}
 local claims,gripOwner,wandAtEar={},nil,false
-local riding,reinHeld,pressedForGame=false,false,{}
 local wand={x=38,y=24,z=-30,fx=1,fy=0,fz=0,px=0,py=-1,pz=0}
 local off={x=38,y=-24,z=-30,fx=1,fy=0,fz=0,px=0,py=1,pz=0}
 local function copy(x) local y={} for k,v in pairs(x) do y[k]=v end return y end
@@ -19,11 +16,10 @@ local session=casting.install({
     hooks={registerOnPreInputGetStateCallback=function(f,priority) pre[#pre+1]={f=f,priority=priority}; table.sort(pre,function(a,b) return a.priority>b.priority end) end,
         registerOnPostInputGetStateCallback=function(f) post=f end, registerPostEngineTickCallback=function(f) tick=f end},
     grip={registerClaim=function(name,claim) claims[name]=claim end,Hide={Systems=1},
-        isPressed=function(hand) if hand==Handed.Right then return gripOwner~=nil end return reinHeld end,getOwner=function(hand) if hand==Handed.Right then return gripOwner end end},
+        isPressed=function(hand) return hand==Handed.Right and gripOwner~=nil end,getOwner=function(hand) if hand==Handed.Right then return gripOwner end end},
     namedSpell=function(pawn,name) assert(pawn==player); actions[#actions+1]=name end,
     gripPriority=40, grabPriority=46, wandAtEar=function() return wandAtEar end, diagnostics=function() return true end, log=function(message) logs[#logs+1]=message end,
-    wandHand=function() return Handed.Right end, context=function() return valid and player or nil,riding end,
-    pressForGame=function(button) pressedForGame[#pressedForGame+1]=button end,
+    wandHand=function() return Handed.Right end, context=function() return valid and player or nil end,
     slotButtons=function() return slotButtons end,
     captureRT=function() return castContext end, triggerCaptured=function(v) nativeCaptured=v end,
     pose=function() if tracked then return copy(wand),copy(off),0 end end, allowBlock=function() return true end,
@@ -125,37 +121,6 @@ for _=1,30 do frame(255) end
 gripOwner=nil; frame(0)
 assert(actions[#actions]=="Spell_Wingardium","RT with the grip lifts: "..tostring(actions[#actions]))
 wand.z=-30
-
--- Riding, one hand holds the mount and the wand casts the two things that the game allows there.
-local function horizontalCircle(tip)
-    pitch(tip); wand.x,wand.y,wand.z=38,24,-30; frame(0); rest(45); frame(255)
-    for i=0,72 do
-        local a=2*math.pi*i/72
-        wand.x,wand.y=38+12*math.cos(a),24+12*math.sin(a)
-        frame(255)
-    end
-    for _=1,30 do frame(255) end
-    frame(0)
-end
-riding,reinHeld=true,true
-rest(45)
-local onFoot=#actions
-horizontalCircle(80)
-assert(#pressedForGame==1 and pressedForGame[1]==XINPUT_GAMEPAD_DPAD_LEFT,"Revelio presses the game's own button")
-horizontalCircle(-80)
-assert(#pressedForGame==2 and pressedForGame[2]==XINPUT_GAMEPAD_DPAD_UP,"So does the charmed compass")
-pitch(0); wand.x,wand.y=38,24; rest(45); frame(255)
-for _=1,20 do wand.x=wand.x+1.5; frame(255) end
-for _=1,30 do frame(255) end
-frame(0); wand.x=38; pitch(0); rest(60); flick(0)
-assert(#pressedForGame==2 and #actions==onFoot,"No other spell and no Basic Cast leaves a mount")
-pitch(0); frame(0)
-assert(claimsWand(0)==nil and claimsWand(255)==nil,"The wand hand's grip holds the mount")
-gripOwner="reins"
-horizontalCircle(80)
-assert(#pressedForGame==2,"The hand that steers does not cast")
-gripOwner,riding,reinHeld=nil,false,false
-rest(5)
 print("Casting session: triggers, slot buttons, named spells and grips passed")
 
 

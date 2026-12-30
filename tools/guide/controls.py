@@ -9,8 +9,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SOURCE = REPO / "studio" / "controls.json"
 DOCUMENT = REPO / "docs" / "controls.md"
-HEADINGS = dict(body="On your body", move="Moving, interacting and menus", items="Items, calling mounts and boat", ride="Riding",
-                wand="Wand and defence",
+HEADINGS = dict(body="On your body", move="Moving, interacting and menus", items="Items, mounts and boat", wand="Wand and defence",
                 magic="Ancient Magic, curses and keys", room="Room of Requirement and beasts", settings="Settings")
 
 

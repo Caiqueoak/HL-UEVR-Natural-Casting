@@ -136,33 +136,10 @@ M.shared = {
     },
 }
 
--- The called broom. Centimetres head-relative: x forward, y to the right, z up.
-M.broom = {
-    -- It appears at `start`, swoops to `rest` in `arrive` seconds and waits there until `wait` seconds after that.
-    -- `out` goes to the free hand's side; `dip` is how far the path sags below a straight line.
-    start={x=500, out=80, z=300}, rest={x=42, out=18, z=-32}, dip=90,
-    arrive=1.5, wait=10, reach=28,
-}
--- Riding. Centimetres from where the head and the hands were when they took hold; seconds.
 -- A second tap of the free trigger within this many seconds opens the mount wheel instead of the item wheel.
 M.wheel = {doubleTapWindow=0.3}
 
 -- A held plant is thrown when the grip lets go within this many seconds of a thrust.
 M.plantThrow = {releaseWindow=0.5}
-
-M.riding = {
-    -- A broom goes as fast as its rider leans, or as the left stick says once it is past `push`; the hands steer and climb it.
-    -- A creature goes up a pace when the reins beat: a hand goes `drop` down `within` seconds, and again after it
-    -- rose `back`. Both reins pulled `out` go down a pace, and held for `stop` seconds they stop it.
-    beat={drop=14, within=0.6, back=8}, pull={out=12, back=6, stop=0.7}, paces={0.45, 0.75, 1},
-    takeoff={up=25, hold=0.5}, -- longer than a hand stays up while it beats
-    -- Steering: nothing within `deadzone`, all at `full`.
-    turn={deadzone=6, full=20}, climb={deadzone=8, full=22},
-    lean={deadzone=6, full=18}, push=0.3,
-    trigger=30, -- of 255; the free hand's trigger past this boosts a broom
-    -- Getting off a mount that stands still, a broom `ground` above the floor or less: one grip between the legs
-    -- pulled `pull` aside.
-    exit={pull=28, ground=180},
-}
 
 return M

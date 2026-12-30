@@ -22,8 +22,7 @@ class WordsTest(unittest.TestCase):
             if "@" in line and not line.startswith("#"):
                 phrase, spell = (part.strip() for part in line.rsplit("@", 1))
                 self.assertEqual(ours.get(phrase), spell)
-        # "Finite" is ours: it gets off a mount and never reaches the game as a spell.
-        self.assertEqual(set(ours.values()) - {"BasicShot", "Finite"}, {line.rsplit("@", 1)[1].strip() for line in official.splitlines()
+        self.assertEqual(set(ours.values()) - {"BasicShot"}, {line.rsplit("@", 1)[1].strip() for line in official.splitlines()
                                                              if "@" in line and not line.startswith("#")} - {"BasicShot"})
 
     @unittest.skipUnless(sys.platform == "win32", "The recognizer is a Windows library")

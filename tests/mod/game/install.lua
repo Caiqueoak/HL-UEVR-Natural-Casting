@@ -9,7 +9,7 @@ local pre, post, ticks, intervals, delays, claims = {}, {}, {}, {}, {}, {}
 local clock, seconds = os.clock, 1000 -- the game's time
 local values, onChange, labels, pulses, params, logs = {}, {}, {}, {}, {}, {}
 local pressed, state = {}, {cutscene=false, paused=false, walking=true, wheel=false, stowed=false, drawn=true, locked=false, book=false}
-local BY_GESTURES, MOUNTS_BY_CONTROLLER, ALL_BY_CONTROLLER = 1, 2, 3 -- the choices of control_mode
+local BY_GESTURES, BY_CONTROLLER = 1, 2 -- the choices of control_mode
 local casts, guards, toSpells = {}, {}, {} -- what the layer gave to the other modules
 
 local function is(key) return function() return state[key] end end
@@ -19,7 +19,6 @@ standIn("libs/uevr_utils", {
     triggerHapticVibration=function(hand) pulses[#pulses+1] = hand end, log_info=noop,
     setUEVRParam=function(name, value) params[name] = value end,
     pressButton=function(pad, button) pad.Gamepad.wButtons = pad.Gamepad.wButtons | button end,
-    unpressButton=function(pad, button) pad.Gamepad.wButtons = pad.Gamepad.wButtons & ~button end,
     registerOnPreInputGetStateCallback=function(f, priority)
         pre[#pre+1] = {f=f, priority=priority or 0, order=#pre}
         table.sort(pre, function(a, b) return a.priority > b.priority or a.priority == b.priority and a.order < b.order end)
@@ -27,9 +26,6 @@ standIn("libs/uevr_utils", {
     registerOnPostInputGetStateCallback=function(f) post[#post+1] = f end,
     registerPostEngineTickCallback=function(f) ticks[#ticks+1] = f end,
     find_first_of=function() return toSpells.quickActions end,
-    vector=function(x, y, z) return {X=x, Y=y, Z=z} end,
-    -- The floor is `state.floor` cm under the rider.
-    getLineTraceHitResult=function(_, _, _, _, _, _, reach) if state.floor and state.floor <= reach then return {} end end,
 })
 standIn("libs/configui", {
     getValue=function(id) return values[id] end, setLabel=function(id, text) labels[id] = text end, setHidden=noop,
@@ -46,8 +42,7 @@ standIn("libs/grip", {Hide={Systems=1}, registerClaim=function(name, f) claims[n
     isPressed=function(hand) return pressed[hand] == true end, isHandBusy=function() return false end,
     isOwner=function(_, name) return name == "spell_book" and state.book end})
 standIn("helpers/grip_priority", {NATURAL_CASTING=40, SPELL_BOOK=50})
-standIn("helpers/mounts", {isWalking=is("walking"), EMountTypes={Graphorn_Ground=2, Hippogriff_Ground=4}, getIsFlying=is("flying"),
-    getMountType=function() return state.walking and 6 or 0 end, getMountPawn=function(rider) return rider end})
+standIn("helpers/mounts", {isWalking=is("walking")})
 standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})
 standIn("helpers/interactions", {isHoldingItem=function() return false end})
@@ -68,7 +63,7 @@ global("XINPUT_GAMEPAD_Y", 0x8000)
 global("XINPUT_GAMEPAD_B", 0x2000)
 global("XINPUT_GAMEPAD_LEFT_SHOULDER", 0x100)
 global("XINPUT_GAMEPAD_RIGHT_SHOULDER", 0x200)
-global("pawn", {bInCombatMode=false, K2_GetActorLocation=function() return {} end, GetAttachParentActor=function() end})
+global("pawn", {bInCombatMode=false})
 global("json", {dump_string=function(record) logs[#logs+1] = record; return "record" .. #logs end})
 local files = {}
 global("io", setmetatable({open=function(name, mode)
@@ -118,36 +113,19 @@ local function frame(rt, dt)
 end
 local function frames(n, rt) for _ = 1, n do frame(rt) end end
 
--- A broom is off the ground until the floor is close under it, whatever the game says of its flight.
-local currentRide = require("natural_casting/game/install").currentRide
-assert(currentRide() == nil, "On foot there is no ride")
-state.walking = false
-assert(not currentRide().grounded)
-state.floor = 120
-assert(currentRide().grounded, "A broom close to the floor stands")
-state.walking, state.floor = true, nil
-
 -- Where a movement may act --------------------------------------------------
 frames(60)
 assert(frame(255).bRightTrigger == 0, "RT belongs to the movements"); frame(0)
-for _, blocked in ipairs({{"cutscene", true}, {"paused", true}, {"wheel", true}, {"guide", true}, {"stowed", true}, {"drawn", false}}) do
+for _, blocked in ipairs({{"cutscene", true}, {"paused", true}, {"wheel", true}, {"guide", true}, {"walking", false}, {"stowed", true}, {"drawn", false}}) do
     local key, value = table.unpack(blocked)
     local before = state[key]
     state[key] = value; frames(3)
     assert(frame(255).bRightTrigger == 255, "The game keeps RT: " .. key)
     state[key] = before; frames(60)
 end
-state.walking = false; frames(60)
-assert(frame(255).bRightTrigger == 0, "Riding by gestures, the wand hand still casts"); frame(0)
-values.control_mode = MOUNTS_BY_CONTROLLER; frames(3)
-assert(frame(255).bRightTrigger == 255, "Riding by the controller, the game keeps RT"); frame(0)
-state.walking = true; frames(60)
-assert(frame(255).bRightTrigger == 0, "and on foot the movements still have it"); frame(0)
-values.control_mode = ALL_BY_CONTROLLER; frames(3)
-assert(frame(255).bRightTrigger == 255, "By the controller, the game keeps RT on foot"); frame(0)
-state.walking = false; frames(3)
-assert(frame(255).bRightTrigger == 255, "and on a mount"); frame(0)
-state.walking, values.control_mode = true, nil; frames(60)
+values.control_mode = BY_CONTROLLER; frames(3)
+assert(frame(255).bRightTrigger == 255, "By the controller, the game keeps RT"); frame(0)
+values.control_mode = nil; frames(60)
 guards.UI_BP_Vendor_C(true); frames(2)
 assert(frame(255).bRightTrigger == 255 and not guards.gameplay(), "A shop keeps its buttons")
 guards.UI_BP_Vendor_C(false); frames(60)
@@ -158,11 +136,11 @@ assert(not guards.hip())
 poses[1] = {x=0.26, y=0.95, z=0}; frames(3)
 assert(guards.hip(), "The wand hand at the hip can take the wand")
 state.wheel = true; assert(not guards.hip()); state.wheel = false
-values.control_mode = ALL_BY_CONTROLLER; assert(not guards.hip(), "By the controller the hip is no holster"); values.control_mode = nil
+values.control_mode = BY_CONTROLLER; assert(not guards.hip(), "By the controller the hip is no holster"); values.control_mode = nil
 poses[0] = {x=-0.26, y=0.95, z=0}; frames(3)
 assert(claims.spell_book(0) == 50 and claims.spell_book(1) == nil, "Only the free hand takes the book")
 pressed[1] = true; assert(claims.spell_book(0) == nil, "Both grips begin a curse"); pressed[1] = false
-values.control_mode = ALL_BY_CONTROLLER; assert(claims.spell_book(0) == nil, "nor a place for the book"); values.control_mode = nil
+values.control_mode = BY_CONTROLLER; assert(claims.spell_book(0) == nil, "nor a place for the book"); values.control_mode = nil
 state.book = true
 assert(frame().wButtons & 8 == 8, "Taking the book opens the spell menu"); state.book = false
 onChange.body_zones_calibrate(); frame()
@@ -177,9 +155,9 @@ local function padWith(mode, asked)
     onChange.control_mode(mode)
     return params.VR_DPadShifting
 end
-assert(padWith(BY_GESTURES, false) == "false" and padWith(MOUNTS_BY_CONTROLLER, false) == "false", "A resting thumb does nothing")
+assert(padWith(BY_GESTURES, false) == "false", "A resting thumb does nothing")
 assert(padWith(BY_GESTURES, true) == "true", "unless the player asks")
-assert(padWith(ALL_BY_CONTROLLER, false) == "true", "The controller needs it for the map of spells, Revelio and potions")
+assert(padWith(BY_CONTROLLER, false) == "true", "The controller needs it for the map of spells, Revelio and potions")
 padWith(nil, nil)
 
 -- Feedback --------------------------------------------------------------------

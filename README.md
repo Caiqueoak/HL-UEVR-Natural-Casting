@@ -25,7 +25,7 @@ What makes it work:
 - **No involuntary spells, as far as we can measure.** Similar movements are told apart by what the hand, the tip and the palm do. Every rule is checked against more than two thousand attempts recorded in the headset.
 - **Basic Cast is a flick of the wrist**, with no button.
 - **Your body is the menu.** The wand is at your waist, the spell book at the other hip, potions on your chest. Each place gives a pulse when your hand arrives.
-- **You ride with your hands.** Take the broom's handle or the reins; let go and the mount keeps going. A choice in the menu plays the mounts, or everything, with the controller instead.
+- **Gestures or the controller.** A choice in the menu gives every action on foot back to the buttons. Brooms and creatures keep the controls of HL_UEVR.
 - **You keep walking.** Most spells no longer stop the character.
 - **Voice too**, understood with an English or a Brazilian Portuguese accent.
 - **A guide in the game**: press F4, or pull the left trigger at your eyes.
@@ -82,11 +82,11 @@ The Gadget Wheel is where your potions and mounts can be accessed. Open the whee
 
 #### Mounts
 In addition to the normal way to summon mounts, you can also summon mounts by voice command (if it is enabled). Here are the commands you can say to summon your mounts
-- Broom - "Up, broom"
-- Hippogriff - "Veni, Hippogriff"
-- Graphorn - "Veni, Graphorn"
+- Broom - Upbroom
+- Hippogriff - Uphippogriff
+- Graphorn - Upgraphorn
 
-Hold the grips to take the broom's handle or the reins. Move your hands to turn, climb and dive, and let go to keep going the same way. The [controls](docs/controls.md) list every movement. To ride with the sticks and buttons, change **Controls** in the menu. The video below shows the original HL_UEVR, where the hands were tilted instead
+Once you are on your mount, you can optionally grab your mount with your left hand, right hand or both hands. If either or both hands are grabbing the mount you can then physically control the direction the mount is flying. Tilt your hands forward or back to make the mount go up and down (except for Graphorn of course) and tilt your hand left or right to make the mount go left or right. See the video below for a demonstration
 <BR><BR>
 [![Watch Video](https://img.youtube.com/vi/TaxyOO4Irfo/maxresdefault.jpg)](https://www.youtube.com/watch?v=TaxyOO4Irfo)
 

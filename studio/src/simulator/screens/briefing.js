@@ -2,7 +2,6 @@
 export const ACTIVITIES = { free: 'Free', streak: 'Full sequence', debug: 'Debug sequence' };
 const HEADSET_HELP = 'Y: menu   ·   X: it was that spell';
 const STREAK_HELP = 'X: I did it, nothing came out   ·   Y: menu   ·   Stick: skip';
-const RIDE_HELP = 'Stick: another movement   ·   Y: menu';
 const HARDEST = 5;
 const MOST_MARKS = 20; // more do not fit on the board
 
@@ -10,14 +9,6 @@ const MOST_MARKS = 20; // more do not fit on the board
 export function assignment(goal, reasons = []) {
   return goal ? { ...goal, why: reasons.length ? `Why: ${reasons.join('; ')}.` : '' } : { title: 'Cast what you like', how: 'FREE MODE', text: 'Then say which spell you wanted.' };
 }
-
-// A riding step while the player is not on its mount.
-export function mountAssignment({ title, mount }) {
-  return { title, how: `X: GET ON THE ${mount.toUpperCase()}`, text: '', why: '' };
-}
-
-// The riding movement to try now.
-export function rideAssignment({ title, how, text }, progress) { return { title, how, text, why: `Riding: ${progress}. It moves on when you do it.` }; }
 
 // Without the wand no movement casts anything, so the player reads it before trying. The commands need no wand.
 export function wandWarning(stowed, goal) {
@@ -43,14 +34,14 @@ export function streakSummary({ count, needed, results, collecting }, gestures, 
 }
 
 // The same task and result as on the page, in the form HeadsetView shows.
-export function headsetBoard({ activity, assignment: { title, how, text, why }, streak, review, voice, warning, riding }) {
+export function headsetBoard({ activity, assignment: { title, how, text, why }, streak, review, voice, warning }) {
   const { question, detail, asking } = review;
   const score = streak ? `  ·  ${streak.progress}` : '';
   return {
     heading: `${ACTIVITIES[activity]}${score}${voice ? '  ·  listening' : ''}`, title,
     lines: [...(streak && !streak.finished ? [{ text: streak.marks, tone: 'hit', size: 60 }] : []), { text: how, tone: 'hit', size: 30 }, { text }, ...(why ? [{ text: why, size: 28 }] : []), ...(warning ? [{ text: warning, tone: 'bad' }] : detail.map(line => ({ ...line, size: 34 })))],
     question: question && `${asking}  ${question.asked ? 'X: yes   ·   Y: it was another' : 'Y: choose'}`,
-    help: riding ? RIDE_HELP : streak ? STREAK_HELP : HEADSET_HELP,
+    help: streak ? STREAK_HELP : HEADSET_HELP,
   };
 }
 

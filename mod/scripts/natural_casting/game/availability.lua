@@ -23,7 +23,7 @@ function M.new(guide, nativeScreens)
     end
 
     function availability.canReachBody()
-        return controlMode.gesturesOnFoot() and availability.gameplay() and mounts.isWalking() and not ladder.getCurrentLadder()
+        return controlMode.byGestures() and availability.gameplay() and mounts.isWalking() and not ladder.getCurrentLadder()
     end
 
     -- RT is ours while the player walks with the wand out, even when a hand is busy.

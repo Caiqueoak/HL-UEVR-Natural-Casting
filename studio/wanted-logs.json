@@ -1,20 +1,5 @@
 [
  {"id": "natural/basic", "step": "with LT", "how": "RIGHT HAND: FLICK WHILE LEFT TRIGGER IS HELD", "text": "Flick from the right, the left, above and below, always ending in front. With LT released, move your arms freely: nothing should come out.", "times": 20, "isolated": true, "reason": "flicks from the sides now count"},
- {"id": "ride/beat", "step": "graphorn, both hands", "mount": "graphorn", "times": 5, "reason": "riding a creature, new movement"},
- {"id": "ride/beat", "step": "graphorn, one hand", "mount": "graphorn", "how": "ONE HAND · HOLD BOTH GRIPS", "text": "Beat with one hand from top to bottom. Keep the other one still.", "times": 5, "reason": "riding a creature, new movement"},
- {"id": "ride/onerein", "step": "graphorn", "mount": "graphorn", "times": 5, "reason": "turning must not beat the reins"},
- {"id": "ride/stop", "step": "graphorn", "mount": "graphorn", "times": 5, "reason": "it must stand still before you get off"},
- {"id": "ride/getoff", "step": "graphorn", "mount": "graphorn", "times": 6, "reason": "getting off a creature is new, try both hands"},
- {"id": "ride/takeoff", "step": "hippogriff", "mount": "hippogriff", "times": 5, "reason": "a raise must not beat the reins"},
- {"id": "ride/flyclimb", "step": "hippogriff", "mount": "hippogriff", "times": 3, "reason": "flying the hippogriff"},
- {"id": "ride/land", "step": "hippogriff", "mount": "hippogriff", "times": 3, "reason": "flying the hippogriff"},
- {"id": "ride/stick", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
- {"id": "ride/swing", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
- {"id": "ride/climb", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
- {"id": "ride/boost", "step": "broom", "mount": "broom", "times": 3, "reason": "the free hand's trigger alone boosts now"},
- {"id": "ride/letgo", "step": "broom", "mount": "broom", "times": 3, "reason": "flying on without hands is new"},
- {"id": "ride/sitback", "step": "broom", "mount": "broom", "times": 3, "reason": "flying the broom"},
- {"id": "ride/broomoff", "step": "broom", "mount": "broom", "times": 4, "reason": "getting off the broom, try both hands"},
  {"id": "natural/revelio", "step": "on the broom", "mount": "broom", "text": "Let go of the broom with the wand hand. Tip up, draw a horizontal circle.", "times": 5, "reason": "casting on a mount is new"},
  {"id": "natural/compass", "step": "on the graphorn", "mount": "graphorn", "text": "Let go of the reins with the wand hand. Tip down, draw a horizontal circle.", "times": 5, "reason": "casting on a mount is new"}
 ]

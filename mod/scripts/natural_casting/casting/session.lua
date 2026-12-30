@@ -10,8 +10,6 @@ local SETTLE_SECONDS = 0.25  -- without casting after a change of context
 local STALE_SECONDS = 0.17   -- without input from the headset
 local GRIP_FREE = 150        -- of 255; a grip is ours only while both triggers rest
 local OFF_PRESSED = 153      -- of 255; the trigger of the free hand
--- All that the game casts for a rider, by its own buttons.
-local MOUNTED_SPELLS = {revelio=XINPUT_GAMEPAD_DPAD_LEFT, compass=XINPUT_GAMEPAD_DPAD_UP}
 local M = {readPose=pose.readPose, readRaw=pose.readRaw}
 
 M.reference = {
@@ -38,7 +36,6 @@ function M.install(deps)
     local detector, individual = motion.new(), individualCasting.new(deps.trace)
     local now, inputAt = 0, -1
     local caster, wand, off, heading, controls
-    local riding = false                    -- the grips hold the mount and only the wand hand casts
     local ready, settling, phase = false, SETTLE_SECONDS, "startup"
     local matches, wasOffPressed = 0, false -- for the log
     local gameBlocks = false                -- the game's own block button is held for Protego
@@ -90,7 +87,7 @@ function M.install(deps)
         if not canCast() then controls = nil; return end
         local hand, free = deps.wandHand(), freeHand()
         local wandGrip, offGrip = grip.getOwner(hand) == WAND_CLAIM, grip.getOwner(free) == OFF_CLAIM
-        local busy = grip.isPressed(hand) and not wandGrip or not riding and grip.isPressed(free) and not offGrip
+        local busy = grip.isPressed(hand) and not wandGrip or grip.isPressed(free) and not offGrip
         pad.bRightTrigger = 0
         controls = not busy and {wandTrigger=trigger.pressed, offTrigger=pad.bLeftTrigger > OFF_PRESSED, wandGrip=wandGrip, offGrip=offGrip,
             basicInhibited=trigger.touched} or nil
@@ -122,20 +119,15 @@ function M.install(deps)
         log("state=" .. phase)
     end
 
-    local function handsOpen()
-        return not grip.isPressed(deps.wandHand()) and (riding or not grip.isPressed(freeHand()))
-    end
-
-    -- Waits a moment and for the hands that cast to open before the first movement counts.
+    -- Waits a moment and for both hands to open before the first movement counts.
     local function settle(dt)
         settling = math.max(0, settling - dt)
-        if settling == 0 and handsOpen() then ready = true end
+        if settling == 0 and not grip.isPressed(Handed.Left) and not grip.isPressed(Handed.Right) then ready = true end
         return ready
     end
 
     -- What the player may mean here, such as the equipped spells; without an answer every spell counts.
     local function gestureContext()
-        if riding then return {spells={}} end
         if not (controls and controls.wandTrigger and deps.gestureContext) then return {} end
         local ok, value = pcall(deps.gestureContext, caster)
         return ok and value or {}
@@ -150,32 +142,27 @@ function M.install(deps)
         return spell or action, forehead, evidence
     end
 
-    local function castMounted(action)
-        if MOUNTED_SPELLS[action] then deps.pressForGame(MOUNTED_SPELLS[action]) end
-    end
-
     local function castMovements(dt)
         local action, forehead, evidence = recognize(dt)
         if deps.sharedFrame then
             deps.sharedFrame(dt, controls, wand, off, heading, action, forehead, 1, deps.wandHand() == Handed.Right)
         end
-        gameBlocks = forehead and not riding and deps.allowBlock(caster)
+        gameBlocks = forehead and deps.allowBlock(caster)
         if not action then return end
         if trigger.pressed then matches = matches + 1 end
         log("recognized " .. action .. (evidence and " " .. evidence or ""))
-        if riding then castMounted(action) else output.cast(action, caster) end
+        output.cast(action, caster)
     end
 
     local function update(dt)
         if not (dt > 0 and dt <= 0.1) then clear(); return end
         now = now + dt
         local tracked = readHands()
-        local nextCaster, nextRiding = deps.context()
-        nextRiding = nextRiding == true
+        local nextCaster = deps.context()
         trigger.setCapturable(nextCaster ~= nil or (deps.captureRT and deps.captureRT()) == true)
         logPhase(phaseOf(nextCaster, tracked))
-        if caster ~= nextCaster or riding ~= nextRiding or not nextCaster or not tracked or inputIsStale() then
-            caster, riding = nextCaster, nextRiding
+        if caster ~= nextCaster or not nextCaster or not tracked or inputIsStale() then
+            caster = nextCaster
             clear()
             return
         end
@@ -186,13 +173,12 @@ function M.install(deps)
 
     -- Connections --------------------------------------------------------------
 
-    local function canClaim() return canCast() and not riding end
     local function gripAvailable(state)
-        return canClaim() and state.Gamepad.bRightTrigger < GRIP_FREE and state.Gamepad.bLeftTrigger < GRIP_FREE
+        return canCast() and state.Gamepad.bRightTrigger < GRIP_FREE and state.Gamepad.bLeftTrigger < GRIP_FREE
     end
     -- With RT held the wand takes hold of something from a distance.
     local function grabs(state)
-        return canClaim() and trigger.touched and state.Gamepad.bLeftTrigger < GRIP_FREE
+        return canCast() and trigger.touched and state.Gamepad.bLeftTrigger < GRIP_FREE
     end
     grip.registerClaim(WAND_CLAIM, function(hand, state)
         if hand ~= deps.wandHand() or not (gripAvailable(state) or grabs(state)) then return end

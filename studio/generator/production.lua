@@ -4,7 +4,6 @@ local worldOf = require("world")
 local casting = require("natural_casting/casting/session")
 local bodyZones = require("natural_casting/gestures/body_zones")
 local GRIP_PRIORITY = require("helpers/grip_priority")
-local CREATURES = {Spell_UpHippogriff="hippogriff", Spell_UpGraphorn="graphorn"}
 
 local function vector(v) return {X=v[1], Y=v[2], Z=v[3]} end
 
@@ -64,20 +63,13 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
     local tracking = {isControllerTracked=function() return current.frame.tracked ~= false end}
     -- The wand casts while the game runs, it is out and no item is in the hand; see game/availability.lua.
     local function canHoldTrigger() return world.canReachBody() and not world.holding and not world.holster.isWandStowed() end
-    local function canCastMounted()
-        return world.byGestures and not world.paused and not world.holding and not world.holster.isWandStowed()
-    end
     casting.install({
         hooks=world.hooks, grip=world.grip, gripPriority=GRIP_PRIORITY.NATURAL_CASTING, grabPriority=GRIP_PRIORITY.SPELL_GRAB,
         diagnostics=function() return false end,
         log=function() end,
         trace=gesture.trace,
         wandHand=function() return wandHand end,
-        context=function()
-            if world.mounted then return canCastMounted() and pawn or nil, true end
-            return canHoldTrigger() and pawn or nil
-        end,
-        pressForGame=world.require("natural_casting/game/cast_buttons").press,
+        context=function() return canHoldTrigger() and pawn or nil end,
         captureRT=canHoldTrigger,
         chestItem=world.body.zones.chestItem,
         wandAtEar=world.headButtons.wandAtEar,
@@ -86,34 +78,6 @@ local function installCasting(gesture, current, world, wandHand, controllers, ou
         allowBlock=function() return true end,
         namedSpell=function(_, name) output("spell", name) return "native cast requested" end,
         cancelSpell=function() output("cancel", "cancel") end,
-    })
-end
-
--- Joins the ride rules to the world as game/install.lua does. The flying broom is only its place, for the page to draw.
-local function installRides(world, wandHand, controllers, output)
-    local exit = world.require("natural_casting/gestures/catalog").riding.exit
-    local tracking = {isControllerTracked=function() return true end}
-    local actor = {
-        show=function(location, yaw)
-            if not world.broom then output("body", "call") end
-            world.broom = {position={location.X, location.Y, location.Z}, yaw=yaw}
-        end,
-        hide=function() world.broom = nil end,
-    }
-    return world.require("natural_casting/game/rides").install({
-        grip=world.grip, gripPriority=GRIP_PRIORITY.BROOM, wandHand=function() return wandHand end,
-        pose=function() return casting.readPose(controllers, tracking, wandHand) end,
-        head=function() return controllers.getControllerLocation(HEAD) end, raw=world.body.readPose,
-        playing=function() return not world.paused end,
-        ride=function()
-            if not world.mounted then return nil end
-            local grounded = world.mounted == "broom" and world.height * 100 <= exit.ground
-            return {mount=world.mounted, flying=world.flying, grounded=grounded}
-        end,
-        byGestures=function() return world.byGestures end, earClaim=world.headButtons.CLAIM,
-        zones=world.body.zones, actor=actor, log=function() end,
-        canSummon=world.canReachBody,
-        mount=function() world.mount("broom") output("spell", "Spell_UpBroom") end,
     })
 end
 
@@ -163,40 +127,6 @@ local function varied(pose, frame, change)
     return {location=location, direction=direction, right=right}
 end
 
--- A stand-in for the game's flight: a hippogriff leaves the ground with A and lands by diving into it.
-local CLIMB_SPEED, CEILING, TAKEOFF_HEIGHT = 5, 40, 3 -- metres a second, metres
-local function travel(world, pad, dt)
-    if world.mounted == "hippogriff" and not world.flying and pad.wButtons & XINPUT_GAMEPAD_A ~= 0 then
-        world.flying, world.height = true, TAKEOFF_HEIGHT
-        return
-    end
-    if not world.flying then return end
-    world.height = math.max(0, math.min(CEILING, world.height + pad.sThumbRY / 32767 * CLIMB_SPEED * dt))
-    if world.mounted == "hippogriff" and world.height == 0 then world.flying = false end
-end
-
--- helpers/mounts.lua boosts a broom by the free hand's trigger, which opens no wheel then.
-local BOOST_PRIORITY = 12
-local function installBoost(world)
-    local boosts = world.require("natural_casting/gestures/riding").boosts
-    world.hooks.registerOnPreInputGetStateCallback(function(_, _, state)
-        local pad, onBroom = state.Gamepad, world.mounted == "broom"
-        world.boosting = onBroom and boosts(pad.bLeftTrigger)
-        if onBroom then pad.bLeftTrigger = 0 end
-    end, BOOST_PRIORITY)
-end
-
--- What reaches the game while riding, for the page to draw, and what the reins read, for the player to see.
-local function rideOf(world, rides)
-    local pad, steering = world.pad, rides.command()
-    local command = steering or {}
-    local held = command.held or 0
-    return {mount=world.mounted, flying=world.flying, height=world.height,
-        forward=pad.sThumbLY/32767, turn=pad.sThumbLX/32767, climb=pad.sThumbRY/32767,
-        boost=world.boosting, coasting=steering ~= nil and held == 0 and pad.sThumbLY > 0,
-        held=held, pace=command.pace or 0, lean=command.lean or 0}
-end
-
 -- Returns a function that advances the adapter by one frame, the list to which everything it sends to the
 -- game is added, and the world.
 local function start(gesture)
@@ -211,43 +141,16 @@ local function start(gesture)
             return current.frame and not lost and rawPose(current.frame[hand], hand == HEAD) or nil
         end,
     })
-    world.byGestures = gesture.rideGestures ~= false
-    installBoost(world)
     installCasting(gesture, current, world, wandHand, controllers, output)
     world.connectBody()
-    local rides = installRides(world, wandHand, controllers, output)
     local report = worldOf.reporter(world, output)
-    local heldB = false
-
-    -- As helpers/mounts.lua does, on a mount the right stick no longer jumps and dodges. No name gets off.
-    function world.mount(name)
-        world.mounted, world.flying, world.height = name, name == "broom", name == "broom" and 1 or 0
-        world.require("libs/remap").setCurrentProfileByLabel(name and "MountPawn" or "Default")
-    end
-    -- A spoken spell: the ride rules take their own words, and the game calls the creatures.
-    function world.say(spell)
-        if world.paused or rides.voice(spell) then return end
-        if CREATURES[spell] and not world.mounted then
-            world.mount(CREATURES[spell])
-            output("spell", spell)
-        end
-    end
-    -- A reference motion may begin on a mount or after a word.
-    if gesture.mount then world.mount(gesture.mount) end
-    if gesture.say then world.say(gesture.say) end
-    local function step(frame, dt)
+    return function(frame, dt)
         current.frame, current.index = frame, current.index+1
         world.paused = frame.paused == true
         local state = gamepad(frame.inputs, gesture.rightHanded)
         world.hooks.run(state, dt)
-        world.pad = state.Gamepad
         if not world.paused then report(state.Gamepad) end
-        local b = state.Gamepad.wButtons & XINPUT_GAMEPAD_B ~= 0
-        if b and not heldB then world.mount(nil) end
-        heldB = b
-        if world.mounted then travel(world, state.Gamepad, dt) end
-    end
-    return step, outputs, world, rides
+    end, outputs, world
 end
 
 -- Where the hands are on the body and what they hold. Returns the state when it changes.
@@ -285,45 +188,21 @@ local function describe(outputs)
     return table.concat(list, ",")
 end
 
--- The ride at every frame, `false` while there is none.
-local function ridesOf(gesture, frames, rate)
-    local step, _, world, rides = start(gesture)
-    local states = {}
-    for i, frame in ipairs(frames) do
-        step(frame, 1/rate)
-        states[i] = world.mounted and rideOf(world, rides) or false
-    end
-    return states
-end
-
 return {
     play=play,
-    rides=ridesOf,
-    -- `step(frame, dt)` returns what was sent since the last step, why a finished stroke cast nothing, the body
-    -- when it changed, the called broom while it is out, and the ride from getting on until getting off.
-    -- `say` takes a spoken spell.
+    -- `step` returns what the frame sent and why a finished stroke cast nothing.
     live=function(gesture)
         local misses = {}
         gesture.trace = function(trace) if trace.result == "" then misses[#misses+1] = trace.reason end end
-        local step, outputs, world, rides = start(gesture)
+        local step, outputs, world = start(gesture)
         local body = bodyOf(world)
-        local delivered, missed, rode, flew = 0, 0, false, false
-        return {
-            say=function(spell) world.say(spell) end,
-            step=function(frame, dt)
-                step(frame, dt)
-                local new = {}
-                for i = delivered+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
-                local reasons = table.concat(misses, ",", missed+1)
-                delivered, missed = #outputs, #misses
-                -- `false` says that the broom or the ride has just ended.
-                local broom, ride
-                if world.broom then broom = world.broom elseif flew then broom = false end
-                if world.mounted then ride = rideOf(world, rides) elseif rode then ride = false end
-                flew, rode = world.broom ~= nil, world.mounted ~= nil
-                return table.concat(new, ","), reasons, body(), broom, ride
-            end,
-        }
+        return function(frame, dt)
+            local sent, missed = #outputs, #misses
+            step(frame, dt)
+            local new = {}
+            for i = sent+1, #outputs do new[#new+1] = outputs[i].kind..":"..outputs[i].value end
+            return table.concat(new, ","), table.concat(misses, ",", missed+1), body()
+        end
     end,
     zones=bodyZones.ZONES,
     -- Runs many variations of the same frames; returns one description for each.

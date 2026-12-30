@@ -39,7 +39,6 @@ const simulator = new Simulator({
   onSelect: id => select(id),
   onGuide: id => showGuide(id),
   cloak: opacity => mannequin.cloak(opacity),
-  onRide: riding => { const { target, offset } = riding ? RIDE_VIEW : ROOM_VIEW; stage.look(target, offset); },
 });
 
 const generation = followGeneration(async status => {
@@ -81,7 +80,7 @@ function showGesture(keepTime) {
   $('timeline').max = clip.frames.length - 1;
   drawGuide(gesture);
   if (state.view === 'guide') setView('guide');
-  if (simulator.active) simulator.begin(gesture, state.index, rightHanded, $('ridegestures').checked);
+  if (simulator.active) simulator.begin(gesture, state.index, rightHanded);
   else renderDetails($('details'), gesture, rightHanded, overlays, showLayer);
   renderLibrary($('gestures'), state.index.gestures, gesture.id, select);
   state.shownFrame = -1;
@@ -142,13 +141,11 @@ function setView(name) {
 }
 
 // From behind the player, with the hands and the target in view.
-// From behind and to the side, far enough to see the whole mount.
-const RIDE_VIEW = { target: new THREE.Vector3(0, 0.9, -0.3), offset: new THREE.Vector3(2.3, 1.1, 2.4) };
 const ROOM_VIEW = { target: new THREE.Vector3(0, 1.1, -1.2), offset: new THREE.Vector3(0.3, 0.95, 3.1) };
 
 function simulate(active) {
   if (!state.gesture || active === simulator.active) return;
-  if (active) simulator.begin(state.gesture, state.index, state.rightHanded, $('ridegestures').checked);
+  if (active) simulator.begin(state.gesture, state.index, state.rightHanded);
   else simulator.end();
   trail.clear();
   stage.controls.enabled = !active;
@@ -170,7 +167,6 @@ function connectControls() {
   $('speed').onchange = event => { player.speed = Number(event.target.value); };
   $('loop').onchange = event => { player.loop = event.target.checked; };
   $('lefty').onchange = event => { state.rightHanded = !event.target.checked; if (state.gesture) showGesture(true); };
-  $('ridegestures').onchange = () => { if (state.gesture) showGesture(true); };
   $('views').onclick = ({ target }) => {
     if (target.dataset.view) { state.inspected = undefined; setView(target.dataset.view); }
     if (target.dataset.hand && state.gesture) inspect(target.dataset.hand);

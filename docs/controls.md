@@ -33,29 +33,18 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Use the game's menus | A selects, B goes back, the right hand points. Shops, lessons and locks use the game's own buttons |
 | Open the mod's settings | Click both sticks, or Insert |
 
-## Items, calling mounts and boat
+## Items, mounts and boat
 
 | Action | How |
 | --- | --- |
 | Open the item wheel | Tap the left trigger with the hand stretched out, then grip an item |
 | Open the mount wheel | Double tap the left trigger, then grip a mount |
 | Throw a plant | Throw your hand forward and release the grip |
-| Call the equipped broom | Say “Up, broom”, or pick it on the mount wheel |
-| Call a hippogriff or a graphorn | Say “Veni, Hippogriff” or “Veni, Graphorn” |
+| Fly a broom or hippogriff | Grip the handle and tilt your hands |
+| Broom boost | X on the broom |
+| Take off with the hippogriff | Right stick up, or A |
+| Keep flying forward | Click the left stick or push it forward twice; back cancels |
 | Boat | Say “Navigato” near water; X takes or leaves the helm |
-
-## Riding
-
-| Action | How |
-| --- | --- |
-| Get on the called broom | Say “Up, broom”, grip the broom, bring it between your legs and release |
-| Fly the broom | Grip the handle, lean forward or push the left stick for speed, raise or lower your hands to climb or dive and swing them to turn. Let go and it flies straight on at the same speed |
-| Ride a hippogriff or a graphorn | Grip the reins; beat them from top to bottom, with one hand or both, to walk and again to go faster; pull one back to turn. In flight, raise or lower your hands |
-| Slow, stop or brake | Pull both hands to your chest: a short pull slows a creature, holding it stops |
-| Get off a creature | Stop, let go of both reins, grip between your legs with one hand and pull to that side, or say “Finite” |
-| Get off the broom | Stop near the ground, let go of the handle, grip between your legs with one hand and pull to that side, or say “Finite” |
-| Broom boost | Hold the free hand's trigger while you fly |
-| Take off and land with the hippogriff | Raise both reins to face height and hold; to land, fly low and lower your hands |
 
 ## Wand and defence
 
@@ -64,8 +53,8 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Basic Cast | Snap the wand hand to the front from any side, no buttons |
 | Protego / Stupefy | Hold the free hand in front of your forehead, palm away from you |
 | Lumos | Hold the wand trigger, tip up, and turn the wrist |
-| Revelio | Hold the wand trigger, horizontal circle, tip up; on a mount too, with that hand off the reins or the handle |
-| Charmed compass | Hold the wand trigger, horizontal circle, tip down; on a mount too, with that hand off the reins or the handle |
+| Revelio | Hold the wand trigger, horizontal circle, tip up |
+| Charmed compass | Hold the wand trigger, horizontal circle, tip down |
 | End Lumos, Accio or Wingardium | Hold the wand trigger and shake the wrist in place |
 
 ## Ancient Magic, curses and keys
@@ -96,7 +85,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Spell movements | Hover a spell in the game's spell menu to see its movement; only equipped spells are recognized |
 | Calibrate the body zones | Press the button, then grip at the waist and at the chest |
 | Voice casting | Say the spell's name |
-| Choose gestures or the controller | Menu option Controls: gestures; gestures on foot and the controller on mounts; or the controller for everything, where every button is the game's own |
+| Choose gestures or the controller | Menu option Controls: gestures, or the controller for everything, where every button is the game's own |
 | Cast slots with buttons (optional, off) | Wand trigger + A/B/X/Y |
 | Directional pad (optional, off) | Rest the right thumb and use the left stick |
 | Cutscenes | 2D or 3D cinema, reduced depth or native VR |

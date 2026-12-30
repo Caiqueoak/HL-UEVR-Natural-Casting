@@ -47,7 +47,7 @@ local spokenWords = require('natural_casting/casting/spoken_words')
 local guideAnimation = require('natural_casting/screens/guide_animation').install(uevrUtils, widgetModule)
 local t = tutorial.new({
     id = "natural_casting_short_pt_br", -- the name in the player's saved state; the guide is in English
-    count = 8, -- the pages of studio/controls.json
+    count = 7, -- the pages of studio/controls.json
     rememberPage = false,
     onPageChanged = guideAnimation.onPageChanged,
     onClose = guideAnimation.onClose,
@@ -121,7 +121,7 @@ end
 -- fixed tutorial trigger detection and logic flow
 -- Added Vosk
 -- Better ladders
-local versionTxt = "v2.1.1 Natural Casting alpha.26"
+local versionTxt = "v2.1.1 Natural Casting alpha.27"
 local title = "Hogwarts Legacy First Person Mod " .. versionTxt
 local wandAttachmentId = "BP_WandTool_C_Mesh"
 local wandOffset = attachments.getAttachmentOffsetByID(wandAttachmentId)
@@ -733,7 +733,7 @@ uevr.sdk.callbacks.on_lua_event(function(eventName, eventData)
 		if data ~= nil then
 			local spellName = data.word
 			castingLog("[Voice] recognized "..tostring(spellName).." confidence="..tostring(data.confidence))
-			if not casting.rides.voice(spokenWords.spellOf(spellName)) then onSpellRecognize(pawn, spellName, true) end
+			onSpellRecognize(pawn, spellName, true)
 		end
     end
 	if eventName == "VoiceRecognizePeak" then
@@ -1323,7 +1323,7 @@ end
 -- The ToolWheel tutorial expects the stock gadget wheel, so the palette yields while it is up.
 local function updatePaletteEnabled()
 	local use3D = tonumber(configui.getValue("widget_wheel_type")) == 2
-	palette.setEnabled(use3D and controlMode.gesturesOnFoot() and not status.toolWheelTutorial)
+	palette.setEnabled(use3D and controlMode.byGestures() and not status.toolWheelTutorial)
 end
 
 local function cleanup()
@@ -1391,7 +1391,7 @@ configui.onCreateOrUpdate("widget_wheel_3D_gesture_based", function(value)
 end)
 
 local function updateItemGrabEnabled()
-	interactions.setItemGrabEnabled(configui.getValue("physical_item_grab") == true and controlMode.gesturesOnFoot())
+	interactions.setItemGrabEnabled(configui.getValue("physical_item_grab") == true and controlMode.byGestures())
 end
 configui.onCreateOrUpdate("physical_item_grab", updateItemGrabEnabled)
 
@@ -1441,7 +1441,7 @@ configui.onCreateOrUpdate("enable_holster", function(value)
 end)
 
 local function updateLadderEnabled()
-	ladder.setEnabled(configui.getValue("enable_ladder_climbing") == true and controlMode.gesturesOnFoot())
+	ladder.setEnabled(configui.getValue("enable_ladder_climbing") == true and controlMode.byGestures())
 end
 configui.onCreateOrUpdate("enable_ladder_climbing", updateLadderEnabled)
 
@@ -1450,7 +1450,7 @@ configui.onCreateOrUpdate(controlMode.OPTION, function()
 	updatePaletteEnabled()
 	updateItemGrabEnabled()
 	updateLadderEnabled()
-	if not controlMode.gesturesOnFoot() then holster.drawWand() end
+	if not controlMode.byGestures() then holster.drawWand() end
 end)
 
 configui.onCreateOrUpdate("use_voice_detection", function(value)

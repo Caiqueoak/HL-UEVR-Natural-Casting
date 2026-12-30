@@ -25,7 +25,6 @@ export function gestureData() {
       server.ws.on('studio:selected', ({ id }) => generation.prefer(id));
       server.ws.on('studio:live-begin', (setup, client) => live.begin(setup, client));
       server.ws.on('studio:live-frame', (frame, client) => live.send({ frame }, client));
-      server.ws.on('studio:live-voice', (voice, client) => live.send({ voice }, client));
       server.ws.on('studio:live-end', (_, client) => live.end(client));
       server.ws.on('studio:voice-begin', (_, client) => voice.begin({}, client));
       server.ws.on('studio:voice-sound', (sound, client) => voice.send({ sound }, client));

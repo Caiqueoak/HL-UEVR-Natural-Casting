@@ -6,29 +6,12 @@ const byGesture = new Map(source.controls.filter(control => control.gesture).map
 const OTHER_SPELLS = { Protego: 'natural/protego', PewPew: 'natural/basic', Oppugno: 'natural/throw', Tormentum: 'natural/ancient', Crucio: 'natural/crucio', Imperius: 'natural/imperio',
   Avadakedavra: 'natural/avada', Lumos: 'natural/lumos', Revelio: 'natural/revelio', Viaspecto: 'natural/compass' };
 
-// The words that call a mount or get off one.
-export const RIDE_WORDS = [
-  { spell: 'Spell_UpBroom', say: 'Up, broom' },
-  { spell: 'Spell_UpHippogriff', say: 'Veni, Hippogriff' },
-  { spell: 'Spell_UpGraphorn', say: 'Veni, Graphorn' },
-  { spell: 'Spell_Finite', say: 'Finite' },
-];
-
-const BODY = { call: 'Broom called', stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand', wheel: 'Item wheel', mountwheel: 'Mount wheel', hands: 'Hands rebuilt', tutorial: 'Guide opened', toss: 'Plant thrown' };
+const BODY = { stow: 'Wand stowed', draw: 'Wand in hand', heal: 'Potion in hand', drink: 'You drank the potion', item: 'Item in hand', wheel: 'Item wheel', mountwheel: 'Mount wheel', hands: 'Hands rebuilt', tutorial: 'Guide opened', toss: 'Plant thrown' };
 const PADS = { UP: 'directional pad up', DOWN: 'directional pad down', LEFT: 'directional pad left', RIGHT: 'directional pad right', LT: 'left trigger', RT: 'right trigger' };
 
 // What the player does with the body, the sticks and the buttons. `sends` lists what may reach the game
 // and `after` what comes out on the way there.
 export const COMMANDS = source.controls.filter(({ sends }) => sends).map(({ id, title, how, text, alone, sends, after, also, conditions }) => ({ id: `command/${id}`, title, how, text: text || how, ...alone, sends, after, also, conditions }));
-
-// The riding movements, by their id.
-export const rideWords = id => source.rides[id];
-
-// How a mount is ridden without gestures.
-export const controllerRideWords = mount => source.controllerRides[mount];
-
-// What a spell sends to the game while the player rides, where most send nothing.
-export const mountedSends = id => byGesture.get(id)?.mounted ?? [];
 
 // The texts name the wand hand and the free hand. The player reads which one that is.
 export function forHands(item, rightHanded) {

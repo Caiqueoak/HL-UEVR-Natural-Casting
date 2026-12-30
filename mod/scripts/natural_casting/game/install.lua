@@ -4,7 +4,6 @@ local controllers = require("libs/controllers")
 local configui = require("libs/configui")
 local gestures = require("libs/gestures")
 local grip = require("libs/grip")
-local catalog = require("natural_casting/gestures/catalog")
 local input = require("libs/input")
 local ui = require("libs/ui")
 local spells = require("helpers/spells")
@@ -18,11 +17,6 @@ local availabilityOf = require("natural_casting/game/availability")
 local controlMode = require("natural_casting/game/control_mode")
 local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
-local ridesOf = require("natural_casting/game/rides")
-local castButtons = require("natural_casting/game/cast_buttons")
-local broomActor = require("natural_casting/game/broom_actor")
-local mounts = require("helpers/mounts")
-local interactions = require("helpers/interactions")
 
 local M = {}
 
@@ -48,61 +42,11 @@ function M.install(deps)
     M.followTargetLock(feedback, log)
     body.connect()
     M.connectThumbrest()
-    local rides = M.connectRides(availability, body, log)
 
     return {
-        recorder = recorder, screens = screens, restart = casting.reset, rides = rides,
+        recorder = recorder, screens = screens, restart = casting.reset,
         stop = function() recorder.flushWindow(); recorder.flush(); casting.reset() end,
     }
-end
-
--- True when the floor is close under the rider. The game calls a broom flying even when it stands.
-local function nearGround()
-    local from = pawn:K2_GetActorLocation()
-    local hit = uevrUtils.getLineTraceHitResult(from, uevrUtils.vector(0, 0, -1), 0, false,
-        {pawn, pawn:GetAttachParentActor()}, nil, catalog.riding.exit.ground)
-    return hit ~= nil
-end
-
-local function mountName()
-    local types, mount = mounts.EMountTypes, mounts.getMountType()
-    if mount == nil or mount > types.Hippogriff_Ground then return end
-    return mount == types.Graphorn_Ground and "graphorn" or mount > types.Graphorn_Ground and "hippogriff" or "broom"
-end
-
--- The pawn that casts now and whether it rides, or nil.
-local function currentCaster(availability)
-    if not mountName() then return availability.caster() end
-    if controlMode.gesturesOnMounts() and availability.gameplay() then return mounts.getMountPawn(pawn), true end
-end
-
--- The mount that the player steers: {mount, flying, grounded}, or nil. `grounded` is told for a broom.
-function M.currentRide()
-    local name = mountName()
-    if not name then return end
-    return {mount=name, flying=mounts.getIsFlying(), grounded=name == "broom" and nearGround() or nil}
-end
-
--- The broom called to the hand, and what the hands do while riding.
-function M.connectRides(availability, body, log)
-    local function freeHand() return uevrUtils.getHandedness() == Handed.Right and Handed.Left or Handed.Right end
-    return ridesOf.install({
-        grip = grip,
-        gripPriority = GRIP_PRIORITY.BROOM,
-        wandHand = uevrUtils.getHandedness,
-        pose = readAimPoses,
-        head = function() return controllers.getControllerLocation(2) end,
-        raw = body.readPose,
-        zones = body.zones,
-        actor = broomActor.new(log),
-        canSummon = function() return availability.canReachBody() and not interactions.isHoldingItem(freeHand()) end,
-        playing = availability.gameplay,
-        ride = M.currentRide,
-        byGestures = controlMode.gesturesOnMounts,
-        earClaim = headButtons.CLAIM,
-        mount = function() spells.castSpell(pawn, "Spell_UpBroom", false) end,
-        log = log,
-    })
 end
 
 -- The game's spell menu shows the movement of each spell.
@@ -143,8 +87,7 @@ function M.startSession(recorder, availability, feedback, body)
         wandAtEar = headButtons.wandAtEar,
         slotButtons = function() return configui.getValue("button_slot_cast") == true end,
         captureRT = availability.canHoldTrigger,
-        context = function() return currentCaster(availability) end,
-        pressForGame = castButtons.press,
+        context = availability.caster,
         allowBlock = function(caster)
             return configui.getValue("left_arm_block")
                 and (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
@@ -173,7 +116,7 @@ end
 -- controller there is no other way to those actions.
 function M.connectThumbrest()
     local function update()
-        local wanted = configui.getValue("thumbrest_dpad") == true or not controlMode.gesturesOnFoot()
+        local wanted = configui.getValue("thumbrest_dpad") == true or not controlMode.byGestures()
         uevrUtils.setUEVRParam("VR_DPadShifting", wanted and "true" or "false")
     end
     configui.onCreateOrUpdate("thumbrest_dpad", update)

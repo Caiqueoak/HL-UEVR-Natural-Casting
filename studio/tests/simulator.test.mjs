@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { WandReady } from '../src/simulator/room/wand-ready.js';
-import { RideLog } from '../src/simulator/ride-log.js';
-import { flown, rideStatus } from '../src/simulator/room/rides.js';
-import { buildBroom, buildGraphorn, buildHippogriff, gaitOf } from '../src/simulator/room/mounts.js';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +19,6 @@ import { Review } from '../src/simulator/review.js';
 import { Isolation } from '../src/simulator/isolation.js';
 import { REPORTED, Streak } from '../src/simulator/streak.js';
 import { assignment, streakSummary, wandWarning } from '../src/simulator/screens/briefing.js';
-import { RideCoach } from '../src/simulator/ride-coach.js';
 import { COMMANDS, forHands, outputTitle, words } from '../src/simulator/texts.js';
 
 const HEAD = { location: [0, 0, 165], direction: [1, 0, 0] };
@@ -429,50 +425,6 @@ test('no two spells look the same in the room', () => {
   assert.deepEqual([...looks].filter(([, names]) => names.length > 1), []);
 });
 
-test('the page draws the ride that the mod reports', () => {
-  const ride = { mount: 'broom', height: 3, forward: 1, turn: 0, climb: 0, boost: false, held: 1, pace: 0, lean: 18 };
-  const level = flown(ride, 1);
-  assert.equal(flown({ ...ride, boost: true }, 1).speed, 2 * level.speed);
-  assert.ok(flown({ ...ride, forward: -1 }, 1).moved < 0);
-  assert.equal(level.height, 3);
-  assert.match(rideStatus({ ...ride, forward: 0, held: 0 }, level), /grip the handle/);
-  assert.match(rideStatus({ ...ride, held: 0, coasting: true }, level), /goes on by itself$/);
-  assert.match(rideStatus({ ...ride, forward: -1 }, level), /lean 18 cm · braking/);
-  assert.match(rideStatus({ ...ride, mount: 'graphorn', pace: 2 }, level), /pace 2/);
-});
-
-test('each mount moves as what it is doing and can be drawn so', () => {
-  const ride = { mount: 'hippogriff', height: 0, forward: 0, turn: 0, climb: 0, boost: false };
-  assert.equal(gaitOf(ride), 'standing');
-  assert.equal(gaitOf({ ...ride, forward: 0.45 }), 'walking');
-  assert.equal(gaitOf({ ...ride, forward: 1 }), 'galloping');
-  assert.equal(gaitOf({ ...ride, height: 5 }), 'flying');
-  assert.equal(gaitOf({ ...ride, height: 5, climb: -1 }), 'gliding');
-  assert.equal(gaitOf({ ...ride, mount: 'broom' }), 'hovering');
-  for (const build of [buildBroom, buildHippogriff, buildGraphorn]) {
-    const model = build();
-    for (const gait of ['standing', 'walking', 'galloping', 'hovering', 'flying', 'gliding']) {
-      model.userData.pose({ time: 1.3, stride: 2.1, gait, climb: 1, air: gait === 'flying' ? 1 : 0 });
-    }
-    model.traverse(part => assert.ok([...part.position.toArray(), ...part.scale.toArray(), part.rotation.x].every(Number.isFinite)));
-  }
-});
-
-test('a ride is recorded apart from the attempts, in chunks and when it ends', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'rides-'));
-  const log = new RideLog(createRecordings(folder).add);
-  const pose = { location: [0, 0, 0], direction: [1, 0, 0] };
-  const frame = { dt: 0.2, head: pose, left: pose, right: pose, inputs: { offGrip: true, wandGrip: false } };
-  for (let i = 0; i < 101; i++) log.add(frame, { mount: 'broom', lean: 4 }, true);
-  log.store();
-  const [day] = readdirSync(join(folder, 'rides'));
-  const records = readFileSync(join(folder, 'rides', day), 'utf8').trim().split('\n').map(line => JSON.parse(line));
-  assert.deepEqual(records.map(({ type, mount, samples }) => [type, mount, samples.length]), [['ride', 'broom', 100], ['ride', 'broom', 1]]);
-  assert.deepEqual(readdirSync(folder), ['rides']);
-  rmSync(folder, { recursive: true });
-});
-
-
 test('an XR frame error reports once and prevents more drawing', async () => {
   const session = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const failures = [], loop = watchXR(session, error => failures.push(error.message));
@@ -513,7 +465,7 @@ test('debug sequence resumes a refusal step and keeps prior results', () => {
 test('every instruction begins with the hand and says what to press', () => {
   const says = /^(WAND HAND|FREE HAND|LEFT HAND|RIGHT HAND|EITHER HAND|BOTH HANDS|VOICE) · /;
   const outside = ['menuspells', 'calibrate', 'voice', 'controlmode', 'slotbuttons', 'dpad', 'cutscene']; // settings, not movements
-  const shown = [...source.controls.filter(({ id }) => !outside.includes(id)), ...Object.values(source.rides), ...Object.keys(source.spells).map(id => words({ id }))];
+  const shown = [...source.controls.filter(({ id }) => !outside.includes(id)), ...Object.keys(source.spells).map(id => words({ id }))];
   assert.deepEqual(shown.filter(({ how }) => !says.test(how)).map(({ title }) => title), []);
   assert.deepEqual([...source.controls, ...Object.values(source.spells)].filter(({ text }) => /\bas if\b|\blike a\b/.test(text)).map(({ title }) => title), []);
 });
@@ -522,32 +474,6 @@ test('the player reads which hand is the wand hand', () => {
   const basic = { how: 'WAND HAND · NO BUTTONS', text: 'Not the free hand.' };
   assert.deepEqual(forHands(basic, true), { how: 'RIGHT HAND · NO BUTTONS', text: 'Not the left hand.' });
   assert.deepEqual(forHands(basic, false), { how: 'LEFT HAND · NO BUTTONS', text: 'Not the right hand.' });
-});
-
-test('the riding movements follow each other as the ride does them', () => {
-  const still = { forward: 0, turn: 0, pace: 0 };
-  const coach = new RideCoach([
-    { id: 'push', mounts: ['graphorn'], achieves: { field: 'pace', least: 1 } }, { id: 'lean', mounts: ['broom'], achieves: { field: 'forward', least: 0.5 } },
-    { id: 'turn', mounts: ['graphorn'], achieves: { field: 'turn', least: 0.5, either: true } }, { id: 'stop', mounts: ['graphorn'], achieves: { field: 'pace', most: 0 } },
-    { id: 'off', mounts: ['graphorn'], achieves: null }]);
-  coach.start('graphorn');
-  assert.equal(coach.progress, '1 of 4');
-  assert.equal(coach.follow(still), undefined);
-  assert.equal(coach.follow({ ...still, pace: 1 }).id, 'push');
-  assert.equal(coach.follow({ ...still, pace: 1 }), undefined);
-  assert.equal(coach.follow({ ...still, pace: 1, turn: -0.7 }).id, 'turn', 'to either side');
-  assert.equal(coach.follow(still), undefined, 'it stood already, so it did not stop');
-  coach.follow({ ...still, pace: 1 });
-  assert.equal(coach.follow(still).id, 'stop');
-  assert.equal(coach.follow(still), undefined);
-  assert.equal(coach.move.id, 'off');
-  coach.step(1);
-  assert.equal(coach.move.id, 'push');
-  coach.aim('graphorn', 'stop');
-  assert.equal(coach.move.id, 'stop', 'a debug step teaches one movement');
-  assert.equal(coach.follow(still), undefined, 'it must walk before it stops');
-  coach.follow({ ...still, pace: 1 });
-  assert.equal(coach.follow(still).id, 'stop');
 });
 
 test('the wand shows a ring when a cooldown ends, and never for a basic cast', () => {
