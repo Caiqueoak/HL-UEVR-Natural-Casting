@@ -74,8 +74,17 @@ class MigrationTest(unittest.TestCase):
             config = stage / "data/hogwarts_legacy_config.json"
             write_json(config, {"natural_diagnostics_enabled": False,
                                 "voice_backend": 2})
-            apply_extension_defaults(stage, "0.1.0-alpha.32")
+            apply_extension_defaults(stage, "0.1.0-alpha.24")
             self.assertEqual(read_json(config), {"natural_diagnostics_enabled": True, "voice_backend": 2})
+
+    def test_a_release_keeps_the_diagnostics_choice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            (stage / "data").mkdir()
+            config = stage / "data/hogwarts_legacy_config.json"
+            write_json(config, {"natural_diagnostics_enabled": False})
+            apply_extension_defaults(stage, "0.1.0")
+            self.assertEqual(read_json(config), {"natural_diagnostics_enabled": False})
 
     def test_extension_upgrade_preserves_voice_and_gesture_calibration(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -14,7 +14,7 @@ In UEVR Deluxe keep the **Local Profile**. Installing a catalog entry replaces i
 
 ## Developers
 
-Close Hogwarts Legacy and UEVR before changing the profile. Compare `Get-FileHash .\HogwartsLegacy.zip -Algorithm SHA256` against the checksum from the same prerelease.
+Close Hogwarts Legacy and UEVR before changing the profile. Compare `Get-FileHash .\HogwartsLegacy.zip -Algorithm SHA256` against the checksum from the same release.
 
 ## Upgrade from the verified v2.1.0 profile
 

@@ -1,6 +1,13 @@
 # Changelog
 
+Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix raises the last number and a new feature or a changed control raises the middle one. 1.0.0 is the first version that passes every headset check of [testing](docs/testing.md). A suffix such as `-rc.1` is only for a preview of the version that it names.
+
 ## Unreleased
+
+## 0.1.0
+
+- The mod starts again. The diagnostics of alpha.29 to alpha.32 used a part of Lua that UEVR does not offer, so the profile stopped with an error at injection.
+- The versions are plain numbers from here on. The alpha counter ended at 32.
 
 ## 0.1.0-alpha.32
 
