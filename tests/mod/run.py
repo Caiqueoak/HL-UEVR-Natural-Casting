@@ -33,6 +33,7 @@ def test_scripts(profile, tests):
 
 def run_scripts(tests):
     lua = LuaRuntime()
+    lua.execute("debug = nil") # UEVR does not offer this library to scripts
     lua.execute('package.path = "scripts/?.lua;" .. package.path')
     compile_lua = lua.eval('function(code, name) local f, err = load(code, name, "t"); assert(f, err) end')
     sources = list(Path("scripts").rglob("*.lua"))

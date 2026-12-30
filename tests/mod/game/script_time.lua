@@ -24,18 +24,24 @@ assert(math.abs(scriptTime.take()-0.005) < 1e-9 and scriptTime.take() == 0, "Bot
 uevr.sdk.callbacks.on_post_engine_tick(function() error("broken") end)
 assert(not pcall(registered["sdk tick"]), "An error stays visible")
 scriptTime.take()
-local slow = scriptTime.named(function(a) now = now+0.004; return nil, a end)
-local quick = scriptTime.named(function() now = now+0.001 end)
+-- Registers the callback from the first line of a script, as the modules of the mod do.
+local function registeredFrom(script, f)
+    return assert(load("local named, f = ... local counted = named(f) return counted",
+        "@C:\\profile\\scripts/helpers/" .. script))(scriptTime.named, f)
+end
+local slow = registeredFrom("slow.lua", function(a) now = now+0.004; return nil, a end)
+local quick = registeredFrom("quick.lua", function() now = now+0.001 end)
 local first, second = slow(9)
 assert(first == nil and second == 9 and select("#", quick()) == 0, "Arguments and answers pass through")
 slow(1)
 local busiest = scriptTime.busiest(2)
-assert(#busiest == 2 and busiest[1].name:match("script_time.-:%d+$"), "Named by file and line")
+assert(#busiest == 2 and busiest[1].name == "slow.lua:1" and busiest[2].name == "quick.lua:1",
+    "Named by the file and line that registered them")
 assert(math.abs(busiest[1].ms-4) < 1e-9 and math.abs(busiest[2].ms-0.5) < 1e-9, "Milliseconds in each frame, slowest first")
 assert(#scriptTime.busiest(2) == 0 and scriptTime.take() == 0, "Counted once, and apart from the frame's total")
 local function advance() now = now+0.001 end
 for i = 1, 7 do
-    scriptTime.named(load("local advance = ... return function() advance() end", "@many" .. i .. ".lua")(advance))()
+    registeredFrom("many" .. i .. ".lua", advance)()
 end
 assert(#scriptTime.busiest(1) == 5, "Only the five slowest are listed")
 os.clock = savedClock; rawset(_G, "uevr", savedUevr)

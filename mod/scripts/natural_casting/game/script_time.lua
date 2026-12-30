@@ -6,6 +6,8 @@ local M = {}
 local FRAME_CALLBACKS = {"on_pre_engine_tick", "on_post_engine_tick", "on_xinput_get_state", "on_early_calculate_stereo_view_offset",
     "on_pre_calculate_stereo_view_offset", "on_post_calculate_stereo_view_offset"}
 local BUSIEST = 5
+local REGISTRARS = {["script_time.lua"] = true, ["uevr_utils.lua"] = true} -- they register for the others
+local DEEPEST_LEVEL = 8
 local spent = 0 -- seconds since the last take
 local named = {} -- seconds for each named callback since the last busiest()
 
@@ -35,15 +37,24 @@ function M.countingSdk(sdk)
     return M.withFields(sdk, {callbacks = M.withFields(sdk.callbacks, counted)})
 end
 
--- The callback counted under its file and line, apart from the total.
+-- The callback counted under the file and line that registered it, apart from the total.
 function M.named(f)
-    local source = debug.getinfo(f, "S")
-    local name = (source.short_src:match("[^/\\]+%.lua") or source.short_src) .. ":" .. source.linedefined
+    local name = M.registeredAt()
     local function finish(startedAt, ...)
         named[name] = (named[name] or 0) + os.clock()-startedAt
         return ...
     end
     return function(...) return finish(os.clock(), f(...)) end
+end
+
+-- UEVR does not offer Lua's debug library, but error() adds the file and line of the level it is given.
+function M.registeredAt()
+    for level = 3, DEEPEST_LEVEL do
+        local _, place = pcall(error, "", level)
+        local file, line = place:match("([^/\\]+%.lua):(%d+): $")
+        if file and not REGISTRARS[file] then return file .. ":" .. line end
+    end
+    return "unknown"
 end
 
 -- The slowest named callbacks since the last call, in milliseconds for each of the frames.
