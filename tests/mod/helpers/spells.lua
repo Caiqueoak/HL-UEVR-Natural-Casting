@@ -46,7 +46,8 @@ spells.setCastTrace(function(message) calls[#calls+1] = message end)
 local record -- the spell that the wand knows now
 local wand = {
     ToolSetComponent={GetToolRecords=function() return {record} end},
-    CancelCurrentSpell=note("cancel"), ActivateSpellTool=note("activate", {GetSpellToolRecord=function() return record end}),
+    CancelCurrentSpell=note("cancel"), ActivateSpellTool=note("activate", {GetSpellToolRecord=function() return record end,
+        get_class=function() return {get_full_name=function() return "Class AccioTool" end} end}),
     CastActiveSpell=note("active"),
 }
 pawn.GetWand = function() return wand end
@@ -59,7 +60,7 @@ end
 local result, order = cast("Spell_Accio", true)
 assert(result == "native cast requested")
 assert(order == "[Cast] Spell_Accio: requested | [Cast] Spell_Accio: mute the voice | volume 0"
-    .. " | [Cast] Spell_Accio: activate | cancel | activate | [Cast] Spell_Accio: cast immediate | immediate"
+    .. " | [Cast] Spell_Accio: activate | cancel | activate | [Cast] Spell_Accio: tool Class AccioTool | [Cast] Spell_Accio: cast immediate | immediate"
     .. " | [Cast] Spell_Accio: returned", order)
 for _, f in ipairs(afterDelay) do f() end
 assert(calls[#calls] == "volume 1", "The voice comes back")

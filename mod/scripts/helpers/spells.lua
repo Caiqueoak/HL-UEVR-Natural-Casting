@@ -45,6 +45,13 @@ local function traceCast(name, step)
 	if castTrace then castTrace("[Cast] " .. tostring(name) .. ": " .. step) end
 end
 
+-- The class a spell loads on its first cast, which stalls the game. Recorded to preload it.
+local function traceTool(name, tool)
+	if tool == nil or not castTrace then return end
+	local ok, class = pcall(function() return tool:get_class():get_full_name() end)
+	traceCast(name, "tool " .. tostring(ok and class or "unknown"))
+end
+
 local function describeTarget(target)
     if not target then return "headset" end
     local ok, name = pcall(function() return target:get_full_name() end)
@@ -893,6 +900,7 @@ local function castSpellByName(pawn, spellName, muteVoice)
 								traceCast(lookupName, "activate")
 								wand:CancelCurrentSpell()
 								local spellTool = wand:ActivateSpellTool(spellToolRecord, true)
+								traceTool(lookupName, spellTool)
 								if spellTool ~= nil then
 									if not castSpellNoAnim(pawn, spellTool) then
 										traceCast(lookupName, "cast with the wand")
