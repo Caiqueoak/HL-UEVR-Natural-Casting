@@ -40,7 +40,7 @@ function M.install(deps)
     M.connectSpells(deps.guideMenu, feedback, recorder)
     M.connectReady(wandReady)
     local casting = M.startSession(recorder, availability, feedback, body)
-    M.followTargetLock(feedback, log)
+    M.followTargetLock(log)
     body.connect()
     M.connectThumbrest()
 
@@ -102,20 +102,18 @@ function M.startSession(recorder, availability, feedback, body)
             return configui.getValue("left_arm_block")
                 and (not configui.getValue("left_arm_block_combat_only") or caster.bInCombatMode)
         end,
-        feedback = feedback,
         trail = spells.setNaturalWandTrail,
     })
 end
 
 -- The game's own target lock turns the player, so the stick must not.
-function M.followTargetLock(feedback, log)
+function M.followTargetLock(log)
     local wasLocked
     uevrUtils.registerPostEngineTickCallback(function()
         local locked = spells.isNativeTargetLocked()
         locomotion.setNativeTargetingActive(spells.isNativeTargetingActive())
         input.setStickTurnDisabled(locked, "native_target_lock")
         if locked == wasLocked then return end
-        if wasLocked ~= nil then feedback(nil, "gesture") end
         wasLocked = locked
         log("[Natural Casting] native lock target " .. (locked and "present" or "released"))
     end)

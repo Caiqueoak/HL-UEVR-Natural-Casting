@@ -1047,6 +1047,8 @@ end
 function M.castSpell(pawn, spellName, muteVoice)
 	traceCast(spellName, "requested")
 	local result = castSpellByName(pawn, spellName, muteVoice)
+	-- A spell that came out, spoken or moved. Some spells report nothing when they do.
+	if result == nil or result == "native cast requested" then notifySpellFeedback(spellName, "cast") end
 	traceCast(spellName, "returned")
 	return result
 end

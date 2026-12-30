@@ -33,7 +33,7 @@ function M.neckOf(head)
 end
 
 -- `raw(hand)` returns a pose in metres (x right, y up, -z forward) or nil; 2 is the head.
-function M.new(raw, onEnter)
+function M.new(raw)
     local self = {offsets={}}
     local yaw, hands, time = nil, {}, 0
     local inside = {}
@@ -73,7 +73,6 @@ function M.new(raw, onEnter)
         local state = inside[key] or {}
         inside[key] = state
         local now = within(name, side, hand, state.now and M.ZONES[name].stay or 0)
-        if now and not state.now and onEnter then onEnter(key, hand) end
         state.now = now
         if now then state.last = time end
     end

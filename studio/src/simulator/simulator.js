@@ -305,6 +305,7 @@ export class Simulator {
     if (this.goal?.also?.includes(cast)) return; // what the game gets besides
     if (this.isolation.active && !this.goal.sends.includes(cast)) return;
     this.room.play(cast);
+    this.pulseWand();
     this.wandReady.cast(cast);
     this.review.attempts.finish({ cast });
   }
@@ -316,22 +317,19 @@ export class Simulator {
     const output = `spell:${name}`, title = spellTitle(spellOf(output));
     this.review.remember({ text: `${title} (voice)`, className: this.goal?.sends.includes(output) ? 'good' : '' });
     this.room.play(output);
+    this.pulseWand();
     this.show(title, 'hit');
     this.render();
   }
 
+  // As in the game, only a spell that came out vibrates.
+  pulseWand() { this.quest.pulse(this.rightHanded ? 'right' : 'left'); }
+
   // What the mod says about the body: where the hands are and what they hold.
   followBody(body) {
-    for (const name of body.inside) if (!this.body.inside.includes(name)) this.pulse(name);
     const wandMoved = body.stowed !== this.body.stowed;
     this.body = body;
     if (wandMoved) this.render();
-  }
-
-  // The hand that can take something feels a short pulse, as in the game.
-  pulse(zone) {
-    const wandSide = this.rightHanded ? 'right' : 'left', offSide = this.rightHanded ? 'left' : 'right';
-    this.quest.pulse({ wand: wandSide, book: offSide }[zone] ?? 'left');
   }
 
   // The player's choices ---------------------------------------------------------

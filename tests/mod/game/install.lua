@@ -166,17 +166,19 @@ padWith(nil, nil)
 -- Feedback --------------------------------------------------------------------
 local before = #pulses
 toSpells.feedback("Spell_Expulso", "cooldown")
-assert(icon.file == "Bombarda.png" and icon.color == "#FF4545FF" and #pulses == before+1)
+assert(icon.file == "Bombarda.png" and icon.color == "#FF4545FF" and #pulses == before, "A cooldown is silent")
 for _, f in ipairs(delays) do f() end
-assert(#pulses == before+2 and icon.color == "#FFFFFFFF", "Two pulses, and the icon turns white again")
-values.natural_spell_feedback = false; toSpells.feedback("Spell_Accio", "gesture")
-assert(icon.file == "Bombarda.png" and #pulses == before+2, "The option silences it"); values.natural_spell_feedback = nil
+assert(icon.color == "#FFFFFFFF", "The icon turns white again")
+toSpells.feedback("Spell_Expulso", "cast")
+assert(#pulses == before+1, "A spell that came out vibrates")
+values.natural_spell_feedback = false; toSpells.feedback("Spell_Accio", "cast")
+assert(icon.file == "Bombarda.png" and #pulses == before+1, "The option silences it"); values.natural_spell_feedback = nil
 state.lastSpell, state.lastShare = "Spell_Glacius", 0.5; frame()
 assert(icon.file == "Glacius.png" and icon.cooling == 0.5, "The hand shows the last spell tried and its cooldown")
 state.lastShare = 1; frame()
 assert(icon.cooling == nil, "A ready spell has no bar"); state.lastSpell = nil
 frame(); state.locked = true; before = #pulses; frame()
-assert(#pulses == before+1, "The game's target lock is felt"); state.locked = false; frame()
+assert(#pulses == before, "The game's target lock is silent"); state.locked = false; frame()
 
 -- Diagnostics -------------------------------------------------------------------
 values.natural_test_spell = 3 -- a labelled attempt

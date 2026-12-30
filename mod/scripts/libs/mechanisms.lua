@@ -2692,7 +2692,8 @@ local function buildClimbStage(stage)
 				return rungs ~= nil and rungs.pitch or nil
 			end,
 			isDismounting = function(actor) return ladderCall("isDismounting", actor) == true end,
-			-- The hand stays on the rung it holds, so nothing passes under it: only taking hold pulses.
+			-- Only a spell that comes out vibrates, so a ladder is silent.
+			grabHaptic = false,
 			rungHaptic = false,
 			-- animateSteps: the game's own step plays as the hands pull (only with the adapter's step functions).
 			steps = {

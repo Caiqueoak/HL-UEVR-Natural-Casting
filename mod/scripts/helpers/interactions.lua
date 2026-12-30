@@ -166,6 +166,7 @@ itemGrab = grabbable.new({
 	canClaim = canClaim,
 	getInteractTarget = getInteractTarget,
 	interactButton = XINPUT_GAMEPAD_X,
+	arriveHaptic = false, -- only a spell that comes out vibrates
 	-- The hidden item sits at the hand, so the game's X targets it.
 	isCollectGesture = function(state, hand)
 		local _, _, _, gripEar = gestures.getHeadGestures(state, hand, true)

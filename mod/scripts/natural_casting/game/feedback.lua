@@ -1,4 +1,4 @@
--- Tells the player what became of a spell: a pulse in the wand hand and the colour of the spell icon.
+-- Tells the player what became of a spell: a pulse in the wand hand when it comes out, and the colour of the spell icon.
 -- The icon at the hand is the last spell tried, with what is left of its cooldown. A spell whose cooldown ended
 -- shows there instead, swells in green and settles again.
 -- `M.new` returns the announcement of a result and the animation, {start(name), update(dt)}.
@@ -6,8 +6,7 @@ local uevrUtils = require("libs/uevr_utils")
 local configui = require("libs/configui")
 
 local PULSE = {0, 0.05, 1000, 0.3} -- the frequency of the original working holster
-local LONG_PULSE = {0, 0.15, 1000, 0.3}
-local SECOND_PULSE_MS, ICON_MS = 140, 850
+local ICON_MS = 850
 local WHITE, COLORS = "#FFFFFFFF", {cooldown="#FF4545FF", ready="#65E897FF"}
 local SWELL_SECONDS, SWELL = 0.9, 0.9 -- the icon grows by this share and back
 local M = {}
@@ -18,14 +17,7 @@ function M.new(icon, log)
     local latest = 0
     local pictured = {} -- the icon and the file it holds: loading a file each frame would stall
 
-    local function vibrate(pulse) uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(), table.unpack(pulse)) end
-
-    local function vibrateFor(reason, serial)
-        local function pulse() if serial == latest then pcall(vibrate, PULSE) end end
-        if reason == "unavailable" then vibrate(LONG_PULSE)
-        elseif reason == "gesture" then pulse()
-        elseif reason == "cooldown" then pulse(); delay(SECOND_PULSE_MS, pulse) end
-    end
+    local function vibrate() uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(), table.unpack(PULSE)) end
 
     local function setPicture(shown, name)
         local picture = name:gsub("^Spell_", "")
@@ -48,7 +40,7 @@ function M.new(icon, log)
     local function show(name, reason)
         if configui.getValue("natural_spell_feedback") == false then return end
         latest = latest + 1
-        vibrateFor(reason, latest)
+        if reason == "cast" then vibrate() end
         if name then showIcon(name, reason, latest) end
         log("[Natural Casting] feedback " .. tostring(name) .. " " .. reason)
     end

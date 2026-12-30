@@ -15,9 +15,7 @@ local function toArray(v) return {v.X or v.x or v[1] or 0, v.Y or v.y or v[2] or
 
 -- `availability` says when the body can be reached, `log` receives what the calibration found.
 function M.install(readPose, availability, log)
-    local zones = bodyZones.new(readPose, function(_, hand)
-        if availability.canReachBody() and not grip.isPressed(hand) then uevrUtils.triggerHapticVibration(hand, 0, 0.03, 1000, 0.25) end
-    end)
+    local zones = bodyZones.new(readPose)
     return {
         zones = zones,
         -- Joined to the helpers after the casting session, whose claims and callbacks come first.
@@ -64,7 +62,6 @@ function M.connectCalibration(zones, log)
         local offset = zones.calibrate(marking, side, hand)
         if not offset then return end
         configui.setValue("body_zone_" .. marking, offset)
-        uevrUtils.triggerHapticVibration(hand, 0, 0.15, 1000, 0.6)
         log(("[Body] %s calibrated %.1f %.1f %.1f"):format(marking, offset[1], offset[2], offset[3]))
         marking = marking == "waist" and "chest" or nil
     end

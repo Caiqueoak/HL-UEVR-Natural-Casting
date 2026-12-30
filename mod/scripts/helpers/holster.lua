@@ -43,7 +43,6 @@ function M.getMountedRiderWand(pawn)
 	return uevrUtils.getValid(rider:GetWand())
 end
 
--- A light buzz on the wand hand confirms the stow or unstow.
 local function toggleWandStowed()
 	wandStowed = not wandStowed
 	drawnByPlayer = not wandStowed
@@ -53,7 +52,6 @@ local function toggleWandStowed()
 			delay(wait, function() if drawnByPlayer then attachments.forceGripUpdate() end end)
 		end
 	end
-	uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(), 0, 0.05, 1000, 0.3)
 end
 
 -- Takes a wand that was put away back in hand.

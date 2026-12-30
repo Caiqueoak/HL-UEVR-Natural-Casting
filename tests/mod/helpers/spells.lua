@@ -42,6 +42,8 @@ global("delay", function(_, f) afterDelay[#afterDelay+1] = f end)
 local spells = require("helpers/spells")
 spells.setWandTrailMesh({GetSocketLocation=function() return {} end})
 spells.setCastTrace(function(message) calls[#calls+1] = message end)
+local told = {} -- what the player is told of each cast
+spells.setSpellFeedback(function(name, reason) told[#told+1] = reason .. " " .. name end)
 
 local record -- the spell that the wand knows now
 local wand = {
@@ -58,6 +60,7 @@ local function cast(name, muteVoice)
 end
 
 local result, order = cast("Spell_Accio", true)
+assert(told[1] == "cast Spell_Accio" and #told == 1, "A spell that came out is told once")
 assert(result == "native cast requested")
 assert(order == "[Cast] Spell_Accio: requested | [Cast] Spell_Accio: mute the voice | volume 0"
     .. " | [Cast] Spell_Accio: activate | cancel | activate | [Cast] Spell_Accio: tool Class AccioTool, loaded before false | [Cast] Spell_Accio: cast immediate | immediate"

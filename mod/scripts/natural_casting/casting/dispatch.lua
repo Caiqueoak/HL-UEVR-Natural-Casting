@@ -42,7 +42,6 @@ function M.new(deps, log)
         if not name then return end
         local ok, result = pcall(deps.namedSpell, caster, name)
         log("native spell " .. name .. " result=" .. outcome(ok, result or "request returned"))
-        if ok and (result == "native cast requested" or result == nil) and deps.feedback then deps.feedback(name, "gesture") end
     end
 
     return dispatch
