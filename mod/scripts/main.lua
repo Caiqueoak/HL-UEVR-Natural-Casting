@@ -422,6 +422,7 @@ local configDefinition = {
                 { widgetType = "combo", id = controlMode.OPTION, label = "Controls", selections = controlMode.CHOICES, initialValue = 1, width = 320 },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
+                { widgetType = "checkbox", id = "natural_lesson_card", label = "Show the Movement and Word in Spell Lessons", initialValue = true },
                 { widgetType = "checkbox", id = "button_slot_cast", label = "Cast Slots with RT + A/B/X/Y", initialValue = false },
                 { widgetType = "checkbox", id = "thumbrest_dpad", label = "Directional Pad on Right Thumbrest + Left Stick", initialValue = false },
                 { widgetType = "button", id = "body_zones_calibrate", label = "Calibrate Waist and Chest" },
@@ -735,6 +736,7 @@ local casting = require("natural_casting/game/install").install({
     version = versionTxt,
     guide = t,
     guideMenu = guideAnimation.menu,
+    lessonPictures = guideAnimation.lesson,
     spellIcon = {
         ready = function() createHandSpellIcon(); return status.handSpellIcon end,
         current = function() return status.handSpellIcon end,

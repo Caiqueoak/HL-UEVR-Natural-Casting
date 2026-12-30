@@ -160,13 +160,14 @@ function M.install(uevrUtils, widgetModule, path)
             end}
         end,
     }
-    local player, menu = M.new(deps), M.new(deps)
+    local player, menu, lesson = M.new(deps), M.new(deps), M.new(deps)
     uevrUtils.registerPreEngineTickCallback(function(_, delta)
         player.update(delta)
         menu.update(delta)
+        lesson.update(delta)
     end)
     return {
-        menu=menu,
+        menu=menu, lesson=lesson,
         onPageChanged=function(tutorial, page)
             player.show(page, tutorial.host, tutorial.image.drawSize.X, tutorial.imageTop)
         end,

@@ -25,7 +25,10 @@ standIn("libs/uevr_utils", {
     end,
     registerOnPostInputGetStateCallback=function(f) post[#post+1] = f end,
     registerPostEngineTickCallback=function(f) ticks[#ticks+1] = f end,
-    find_first_of=function() return toSpells.quickActions end,
+    find_first_of=function(class) return class:find("TutorialSystem") and state.tutorials or toSpells.quickActions end,
+    registerCutsceneChangeCallback=function(f) guards.cutscene = f end, get_2D_mode=is("flat"),
+    vector=function(x, y, z) return {x=x, y=y, z=z} end, vector2D=function(x, y) return {x=x, y=y} end,
+    rotator=function(pitch, yaw, roll) return {pitch=pitch, yaw=yaw, roll=roll} end,
 })
 standIn("libs/configui", {
     getValue=function(id) return values[id] end, setLabel=function(id, text) labels[id] = text end, setHidden=noop,
@@ -33,7 +36,19 @@ standIn("libs/configui", {
     onUpdate=function(id, f) onChange[id] = f end,
     onCreateOrUpdate=function(id, f) onChange[id] = f; f(values[id]) end,
 })
-standIn("libs/controllers", {})
+local card = {}
+standIn("libs/controllers", {getControllerLocation=function(id)
+    return id == 2 and {X=100, Y=0, Z=160} or id == 0 and {X=0, Y=0, Z=84} or nil
+end})
+standIn("libs/widget", {Image={ALIGN={}}, Text={ALIGN={}, new=function()
+    return {setFontSize=noop, addToWidget=noop, setText=function(_, text) card.text = text end}
+end}})
+standIn("libs/widgetcomponent", {createImageComponent=function()
+    card.built = (card.built or 0) + 1
+    return {SetVisibility=function(_, visible) card.visible = visible end,
+        K2_SetWorldLocation=function(_, place) card.place = place end,
+        K2_SetWorldRotation=function(_, turn) card.turn = turn end}, {setVisible=noop}, {sourceWidget="card"}
+end})
 standIn("libs/input", {setStickTurnDisabled=noop})
 standIn("libs/ui", {registerWidgetChangeCallback=function(name, f) guards[name] = f end, isRemapDisabled=function() return false end,
     isInputDisabled=function() return false end})
@@ -47,19 +62,21 @@ standIn("helpers/locomotion", {setNativeTargetingActive=noop})
 standIn("helpers/ladder", {getCurrentLadder=noop})
 standIn("helpers/interactions", {isHoldingItem=function() return false end})
 standIn("helpers/palette", {isWheelOpen=is("wheel"), getActiveMesh=noop, setClosedWheelGrab=function(f) guards.wheelGrab = f end})
-standIn("helpers/holster", {isWandStowed=is("stowed"), setGameplayInputGuard=function(f) guards.gameplay = f end,
+standIn("helpers/holster", {isWandStowed=is("stowed"), drawWand=function() state.stowed = false end, setGameplayInputGuard=function(f) guards.gameplay = f end,
     setHipGesture=function(f) guards.hip = f end})
 standIn("helpers/spells", {
     setMovementMenu=function(menu) toSpells.menu = menu end, setSpellFeedback=function(f) toSpells.feedback = f end,
     setAimDiagnostic=noop, setCastTrace=function(f) toSpells.trace = f end, nextReady=function() local name = state.readySpell; state.readySpell = nil return name end,
     lastAttempt=function() return state.lastSpell, state.lastShare end, preloadNext=function() state.preloads = (state.preloads or 0) + 1 end, isWandDrawn=is("drawn"), isNativeTargetLocked=is("locked"), isNativeTargetingActive=is("locked"),
     castSpell=function(_, name) casts[#casts+1] = name; return "native cast requested" end,
-    cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
+    spokenName=function(spell) return spell == "Protego" and "" or spell end, cancelContinuousActiveSpells=noop, setNaturalTriggerCaptured=noop, setNaturalWandTrail=noop,
     describeAim=function() return "headset" end, getIndividualGestureContext=function() return {} end,
 })
 
 global("Handed", {Left=0, Right=1})
 global("XINPUT_GAMEPAD_DPAD_RIGHT", 8)
+global("XINPUT_GAMEPAD_DPAD_LEFT", 4)
+global("reusable_hit_result", {})
 global("XINPUT_GAMEPAD_Y", 0x8000)
 global("XINPUT_GAMEPAD_B", 0x2000)
 global("XINPUT_GAMEPAD_LEFT_SHOULDER", 0x100)
@@ -87,7 +104,7 @@ session.readRaw = function(_, hand)
     return {x=p.x, y=p.y, z=p.z, fx=0, fy=0, fz=-1, rx=1, ry=0, rz=0}
 end
 global("uevr", {params={vr={get_hmd_width=function() return 2064 end, get_hmd_height=function() return 2208 end,
-    get_mod_value=function(_, name) return name == "VR_RenderingMethod" and "0\0" or "" end}}})
+    get_mod_value=function(_, name) return name == "VR_RenderingMethod" and "0\0" or params[name] or "" end}}})
 
 local known = {}
 for name in pairs(_G) do known[name] = true end
@@ -102,6 +119,7 @@ local menu = {}
 os.clock = function() return seconds end
 local layer = require("natural_casting/game/install").install({
     version="test", guide={isOpen=function() return state.guide == true end}, guideMenu=menu,
+    lessonPictures={showSpell=function(spell) card.spell = spell; return spell ~= "Crucio" end, stop=function() card.spell = nil end},
     spellIcon={ready=function() return icon end, current=function() return icon end, scale=function(share) iconScale = share end, cooling=function(share) icon.cooling = share end},
 })
 assert(toSpells.menu == menu, "The spell menu shows the movements")
@@ -216,6 +234,51 @@ frame(0, 0.45); assert(iconScale > 1.8, "It swells")
 frame(0, 0.5); assert(iconScale == 1 and icon.color == "#FFFFFFFF", "and settles as it was")
 values.natural_spell_feedback = false; state.readySpell = "Spell_Glacius"; frame(0)
 assert(icon.file == "Accio.png", "The option silences it"); values.natural_spell_feedback = nil
+
+-- A spell lesson ----------------------------------------------------------------
+local gameText = {TutorialName={to_string=function() return "ReveliO_Step1" end}, SetRenderOpacity=function(self, value) self.opacity = value end}
+state.tutorials = {CurrentTutorialStepData={Title="", Body="", BodyPC=""}}
+local prompt = guards.UI_BP_Tutorial_NonModal_C
+local function logged(text)
+    for _, record in ipairs(logs) do if tostring(record.message):find(text, 1, true) then return true end end
+    return false
+end
+local function buttonsWithin(n, button)
+    for _ = 1, n do if frame().wButtons & button ~= 0 then return true end end
+    return false
+end
+values.natural_diagnostics_enabled = true
+state.stowed = true; prompt(true, gameText); frames(3)
+assert(card.visible and card.spell == "Revelio" and card.text == 'Say "Revelio"', "The card shows the movement and the word")
+assert(gameText.opacity == 0, "in place of the controller's button")
+assert(card.place.z == 100 and card.turn.yaw == 0 and math.abs(card.turn.pitch-30.96) < 0.01, "above the free hand, facing the eyes")
+assert(not state.stowed, "The lesson takes the wand out")
+state.stowed = true; frames(30); assert(state.stowed, "once, so the player can put it away again"); state.stowed = false
+assert(logged("prompt tutorial=ReveliO_Step1"), "The prompt's name is recorded")
+toSpells.feedback("Spell_Accio", "cast"); toSpells.feedback("Spell_Revelio", "cooldown")
+assert(not buttonsWithin(150, 4), "Only the lesson's spell, when it is cast, completes it")
+toSpells.feedback("Spell_Revelio", "cast")
+assert(not buttonsWithin(72, 4), "The game may accept the spell by itself")
+assert(buttonsWithin(72, 4), "or it gets the button that it waits for")
+frames(30); assert(not buttonsWithin(150, 4), "one time")
+toSpells.feedback("Spell_Revelio", "cast"); prompt(false); frames(3)
+assert(not card.visible and gameText.opacity == 1, "The card leaves with the prompt")
+assert(not buttonsWithin(150, 4), "A finished lesson presses nothing")
+
+local function promptNamed(text, step)
+    gameText.TutorialName = {to_string=function() return text end}
+    state.tutorials.CurrentTutorialStepData = step or {}
+    prompt(true, gameText); frames(20)
+end
+promptNamed("Protego"); assert(card.visible and card.text == "", "A spell without a word shows the movement alone")
+promptNamed("Combat", {Body="Cast Accio"}); assert(card.visible and gameText.opacity == 1, "An uncertain spell keeps the game's text")
+promptNamed("Crucio"); assert(not card.visible and gameText.opacity == 1, "Without a movement the game's text stays")
+promptNamed("Sprinting"); assert(not card.visible and gameText.opacity == 1, "Other prompts stay as they are")
+promptNamed("Lumos"); assert(card.visible and gameText.opacity == 0)
+values.natural_lesson_card = false; frames(20); assert(not card.visible and gameText.opacity == 1, "The option turns it off")
+values.natural_lesson_card = nil; values.control_mode = BY_CONTROLLER; frames(20)
+assert(not card.visible, "By the controller the game's buttons are right"); values.control_mode = nil
+prompt(false); assert(card.built == 1, "The card is built one time")
 
 -- Equipped spells ---------------------------------------------------------------
 local equipped = require("natural_casting/game/equipped_spells")

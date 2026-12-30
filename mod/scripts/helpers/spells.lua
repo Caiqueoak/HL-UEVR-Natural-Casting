@@ -1519,6 +1519,9 @@ spellNameExpressions["BasicCast"] = ""
 spellNameExpressions["Stupefy"] = ""
 spellNameExpressions["Protego"] = ""
 
+-- The word to say for a spell of the spell menu; empty when it is cast by a movement alone.
+function M.spokenName(spell) return spellNameExpressions[spell] or spell end
+
 --Riddikulus
 
 local function onSpellHover(spell)
@@ -1535,7 +1538,7 @@ local function onSpellHover(spell)
 			movementMenu.showSpell(spell, status.actionSelectionWidget, 300,
 				{ align = widgetModule.Image.ALIGN.BOTTOM_RIGHT, offset = uevrUtils.vector2D(-170, -125) })
 		end
-		status.currentSpellText:setText(spellNameExpressions[spell] or spell)
+		status.currentSpellText:setText(M.spokenName(spell))
 	end
 end
 

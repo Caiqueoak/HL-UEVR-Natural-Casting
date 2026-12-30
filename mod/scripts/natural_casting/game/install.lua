@@ -18,6 +18,8 @@ local availabilityOf = require("natural_casting/game/availability")
 local controlMode = require("natural_casting/game/control_mode")
 local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
+local lessonOf = require("natural_casting/game/lesson")
+local lessonCard = require("natural_casting/game/lesson_card")
 
 local M = {}
 
@@ -28,7 +30,8 @@ local function readAimPoses()
     return session.readPose(controllers, gestures, uevrUtils.getHandedness())
 end
 
--- deps: version, guide (the tutorial window), guideMenu (its pictures in the spell menu), spellIcon.
+-- deps: version, guide (the tutorial window), guideMenu (its pictures in the spell menu),
+-- lessonPictures (the same for a spell lesson), spellIcon.
 function M.install(deps)
     local recorder = recorderOf.new(deps.version, session.testSpells, availabilityOf.scene)
     local log = recorder.event
@@ -37,16 +40,26 @@ function M.install(deps)
     local availability = availabilityOf.new(deps.guide, screens)
     local body = bodyGrips.install(readTrackedPose, availability, log)
 
-    M.connectSpells(deps.guideMenu, feedback, recorder)
+    local lesson = lessonOf.new(lessonCard.new(deps.lessonPictures), availability, recorder.step)
+
+    local function announce(name, reason)
+        feedback(name, reason)
+        if reason == "cast" then lesson.onCast(name) end
+    end
+    M.connectSpells(deps.guideMenu, announce, recorder)
     M.connectReady(wandReady)
     local casting = M.startSession(recorder, availability, feedback, body)
     M.followTargetLock(log)
     body.connect()
     M.connectThumbrest()
+    lesson.connect()
 
     return {
         recorder = recorder, screens = screens, restart = casting.reset,
-        stop = function() recorder.flushWindow(); recorder.flush(); casting.reset() end,
+        stop = function()
+            lesson.stop()
+            recorder.flushWindow(); recorder.flush(); casting.reset()
+        end,
     }
 end
 
