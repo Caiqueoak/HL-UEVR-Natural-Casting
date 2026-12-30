@@ -11,7 +11,7 @@ local SPELLS = {
     revelio="Revelio", stupefy="Stupefy", wingardium="Wingardium",
 }
 -- These prompts also explain when to act, which a movement alone does not show.
-local KEEPS_TEXT = {BasicCast=true, Stupefy=true}
+local KEEPS_TEXT = {BasicCast=true, Disillusionment=true, Stupefy=true, Vanishment=true}
 
 -- The longest word wins, so the answer does not depend on the order of the table.
 local function find(text, contains)

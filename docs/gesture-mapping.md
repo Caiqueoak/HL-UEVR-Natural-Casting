@@ -48,7 +48,7 @@ Menus keep the game's own inputs, even while the wand is stowed. So do shops, wa
 
 ## Spell lessons
 
-A short prompt that asks for a spell shows a card above the free hand with the movement and the word to say. Lessons that the mod knows only from the text of the prompt keep the game's text beside the card, and so do Basic Cast and Stupefy. **Show the Movement and Word in Spell Lessons** in Hogwarts Legacy Config turns the card off. The card does not show while the controller plays.
+A short prompt that asks for a spell shows a card above the free hand with the movement and the word to say. Lessons that the mod knows only from the text of the prompt keep the game's text beside the card, and so do Basic Cast, Stupefy, Disillusionment and Evanesco. **Show the Movement and Word in Spell Lessons** in Hogwarts Legacy Config turns the card off. The card does not show while the controller plays.
 
 ## Subtitles
 
