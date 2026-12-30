@@ -12,8 +12,13 @@ local controlMode = require("natural_casting/game/control_mode")
 local PROMPT = "UI_BP_Tutorial_NonModal_C"
 local READ_SECONDS = 0.25 -- the game fills in a prompt after it opens, and reuses the same one for the next step
 local BUTTON_AFTER_SECONDS = 1.5 -- time for the game to accept the spell by itself
--- The spells that the mod casts without the button that the game waits for.
-local GAME_BUTTON = {Revelio=XINPUT_GAMEPAD_DPAD_LEFT}
+-- The spells with a button of their own. The others are on RT with the button of their slot. The game does not tell
+-- which button a slot has, and a wrong one casts another spell, so the player presses that one.
+local GAME_BUTTON = {
+    Revelio={buttons=XINPUT_GAMEPAD_DPAD_LEFT}, Petrificus={buttons=XINPUT_GAMEPAD_X}, Alohomora={buttons=XINPUT_GAMEPAD_X},
+    BasicCast={buttons=0, trigger=true},
+}
+local TOOL_NAME = {BasicCast="PewPew", Bombarda="Expulso"} -- where the cast has another name than the spell menu
 
 local M = {}
 
@@ -30,7 +35,7 @@ end
 function M.new(card, availability, log)
     local self = {}
     local widget, tutorials, described, untilRead -- the open prompt
-    local lesson, replaces, shown, wandTaken, untilButton -- the spell that it asks for
+    local lesson, replaces, shown, wandTaken, untilButton, bySlot -- the spell that it asks for
 
     local function readPrompt()
         tutorials = uevrUtils.getValid(tutorials) or uevrUtils.find_first_of("Class /Script/Phoenix.TutorialSystem", false)
@@ -47,7 +52,7 @@ function M.new(card, availability, log)
     local function endLesson()
         if shown then card.hide() end
         if shown and replaces then setGameText(true) end
-        lesson, replaces, shown, wandTaken, untilButton = nil, nil, nil, nil, nil
+        lesson, replaces, shown, wandTaken, untilButton, bySlot = nil, nil, nil, nil, nil, nil
     end
 
     local function beginLesson(spell, canReplace)
@@ -81,14 +86,25 @@ function M.new(card, availability, log)
         if holster.isWandStowed() then holster.drawWand() end
     end
 
-    local function pressGameButton(dt)
+    -- The game's text shows which button it is.
+    local function allowSlotButton()
+        bySlot = true
+        if shown and replaces then setGameText(true) end
+    end
+
+    -- The prompt is still open after the cast: the game waits for its own button.
+    local function offerGameButton(dt)
         if untilButton == nil then return end
         untilButton = untilButton-dt
         if untilButton > 0 or not availability.gameplay() then return end
         untilButton = nil
-        castButtons.press(GAME_BUTTON[lesson])
-        log("[Natural Casting] lesson " .. lesson .. " pressed the game's button")
+        local own = GAME_BUTTON[lesson]
+        if own then castButtons.press(own.buttons, own.trigger) else allowSlotButton() end
+        log("[Natural Casting] lesson " .. lesson .. (own and " pressed the game's button" or " waits for the slot's button"))
     end
+
+    -- True while the lesson needs RT with the button of a slot.
+    function self.needsSlotButton() return bySlot == true end
 
     function self.onPrompt(active, opened)
         endLesson()
@@ -99,9 +115,9 @@ function M.new(card, availability, log)
 
     -- The spell's name as the feedback reports it, such as "Spell_Revelio".
     function self.onCast(name)
-        if lesson == nil or name ~= "Spell_" .. lesson then return end
+        if lesson == nil or name:lower() ~= ("Spell_" .. (TOOL_NAME[lesson] or lesson)):lower() then return end
         log("[Natural Casting] lesson " .. lesson .. " cast")
-        if GAME_BUTTON[lesson] and untilButton == nil then untilButton = BUTTON_AFTER_SECONDS end
+        if not bySlot and untilButton == nil then untilButton = BUTTON_AFTER_SECONDS end
     end
 
     function self.update(dt)
@@ -111,11 +127,11 @@ function M.new(card, availability, log)
         if untilRead <= 0 then
             untilRead = READ_SECONDS
             followPrompt()
-            if shown and replaces then setGameText(false) end
+            if shown and replaces and not bySlot then setGameText(false) end
         end
         if lesson == nil then return end
         takeWand()
-        pressGameButton(dt)
+        offerGameButton(dt)
         if shown then card.follow() end
     end
 

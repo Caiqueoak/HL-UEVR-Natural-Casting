@@ -37,11 +37,11 @@ The diagnostic journal is a local record of commands and outcomes; it is written
 
 ## Spell lessons and subtitles (0.2.0)
 
-`tests/mod/screens/lessons.lua` and `tests/mod/game/install.lua` cover the choice of the spell, the card, the wand, the button for Revelio and the subtitle plane with stand-ins for the game. These points need the headset:
+`tests/mod/screens/lessons.lua` and `tests/mod/game/install.lua` cover the choice of the spell, the card, the wand, the game's button for each spell and the subtitle plane with stand-ins for the game. These points need the headset:
 
 1. In a lesson for Revelio or Lumos, both hands are visible and the card is above the free hand, readable, facing the eyes. The game's text is hidden.
 2. The wand comes out by itself, one time.
-3. Cast by the movement, then in another lesson by the word. The prompt closes. The diagnostics have `prompt tutorial=`, `lesson ... cast` and, for Revelio, perhaps `pressed the game's button`.
+3. Cast by the movement, then in another lesson by the word. The prompt closes. The diagnostics have `prompt tutorial=`, `lesson ... cast` and, when the game did not accept the cast, `pressed the game's button` (Revelio, Petrificus Totalis, Alohomora, Basic Cast) or `waits for the slot's button` (all other spells). In the second case the game's text is back and RT with its button closes the prompt.
 4. A prompt for sprinting or the map keeps the game's text.
 5. In a cutscene, read the subtitles with both eyes. Change **Subtitle Distance (m)** if they are still double. After the cutscene, the menus are at the usual distance.
 

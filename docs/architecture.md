@@ -49,7 +49,7 @@ The casting layer takes RT only while the player walks with the wand drawn. It s
 
 **Casting without stopping.** The game's own cast plays an animation that stops the character. `spells.lua` avoids it with `SpellHelper:CastSpellImmediate`, as upstream does for voice and the RT tap, and starts the cooldown itself. This now also covers Basic Cast, by movement and by voice. Spells that continue while they are held (Lumos, Incendio, Reparo, Wingardium Leviosa and the room's three, and Accio outside combat) need the game's own cast and keep it.
 
-RT with a face button is an option that casts the game's own slot, off by default. `casting/session.lua` reads the physical buttons before the right stick is remapped to jump and dodge, shows RT to the game 50 ms before the button, and ignores movements until RT is released.
+RT with a face button is an option that casts the game's own slot, off by default. A spell lesson allows it while its prompt stays open after the cast. `casting/session.lua` reads the physical buttons before the right stick is remapped to jump and dodge, shows RT to the game 50 ms before the button, and ignores movements until RT is released.
 
 ## Where things are
 

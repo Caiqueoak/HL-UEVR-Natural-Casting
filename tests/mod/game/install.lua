@@ -12,6 +12,10 @@ local pressed, state = {}, {cutscene=false, paused=false, walking=true, wheel=fa
 local BY_GESTURES, BY_CONTROLLER = 1, 2 -- the choices of control_mode
 local casts, guards, toSpells = {}, {}, {} -- what the layer gave to the other modules
 
+local function addByPriority(callbacks, f, priority)
+    callbacks[#callbacks+1] = {f=f, priority=priority or 0, order=#callbacks}
+    table.sort(callbacks, function(a, b) return a.priority > b.priority or a.priority == b.priority and a.order < b.order end)
+end
 local function is(key) return function() return state[key] end end
 standIn("libs/uevr_utils", {
     getHandedness=function() return 1 end, getControllerIndex=function(hand) return hand end,
@@ -19,11 +23,8 @@ standIn("libs/uevr_utils", {
     triggerHapticVibration=function(hand) pulses[#pulses+1] = hand end, log_info=noop,
     setUEVRParam=function(name, value) params[name] = value end,
     pressButton=function(pad, button) pad.Gamepad.wButtons = pad.Gamepad.wButtons | button end,
-    registerOnPreInputGetStateCallback=function(f, priority)
-        pre[#pre+1] = {f=f, priority=priority or 0, order=#pre}
-        table.sort(pre, function(a, b) return a.priority > b.priority or a.priority == b.priority and a.order < b.order end)
-    end,
-    registerOnPostInputGetStateCallback=function(f) post[#post+1] = f end,
+    registerOnPreInputGetStateCallback=function(f, priority) addByPriority(pre, f, priority) end,
+    registerOnPostInputGetStateCallback=function(f, priority) addByPriority(post, f, priority) end,
     registerPostEngineTickCallback=function(f) ticks[#ticks+1] = f end,
     find_first_of=function(class) return class:find("TutorialSystem") and state.tutorials or toSpells.quickActions end,
     registerCutsceneChangeCallback=function(f) guards.cutscene = f end, get_2D_mode=is("flat"),
@@ -78,6 +79,7 @@ global("XINPUT_GAMEPAD_DPAD_RIGHT", 8)
 global("XINPUT_GAMEPAD_DPAD_LEFT", 4)
 global("reusable_hit_result", {})
 global("XINPUT_GAMEPAD_Y", 0x8000)
+global("XINPUT_GAMEPAD_X", 0x4000)
 global("XINPUT_GAMEPAD_B", 0x2000)
 global("XINPUT_GAMEPAD_LEFT_SHOULDER", 0x100)
 global("XINPUT_GAMEPAD_RIGHT_SHOULDER", 0x200)
@@ -124,10 +126,10 @@ local layer = require("natural_casting/game/install").install({
 })
 assert(toSpells.menu == menu, "The spell menu shows the movements")
 
-local function frame(rt, dt)
-    local input = {Gamepad={bRightTrigger=rt or 0, bLeftTrigger=0, wButtons=0, sThumbLX=0, sThumbLY=0}}
+local function frame(rt, dt, buttons)
+    local input = {Gamepad={bRightTrigger=rt or 0, bLeftTrigger=0, wButtons=buttons or 0, sThumbLX=0, sThumbLY=0}}
     for _, callback in ipairs(pre) do callback.f(0, 0, input) end
-    for _, f in ipairs(post) do f(0, 0, input) end
+    for _, callback in ipairs(post) do callback.f(0, 0, input) end
     seconds = seconds+(dt or 1/72)
     for _, f in ipairs(ticks) do f(nil, dt or 1/72) end
     return input.Gamepad
@@ -273,6 +275,34 @@ end
 promptNamed("Protego"); assert(card.visible and card.text == "", "A spell without a word shows the movement alone")
 promptNamed("Combat", {Body="Cast Accio"}); assert(card.visible and gameText.opacity == 1, "An uncertain spell keeps the game's text")
 promptNamed("Crucio"); assert(not card.visible and gameText.opacity == 1, "Without a movement the game's text stays")
+-- The game's own button after a cast that did not close the prompt.
+local function castInLesson(prompted, tool)
+    promptNamed(prompted); toSpells.feedback(tool, "cast"); frames(72)
+end
+for _, case in ipairs({{"Petrificus", "Spell_Petrificus", 0x4000}, {"Alohomora", "Spell_Alohomora", 0x4000}}) do
+    castInLesson(case[1], case[2]); assert(buttonsWithin(72, case[3]), "Its own button: " .. case[1])
+end
+-- Holds RT with A; true when the game sees both, as for a slot of its own.
+local function slotCastReaches()
+    local reached = false
+    for _ = 1, 12 do local pad = frame(255, nil, 0x1000); reached = reached or pad.bRightTrigger == 255 and pad.wButtons & 0x1000 ~= 0 end
+    frames(20)
+    return reached
+end
+local function triggerWithin(n)
+    for _ = 1, n do if frame().bRightTrigger == 255 then return true end end
+    return false
+end
+castInLesson("BasicCast", "Spell_PewPew"); assert(triggerWithin(72), "The Basic Cast has RT")
+frames(30); assert(not triggerWithin(150), "one time")
+for _, case in ipairs({{"Lumos", "Spell_Lumos"}, {"Bombarda", "Spell_Expulso"}, {"Avada", "Spell_Avadakedavra"},
+    {"Accio", "Spell_Accio"}, {"Wingardium", "Spell_Wingardium"}}) do
+    castInLesson(case[1], case[2])
+    assert(not slotCastReaches(), "Not before the game had its time: " .. case[1])
+    assert(not triggerWithin(72), "The mod does not guess a slot: " .. case[1])
+    assert(gameText.opacity ~= 0 and slotCastReaches(), "RT with the button that the game shows: " .. case[1])
+    prompt(false); assert(not slotCastReaches(), "only in the lesson: " .. case[1])
+end
 promptNamed("Sprinting"); assert(not card.visible and gameText.opacity == 1, "Other prompts stay as they are")
 promptNamed("Lumos"); assert(card.visible and gameText.opacity == 0)
 values.natural_lesson_card = false; frames(20); assert(not card.visible and gameText.opacity == 1, "The option turns it off")

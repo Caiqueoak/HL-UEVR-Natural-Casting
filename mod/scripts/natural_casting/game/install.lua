@@ -50,7 +50,7 @@ function M.install(deps)
     end
     M.connectSpells(deps.guideMenu, announce, recorder)
     M.connectReady(wandReady)
-    local casting = M.startSession(recorder, availability, feedback, body)
+    local casting = M.startSession(recorder, availability, feedback, body, lesson)
     M.followTargetLock(log)
     body.connect()
     M.connectThumbrest()
@@ -91,7 +91,7 @@ function M.connectReady(wandReady)
     end)
 end
 
-function M.startSession(recorder, availability, feedback, body)
+function M.startSession(recorder, availability, feedback, body, lesson)
     return session.install({
         hooks = uevrUtils,
         grip = grip,
@@ -111,7 +111,7 @@ function M.startSession(recorder, availability, feedback, body)
         pose = readAimPoses,
         chestItem = body.zones.chestItem,
         wandAtEar = headButtons.wandAtEar,
-        slotButtons = function() return configui.getValue("button_slot_cast") == true end,
+        slotButtons = function() return configui.getValue("button_slot_cast") == true or lesson.needsSlotButton() end,
         captureRT = availability.canHoldTrigger,
         context = availability.caster,
         allowBlock = function(caster)
