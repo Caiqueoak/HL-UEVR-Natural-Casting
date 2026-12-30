@@ -213,7 +213,7 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(hold("left", (2, 12, -31))[-1]["inside"], ["selected"])
         self.assertEqual(self.body_session(False)("left", (-8, -24, -70))[-1]["inside"], ["wand"])
         self.assertEqual(hold("left", (2, 3, -31))[-1]["inside"], ["heal"], "just past the middle")
-        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item", "legs"})
+        self.assertEqual(set(self.recognizer.zones()), {"waist", "chest", "item", "legs", "getoff"})
 
     def test_a_stowed_wand_casts_nothing(self):
         gesture = next(g for g in self.gestures if g.id == "natural/Spell_Depulso")
@@ -313,10 +313,11 @@ class StudioTest(unittest.TestCase):
             self.assertIs(last(self.still(session, b=True)), False)
 
     def test_a_hand_between_the_legs_gets_off_a_creature_that_stands(self):
-        for hand, out in (("left", -34), ("right", 34)):
+        recorded = (("left", (28, 0, -64), -34), ("left", (28, 15, -67), -34), ("right", (25, 20, -70), 54), ("right", (36, 13, -65), 47))
+        for hand, legs, out in (("left", (5, 0, -75), -34), ("right", (5, 0, -75), 34), *recorded):
             session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="graphorn"))
-            events = self.get_off(session, hand, out)
-            self.assertIs([e["ride"] for e in events if "ride" in e][-1], False, hand)
+            events = self.get_off(session, hand, out, legs)
+            self.assertIs([e["ride"] for e in events if "ride" in e][-1], False, (hand, legs))
 
     def test_leaning_does_not_move_a_creature(self):
         session = live.Session(self.recognizer, dict(context={}, rightHanded=True, mount="graphorn"))
@@ -326,9 +327,9 @@ class StudioTest(unittest.TestCase):
         rides = [e["ride"] for e in self.still(session, head=ahead, **both) if "ride" in e]
         self.assertEqual({(r["forward"], r["pace"]) for r in rides} - {(0, 0)}, set())
 
-    def get_off(self, session, hand, out):
+    def get_off(self, session, hand, out, legs=(5, 0, -75)):
         """Both hands let go, then one takes hold between the legs and pulls to its side."""
-        reins, legs = (24, 8, -62), (5, 0, -75)
+        reins = (24, 8, -62)
         grip = "offGrip" if hand == "left" else "wandGrip"
         frames = lambda place, seconds, **held: self.still(session, seconds, **{"left": reins, "right": reins, hand: place}, **held)
         return [*frames(reins, 0.3, wandGrip=True, offGrip=True), *frames(legs, 0.3),

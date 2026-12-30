@@ -156,6 +156,19 @@ local zones = bodyZones.new(function(index)
     if index == 2 then return {x=0, y=1.7, z=0, fx=0, fy=0, fz=-1, rx=1, ry=0, rz=0} end
     return index == 0 and hand or nil
 end)
+-- Where the player took hold to get off in the recordings, and where the reins are held: forward, out and up of the neck.
+local function getsOff(forward, out, up)
+    hand = {x=-out / 100, y=1.6 + up / 100, z=(8 - forward) / 100}
+    zones.update(1, 1)
+    return zones.inside("getoff0")
+end
+for _, place in ipairs({{8,11,-75}, {32,12,-63}, {33,20,-60}, {44,13,-55}, {27,25,-62}, {37,-8,-54}, {36,-15,-57}, {40,-3,-54}}) do
+    assert(getsOff(table.unpack(place)), "Taken to get off at " .. table.concat(place, " "))
+end
+for _, place in ipairs({{35,12,-27}, {35,12,-45}, {5,34,-75}}) do
+    assert(not getsOff(table.unpack(place)), "The reins or a resting hand at " .. table.concat(place, " "))
+end
+zones.reset()
 local function at(forward, right, down) -- centimetres from the eyes
     hand = {x=right / 100, y=1.7 - down / 100, z=-forward / 100}
     zones.update(1, 1)

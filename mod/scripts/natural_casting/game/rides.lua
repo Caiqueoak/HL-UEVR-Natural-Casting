@@ -102,7 +102,7 @@ function M.install(deps)
     local function rememberGrips()
         for hand = 0, 1 do
             if not grip.isPressed(hand) then tookLow[hand] = nil
-            elseif tookLow[hand] == nil then tookLow[hand] = zones.inside("legs" .. hand) end
+            elseif tookLow[hand] == nil then tookLow[hand] = zones.inside("getoff" .. hand) end
         end
     end
 
@@ -112,15 +112,20 @@ function M.install(deps)
         return not ride.flying
     end
 
-    -- One hand that took hold between the legs gets off what stands. Both hands together only ride, and the low
+    -- The one hand that took hold between the legs of what stands, or nil. Both hands together only ride, and the low
     -- hand of a rider who goes on only steers.
-    local function getOff(ride, hands)
-        rememberGrips()
-        local standing = stands(ride)
-        local function alone(hand, other)
-            if standing and tookLow[hand] and not grip.isPressed(other) then return hands[hand].y end
+    local function handGettingOff(ride)
+        if not stands(ride) then return end
+        for hand = 0, 1 do
+            if tookLow[hand] and not grip.isPressed(1 - hand) then return hand end
         end
-        local pulled = exit:update({[0]=alone(0, 1), [1]=alone(1, 0)})
+    end
+
+    -- Its pull would also turn the mount, and lift a broom off the ground it has to stand on.
+    local function pointNowhere() command.turn, command.climb = 0, 0 end
+
+    local function getOff(hand, hands)
+        local pulled = exit:update(hand and {[hand]=hands[hand].y} or {})
         if pulled then rides.dismount(pulled) end
     end
 
@@ -128,8 +133,11 @@ function M.install(deps)
         within = false
         if not leaving then follow(summon:cancel()) end
         deps.actor.hide()
+        rememberGrips()
         steer(dt, ride)
-        getOff(ride, hands)
+        local hand = handGettingOff(ride)
+        if hand then pointNowhere() end
+        getOff(hand, hands)
     end
 
     -- `hand` keeps a broom that the player gets off, when one pulled it out.
@@ -192,7 +200,7 @@ function M.install(deps)
     local function reachesBroom(hand)
         local ride = deps.ride()
         if not ride then return hand == freeHand() and within end
-        return ride.mount == "broom" and deps.byGestures() and zones.inside("legs" .. hand)
+        return ride.mount == "broom" and deps.byGestures() and zones.inside("getoff" .. hand)
     end
     grip.registerClaim(CLAIM, function(hand)
         if reachesBroom(hand) then return deps.gripPriority end

@@ -115,7 +115,7 @@ local function pulledAside(buttons)
     low(-32)
     return getsOff(0.2, buttons)
 end
-world.inside = {legs0=true, legs1=true}
+world.inside = {getoff0=true, getoff1=true}
 frame()
 assert(not pulledAside(LB), "A walking creature is not got off")
 frame()
@@ -126,7 +126,7 @@ assert(not pulledAside(LB | RB), "Nor with both reins in the hands")
 frame()
 world.inside = {}
 seconds(0.1, LB)
-world.inside = {legs0=true, legs1=true}
+world.inside = {getoff0=true, getoff1=true}
 assert(not pulledAside(LB), "Nor by a hand that took hold elsewhere")
 for hand, grips in pairs({[Handed.Left]=LB, [Handed.Right]=RB}) do
     frame()
@@ -151,7 +151,7 @@ for _ = 1, 4 do beatOnce() end
 assert(frame(LB | RB).bRightTrigger == 255, "The top pace gallops")
 
 -- By the controller, the game has every stick and grip, and nothing keeps going.
-world.controller, world.inside = true, {legs0=true, legs1=true}
+world.controller, world.inside = true, {getoff0=true, getoff1=true}
 seconds(0.1)
 local own = frame(LB, 0, {9000, 8000, 7000})
 assert(own.sThumbLX == 9000 and own.sThumbLY == 8000 and own.sThumbRY == 7000 and own.bRightTrigger == 0, "The sticks are the game's")
@@ -204,7 +204,7 @@ frame()
 world.canSummon = true
 local function between(y) world.off = {x=5, y=y, z=-75, fz=0} end
 local function takenOut(buttons, grounded)
-    world.riding, world.inside = {mount="broom", grounded=grounded}, {legs0=true, legs1=true}
+    world.riding, world.inside = {mount="broom", grounded=grounded}, {getoff0=true, getoff1=true}
     between(0)
     frame()
     seconds(0.2, buttons)
@@ -212,6 +212,23 @@ local function takenOut(buttons, grounded)
     between(-32)
     return not still and getsOff(0.2, buttons)
 end
+-- The hand that pulls the broom out does not steer it, or it would rise and turn away from the floor.
+world.riding, world.inside = {mount="broom", grounded=true}, {getoff0=true, getoff1=true}
+between(0)
+frame()
+raw[0] = at(-15, 60, -16)
+seconds(0.2, LB)
+raw[0] = at(-35, 85, -16)
+local pulling = seconds(0.1, LB)
+assert(pulling.sThumbLX == 0 and pulling.sThumbRY == 0, "A hand between the legs points nothing that stands")
+assert(seconds(0.1, LB, 0, {0, FULL, 0}).sThumbLX < 0, "Once the broom goes, it points it")
+seconds(0.1, LB, 0, {0, -FULL, 0})
+frame()
+world.riding, world.inside = {mount="broom", grounded=true}, {}
+seconds(0.1, LB)
+raw[0] = at(-35, 110, -16)
+assert(seconds(0.1, LB).sThumbRY > 0, "A hand that took hold higher lifts it off the floor")
+frame()
 assert(not takenOut(LB, false), "In the air nothing gets off")
 assert(rides.voice("Spell_Finite") and not getsOff(0.2), "Nor does “Finite”")
 assert(not takenOut(LB | RB, true), "Nor with both hands on the handle")
@@ -232,7 +249,7 @@ for hand, grips in pairs({[Handed.Left]=LB, [Handed.Right]=RB}) do
     frame()
 end
 
-world.riding, world.inside = {mount="broom", grounded=true}, {legs0=true}
+world.riding, world.inside = {mount="broom", grounded=true}, {getoff0=true}
 between(0)
 frame()
 assert(rides.voice("Spell_Finite") and frame().wButtons == B, "“Finite” gets off a broom that stands")
