@@ -15,6 +15,7 @@ local screensOf = require("natural_casting/screens/native_screens")
 local recorderOf = require("natural_casting/game/recorder")
 local feedbackOf = require("natural_casting/game/feedback")
 local availabilityOf = require("natural_casting/game/availability")
+local controlMode = require("natural_casting/game/control_mode")
 local bodyGrips = require("natural_casting/game/body_grips")
 local headButtons = require("natural_casting/game/head_buttons")
 local ridesOf = require("natural_casting/game/rides")
@@ -69,13 +70,10 @@ local function mountName()
     return mount == types.Graphorn_Ground and "graphorn" or mount > types.Graphorn_Ground and "hippogriff" or "broom"
 end
 
--- The player's choice between the gestures and the game's own controls for every mount.
-local function ridesByGestures() return configui.getValue("ride_gestures") ~= false end
-
 -- The pawn that casts now and whether it rides, or nil.
 local function currentCaster(availability)
     if not mountName() then return availability.caster() end
-    if ridesByGestures() and availability.gameplay() then return mounts.getMountPawn(pawn), true end
+    if controlMode.gesturesOnMounts() and availability.gameplay() then return mounts.getMountPawn(pawn), true end
 end
 
 -- The mount that the player steers: {mount, flying, grounded}, or nil. `grounded` is told for a broom.
@@ -100,7 +98,7 @@ function M.connectRides(availability, body, log)
         canSummon = function() return availability.canReachBody() and not interactions.isHoldingItem(freeHand()) end,
         playing = availability.gameplay,
         ride = M.currentRide,
-        byGestures = ridesByGestures,
+        byGestures = controlMode.gesturesOnMounts,
         earClaim = headButtons.CLAIM,
         mount = function() spells.castSpell(pawn, "Spell_UpBroom", false) end,
         log = log,
@@ -171,11 +169,15 @@ function M.followTargetLock(feedback, log)
 end
 
 -- UEVR turns the left stick into the directional pad while a thumb rests on the right thumbrest. Walking with a
--- resting thumb then drinks potions and opens menus, so gestures replace it unless the player asks for it.
+-- resting thumb then drinks potions and opens menus, so gestures replace it unless the player asks for it. By the
+-- controller there is no other way to those actions.
 function M.connectThumbrest()
-    configui.onCreateOrUpdate("thumbrest_dpad", function(value)
-        uevrUtils.setUEVRParam("VR_DPadShifting", value == true and "true" or "false")
-    end)
+    local function update()
+        local wanted = configui.getValue("thumbrest_dpad") == true or not controlMode.gesturesOnFoot()
+        uevrUtils.setUEVRParam("VR_DPadShifting", wanted and "true" or "false")
+    end
+    configui.onCreateOrUpdate("thumbrest_dpad", update)
+    configui.onCreateOrUpdate(controlMode.OPTION, update)
 end
 
 return M

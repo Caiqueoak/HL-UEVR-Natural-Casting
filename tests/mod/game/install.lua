@@ -9,6 +9,7 @@ local pre, post, ticks, intervals, delays, claims = {}, {}, {}, {}, {}, {}
 local clock, seconds = os.clock, 1000 -- the game's time
 local values, onChange, labels, pulses, params, logs = {}, {}, {}, {}, {}, {}
 local pressed, state = {}, {cutscene=false, paused=false, walking=true, wheel=false, stowed=false, drawn=true, locked=false, book=false}
+local BY_GESTURES, MOUNTS_BY_CONTROLLER, ALL_BY_CONTROLLER = 1, 2, 3 -- the choices of control_mode
 local casts, guards, toSpells = {}, {}, {} -- what the layer gave to the other modules
 
 local function is(key) return function() return state[key] end end
@@ -138,9 +139,15 @@ for _, blocked in ipairs({{"cutscene", true}, {"paused", true}, {"wheel", true},
 end
 state.walking = false; frames(60)
 assert(frame(255).bRightTrigger == 0, "Riding by gestures, the wand hand still casts"); frame(0)
-values.ride_gestures = false; frames(3)
+values.control_mode = MOUNTS_BY_CONTROLLER; frames(3)
 assert(frame(255).bRightTrigger == 255, "Riding by the controller, the game keeps RT"); frame(0)
-state.walking, values.ride_gestures = true, nil; frames(60)
+state.walking = true; frames(60)
+assert(frame(255).bRightTrigger == 0, "and on foot the movements still have it"); frame(0)
+values.control_mode = ALL_BY_CONTROLLER; frames(3)
+assert(frame(255).bRightTrigger == 255, "By the controller, the game keeps RT on foot"); frame(0)
+state.walking = false; frames(3)
+assert(frame(255).bRightTrigger == 255, "and on a mount"); frame(0)
+state.walking, values.control_mode = true, nil; frames(60)
 guards.UI_BP_Vendor_C(true); frames(2)
 assert(frame(255).bRightTrigger == 255 and not guards.gameplay(), "A shop keeps its buttons")
 guards.UI_BP_Vendor_C(false); frames(60)
@@ -151,9 +158,11 @@ assert(not guards.hip())
 poses[1] = {x=0.26, y=0.95, z=0}; frames(3)
 assert(guards.hip(), "The wand hand at the hip can take the wand")
 state.wheel = true; assert(not guards.hip()); state.wheel = false
+values.control_mode = ALL_BY_CONTROLLER; assert(not guards.hip(), "By the controller the hip is no holster"); values.control_mode = nil
 poses[0] = {x=-0.26, y=0.95, z=0}; frames(3)
 assert(claims.spell_book(0) == 50 and claims.spell_book(1) == nil, "Only the free hand takes the book")
 pressed[1] = true; assert(claims.spell_book(0) == nil, "Both grips begin a curse"); pressed[1] = false
+values.control_mode = ALL_BY_CONTROLLER; assert(claims.spell_book(0) == nil, "nor a place for the book"); values.control_mode = nil
 state.book = true
 assert(frame().wButtons & 8 == 8, "Taking the book opens the spell menu"); state.book = false
 onChange.body_zones_calibrate(); frame()
@@ -161,6 +170,17 @@ pressed[1] = true; frame(); pressed[1] = false
 assert(type(values.body_zone_waist) == "table", "The first grip marks the waist"); frame()
 poses[0] = {x=-0.1, y=1.35, z=-0.05}; pressed[0] = true; frame(); pressed[0] = false
 assert(type(values.body_zone_chest) == "table", "The second marks the chest")
+
+-- The directional pad -----------------------------------------------------------
+local function padWith(mode, asked)
+    values.control_mode, values.thumbrest_dpad = mode, asked
+    onChange.control_mode(mode)
+    return params.VR_DPadShifting
+end
+assert(padWith(BY_GESTURES, false) == "false" and padWith(MOUNTS_BY_CONTROLLER, false) == "false", "A resting thumb does nothing")
+assert(padWith(BY_GESTURES, true) == "true", "unless the player asks")
+assert(padWith(ALL_BY_CONTROLLER, false) == "true", "The controller needs it for the map of spells, Revelio and potions")
+padWith(nil, nil)
 
 -- Feedback --------------------------------------------------------------------
 local before = #pulses

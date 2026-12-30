@@ -91,6 +91,7 @@ Each input does one thing in each situation. Named spells are in [the gesture ma
 | Spell movements | Hover a spell in the game's spell menu to see its movement; only equipped spells are recognized |
 | Calibrate the body zones | Press the button, then grip at the waist and at the chest |
 | Voice casting | Say the spell's name |
+| Choose gestures or the controller | Menu option Controls: gestures; gestures on foot and the controller on mounts; or the controller for everything, where every button is the game's own |
 | Cast slots with buttons (optional, off) | Wand trigger + A/B/X/Y |
 | Directional pad (optional, off) | Rest the right thumb and use the left stick |
 | Cutscenes | 2D or 3D cinema, reduced depth or native VR |

@@ -40,6 +40,7 @@ local holster = require('helpers/holster')
 local ladder = require('helpers/ladder')
 local mechanisms = require('libs/mechanisms')
 local headButtons = require('natural_casting/game/head_buttons')
+local controlMode = require('natural_casting/game/control_mode')
 
 local tutorial = require('libs/tutorial')
 local spokenWords = require('natural_casting/casting/spoken_words')
@@ -416,10 +417,10 @@ local configDefinition = {
 			{ widgetType = "end_group", },
 
 			{ widgetType = "indent", width = 20 }, { widgetType = "text", label = "Natural Spellcasting" }, { widgetType = "begin_rect", },
+                { widgetType = "combo", id = controlMode.OPTION, label = "Controls", selections = controlMode.CHOICES, initialValue = 1, width = 320 },
                 { widgetType = "checkbox", id = "natural_native_target_lock", label = "Native Target Lock (R3)", initialValue = true },
                 { widgetType = "checkbox", id = "natural_spell_feedback", label = "Spell Feedback", initialValue = true },
                 { widgetType = "checkbox", id = "button_slot_cast", label = "Cast Slots with RT + A/B/X/Y", initialValue = false },
-                { widgetType = "checkbox", id = "ride_gestures", label = "Ride Brooms and Creatures with Gestures (off: Controller)", initialValue = true },
                 { widgetType = "checkbox", id = "thumbrest_dpad", label = "Directional Pad on Right Thumbrest + Left Stick", initialValue = false },
                 { widgetType = "button", id = "body_zones_calibrate", label = "Calibrate Waist and Chest" },
                 { widgetType = "text", id = "body_zones_status", wrapped = true, label = "Close this menu, then grip once with the wand hand at your waist and once with the left hand on the left side of your chest." },
@@ -1321,7 +1322,8 @@ end
 
 -- The ToolWheel tutorial expects the stock gadget wheel, so the palette yields while it is up.
 local function updatePaletteEnabled()
-	palette.setEnabled(tonumber(configui.getValue("widget_wheel_type")) == 2 and not status.toolWheelTutorial)
+	local use3D = tonumber(configui.getValue("widget_wheel_type")) == 2
+	palette.setEnabled(use3D and controlMode.gesturesOnFoot() and not status.toolWheelTutorial)
 end
 
 local function cleanup()
@@ -1380,7 +1382,7 @@ end)
 
 configui.onCreateOrUpdate("widget_wheel_type", function(value)
 	local use3D = tonumber(value) == 2
-	palette.setEnabled(use3D and not status.toolWheelTutorial)
+	updatePaletteEnabled()
 	configui.setHidden("widget_wheel_3D_gesture_group", not use3D)
 end)
 
@@ -1388,9 +1390,10 @@ configui.onCreateOrUpdate("widget_wheel_3D_gesture_based", function(value)
 	palette.setGestureBased(value)
 end)
 
-configui.onCreateOrUpdate("physical_item_grab", function(value)
-	interactions.setItemGrabEnabled(value)
-end)
+local function updateItemGrabEnabled()
+	interactions.setItemGrabEnabled(configui.getValue("physical_item_grab") == true and controlMode.gesturesOnFoot())
+end
+configui.onCreateOrUpdate("physical_item_grab", updateItemGrabEnabled)
 
 local function updateWandAttachmentTransform(pos, rot)
 	attachments.updateAttachmentTransform(pos, rot, nil, wandAttachmentId, Handed.Right)
@@ -1437,8 +1440,17 @@ configui.onCreateOrUpdate("enable_holster", function(value)
 	holster.setEnabled(value)
 end)
 
-configui.onCreateOrUpdate("enable_ladder_climbing", function(value)
-	ladder.setEnabled(value)
+local function updateLadderEnabled()
+	ladder.setEnabled(configui.getValue("enable_ladder_climbing") == true and controlMode.gesturesOnFoot())
+end
+configui.onCreateOrUpdate("enable_ladder_climbing", updateLadderEnabled)
+
+-- By the controller, only the hip could take a put away wand again, so it comes back to the hand.
+configui.onCreateOrUpdate(controlMode.OPTION, function()
+	updatePaletteEnabled()
+	updateItemGrabEnabled()
+	updateLadderEnabled()
+	if not controlMode.gesturesOnFoot() then holster.drawWand() end
 end)
 
 configui.onCreateOrUpdate("use_voice_detection", function(value)

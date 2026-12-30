@@ -56,6 +56,11 @@ local function toggleWandStowed()
 	uevrUtils.triggerHapticVibration(uevrUtils.getHandedness(), 0, 0.05, 1000, 0.3)
 end
 
+-- Takes a wand that was put away back in hand.
+function M.drawWand()
+	if wandStowed then toggleWandStowed() end
+end
+
 local function onFootRules()
 	return returnWandAfterGameHolster and enabled and mounts.isWalking()
 end

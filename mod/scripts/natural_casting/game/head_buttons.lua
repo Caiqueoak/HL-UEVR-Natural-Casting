@@ -6,6 +6,7 @@ local gestures = require("libs/gestures")
 local grip = require("libs/grip")
 local interactions = require("helpers/interactions")
 local GRIP_PRIORITY = require("helpers/grip_priority")
+local controlMode = require("natural_casting/game/control_mode")
 
 local INPUT_PRIORITY = 20
 local TRIGGER_PULLED, TRIGGER_RELEASED = 128, 30 -- of 255
@@ -49,7 +50,12 @@ function M.install(deps)
         leftTriggerWasHeld = leftTrigger > TRIGGER_PULLED
     end
 
+    local function forget()
+        earScratchLeft, leftTriggerWasHeld, gripBelongsToHead, rightGripWasHeld = false, false, false, false
+    end
+
     uevrUtils.registerOnPreInputGetStateCallback(function(_, _, state)
+        if not controlMode.gesturesOnFoot() then forget() return end
         local gripMouthLeft, _, _, gripEarLeft, _, _, _, triggerEarLeft = gestures.getHeadGestures(state, Handed.Left, true)
         -- While an item from Physical Item Grab is in the left hand, a left grip collects or drops it instead of opening the menu or drinking.
         local holdingItem = interactions.isHoldingItem(Handed.Left)
@@ -74,7 +80,7 @@ function M.install(deps)
     -- grip (its release at the ear collects it); see helpers/grip_priority. The mouth is not claimed: the palette drinks there. The gesture's own
     -- hiding stays below, so the claim hides nothing.
     grip.registerClaim(M.CLAIM, function(hand, state)
-        if hand ~= Handed.Left then return nil end
+        if hand ~= Handed.Left or not controlMode.gesturesOnFoot() then return nil end
         local _, _, _, gripEar = gestures.getHeadGestures(state, Handed.Left, true)
         return gripEar and GRIP_PRIORITY.HEAD_GESTURE or nil
     end, {hide = grip.Hide.None})

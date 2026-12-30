@@ -8,6 +8,7 @@ local ladder = require("helpers/ladder")
 local holster = require("helpers/holster")
 local interactions = require("helpers/interactions")
 local spells = require("helpers/spells")
+local controlMode = require("natural_casting/game/control_mode")
 
 local M = {}
 
@@ -22,7 +23,7 @@ function M.new(guide, nativeScreens)
     end
 
     function availability.canReachBody()
-        return availability.gameplay() and mounts.isWalking() and not ladder.getCurrentLadder()
+        return controlMode.gesturesOnFoot() and availability.gameplay() and mounts.isWalking() and not ladder.getCurrentLadder()
     end
 
     -- RT is ours while the player walks with the wand out, even when a hand is busy.
