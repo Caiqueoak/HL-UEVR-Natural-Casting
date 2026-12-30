@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.29
+
+- Changing the spell icon at the wand no longer imports a picture of over 1000 px in the middle of a cast. The icons are at most 256 px.
+- The diagnostics name the five callbacks of the mod that take the most of each frame.
+- The diagnostics record the class of the tool that a spell loads. The stall of the first cast of each spell is inside the game and is not fixed yet; this is what a preload needs.
+
 ## 0.1.0-alpha.28
 
 - A spoken spell is cast in the next tick of the game, no longer inside the event of the voice plugin, where UEVR holds its lock on every script. The game froze once after a spoken Avada Kedavra. The cause is not proven; this removes the most likely one.

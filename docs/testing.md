@@ -61,6 +61,14 @@ The software tests cover the rules and the buttons with mock callbacks. Nothing 
 2. Save the game. Say Avada Kedavra ten times in fights, then other spells. Avada now has the game's own animation, also by movement.
 3. If the game freezes, wait one minute for the stacks before you close it. The last `[Cast]` line of the journal names the step. `game_hang_<time>.dmp` holds a piece of the game's memory: do not share it.
 
+## Stalls and frame share (alpha.29)
+
+`tests/tools/test_spell_icons.py` keeps the icons small. `tests/mod/game/script_time.lua` and `frame_times.lua` cover the share of each callback. None of this ran in the game.
+
+1. Check that the updater names alpha.29, then play with the watcher and fight.
+2. Change spells and cast each equipped one twice. The second cast of a spell must never stall, and the first should stall only inside the game, between `activate` and `tool` in the journal.
+3. `"kind":"performance"` lines have `busiest`: the callbacks by file and line, in milliseconds per frame. The `tool` lines name the classes to preload.
+
 ## Diagnostics and frame rate (alpha.24)
 
 `tests/mod/casting/diagnostics.lua` proves that a flush adds only new lines, tries a failed write again and stops when the option is off. `tests/mod/game/frame_times.lua` covers the frame rate and the stalls. Speed on a real disk and inside the game was not measured.

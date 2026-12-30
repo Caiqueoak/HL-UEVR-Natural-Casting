@@ -7,7 +7,7 @@ What is true now and what proves it. The history of each version is in the [chan
 | Item | State |
 | --- | --- |
 | Last build in the game | 0.1.0-alpha.24, commit `6434e1d`. The user played 18 minutes and says that it is about 95% ready and behaves like the simulator |
-| Work in progress | 0.1.0-alpha.28, on the branch `studio-vr-recovery`: a safer spoken cast and more diagnostics on top of alpha.27, which is alpha.26 without its riding by gestures. Mounts have the controls of HL_UEVR again, and the menu chooses between gestures and the controller. Tried by the tests, not yet in the game |
+| Work in progress | 0.1.0-alpha.29, on the branch `studio-vr-recovery`: smaller spell icons and the share of each callback on top of alpha.28 (a safer spoken cast and more diagnostics), itself on alpha.27, which is alpha.26 without its riding by gestures. Mounts have the controls of HL_UEVR again, and the menu chooses between gestures and the controller. Tried by the tests, not yet in the game |
 | Base | [HL_UEVR v2.1.1](docs/upstream.md), pinned by checksum |
 | Headset acceptance | Pending for everything below; follow [testing](docs/testing.md) and record the build identifier |
 
@@ -35,5 +35,5 @@ All of it is software testing with synthetic motion, sound and devices, unless a
 
 ## Next
 
-1. Play alpha.28 with the watcher, with the steps of [Spoken spells and freezes](docs/testing.md#spoken-spells-and-freezes-alpha28), and then the mounts with [Controls and mounts](docs/testing.md#controls-and-mounts-alpha27).
+1. Play alpha.29 with the watcher, with the steps of [Stalls and frame share](docs/testing.md#stalls-and-frame-share-alpha29), [Spoken spells and freezes](docs/testing.md#spoken-spells-and-freezes-alpha28), and then the mounts with [Controls and mounts](docs/testing.md#controls-and-mounts-alpha27).
 2. Do the debug sequence in the simulator after each change that the game asks for. A gesture is accepted with four of five right and no involuntary cast.
