@@ -1,4 +1,4 @@
--- The card that floats above the free hand and shows how to cast the spell of a lesson.
+-- The card in front of the eyes that shows how to cast the spell of a lesson.
 local uevrUtils = require("libs/uevr_utils")
 local configui = require("libs/configui")
 local controllers = require("libs/controllers")
@@ -6,8 +6,9 @@ local widgetModule = require("libs/widget")
 local widgetcomponent = require("libs/widgetcomponent")
 
 local HEAD = 2 -- the headset's index in libs/controllers
-local ABOVE_HAND_CM = 16
-local CM_PER_PIXEL = 0.06
+local AHEAD_CM = 130
+local BELOW_DEGREES = 14 -- under the middle of the view, so it does not hide what is ahead
+local CM_PER_PIXEL = 0.08
 local CARD = {width=320, height=380}
 local PICTURE_SIZE = 300
 local WORD_SIZE = 34
@@ -49,19 +50,26 @@ function M.new(pictures)
         if uevrUtils.getValid(component) ~= nil then component:SetVisibility(false, true) end
     end
 
-    -- Follows the free hand and faces the eyes.
+    -- Stays in front of the eyes and faces them.
     function self.follow()
         if uevrUtils.getValid(component) == nil then return end
-        local hand = controllers.getControllerLocation(1 - uevrUtils.getHandedness())
         local head = controllers.getControllerLocation(HEAD)
-        if hand == nil or head == nil then return end
-        local x, y, z = hand.X, hand.Y, hand.Z + ABOVE_HAND_CM
+        local look = controllers.getControllerRotation(HEAD)
+        if head == nil or look == nil then return end
+        local x, y, z = M.ahead(head, look.Pitch - BELOW_DEGREES, look.Yaw, AHEAD_CM)
         local pitch, yaw = M.facing(head.X-x, head.Y-y, head.Z-z)
         component:K2_SetWorldLocation(uevrUtils.vector(x, y, z), false, reusable_hit_result, true)
         component:K2_SetWorldRotation(uevrUtils.rotator(pitch, yaw, 0), false, reusable_hit_result, true)
     end
 
     return self
+end
+
+-- The place at a distance from a point, towards a pitch and yaw in degrees.
+function M.ahead(from, pitch, yaw, distance)
+    local up, around = math.rad(pitch), math.rad(yaw)
+    local level = distance*math.cos(up)
+    return from.X + level*math.cos(around), from.Y + level*math.sin(around), from.Z + distance*math.sin(up)
 end
 
 -- The pitch and yaw, in degrees, that point a component's front along a direction.

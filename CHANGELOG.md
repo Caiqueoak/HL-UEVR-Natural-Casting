@@ -4,6 +4,9 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix r
 
 ## Unreleased
 
+- The card of a spell lesson is in front of the eyes, a bit below the middle, and not above the free hand.
+- A tutorial page that names a spell, as for Protego, shows the card too and keeps its text.
+
 ## 0.2.0
 
 - A short tutorial prompt that asks for a spell shows the movement and the word to say on a card above the free hand, in place of the controller's button. The lesson also takes the wand out. When the prompt is still open 1.5 seconds after the cast, the lesson can be completed with the game's own button. The mod presses it for Revelio, Petrificus Totalis, Alohomora and the Basic Cast. For the spells in a slot, the game's text comes back and RT with the button that it shows casts the slot until the prompt closes. **Show the Movement and Word in Spell Lessons** turns the card off. Other prompts keep the game's text.

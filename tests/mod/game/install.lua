@@ -40,7 +40,7 @@ standIn("libs/configui", {
 local card = {}
 standIn("libs/controllers", {getControllerLocation=function(id)
     return id == 2 and {X=100, Y=0, Z=160} or id == 0 and {X=0, Y=0, Z=84} or nil
-end})
+end, getControllerRotation=function(id) return id == 2 and {Pitch=0, Yaw=180, Roll=0} or nil end})
 standIn("libs/widget", {Image={ALIGN={}}, Text={ALIGN={}, new=function()
     return {setFontSize=noop, addToWidget=noop, setText=function(_, text) card.text = text end}
 end}})
@@ -253,7 +253,8 @@ values.natural_diagnostics_enabled = true
 state.stowed = true; prompt(true, gameText); frames(3)
 assert(card.visible and card.spell == "Revelio" and card.text == 'Say "Revelio"', "The card shows the movement and the word")
 assert(gameText.opacity == 0, "in place of the controller's button")
-assert(card.place.z == 100 and card.turn.yaw == 0 and math.abs(card.turn.pitch-30.96) < 0.01, "above the free hand, facing the eyes")
+assert(math.abs(card.place.x+26.14) < 0.01 and math.abs(card.place.y) < 0.01 and math.abs(card.place.z-128.55) < 0.01, "in front of the eyes, a bit below")
+assert(math.abs(card.turn.yaw) < 0.01 and math.abs(card.turn.pitch-14) < 0.01, "facing them")
 assert(not state.stowed, "The lesson takes the wand out")
 state.stowed = true; frames(30); assert(state.stowed, "once, so the player can put it away again"); state.stowed = false
 assert(logged("prompt tutorial=ReveliO_Step1"), "The prompt's name is recorded")
@@ -308,6 +309,14 @@ promptNamed("Lumos"); assert(card.visible and gameText.opacity == 0)
 values.natural_lesson_card = false; frames(20); assert(not card.visible and gameText.opacity == 1, "The option turns it off")
 values.natural_lesson_card = nil; values.control_mode = BY_CONTROLLER; frames(20)
 assert(not card.visible, "By the controller the game's buttons are right"); values.control_mode = nil
+-- A tutorial page of the game, as the one for Protego, keeps its text.
+promptNamed("Sprinting")
+local page = {TutorialName={to_string=function() return "Protego" end}, SetRenderOpacity=gameText.SetRenderOpacity}
+guards.UI_BP_Tutorial_Modal_C(true, page); frames(30)
+assert(card.visible and card.spell == "Protego" and page.opacity == nil, "A tutorial page shows the movement too")
+guards.UI_BP_Tutorial_Modal_C(false); frames(30); assert(not card.visible, "The card leaves with the page")
+promptNamed("Lumos"); guards.UI_BP_Tutorial_Modal_C(true, page); frames(20); guards.UI_BP_Tutorial_Modal_C(false); frames(30)
+assert(card.spell == "Lumos" and card.visible, "The prompt under a page comes back")
 prompt(false); assert(card.built == 1, "The card is built one time")
 
 -- Subtitles ---------------------------------------------------------------------

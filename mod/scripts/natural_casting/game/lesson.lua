@@ -10,6 +10,7 @@ local castButtons = require("natural_casting/game/cast_buttons")
 local controlMode = require("natural_casting/game/control_mode")
 
 local PROMPT = "UI_BP_Tutorial_NonModal_C"
+local PAGE = "UI_BP_Tutorial_Modal_C" -- a page that stops the game; the player closes it with the text on it
 local READ_SECONDS = 0.25 -- the game fills in a prompt after it opens, and reuses the same one for the next step
 local BUTTON_AFTER_SECONDS = 1.5 -- time for the game to accept the spell by itself
 -- The spells with a button of their own. The others are on RT with the button of their slot. The game does not tell
@@ -34,7 +35,8 @@ end
 -- card: lesson_card.lua. availability: availability.lua. log: writes to the diagnostics at once.
 function M.new(card, availability, log)
     local self = {}
-    local widget, tutorials, described, untilRead -- the open prompt
+    local widget, tutorials, described, untilRead -- the open prompt or page
+    local prompted, page -- the short prompt, which can stay open under a page
     local lesson, replaces, shown, wandTaken, untilButton, bySlot -- the spell that it asks for
 
     local function readPrompt()
@@ -74,6 +76,7 @@ function M.new(card, availability, log)
         end
         local spell, canReplace = nil, false
         if wanted() then spell, canReplace = lessons.of(prompt) end
+        canReplace = canReplace and not page
         if spell == lesson and canReplace == (replaces or false) then return end
         endLesson()
         if spell then beginLesson(spell, canReplace) end
@@ -106,11 +109,21 @@ function M.new(card, availability, log)
     -- True while the lesson needs RT with the button of a slot.
     function self.needsSlotButton() return bySlot == true end
 
-    function self.onPrompt(active, opened)
+    local function follow(opened)
         endLesson()
-        widget = active and opened or nil
-        described, untilRead = nil, 0
+        widget, described, untilRead = opened, nil, 0
+    end
+
+    function self.onPrompt(active, opened)
+        prompted = active and opened or nil
         if not active then log("[Natural Casting] prompt closed") end
+        if not page then follow(prompted) end
+    end
+
+    function self.onPage(active, opened)
+        page = active and opened or nil
+        if not active then log("[Natural Casting] page closed") end
+        follow(page or prompted)
     end
 
     -- The spell's name as the feedback reports it, such as "Spell_Revelio".
@@ -122,7 +135,7 @@ function M.new(card, availability, log)
 
     function self.update(dt)
         if widget == nil then return end
-        if uevrUtils.getValid(widget) == nil then return self.onPrompt(false) end
+        if uevrUtils.getValid(widget) == nil then return (page and self.onPage or self.onPrompt)(false) end
         untilRead = untilRead-dt
         if untilRead <= 0 then
             untilRead = READ_SECONDS
@@ -139,6 +152,7 @@ function M.new(card, availability, log)
 
     function self.connect()
         ui.registerWidgetChangeCallback(PROMPT, self.onPrompt)
+        ui.registerWidgetChangeCallback(PAGE, self.onPage)
         uevrUtils.registerPostEngineTickCallback(function(_, dt) self.update(dt) end)
     end
 
