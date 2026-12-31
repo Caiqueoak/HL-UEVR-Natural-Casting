@@ -132,6 +132,16 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(json.loads(meta.read_text("utf-8-sig")),
                          {"authorName": "Mine", "remarks": "Natural Casting 2, commit 0000000 (HL_UEVR v2)"})
 
+    def test_same_version_corrects_an_old_profile_description(self):
+        self.install("1", {"volume": 1})
+        meta = self.profile / "ProfileMeta.json"
+        meta.write_text(json.dumps({"authorName": "Mine", "remarks": "Natural Casting 0"}))
+        result = self.install("1", {"volume": 1})
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn(b"Already up to date", result.stdout)
+        self.assertEqual(json.loads(meta.read_text("utf-8-sig")),
+                         {"authorName": "Mine", "remarks": "Natural Casting 1, commit 0000000 (HL_UEVR v2)"})
+
     def test_update_merges_under_a_short_8_3_path(self):
         appdata = self.root / "a player with a long name"
         appdata.mkdir()

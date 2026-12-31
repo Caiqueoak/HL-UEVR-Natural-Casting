@@ -163,6 +163,7 @@ function Install-Profile {
     Write-Detail "Installed now: $(if ($current) { $current } elseif (Test-Path -LiteralPath $active) { 'another profile' } else { 'nothing' })"
     Write-Detail "To install:    $new"
     if ($new -eq $current -and $env:NC_ARGS -notmatch '--force') {
+        Update-ProfileRemarks $active # an installer up to 0.1.1 left the text of an older version
         Write-Host ''
         Write-Host 'Already up to date. Run with --force to install it again.'
         return

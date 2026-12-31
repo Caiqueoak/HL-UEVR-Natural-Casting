@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix r
 
 ## Unreleased
 
+- The installer corrects the version that UEVR Deluxe shows, also when the profile is already up to date.
+
 ## 0.3.0
 
 - The card of a spell lesson is in front of the eyes, a bit below the middle, and not above the free hand.
