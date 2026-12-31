@@ -52,7 +52,11 @@ A short prompt that asks for a spell shows a card in front of the eyes with the 
 
 ## Subtitles
 
-**Bring Subtitles Nearer in Cutscenes** moves the game's interface to **Subtitle Distance (m)** during a cutscene and puts it back at the end. It does not act on the flat Cinema screen.
+**Bring Subtitles Nearer in Cutscenes** moves the game's interface during a cutscene and puts it back at the end. With **Subtitles at the Distance of Each Shot**, the distance is the one that the scene's camera is focused on, from 0.5 to 5 m. When the camera has no focus, or with that option off, it is **Subtitle Distance (m)**. It does not act on the flat Cinema screen.
+
+## Cutscene camera in the character's head
+
+**Cutscene Camera in the Character's Head (Experimental)** is off by default. The view is at the character's eyes and turns softly with the body, always level; the head of the character is hidden. The game's camera stays when the character is hidden or far from the shot. It does not act on the flat Cinema screen. The view moves with the character, so it can cause motion sickness.
 
 ## Cutscene Mode
 

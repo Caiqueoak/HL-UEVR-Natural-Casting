@@ -19,7 +19,10 @@ end
 local function is(key) return function() return state[key] end end
 standIn("libs/uevr_utils", {
     getHandedness=function() return 1 end, getControllerIndex=function(hand) return hand end,
-    getValid=function(object) return object end, isInCutscene=is("cutscene"), isGamePaused=is("paused"),
+    getValid=function(object, path)
+        for _, key in ipairs(path or {}) do object = object and object[key] end
+        return object
+    end, isInCutscene=is("cutscene"), isGamePaused=is("paused"),
     triggerHapticVibration=function(hand) pulses[#pulses+1] = hand end, log_info=noop,
     setUEVRParam=function(name, value) params[name] = value end,
     pressButton=function(pad, button) pad.Gamepad.wButtons = pad.Gamepad.wButtons | button end,
@@ -27,7 +30,11 @@ standIn("libs/uevr_utils", {
     registerOnPostInputGetStateCallback=function(f, priority) addByPriority(post, f, priority) end,
     registerPostEngineTickCallback=function(f) ticks[#ticks+1] = f end,
     find_first_of=function(class) return class:find("TutorialSystem") and state.tutorials or toSpells.quickActions end,
-    registerCutsceneChangeCallback=function(f) guards.cutscene = f end, get_2D_mode=is("flat"),
+    registerCutsceneChangeCallback=function(f)
+        local earlier = guards.cutscene or noop
+        guards.cutscene = function(active) earlier(active); f(active) end
+    end, fname_from_string=function(text) return text end,
+    registerPreCalculateStereoViewCallback=function(f) guards.view = f end, get_2D_mode=is("flat"),
     vector=function(x, y, z) return {x=x, y=y, z=z} end, vector2D=function(x, y) return {x=x, y=y} end,
     rotator=function(pitch, yaw, roll) return {pitch=pitch, yaw=yaw, roll=roll} end,
 })
@@ -339,6 +346,67 @@ params.UI_Distance = "0.8"; guards.cutscene(true); frames(2)
 assert(near("UI_Distance", 0.8), "A nearer plane stays"); guards.cutscene(false)
 params.UI_Distance = "2.0"; guards.cutscene(true); frames(2); layer.stop()
 assert(near("UI_Distance", 2), "A script reset gives the plane back"); guards.cutscene(false)
+
+-- The plane follows the distance that the scene's camera is focused on.
+local lens = {CurrentFocusDistance=400}
+pawn.Controller = {PlayerCameraManager={ViewTarget={Target={CameraComponent=lens}}}}
+params.UI_Distance, params.UI_Size, params.VR_WorldScale = "2.0", "2.0", "1.0"
+guards.cutscene(true); frames(2)
+assert(near("UI_Distance", 4) and near("UI_Size", 4), "At the face that the camera is focused on, also farther than the plane")
+lens.CurrentFocusDistance = 440; frames(40); assert(near("UI_Distance", 4), "A small change of focus does not move the text")
+lens.CurrentFocusDistance = 80; frames(40); assert(near("UI_Distance", 0.8) and near("UI_Size", 0.8), "A close shot")
+lens.CurrentFocusDistance = 10; frames(40); assert(near("UI_Distance", 0.5), "Never nearer than the eyes can join")
+lens.CurrentFocusDistance = 2000; frames(40); assert(near("UI_Distance", 5), "Nor farther than it helps")
+pawn.Controller.PlayerCameraManager.ViewTarget.Target = {ActiveCamera={Camera=lens}}
+lens.CurrentFocusDistance = 300; frames(40); assert(near("UI_Distance", 3), "The other kind of scene camera")
+for _, unknown in ipairs({0, 100000}) do
+    lens.CurrentFocusDistance = unknown; frames(40)
+    assert(near("UI_Distance", 1.2), "A camera without a focus uses the chosen distance")
+end
+lens.CurrentFocusDistance = 400; values.natural_cutscene_subtitle_focus = false; frames(40)
+assert(near("UI_Distance", 1.2), "The option off uses the chosen distance"); values.natural_cutscene_subtitle_focus = nil
+params.VR_WorldScale = "2.0"; frames(40); assert(near("UI_Distance", 2), "The world scale changes the distance that the eyes see")
+params.VR_WorldScale = "1.0"
+guards.cutscene(false); assert(near("UI_Distance", 2) and near("UI_Size", 2), "The player's plane comes back after many shots")
+
+-- Head camera -------------------------------------------------------------------
+local bones = {head={X=0, Y=0, Z=160}, LeftArm={X=0, Y=-20, Z=140}, RightArm={X=0, Y=20, Z=140}}
+local headless = false
+pawn.Mesh = {GetSocketLocation=function(_, bone) return bones[bone] end,
+    HideBoneByName=function(_, bone) assert(bone == "head"); headless = true end,
+    UnHideBoneByName=function() headless = false end}
+local function view()
+    local position, rotation = {x=300, y=0, z=150}, {x=-5, y=180, z=2}
+    guards.view(nil, 0, 100, position, rotation, false)
+    return position, rotation
+end
+local function atScene() local position, rotation = view(); return position.x == 300 and rotation.y == 180 and rotation.x == -5 end
+local function atHead() return math.abs(view().x-8) < 0.01 end
+guards.cutscene(true); frames(1); assert(atScene() and not headless, "Off unless the player asks for it")
+values.natural_cutscene_head_camera = true
+frames(1)
+local position, rotation = view()
+assert(atHead() and position.y == 0 and position.z == 168, "At the eyes of the character")
+assert(math.abs(rotation.y) < 0.01 and rotation.x == 0 and rotation.z == 0, "Looks where the body faces, level")
+assert(headless, "The character's own head is not in the way")
+frames(40); assert(near("UI_Distance", 1.2), "The scene's focus says nothing from the character's head")
+bones.LeftArm, bones.RightArm = {X=20, Y=0, Z=140}, {X=-20, Y=0, Z=140}
+frames(1); view(); local turned = select(2, view()).y
+assert(turned > 0 and turned < 45, "Turns with the body, not at once")
+frames(200); for _ = 1, 200 do frames(1); view() end
+assert(math.abs(select(2, view()).y-90) < 1, "Arrives at the new direction")
+bones.LeftArm, bones.RightArm = {X=0, Y=-20, Z=140}, {X=0, Y=20, Z=140}
+bones.head = {X=200, Y=0, Z=160}; frames(1); position, rotation = view()
+assert(math.abs(position.x-208) < 0.01 and math.abs(rotation.y) < 0.01, "A cut to another place is not a glide")
+bones.head = {X=0, Y=0, Z=160}; frames(1); assert(atHead())
+pawn.bHidden = true; frames(1); assert(atScene() and not headless, "A scene without the character keeps the game's camera")
+pawn.bHidden = false; frames(1); assert(atHead())
+bones.head = {X=5000, Y=0, Z=160}; frames(1); assert(atScene() and logged("head camera off: character far from the shot"), "So does a shot far from the character")
+bones.head = {X=0, Y=0, Z=160}; frames(1); assert(atHead())
+state.flat = true; frames(1); assert(atScene(), "The flat cinema screen stays as it is"); state.flat = false
+frames(1); assert(atHead()); guards.cutscene(false); frames(1); assert(atScene() and not headless, "The game's view comes back")
+guards.cutscene(true); frames(1); assert(atHead() and headless); layer.stop(); assert(not headless, "A script reset gives the head back")
+guards.cutscene(false); values.natural_cutscene_head_camera = nil; pawn.Mesh, pawn.Controller, pawn.bHidden = nil, nil, nil
 
 -- Equipped spells ---------------------------------------------------------------
 local equipped = require("natural_casting/game/equipped_spells")

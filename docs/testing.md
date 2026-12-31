@@ -43,7 +43,8 @@ The diagnostic journal is a local record of commands and outcomes; it is written
 2. The wand comes out by itself, one time.
 3. Cast by the movement, then in another lesson by the word. The prompt closes. The diagnostics have `prompt tutorial=`, `lesson ... cast` and, when the game did not accept the cast, `pressed the game's button` (Revelio, Petrificus Totalis, Alohomora, Basic Cast) or `waits for the slot's button` (all other spells). In the second case the game's text is back and RT with its button closes the prompt.
 4. A prompt for sprinting or the map keeps the game's text.
-5. In a cutscene, read the subtitles with both eyes. Change **Subtitle Distance (m)** if they are still double. After the cutscene, the menus are at the usual distance.
+5. In a cutscene, read the subtitles with both eyes. They stay readable when the shot changes; the diagnostics have a `subtitles moved` line for each new distance. After the cutscene, the menus are at the usual distance.
+6. With **Cutscene Camera in the Character's Head** on, the view is at the character's eyes, faces the same way as the body and does not show the inside of the head or the hair. The diagnostics have `head camera on`, or `head camera off:` with the reason. After the cutscene, the normal view and the head come back.
 
 If a prompt does not close, note its name in the diagnostics.
 
