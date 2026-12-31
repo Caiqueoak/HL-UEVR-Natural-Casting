@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix r
 
 ## Unreleased
 
+## 0.3.1
+
 - The installer corrects the version that UEVR Deluxe shows, also when the profile is already up to date.
 
 ## 0.3.0
