@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a fix r
 
 ## Unreleased
 
+## 0.3.0
+
 - The card of a spell lesson is in front of the eyes, a bit below the middle, and not above the free hand.
 - A tutorial page that names a spell, as for Protego, shows the card too and keeps its text.
 - In a cutscene, the subtitles follow the distance that the camera of each shot is focused on. **Subtitle Distance** applies when the camera has no focus, or with **Subtitles at the Distance of Each Shot** off.

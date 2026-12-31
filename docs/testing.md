@@ -35,7 +35,7 @@ The alpha.6 headset log explicitly reported `[VoiceRecognizer] vosk: no model at
 
 The diagnostic journal is a local record of commands and outcomes; it is written while the existing gesture logging option is enabled. It avoids depending on the injector's info-level output filter. Do not treat a logged gesture as proof that the game actually cast the intended spell.
 
-## Spell lessons and subtitles (0.2.0)
+## Spell lessons and subtitles (0.3.0)
 
 `tests/mod/screens/lessons.lua` and `tests/mod/game/install.lua` cover the choice of the spell, the card, the wand, the game's button for each spell and the subtitle plane with stand-ins for the game. These points need the headset:
 

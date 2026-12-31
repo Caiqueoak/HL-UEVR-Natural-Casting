@@ -7,7 +7,7 @@ What is true now and what proves it. The history of each version is in the [chan
 | Item | State |
 | --- | --- |
 | Last build in the game | 0.1.0-alpha.24, commit `6434e1d`. The user played 18 minutes and says that it is about 95% ready and behaves like the simulator |
-| Work in progress | 0.2.0, on the branch `studio-vr-recovery`: spell lessons on a card at the hand and nearer subtitles in cutscenes, on top of 0.1.1: public installer, release from CI and the played settings as the defaults, on top of alpha.31: vibration only for a spell or basic cast that comes out, on top of alpha.30: the last spell and its cooldown on the hand and spells loaded ahead, on top of alpha.29: smaller spell icons and the share of each callback on top of alpha.28 (a safer spoken cast and more diagnostics), itself on alpha.27, which is alpha.26 without its riding by gestures. Mounts have the controls of HL_UEVR again, and the menu chooses between gestures and the controller. Tried by the tests, not yet in the game |
+| Work in progress | 0.3.0: the lesson card in front of the eyes, also on tutorial pages, subtitles at the distance of each shot and an optional camera in the character's head, on top of 0.2.0: spell lessons and nearer subtitles in cutscenes, on top of 0.1.1: public installer, release from CI and the played settings as the defaults, on top of alpha.31: vibration only for a spell or basic cast that comes out, on top of alpha.30: the last spell and its cooldown on the hand and spells loaded ahead, on top of alpha.29: smaller spell icons and the share of each callback on top of alpha.28 (a safer spoken cast and more diagnostics), itself on alpha.27, which is alpha.26 without its riding by gestures. Mounts have the controls of HL_UEVR again, and the menu chooses between gestures and the controller. Tried by the tests, not yet in the game |
 | Base | [HL_UEVR v2.1.1](docs/upstream.md), pinned by checksum |
 | Headset acceptance | Pending for everything below; follow [testing](docs/testing.md) and record the build identifier |
 
@@ -35,5 +35,5 @@ All of it is software testing with synthetic motion, sound and devices, unless a
 
 ## Next
 
-1. Play 0.2.0 with the watcher, with the steps of [Spell lessons and subtitles](docs/testing.md#spell-lessons-and-subtitles-020), [Stalls and frame share](docs/testing.md#stalls-and-frame-share-alpha29), [Spoken spells and freezes](docs/testing.md#spoken-spells-and-freezes-alpha28), and then the mounts with [Controls and mounts](docs/testing.md#controls-and-mounts-alpha27).
+1. Play 0.3.0 with the watcher, with the steps of [Spell lessons and subtitles](docs/testing.md#spell-lessons-and-subtitles-030), [Stalls and frame share](docs/testing.md#stalls-and-frame-share-alpha29), [Spoken spells and freezes](docs/testing.md#spoken-spells-and-freezes-alpha28), and then the mounts with [Controls and mounts](docs/testing.md#controls-and-mounts-alpha27).
 2. Do the debug sequence in the simulator after each change that the game asks for. A gesture is accepted with four of five right and no involuntary cast.
